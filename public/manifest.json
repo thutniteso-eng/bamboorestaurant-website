@@ -1,0 +1,21 @@
+{
+    "name": "Bamboo Restaurant Phú Quốc — POS & QR Menu",
+    "short_name": "Bamboo PQ",
+    "description": "Hệ thống gọi món QR 50 bàn & POS quản lý nhà hàng Bamboo Phú Quốc",
+    "start_url": "/pos",
+    "display": "standalone",
+    "background_color": "#1A1614",
+    "theme_color": "#D4A359",
+    "icons": [
+        {
+            "src": "/images/bamboo/bamboo-logo.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/bamboo/bamboo-logo.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

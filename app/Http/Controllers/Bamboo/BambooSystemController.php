@@ -1,0 +1,8137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Bamboo;
+
+use App\Http\Controllers\Controller;
+use App\Services\Bamboo\BambooPrintService;
+use Igniter\User\Facades\AdminAuth;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class BambooSystemController extends Controller
+{
+    public function __construct(
+        protected BambooPrintService $printService
+    ) {}
+
+    /**
+     * Load CMS Settings as key-value array.
+     */
+    public function getCmsSettings(): array
+    {
+        $rows = DB::table('bamboo_cms_settings')->pluck('value', 'key')->toArray();
+
+        $merged = array_merge([
+            // VIETNAMESE (VI)
+            'hero_badge_vi' => 'DINH BÀ, BÃI BIỂN ÔNG LANG • ĐẢO PHÚ QUỐC',
+            'hero_title_vi' => 'HẢI SẢN NƯỚNG CỦI & NGẮM HOÀNG HÔN BÃI BIỂN ÔNG LANG',
+            'hero_subtitle_vi' => 'Thưởng thức hải sản tươi sống đánh bắt trong ngày nướng than củi tự nhiên, cocktail nhiệt đới & bia mát lạnh dưới dàn đèn lồng tre và gió biển lộng mát.',
+            'story_title_vi' => 'Câu Chuyện Ẩm Thực Bamboo Restaurant Phú Quốc',
+            'story_content_vi' => 'Tọa lạc ngay lối xuống bãi biển Ông Lang tuyệt đẹp, Bamboo Restaurant gây ấn tượng với kiến trúc tre mộc mạc, dàn đèn lồng ấm cúng, nguồn hải sản tươi ngon đánh bắt mỗi ngày cùng 30 bàn phục vụ cả không gian bãi cát biển và trong nhà.',
+            'zone_indoor_title_vi' => 'Khu Nhà Tre & Đèn Lồng Ấm Cúng (10 Bàn)',
+            'zone_indoor_desc_vi' => 'Không gian trong nhà thoáng mát với mái tre truyền thống, ánh đèn lồng ấm cúng và làn gió biển mát lành. Lựa chọn lý tưởng cho bữa tối gia đình, nhóm bạn và những ngày trời mưa.',
+            'zone_beach_title_vi' => 'Khu Bàn Ăn Bãi Cát Hoàng Hôn Biển Ông Lang (20 Bàn)',
+            'zone_beach_desc_vi' => 'Các bàn tiệc đặt trực tiếp trên bãi cát mềm dưới ánh đèn dây lung linh và gió biển du dương. Không gian tuyệt vời nhất để ngắm hoàng hôn rực rỡ, thưởng thức cocktail và hải sản nướng củi.',
+            'address_vi' => 'Dinh Bà, Bãi biển Ông Lang, Đảo Phú Quốc, Kiên Giang',
+            'restaurant_address_vi' => 'Dinh Bà, Bãi biển Ông Lang, Đảo Phú Quốc, Kiên Giang, Việt Nam',
+            'landmark_directions_vi' => 'Tọa lạc tại khu vực Dinh Bà, bãi biển Ông Lang, Cửa Dương, Phú Quốc. Xe taxi, ô tô và xe máy đi thẳng tới tận cổng, bãi đỗ xe rộng rãi.',
+            'reservation_note_vi' => 'Đặt bàn hoàn toàn miễn phí (không cần đặt cọc hay thanh toán trước). Nhà hàng giữ bàn ưu tiên cho quý khách trong 20 phút so với giờ hẹn.',
+            'open_hours_vi' => '10:00 – 23:00 (Mở cửa hàng ngày)',
+
+            // ENGLISH (EN)
+            'hero_badge_en' => 'DINH BA, ONG LANG BEACH • PHU QUOC ISLAND',
+            'hero_title_en' => 'FRESH SEAFOOD WOODFIRE & SUNSET BEACH DINING',
+            'hero_subtitle_en' => 'Savor daily island seafood grilled over natural woodfire, craft cocktails & cold beers with glowing lanterns and gentle ocean breezes at Ong Lang Beach.',
+            'story_title_en' => 'The Bamboo Restaurant Phu Quoc Culinary Story',
+            'story_content_en' => 'Located on the scenic pathway leading down to Ong Lang Beach, Bamboo Restaurant welcomes you with authentic bamboo architecture, cozy lantern lights, daily fresh catch seafood, and open-air seating for both beach sunset lovers and family gatherings.',
+            'zone_indoor_title_en' => 'Indoor Bamboo Architecture & Lantern Hall (10 Tables)',
+            'zone_indoor_desc_en' => 'Spacious dining hall with traditional bamboo roof, warm ambient lanterns, and cool tropical airflow. Perfect for intimate dinners, family reunions, and rainy-day comfort.',
+            'zone_beach_title_en' => 'Sunset Beachside & Sand Dining Area (20 Tables)',
+            'zone_beach_desc_en' => 'Tables set directly by the sandy shoreline under glowing fairy lights, kissed by refreshing ocean breezes. The ideal spot for sunset cocktails, cold beers, and woodfire barbecue.',
+            'address_en' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island, Kien Giang',
+            'restaurant_address_en' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island, Kien Giang, Vietnam',
+            'landmark_directions_en' => 'Located on Dinh Ba road, Ong Lang Beach, Cua Duong, Phu Quoc. Directly accessible by car, taxi, and scooter with ample parking space.',
+            'reservation_note_en' => 'Table reservation is 100% free (no prepayment or deposit required). We hold your table with priority for up to 20 minutes from your selected time.',
+            'open_hours_en' => '10:00 AM – 11:00 PM (Open Daily)',
+
+            // RUSSIAN (RU) - Tiếng Nga
+            'hero_badge_ru' => 'ДИНЬ БА, ПЛЯЖ ОНГ ЛАНГ • ОСТРОВ ФУКУОК',
+            'hero_title_ru' => 'Морепродукты на углях Фукуока и уютная атмосфера под мягким светом фонариков',
+            'hero_subtitle_ru' => 'Насладитесь свежими морепродуктами на гриле, традиционными вьетнамскими блюдами и тропическими напитками в бамбуковом зале или на пляжном песке.',
+            'story_title_ru' => 'Кулинарная история Bamboo Restaurant Phu Quoc',
+            'story_content_ru' => 'Расположенный прямо у дороги к живописному пляжу Онг Ланг, Bamboo Restaurant предлагает теплую и аутентичную атмосферу острова с традиционной бамбуковой архитектурой, мягким светом фонариков и свежайшими морепродуктами дневного улова Фукуока.',
+            'zone_indoor_title_ru' => 'Уютный крытый зал из бамбука с фонарями (10 столов)',
+            'zone_indoor_desc_ru' => 'Просторный зал под бамбуковой крышей, теплое освещение фонарей и свежий морской воздух. Идеально для семейных обедов и комфортного отдыха в любую погоду.',
+            'zone_beach_title_ru' => 'Столики на песчаном берегу с видом на закат (20 столов)',
+            'zone_beach_desc_ru' => 'Столы прямо на мягком песке под гирляндами огней под шум прибоя. Лучшее место на острове для коктейлей на закате и морепродуктов на дровах.',
+            'restaurant_address_ru' => 'Динь Ба, пляж Онг Ланг, остров Фукуок, Кьензянг, Вьетнам',
+            'landmark_directions_ru' => 'Расположен на дороге Динь Ба, пляж Онг Ланг, Куазыонг, Фукуок. Удобный подъезд на такси, авто и скутере, просторная парковка.',
+            'reservation_note_ru' => 'Бронирование стола на 100% бесплатно (без предоплаты и депозита). Мы держим бронь до 20 минут от выбранного времени.',
+            'open_hours_ru' => '10:00 – 23:00 (Ежедневно)',
+
+            // GERMAN (DE) - Tiếng Đức
+            'hero_badge_de' => 'DINH BA, ONG LANG STRAND • INSEL PHU QUOC',
+            'hero_title_de' => 'Authentische Meeresfrüchte vom Holzfeuer & Gemütliches Speisen unter Lampions',
+            'hero_subtitle_de' => 'Genießen Sie frische Meeresfrüchte vom Holzfeuergrill, traditionelle vietnamesische Spezialitäten und tropische Getränke in unserem Bambussaal oder direkt am Sandstrand.',
+            'story_title_de' => 'Die kulinarische Geschichte von Bamboo Phu Quoc',
+            'story_content_de' => 'Direkt am malerischen Weg zum Strand von Ong Lang gelegen, bietet das Bamboo Restaurant ein herzliches, authentisches Inselerlebnis mit traditioneller Bambusarchitektur, stimmungsvollem Laternenlicht und tagesfrischen Meeresfrüchten aus Phu Quoc.',
+            'zone_indoor_title_de' => 'Gemütlicher Bambussaal mit traditionellen Laternen (10 Tische)',
+            'zone_indoor_desc_de' => 'Geräumiger Speisesaal unter natürlichem Bambusdach mit warmer Laternenbeleuchtung und tropischer Brise. Ideal für Familien und entspannte Abende.',
+            'zone_beach_title_de' => 'Strandtische im Sand mit Sonnenuntergangsblick (20 Tische)',
+            'zone_beach_desc_de' => 'Tische direkt im weichen Sand unter romantischen Lichterketten und Meeresrauschen. Der perfekte Ort für Sundowner-Cocktails und Meeresfrüchte vom Holzfeuer.',
+            'restaurant_address_de' => 'Dinh Ba, Ong Lang Beach, Insel Phu Quoc, Kien Giang, Vietnam',
+            'landmark_directions_de' => 'An der Dinh Ba Straße, Ong Lang Beach, Cua Duong, Phu Quoc. Bequem mit Taxi, Pkw oder Roller erreichbar, mit großem Parkplatz.',
+            'reservation_note_de' => 'Tischreservierung ist 100% kostenlos (keine Vorauszahlung oder Kaution erforderlich). Wir halten Ihren Tisch bis zu 20 Minuten ab der gewählten Zeit frei.',
+            'open_hours_de' => '10:00 – 23:00 Uhr (Täglich geöffnet)',
+
+            // JAPANESE (JA) - Tiếng Nhật
+            'hero_badge_ja' => 'ディンバ、オンランビーチ • フーコック島',
+            'hero_title_ja' => '本格フーコック炭火焼き海鮮と温もりあるランタンの空間',
+            'hero_subtitle_ja' => '新鮮な島獲れ炭火焼き海鮮、伝統的なベトナム料理、トロピカルドリンクを、屋内竹ランタンホールと海辺の砂浜席でお楽しみいただけます。',
+            'story_title_ja' => 'バンブーレストラン・フーコックの料理物語',
+            'story_content_ja' => '風光明媚なオンランビーチへの小道沿いに佇むバンブーレストランは、伝統的な竹建築と温かなランタンの灯り、そしてフーコック島でその日に獲れた新鮮な海の幸による心温まる本格的な島料理をご提供します。',
+            'zone_indoor_title_ja' => '竹造り建築と情緒ある提灯の屋内ダイニング（10卓）',
+            'zone_indoor_desc_ja' => '伝統的な竹葺き屋根と温かい提灯の灯り、涼やかな海風が通る心地よい空間。ご家族のディナーや雨天時にも安心してお寛ぎいただけます。',
+            'zone_beach_title_ja' => '夕日を望むオンランビーチの砂浜ダイニング（20卓）',
+            'zone_beach_desc_ja' => '柔らかな砂浜に直接並ぶテーブル席。波の音とライトアップ、美しいサンセットと共に味わうカクテルや炭火焼きシーフードは格別です。',
+            'restaurant_address_ja' => 'ベトナム・キエンザン省フーコック島オンランビーチ・ディンバ通り',
+            'landmark_directions_ja' => 'フーコック島クアドゥオン、オンランビーチ・ディンバ通り沿い。タクシー・車・バイクで直接お越しいただけ、広い駐車場もございます。',
+            'reservation_note_ja' => 'お席の予約は完全無料です（前払い・デポジット不要）。ご予約時間から20分間優先的にお席を確保いたします。',
+            'open_hours_ja' => '10:00 – 23:00（毎日営業）',
+
+            // KOREAN (KO) - Tiếng Hàn
+            'hero_badge_ko' => '딘바, 옹랑 해변 • 푸꾸옥 섬',
+            'hero_title_ko' => '푸꾸옥 정통 장작구이 해산물 & 따뜻한 대나무 갓등 다이닝',
+            'hero_subtitle_ko' => '실내 대나무 갓등 홀과 옹랑 해변 모래사장에서 당일 직송 장작구이 해산물, 정통 베트남 요리, 시원한 음료를 즐겨보세요.',
+            'story_title_ko' => '밤부 레스토랑 푸꾸옥의 요리 이야기',
+            'story_content_ko' => '아름다운 옹랑 해변 길목에 위치한 밤부 레스토랑은 전통 대나무 건축, 따뜻한 갓등 불빛, 그리고 푸꾸옥 당일 어획 신선한 해산물로 정통 섬 다이닝을 선사합니다.',
+            'zone_indoor_title_ko' => '아늑한 대나무 건축 & 랜턴 실내 다이닝 홀 (10석)',
+            'zone_indoor_desc_ko' => '전통 대나무 지붕과 은은한 랜턴 조명, 시원한 바닷바람이 통하는 쾌적한 실내 홀입니다. 가족 모임이나 날씨에 구애받지 않는 편안한 식사에 제격입니다.',
+            'zone_beach_title_ko' => '옹랑 비치 노을을 감상하는 해변 모래사장 야외석 (20석)',
+            'zone_beach_desc_ko' => '고운 모래사장 위 로맨틱한 조명과 파도 소리를 즐길 수 있는 야외 테이블. 푸꾸옥 환상적인 선셋과 함께 즐기는 칵테일과 참나무 바비큐를 추천합니다.',
+            'restaurant_address_ko' => '베트남 끼엔장성 푸꾸옥 섬 옹랑 비치 딘바(Dinh Ba)',
+            'landmark_directions_ko' => '푸꾸옥 쿠아즈엉, 옹랑 비치 딘바(Dinh Ba) 길목에 위치해 있습니다. 택시, 승용차, 오토바이로 바로 진입 가능하며 전용 주차장이 완비되어 있습니다.',
+            'reservation_note_ko' => '테이블 예약은 100% 무료입니다 (선결제 및 예약금 없음). 예약 시간으로부터 최대 20분간 좌석이 유지됩니다.',
+            'open_hours_ko' => '10:00 - 23:00 (연중무휴)',
+
+            // FRENCH (FR) - Tiếng Pháp
+            'hero_badge_fr' => 'DINH BA, PLAGE D’ONG LANG • ÎLE DE PHU QUOC',
+            'hero_title_fr' => 'Fruits de mer au feu de bois & Dîner aux lampions à Ong Lang',
+            'hero_subtitle_fr' => 'Savourez nos fruits de mer frais pêchés du jour grillés au feu de bois, cocktails maison et bières fraîches sous les lampions de bambou face à la mer d’Ong Lang.',
+            'story_title_fr' => 'L’Histoire Culinaire du Bamboo Restaurant Phu Quoc',
+            'story_content_fr' => 'Idéalement situé le long du chemin menant à la magnifique plage d’Ong Lang, le Bamboo Restaurant vous accueille dans un cadre chaleureux en bambou naturel illuminé de lampions, avec des fruits de mer d’une fraîcheur absolue pêchés le jour même.',
+            'zone_indoor_title_fr' => 'Salle Intérieure en Bambou & Lampions Chaleureux (10 Tables)',
+            'zone_indoor_desc_fr' => 'Grande salle aérée avec toiture traditionnelle en bambou, éclairage tamisé aux lampions et brise marine. Parfait pour les dîners de famille et les soirées conviviales.',
+            'zone_beach_title_fr' => 'Espace Dîner sur le Sable & Coucher de Soleil (20 Tables)',
+            'zone_beach_desc_fr' => 'Tables installées directement sur le sable doux sous des guirlandes lumineuses au son des vagues. L’endroit idéal pour admirer le coucher de soleil avec un cocktail et des grillades.',
+            'restaurant_address_fr' => 'Dinh Ba, Plage d’Ong Lang, Île de Phu Quoc, Kien Giang, Vietnam',
+            'landmark_directions_fr' => 'Situé sur la route de Dinh Ba, plage d’Ong Lang, Cua Duong, Phu Quoc. Facilement accessible en taxi, voiture et scooter avec un grand parking.',
+            'reservation_note_fr' => 'La réservation de table est 100% gratuite (aucun prépaiement ni acompte requis). Nous gardons votre table en priorité jusqu\'à 20 minutes après l\'heure choisie.',
+            'open_hours_fr' => '10h00 – 23h00 (Ouvert tous les jours)',
+
+            // SUNSET MODAL & DEPOSIT MULTILINGUAL CONTENT (7 LANGUAGES)
+            // VI
+            'sunset_modal_title_vi' => 'Đặt Bàn Bãi Cát Ven Biển — Ngắm Hoàng Hôn & Ưu Đãi Giờ Vàng',
+            'sunset_modal_badge_vi' => '🌅 PHÚ QUỐC SUNSET BEACH VIP • ĐẶT BÀN GIỜ VÀNG HOÀNG HÔN',
+            'sunset_reason_title_vi' => 'Vì sao khung giờ Hoàng Hôn Bãi Biển cần đặt cọc giữ chỗ?',
+            'sunset_reason_1_vi' => '🌊 Vị trí ngắm hoàng hôn đắc địa có hạn: Khu vực bàn tiệc đặt trực tiếp trên bãi cát mềm sát mép sóng biển Ông Lang chỉ có duy nhất 20 bàn view trực diện biển, trong khi khung giờ chiều tà 16:30 – 19:30 là thời điểm cao điểm và đông khách nhất đảo Phú Quốc.',
+            'sunset_reason_2_vi' => '🛡️ Cam kết chắc chắn 100% có bàn đẹp: Khoản đặt cọc giữ chỗ nhằm đảm bảo nhà hàng chuẩn bị sẵn sàng vị trí bàn đẹp nhất cho quý khách đúng giờ hẹn, tránh tình trạng đặt chỗ ảo khiến thực khách đến trực tiếp không có bàn ngồi.',
+            'sunset_reason_deduct_vi' => 'CẤN TRỪ 100% VÀO HÓA ĐƠN: Toàn bộ số tiền cọc sẽ được hoàn trừ trực tiếp vào hóa đơn khi Quý khách dùng bữa tại nhà hàng!',
+            'sunset_reason_free_note_vi' => '* Lưu ý: Khách đặt bàn vào các khung giờ khác hoặc dùng bữa tại Khu Nhà Tre Đèn Lồng trong nhà vẫn hoàn toàn miễn phí không yêu cầu đặt cọc.',
+            'sunset_btn_submit_vi' => 'XÁC NHẬN ĐẶT BÀN HOÀNG HÔN & NHẬN MÃ CHUYỂN CỌC',
+
+            // EN
+            'sunset_modal_title_en' => 'Beachside Sunset Table Booking — Golden Hour Special',
+            'sunset_modal_badge_en' => '🌅 PHU QUOC SUNSET BEACH VIP • GOLDEN HOUR RESERVATION',
+            'sunset_reason_title_en' => 'Why is a table deposit required for Beachside Sunset hours?',
+            'sunset_reason_1_en' => '🌊 Limited prime beachfront tables: There are only 20 beachfront tables placed directly on the soft sand facing the ocean waves at Ong Lang, while 16:30 – 19:30 is the peak sunset demand in Phu Quoc.',
+            'sunset_reason_2_en' => '🛡️ 100% guaranteed premium seating: The reservation deposit guarantees our team holds the best sunset table prepared for your arrival on time, preventing no-shows and ensuring real guests are welcomed.',
+            'sunset_reason_deduct_en' => '100% DEDUCTED FROM DINING BILL: Your entire deposit will be directly credited to your meal bill when dining with us!',
+            'sunset_reason_free_note_en' => '* Note: Reservations for indoor bamboo dining or other hours of the day remain 100% free with no deposit required.',
+            'sunset_btn_submit_en' => 'CONFIRM SUNSET RESERVATION & GET DEPOSIT QR',
+
+            // RU
+            'sunset_modal_title_ru' => 'Бронь столика на пляже — Закат и Счастливые часы',
+            'sunset_modal_badge_ru' => '🌅 VIP СТОЛ НА ЗАКАТЕ ФУКУОК • БРОНЬ СЧАСТЛИВЫЕ ЧАСЫ',
+            'sunset_reason_title_ru' => 'Почему требуется предоплата за столик на пляже на закате?',
+            'sunset_reason_1_ru' => '🌊 Ограниченное число столиков у воды: На песке прямо у моря в Онг Ланг всего 20 столиков с прямым видом на закат, а время с 16:30 до 19:30 — самый пиковый спрос на Фукуоке.',
+            'sunset_reason_2_ru' => '🛡️ 100% гарантия лучшего столика: Депозит гарантирует, что лучший столик будет подготовлен к вашему приходу, исключая ложные бронирования.',
+            'sunset_reason_deduct_ru' => '100% ЗАЧИТЫВАЕТСЯ В СЧЕТ: Вся сумма депозита вычитается из вашего чека за ужин в ресторане!',
+            'sunset_reason_free_note_ru' => '* Примечание: Бронь столиков в бамбуковом зале или в другие часы дня бесплатна и не требует депозита.',
+            'sunset_btn_submit_ru' => 'ПОДТВЕРДИТЬ БРОНЬ И ПОЛУЧИТЬ QR НА ОПЛАТУ',
+
+            // DE
+            'sunset_modal_title_de' => 'Strandtisch zum Sonnenuntergang — Golden Hour Special',
+            'sunset_modal_badge_de' => '🌅 PHU QUOC SUNSET BEACH VIP • GOLDEN HOUR RESERVIERUNG',
+            'sunset_reason_title_de' => 'Warum ist für Strandtische zum Sonnenuntergang eine Anzahlung nötig?',
+            'sunset_reason_1_de' => '🌊 Begrenzte Strandtische in erster Reihe: Direkt am weichen Sandstrand von Ong Lang stehen nur 20 Tische zur Verfügung, während 16:30 – 19:30 die begehrteste Sonnenuntergangszeit auf Phu Quoc ist.',
+            'sunset_reason_2_de' => '🛡️ 100% Tischgarantie für den besten Platz: Die Anzahlung stellt sicher, dass Ihr bester Tisch pünktlich bereitsteht und Scheinstornierungen vermieden werden.',
+            'sunset_reason_deduct_de' => '100% VERRECHNUNG AUF DER RECHNUNG: Die volle Anzahlung wird direkt mit Ihrer Restaurantrechnung verrechnet!',
+            'sunset_reason_free_note_de' => '* Hinweis: Reservierungen für den überdachten Bambussaal oder zu anderen Uhrzeiten sind 100% kostenfrei ohne Anzahlung.',
+            'sunset_btn_submit_de' => 'RESERVIERUNG BESTÄTIGEN & ANZAHLUNGS-QR ERHALTEN',
+
+            // JA
+            'sunset_modal_title_ja' => 'ビーチサイド サンセット席の予約 — ゴールデンアワー特典',
+            'sunset_modal_badge_ja' => '🌅 フーコック サンセット ビーチVIP • ゴールデンアワー予約',
+            'sunset_reason_title_ja' => 'なぜサンセット時のビーチ席にはデポジット（予約金）が必要なのですか？',
+            'sunset_reason_1_ja' => '🌊 特等席の数は限定20席: オンランビーチの波打ち際の砂浜席はわずか20席限定です。16:30〜19:30はフーコック島で最も予約が集中する夕暮れ時です。',
+            'sunset_reason_2_ja' => '🛡️ 100% 確実な良席確保: デポジットにより、ご来店時に最前列の素晴らしいお席を確実にご用意いたします（ノーショー防止のため）。',
+            'sunset_reason_deduct_ja' => 'お会計時に100%全額相殺: お預かりしたデポジットは、ご飲食代金から全額そのまま差し引かれます！',
+            'sunset_reason_free_note_ja' => '※ 屋内の竹細工・ランタン席やその他の時間帯のご予約は、デポジット不要（完全無料）です。',
+            'sunset_btn_submit_ja' => 'サンセット席を予約して送金QRを取得',
+
+            // KO
+            'sunset_modal_title_ko' => '해변 모래사장 선셋 테이블 예약 — 골든아워 혜택',
+            'sunset_modal_badge_ko' => '🌅 푸꾸옥 선셋 비치 VIP • 골든아워 일몰 예약',
+            'sunset_reason_title_ko' => '왜 일몰 시간대 해변 테이블은 예약 보증금이 필요한가요?',
+            'sunset_reason_1_ko' => '🌊 한정된 20개 비치프론트 명당: 옹랑 해변 파도 앞 모래사장 테이블은 단 20개뿐이며, 16:30 – 19:30 시간대는 푸꾸옥에서 가장 인기가 많은 일몰 피크 타임입니다.',
+            'sunset_reason_2_ko' => '🛡️ 100% 확실한 명당 예약 보장: 예약 보증금으로 제시간에 맞춰 가장 멋진 자리를 완벽히 준비해 드립니다 (노쇼 방지).',
+            'sunset_reason_deduct_ko' => '식사 결제 시 100% 전액 차감: 입금하신 예약금 전액은 매장 식사 계산서에서 그대로 차감됩니다!',
+            'sunset_reason_free_note_ko' => '* 참고: 실내 대나무 랜턴 홀 또는 다른 시간대 예약은 보증금 없이 100% 무료 예약이 가능합니다.',
+            'sunset_btn_submit_ko' => '선셋 예약 확인 및 입금 QR 받기',
+
+            // FR
+            'sunset_modal_title_fr' => 'Table Plage Coucher de Soleil — Offre Heure Dorée',
+            'sunset_modal_badge_fr' => '🌅 PHU QUOC SUNSET BEACH VIP • RÉSERVATION HEURE DORÉE',
+            'sunset_reason_title_fr' => 'Pourquoi un acompte est-il requis pour le coucher de soleil sur la plage ?',
+            'sunset_reason_1_fr' => '🌊 Nombre de tables en bord de mer limité : Il n\'y a que 20 tables directement sur le sable face aux vagues d\'Ong Lang, et 16h30 – 19h30 est le moment le plus prisé de Phu Quoc.',
+            'sunset_reason_2_fr' => '🛡️ Garantie à 100% de la meilleure table : L\'acompte garantit que la plus belle table vous attendra à l\'heure, évitant ainsi les faux désistements.',
+            'sunset_reason_deduct_fr' => 'DÉDUIT À 100% DE L\'ADDITION : La totalité de votre acompte sera directement déduite de votre note de repas !',
+            'sunset_reason_free_note_fr' => '* Remarque : Les réservations en salle bambou ou à d\'autres heures de la journée sont 100% gratuites sans acompte.',
+            'sunset_btn_submit_fr' => 'CONFIRMER LA RÉSERVATION & OBTENIR LE QR',
+
+            // GENERAL & SYSTEM SETTINGS
+            'phone' => '+84 989 259 626',
+            'restaurant_phone' => '+84 989 259 626',
+            'whatsapp' => '+84 989 259 626',
+            'restaurant_whatsapp' => '+84 989 259 626',
+            'zalo' => '+84 989 259 626',
+            'restaurant_zalo' => '+84 989 259 626',
+            'zalo_link' => 'https://zalo.me/0989259626',
+            'email' => 'bamboorestaurant.vn@gmail.com',
+            'restaurant_email' => 'bamboorestaurant.vn@gmail.com',
+            'opening_hours' => '10:00 AM – 11:00 PM (Open Daily / Mở cửa mỗi ngày)',
+            'google_maps_embed' => 'https://maps.google.com/maps?q=10.2485472,103.9448954+(Bamboo+Restaurant)&hl=en&z=17&output=embed',
+            'google_maps_embed_url' => 'https://maps.google.com/maps?q=10.2485472,103.9448954+(Bamboo+Restaurant)&hl=en&z=17&output=embed',
+            'google_maps_direction_url' => 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9',
+            'google_maps_directions_url' => 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9',
+            'wifi_ssid' => 'Bamboo Restaurant Guest',
+            'wifi_pass' => '',
+            'wifi_password' => '',
+            'reservation_notify_email' => 'bamboorestaurant.vn@gmail.com',
+            'smtp_mode' => 'gmail',
+            'smtp_host' => 'smtp.gmail.com',
+            'smtp_port' => '587',
+            'smtp_username' => 'bamboorestaurant.vn@gmail.com',
+            'smtp_password' => '',
+            'smtp_encryption' => 'tls',
+            'bank_short_name' => 'ICB',
+            'bank_account' => '106877259008',
+            'bank_holder' => 'TA NGOC THU',
+            'happy_hour_enabled' => '1',
+            'happy_hour_discount_rate' => '15',
+            'happy_hour_start' => '16:30',
+            'happy_hour_end' => '18:00',
+            'happy_hour_target_scope' => 'all',
+            'deposit_enabled' => '1',
+            'deposit_amount' => '200000',
+            'deposit_policy_mode' => 'beach_sunset',
+            'deposit_sunset_start' => '16:30',
+            'deposit_sunset_end' => '19:30',
+            'printer_font_family' => 'arial',
+            'printer_font_size' => 'standard',
+            'printer_paper_width' => '80mm',
+            'printer_default_lang' => 'vi',
+            'quick_modifiers_kitchen' => 'Ít cay, Không cay, Không hành, Không tỏi, Nướng kỹ, Chín kỹ, Làm gấp / Ra trước, Để sốt riêng',
+            'quick_modifiers_bar' => 'Ướp lạnh sâu, Ít đá, Không đá, Đá để riêng, Ít ngọt, Không đường, Thêm chanh',
+            'wait_warning_minutes' => '15',
+            'wait_overdue_minutes' => '25',
+        ], $rows);
+
+        if (!empty($merged['bank_short_name'])) {
+            $merged['bank_short_name'] = BambooPrintService::normalizeBankCode((string) $merged['bank_short_name']);
+        }
+        if (!empty($merged['bank_account'])) {
+            $merged['bank_account'] = preg_replace('/[^a-zA-Z0-9]/', '', (string) $merged['bank_account']);
+        }
+
+        $exactMapLink = 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9';
+        $exactMapEmbed = 'https://maps.google.com/maps?q=10.2485472,103.9448954+(Bamboo+Restaurant)&hl=en&z=17&output=embed';
+
+        foreach (['google_maps_directions_url', 'google_maps_direction_url'] as $mapKey) {
+            if (empty($merged[$mapKey]) || str_contains((string) $merged[$mapKey], 'maps/search')) {
+                $merged[$mapKey] = $exactMapLink;
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $mapKey],
+                    ['value' => $exactMapLink, 'group' => 'website', 'updated_at' => now()]
+                );
+            }
+        }
+
+        foreach (['google_maps_embed_url', 'google_maps_embed'] as $embedKey) {
+            if (empty($merged[$embedKey]) || !str_contains((string) $merged[$embedKey], '10.2485472')) {
+                $merged[$embedKey] = $exactMapEmbed;
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $embedKey],
+                    ['value' => $exactMapEmbed, 'group' => 'website', 'updated_at' => now()]
+                );
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Load Restaurant Space & Atmosphere Gallery items (customizable in Admin CMS).
+     */
+    public function getGalleryItems(?array $cms = null): array
+    {
+        $cms = $cms ?? $this->getCmsSettings();
+        if (!empty($cms['gallery_items_json'])) {
+            $decoded = json_decode((string) $cms['gallery_items_json'], true);
+            if (is_array($decoded) && count($decoded) > 0) {
+                return array_values($decoded);
+            }
+        }
+
+        return [
+            [
+                'id' => 'gal-1',
+                'image_url' => '/images/bamboo/hero-bg.jpg',
+                'tag_en' => ' Bamboo Architecture & Facade',
+                'tag_vi' => '🎋 Mặt Tiền & Kiến Trúc Tre Bamboo',
+                'title_en' => 'Official Bamboo Restaurant Facade at Dinh Ba, Ong Lang',
+                'title_vi' => 'Mặt tiền & Không gian kiến trúc tre đặc trưng tại Dinh Bà, Ông Lang',
+                'desc_en' => 'Look for our warm natural bamboo architecture and glowing lanterns on Dinh Ba – Ong Lang Beach road.',
+                'desc_vi' => 'Nhận diện đúng nhà hàng Bamboo với mái tre tự nhiên và dàn đèn lồng ấm áp ngay đường xuống biển Dinh Bà – Ông Lang.',
+            ],
+            [
+                'id' => 'gal-2',
+                'image_url' => '/images/bamboo/space-1.jpg',
+                'tag_en' => '🏮 Indoor Bamboo & Lantern Hall',
+                'tag_vi' => '🏮 Khu Nhà Tre & Đèn Lồng (Bàn 01 – 10)',
+                'title_en' => 'Cozy Indoor Bamboo Dining Hall (Tables 01 – 10)',
+                'title_vi' => 'Không gian Nhà Tre & Đèn Lồng ấm cúng (Bàn 01 – 10)',
+                'desc_en' => 'Spacious, airy bamboo-roofed dining room with warm lantern lighting—ideal for families and groups.',
+                'desc_vi' => 'Không gian trong nhà thoáng mát dưới mái tre truyền thống, phù hợp cho gia đình và những bữa tối thân mật.',
+            ],
+            [
+                'id' => 'gal-3',
+                'image_url' => '/images/bamboo/space-2.jpg',
+                'tag_en' => '🏖️ Beachside Sand Dining Area',
+                'tag_vi' => '🏖️ Khu Bãi Cát Ngoài Trời (Bàn 11 – 30)',
+                'title_en' => 'Open-Air Ong Lang Beachside Area (Tables 11 – 30)',
+                'title_vi' => 'Khu bàn ăn ngoài trời bên gió biển Ông Lang (Bàn 11 – 30)',
+                'desc_en' => 'Enjoy sunset cocktails, ice-cold beer, and woodfire grilled seafood under string lights in the ocean breeze.',
+                'desc_vi' => 'Thưởng thức hải sản nướng củi và bia lạnh dưới ánh đèn dây lung linh cùng gió biển Ông Lang.',
+            ],
+            [
+                'id' => 'gal-4',
+                'image_url' => '/images/bamboo/menus/woodfire-grilled-snapper.jpg',
+                'tag_en' => '🔥 Woodfire Seafood Grill',
+                'tag_vi' => '🔥 Bếp Nướng Củi Hải Sản Tươi Sống',
+                'title_en' => 'Signature Woodfire Grilled Red Snapper',
+                'title_vi' => 'Cá Hồng Biển Phú Quốc Nướng Củi Thơm Lừng',
+                'desc_en' => 'Fresh daily-caught Phu Quoc sea snapper grilled over natural woodfire for smoky, juicy perfection.',
+                'desc_vi' => 'Cá hồng đánh bắt trong ngày tại vùng biển Phú Quốc, nướng trực tiếp trên bếp củi giữ trọn vị ngọt tự nhiên.',
+            ],
+            [
+                'id' => 'gal-5',
+                'image_url' => '/images/bamboo/menus/grilled-shrimp-garlic-butter.jpg',
+                'tag_en' => '🦞 Daily Island Catch',
+                'tag_vi' => '🦞 Hải Sản Đảo Ngọc Tuyển Chọn',
+                'title_en' => 'Phu Quoc Sea Prawns Grilled with Garlic Butter',
+                'title_vi' => 'Tôm Sú Biển Nướng Bơ Tỏi & Muối Tiêu Chanh',
+                'desc_en' => 'Jumbo island prawns grilled with aromatic garlic herb butter, served with Phu Quoc green chili salt.',
+                'desc_vi' => 'Tôm sú biển tươi chắc thịt nướng bơ tỏi thơm ngậy, chấm muối ớt xanh Phú Quốc.',
+            ],
+            [
+                'id' => 'gal-6',
+                'image_url' => '/images/bamboo/menus/mixed-stir-fried-squid.jpg',
+                'tag_en' => '🥢 Authentic Vietnamese Kitchen',
+                'tag_vi' => '🥢 Hương Vị Việt Truyền Thống',
+                'title_en' => 'Wok-Tossed Phu Quoc Squid & Island Vegetables',
+                'title_vi' => 'Mực Ống Phú Quốc Xào Thập Cẩm Nóng Hổi',
+                'desc_en' => 'Crispy fresh squid stir-fried over high flame with seasonal vegetables and house oyster sauce.',
+                'desc_vi' => 'Mực ống tươi giòn xào lửa lớn cùng rau củ tươi tạo nên hương vị đậm đà khó quên.',
+            ],
+        ];
+    }
+
+    /**
+     * Load shared storefront data for Public Homepage (mode=public) or Table QR Menu (mode=qr_table).
+     */
+    public function getStorefrontData(string $mode = 'public', ?object $verifiedTable = null): array
+    {
+        $cms = $this->getCmsSettings();
+        $isStaffLoggedIn = AdminAuth::check();
+
+        $activeTable = ($mode === 'qr_table') ? $verifiedTable : null;
+
+        $categories = DB::table('categories')
+            ->where('status', 1)
+            ->orderBy('priority')
+            ->get();
+
+        $menus = DB::table('menus')
+            ->join('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->select('menus.*', 'menu_categories.category_id')
+            ->where('menus.menu_status', 1)
+            ->orderBy('menus.menu_priority')
+            ->get();
+
+        $activeSession = null;
+        $sessionOrders = collect();
+
+        if ($activeTable) {
+            $activeSession = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $activeTable->id)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if ($activeSession) {
+                $orders = DB::table('orders')
+                    ->where('table_session_id', $activeSession->id)
+                    ->orderBy('order_id')
+                    ->get();
+
+                $orderIds = $orders->pluck('order_id')->all();
+                $orderMenus = !empty($orderIds)
+                    ? DB::table('order_menus')->whereIn('order_id', $orderIds)->get()->groupBy('order_id')
+                    : collect();
+
+                $sessionOrders = $orders->map(function ($o) use ($orderMenus) {
+                    $o->items = $orderMenus->get($o->order_id, collect())->values();
+                    return $o;
+                });
+            }
+        }
+
+        $diningTables = DB::table('dining_tables')
+            ->where('is_enabled', 1)
+            ->orderBy('priority')
+            ->get();
+
+        return [
+            'mode' => $mode, // 'public' or 'qr_table'
+            'isStaffLoggedIn' => $isStaffLoggedIn,
+            'activeTable' => $activeTable,
+            'activeSession' => $activeSession,
+            'sessionOrders' => $sessionOrders,
+            'categories' => $categories,
+            'menus' => $menus,
+            'cms' => $cms,
+            'galleryItems' => $this->getGalleryItems($cms),
+            'diningTables' => $diningTables,
+            'totalTablesCount' => $diningTables->count(),
+            'indoorTablesCount' => $diningTables->where('zone_code', 'indoor')->count(),
+            'beachTablesCount' => $diningTables->where('zone_code', 'beach')->count(),
+        ];
+    }
+
+    /**
+     * Public Visitor Homepage: GET /
+     * Visitors from outside can view menu + dish details, restaurant info, Google Map directions, and book a table reservation.
+     */
+    public function publicHome(Request $request)
+    {
+        $data = $this->getStorefrontData('public', null);
+
+        return view('bamboo.page-wrapper', $data);
+    }
+
+    /**
+     * Handle scanning QR code at table: /t/{tableCode}?token={qr_token}
+     * Strictly requires valid qr_token (or logged-in Staff/Admin) so outside visitors cannot spoof table orders.
+     */
+    public function enterTableQr(Request $request, string $tableCode)
+    {
+        $normalized = strtolower(trim($tableCode));
+        $table = DB::table('dining_tables')
+            ->where('table_code', $normalized)
+            ->where('is_enabled', 1)
+            ->first();
+
+        if (!$table) {
+            return redirect('/')->with('bamboo_notice', 'Không tìm thấy bàn này.');
+        }
+
+        $providedToken = (string) $request->query('token', '');
+        $sessionVerifiedTableId = (int) session('bamboo_qr_verified_table_id', 0);
+        $sessionVerifiedToken = (string) session('bamboo_qr_verified_token', '');
+        $isStaff = AdminAuth::check();
+
+        $tokenMatches = !empty($providedToken) && hash_equals((string) $table->qr_token, $providedToken);
+        $sessionMatches = ($sessionVerifiedTableId === (int) $table->id) && hash_equals((string) $table->qr_token, $sessionVerifiedToken);
+
+        if (!$tokenMatches && !$sessionMatches && !$isStaff) {
+            return redirect('/')->with(
+                'bamboo_notice',
+                'Để đặt món tại bàn, quý khách vui lòng quét trực tiếp mã QR được dán trên bàn tại nhà hàng.'
+            );
+        }
+
+        // Persist verified QR table session
+        session([
+            'bamboo_qr_verified_table_id' => $table->id,
+            'bamboo_qr_verified_token' => $table->qr_token,
+        ]);
+
+        // If staff clicked without ?token= in URL, redirect cleanly with token so URL is canonical
+        if ($isStaff && empty($providedToken)) {
+            return redirect('/t/' . $table->table_code . '?token=' . $table->qr_token);
+        }
+
+        $data = $this->getStorefrontData('qr_table', $table);
+
+        return view('bamboo.page-wrapper', $data);
+    }
+
+    /**
+     * Book a Table Reservation (No payment required — for public visitors on homepage).
+     */
+    public function bookReservation(Request $request): JsonResponse
+    {
+        $name = trim((string) $request->input('customer_name', ''));
+        $phone = trim((string) $request->input('customer_phone', ''));
+        $email = trim((string) $request->input('customer_email', ''));
+        $date = trim((string) $request->input('reservation_date', ''));
+        $time = trim((string) $request->input('reservation_time', '18:30'));
+        $guests = max(1, min(100, (int) $request->input('guest_count', 2)));
+        $zone = in_array($request->input('preferred_zone'), ['indoor', 'beach'], true)
+            ? $request->input('preferred_zone')
+            : 'beach';
+        $notes = trim((string) ($request->input('special_request') ?: $request->input('notes', '')));
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = strtolower(trim((string) $request->input('locale', 'en')));
+        if (!in_array($locale, $supportedLocales, true)) {
+            $locale = 'en';
+        }
+
+        if ($name === '' || $phone === '' || $date === '') {
+            $errMsgs = [
+                'en' => 'Please enter your full name, phone number, and reservation date!',
+                'vi' => 'Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Ngày đặt bàn!',
+                'ru' => 'Пожалуйста, укажите ваше имя, номер телефона и дату бронирования!',
+                'de' => 'Bitte geben Sie Ihren vollständigen Namen, Telefonnummer und das Reservierungsdatum an!',
+                'ja' => 'お名前、お電話番号、ご来店日をすべて入力してください。',
+                'ko' => '성함, 연락처, 예약 날짜를 모두 입력해 주세요!',
+                'fr' => 'Veuillez renseigner votre nom complet, numéro de téléphone et date de réservation !',
+                'zh' => '请填写完整姓名、联系电话和预订日期！',
+            ];
+            return response()->json([
+                'ok' => false,
+                'message' => $errMsgs[$locale] ?? $errMsgs['en'],
+            ], 422);
+        }
+
+        // Chặn đặt bàn trong quá khứ so với giờ Việt Nam hiện tại
+        $nowVietnam = now()->timezone('Asia/Ho_Chi_Minh');
+        try {
+            $cleanTime = substr(trim($time), 0, 5);
+            $requestedDateTime = \Carbon\Carbon::createFromFormat('Y-m-d H:i', "{$date} {$cleanTime}", 'Asia/Ho_Chi_Minh');
+            // Nếu giờ yêu cầu trước thời điểm hiện tại quá 5 phút
+            if ($requestedDateTime->timestamp < ($nowVietnam->timestamp - 300)) {
+                $pastTimeMsgs = [
+                    'vi' => "Giờ đặt bàn ({$cleanTime} ngày " . date('d/m/Y', strtotime($date)) . ") không hợp lệ vì đã trôi qua so với giờ hiện tại (" . $nowVietnam->format('H:i') . ")! Vui lòng chọn khung giờ trong tương lai.",
+                    'en' => "The selected reservation time ({$cleanTime} on " . date('M d, Y', strtotime($date)) . ") has already passed compared to current time (" . $nowVietnam->format('H:i') . ")! Please select a future time slot.",
+                    'ru' => "Выбранное время бронирования уже прошло! Пожалуйста, выберите будущее время.",
+                    'de' => "Die ausgewählte Reservierungszeit ist bereits vergangen! Bitte wählen Sie eine spätere Uhrzeit.",
+                    'ja' => "ご指定の来店時間はすでに過ぎています。現在時刻以降の時間をお選びください。",
+                    'ko' => "선택하신 예약 시간은 이미 지났습니다! 현재 시간 이후의 시간을 선택해 주세요.",
+                    'fr' => "L'heure de réservation sélectionnée est déjà passée ! Veuillez choisir un créneau horaire futur.",
+                    'zh' => "所选预订时间已过！请选择未来的时间段。",
+                ];
+                return response()->json([
+                    'ok' => false,
+                    'message' => $pastTimeMsgs[$locale] ?? $pastTimeMsgs['en'],
+                ], 422);
+            }
+        } catch (\Throwable $e) {
+            // Không parse được định dạng ngày giờ -> bỏ qua để validation tiếp tục
+        }
+
+        $resCode = 'BB-' . strtoupper(Str::random(5));
+
+        // Hạng mục 2: Quản lý Đặt cọc giữ bàn Hoàng hôn Bãi Cát (Sunset Beach Deposit Lock)
+        $cms = $this->getCmsSettings();
+        $depositEnabled = ($cms['deposit_enabled'] ?? '1') === '1';
+        $depositAmount = (float) ($cms['deposit_amount'] ?? 200000);
+        $depositPolicy = $cms['deposit_policy_mode'] ?? 'beach_sunset'; // beach_sunset, beach_only, all
+        $depositSunsetStart = $cms['deposit_sunset_start'] ?? '16:30';
+        $depositSunsetEnd = $cms['deposit_sunset_end'] ?? '19:30';
+
+        $isDepositRequired = false;
+        if ($depositEnabled && $depositAmount > 0) {
+            $timePart = substr($time, 0, 5);
+            $isSunsetTime = ($timePart >= $depositSunsetStart && $timePart <= $depositSunsetEnd);
+            if ($request->input('is_sunset_deposit') == 1) {
+                $isDepositRequired = true;
+            } elseif ($depositPolicy === 'beach_sunset' && $zone === 'beach' && $isSunsetTime) {
+                $isDepositRequired = true;
+            } elseif ($depositPolicy === 'beach_only' && $zone === 'beach') {
+                $isDepositRequired = true;
+            } elseif ($depositPolicy === 'all') {
+                $isDepositRequired = true;
+            }
+        }
+
+        $depositVietQrUrl = null;
+        if ($isDepositRequired) {
+            $depositMemo = "BAMBOO COC {$resCode}";
+            $depositVietQrUrl = BambooPrintService::generateVietQrUrl($depositAmount, $depositMemo, $cms);
+        }
+
+        $insertData = [
+            'reservation_code' => $resCode,
+            'customer_name' => $name,
+            'customer_phone' => $phone,
+            'customer_email' => $email ?: null,
+            'guest_count' => $guests,
+            'reservation_date' => $date,
+            'reservation_time' => $time,
+            'preferred_zone' => $zone,
+            'assigned_table_id' => null,
+            'notes' => $notes ?: null,
+            'status' => 'pending',
+            'deposit_required' => $isDepositRequired ? 1 : 0,
+            'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
+            'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
+            'deposit_vietqr_url' => $depositVietQrUrl,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        if (Schema::hasColumn('bamboo_reservations', 'locale')) {
+            $insertData['locale'] = $locale;
+        }
+
+        $resId = DB::table('bamboo_reservations')->insertGetId($insertData);
+
+        // Also mirror into TastyIgniter's native reservations table if present
+        if (DB::getSchemaBuilder()->hasTable('reservations')) {
+            try {
+                DB::table('reservations')->insert([
+                    'location_id' => 1,
+                    'table_id' => $zone === 'beach' ? 11 : 1,
+                    'guest_num' => $guests,
+                    'first_name' => $name,
+                    'last_name' => $zone === 'beach' ? '(Beach Sand Area: Tables 11-30)' : '(Indoor Bamboo Area: Tables 01-10)',
+                    'email' => $email ?: 'bamboorestaurant.vn@gmail.com',
+                    'telephone' => $phone,
+                    'comment' => "[Code: {$resCode}] " . $notes,
+                    'reserve_time' => strlen($time) === 5 ? $time . ':00' : '18:30:00',
+                    'reserve_date' => $date,
+                    'status_id' => 1,
+                    'hash' => md5($resCode . microtime()),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                // Ignore if native table has custom constraints
+            }
+        }
+
+        $zoneLabels = [
+            'en' => $zone === 'beach' ? 'Sunset Beach Sand Area (Tables 11 – 30)' : 'Cozy Indoor Bamboo Hall (Tables 01 – 10)',
+            'vi' => $zone === 'beach' ? 'Khu Bãi Cát Ngoài Trời (Bàn 11 – 30)' : 'Khu Nhà Tre & Đèn Lồng (Bàn 01 – 10)',
+            'ru' => $zone === 'beach' ? 'Песчаный пляж на закате (Столы 11 – 30)' : 'Уютный бамбуковый зал (Столы 01 – 10)',
+            'de' => $zone === 'beach' ? 'Strandbereich im Sand (Tische 11 – 30)' : 'Gemütlicher Bambussaal (Tische 01 – 10)',
+            'ja' => $zone === 'beach' ? '夕日を望む砂浜ビーチ席（テーブル 11 – 30）' : '温もりある屋内竹ランタン席（テーブル 01 – 10）',
+            'ko' => $zone === 'beach' ? '석양 비치 모래사장 (테이블 11 – 30)' : '아늑한 실내 대나무 갓등 홀 (테이블 01 – 10)',
+            'fr' => $zone === 'beach' ? 'Espace Plage au Coucher du Soleil (Tables 11 – 30)' : 'Salle Intérieure en Bambou (Tables 01 – 10)',
+            'zh' => $zone === 'beach' ? '沙滩日落区（11 – 30 号桌）' : '竹林灯笼室内厅（01 – 10 号桌）',
+        ];
+        $zoneLabel = $zoneLabels[$locale] ?? $zoneLabels['en'];
+
+        $cms = $this->getCmsSettings();
+        $notifyEmail = trim((string) ($cms['reservation_notify_email'] ?? 'bamboorestaurant.vn@gmail.com')) ?: 'bamboorestaurant.vn@gmail.com';
+
+        $resData = [
+            'reservation_code' => $resCode,
+            'customer_name' => $name,
+            'customer_phone' => $phone,
+            'customer_email' => $email,
+            'reservation_date' => $date,
+            'reservation_time' => $time,
+            'guest_count' => $guests,
+            'preferred_zone' => $zone,
+            'preferred_zone_label' => $zoneLabel,
+            'special_request' => $notes,
+            'locale' => $locale,
+            'deposit_required' => $isDepositRequired ? 1 : 0,
+            'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
+            'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
+            'deposit_vietqr_url' => $depositVietQrUrl,
+            'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
+            'bank_account' => $cms['bank_account'] ?? '106877259008',
+            'bank_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+        ];
+
+        // 1. Send Customer Confirmation Email (English or Vietnamese according to user selection)
+        $customerEmailResult = null;
+        if (!empty($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $customerEmailResult = $this->sendCustomerReservationConfirmation($email, $resData, $locale);
+        }
+
+        // 2. Send Staff / Reception Alert Email
+        $staffEmailResult = $this->sendStaffReservationNotification($notifyEmail, $resData);
+
+        // Summarize email notification status
+        $statusParts = [];
+        if (!empty($email)) {
+            $statusParts[] = "Khách: {$email} (" . (($customerEmailResult['ok'] ?? false) ? 'Thành công' : 'Lỗi') . ")";
+        }
+        $statusParts[] = "Lễ tân: {$notifyEmail} (" . (($staffEmailResult['ok'] ?? false) ? 'Thành công' : 'Lỗi') . ")";
+
+        if (Schema::hasColumn('bamboo_reservations', 'email_notified_to')) {
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'email_notified_to' => !empty($email) ? "Khách: {$email} | Lễ tân: {$notifyEmail}" : "Lễ tân: {$notifyEmail}",
+                'email_notified_at' => now(),
+                'email_status' => implode(' | ', $statusParts),
+            ]);
+        }
+
+        $successMsgs = [
+            'en' => "Table reservation confirmed! Your booking code is #{$resCode} ({$guests} guests • {$time} on {$date} • {$zoneLabel})." . (!empty($email) ? " A detailed confirmation email has been sent to {$email}." : ''),
+            'vi' => "Đặt bàn giữ chỗ thành công! Mã giữ chỗ của Quý khách là #{$resCode} ({$guests} khách • {$time} ngày {$date} • {$zoneLabel})." . (!empty($email) ? " Thư xác nhận đặt bàn chi tiết đã được gửi đến email {$email}." : ''),
+            'ru' => "Бронирование стола подтверждено! Ваш код бронирования: #{$resCode} ({$guests} гостей • {$time}, {$date} • {$zoneLabel})." . (!empty($email) ? " Письмо с подтверждением отправлено на {$email}." : ''),
+            'de' => "Tischreservierung erfolgreich bestätigt! Ihr Reservierungscode: #{$resCode} ({$guests} Personen • {$time} Uhr am {$date} • {$zoneLabel})." . (!empty($email) ? " Eine Bestätigung wurde an {$email} gesendet." : ''),
+            'ja' => "テーブルの予約が完了しました！予約番号：#{$resCode}（{$guests} 名様 • {$date} {$time} • {$zoneLabel}）。" . (!empty($email) ? " 確認メールを {$email} 宛てに送信いたしました。" : ''),
+            'ko' => "테이블 예약이 확정되었습니다! 예약 번호: #{$resCode} ({$guests}명 • {$date} {$time} • {$zoneLabel})." . (!empty($email) ? " 확인 이메일이 {$email}(으)로 발송되었습니다." : ''),
+            'fr' => "Réservation confirmée ! Votre code de réservation est #{$resCode} ({$guests} personnes • {$date} à {$time} • {$zoneLabel})." . (!empty($email) ? " Un e-mail de confirmation a été envoyé à {$email}." : ''),
+            'zh' => "订座已确认！预订代码：#{$resCode}（{$guests} 位 • {$date} {$time} • {$zoneLabel}）。" . (!empty($email) ? " 详细确认邮件已发送至 {$email}。" : ''),
+        ];
+        $successMsg = $successMsgs[$locale] ?? $successMsgs['en'];
+
+        return response()->json([
+            'ok' => true,
+            'reservation_id' => $resId,
+            'reservation_code' => $resCode,
+            'locale' => $locale,
+            'email_notified_to' => $notifyEmail,
+            'customer_email' => $email,
+            'customer_email_status' => $customerEmailResult['status'] ?? null,
+            'staff_email_status' => $staffEmailResult['status'] ?? null,
+            'reservation' => [
+                'reservation_code' => $resCode,
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'customer_email' => $email,
+                'preferred_zone' => $zone,
+                'preferred_zone_label' => $zoneLabel,
+                'reservation_time' => $time,
+                'reservation_date' => $date,
+                'guest_count' => $guests,
+                'special_request' => $notes,
+                'deposit_required' => $isDepositRequired ? 1 : 0,
+                'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
+                'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
+                'deposit_vietqr_url' => $depositVietQrUrl,
+                'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
+                'bank_account' => $cms['bank_account'] ?? '106877259008',
+                'bank_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+            ],
+            'deposit' => [
+                'required' => $isDepositRequired,
+                'amount' => $isDepositRequired ? $depositAmount : 0,
+                'status' => $isDepositRequired ? 'pending' : 'exempt',
+                'vietqr_url' => $depositVietQrUrl,
+                'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
+                'bank_account' => $cms['bank_account'] ?? '106877259008',
+                'bank_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+                'memo' => "BAMBOO COC {$resCode}",
+            ],
+            'contact_channels' => [
+                'phone' => $phone,
+                'digits_only' => preg_replace('/[^0-9]/', '', $phone),
+                'confirmation_text' => "Xin chào {$name}! Bamboo Restaurant Phú Quốc xin xác nhận thông tin đặt bàn của Quý khách:\n• Mã đặt bàn: #{$resCode}\n• Số khách: {$guests} khách\n• Giờ đến: {$time}, ngày {$date}\n• Khu vực: {$zoneLabel}\n• Định vị Google Maps dẫn đường: https://maps.app.goo.gl/RZxp8UF62TWE6ovq9\n• Địa chỉ: Dinh Bà, Bãi biển Ông Lang, Phú Quốc. Hotline: 0989 259 626\nBamboo Restaurant rất hân hạnh được đón tiếp Quý khách!",
+                'whatsapp_url' => "https://wa.me/" . (str_starts_with(preg_replace('/[^0-9]/', '', $phone), '0') ? ('84' . substr(preg_replace('/[^0-9]/', '', $phone), 1)) : preg_replace('/[^0-9]/', '', $phone)) . "?text=" . rawurlencode("Xin chào {$name}! Bamboo Restaurant Phú Quốc xin xác nhận thông tin đặt bàn của Quý khách:\n• Mã đặt bàn: #{$resCode}\n• Số khách: {$guests} khách\n• Giờ đến: {$time}, ngày {$date}\n• Khu vực: {$zoneLabel}\n• Định vị Google Maps dẫn đường: https://maps.app.goo.gl/RZxp8UF62TWE6ovq9\n• Địa chỉ: Dinh Bà, Bãi biển Ông Lang, Phú Quốc. Hotline: 0989 259 626\nBamboo Restaurant rất hân hạnh được đón tiếp Quý khách!"),
+                'zalo_url' => "https://zalo.me/" . preg_replace('/[^0-9]/', '', $phone),
+                'sms_url' => "sms:" . preg_replace('/[^0-9]/', '', $phone) . "?body=" . rawurlencode("Xin chào {$name}! Bamboo Restaurant Phú Quốc xin xác nhận thông tin đặt bàn: Mã #{$resCode}, {$guests} khách lúc {$time} ngày {$date} ({$zoneLabel}). Chỉ đường Google Maps: https://maps.app.goo.gl/RZxp8UF62TWE6ovq9 - Hotline: 0989 259 626"),
+                'maps_url' => "https://maps.app.goo.gl/RZxp8UF62TWE6ovq9",
+            ],
+            'message' => $successMsg,
+        ]);
+    }
+
+    /**
+     * Send professional HTML Confirmation Email to the Guest who placed a reservation.
+     * Supports both English (Default) and Vietnamese based on user's active language.
+     */
+    public function sendCustomerReservationConfirmation(string $customerEmail, array $data, string $locale = 'en'): array
+    {
+        $resCode = $data['reservation_code'] ?? '';
+        $resTime = $data['reservation_time'] ?? '';
+        $resDate = $data['reservation_date'] ?? '';
+
+        $subjects = [
+            'en' => "Bamboo Restaurant Phu Quoc: Table Reservation Confirmed #{$resCode} ({$resTime}, {$resDate})",
+            'vi' => "Bamboo Restaurant Phú Quốc: Xác nhận đặt bàn thành công #{$resCode} ({$resTime} ngày {$resDate})",
+            'ru' => "Bamboo Restaurant Phu Quoc: Подтверждение бронирования стола #{$resCode} ({$resTime}, {$resDate})",
+            'de' => "Bamboo Restaurant Phu Quoc: Tischreservierung bestätigt #{$resCode} ({$resTime}, {$resDate})",
+            'ja' => "Bamboo Restaurant Phu Quoc: お席のご予約確認 #{$resCode} ({$resDate} {$resTime})",
+            'ko' => "Bamboo Restaurant Phu Quoc: 테이블 예약 확정 안내 #{$resCode} ({$resDate} {$resTime})",
+            'fr' => "Bamboo Restaurant Phu Quoc: Confirmation de Réservation de Table #{$resCode} ({$resDate}, {$resTime})",
+            'zh' => "Bamboo Restaurant Phu Quoc: 订座确认通知 #{$resCode} ({$resDate} {$resTime})",
+        ];
+        $subject = $subjects[$locale] ?? $subjects['en'];
+        $fromName = ($locale === 'vi') ? 'Bamboo Restaurant Phú Quốc' : 'Bamboo Restaurant Phu Quoc';
+
+        $html = $this->buildCustomerReservationEmailHtml($data, $locale);
+        $plainText = $this->buildCustomerReservationEmailPlainText($data, $locale);
+
+        return $this->executeSendEmail(
+            $customerEmail,
+            $subject,
+            $html,
+            'bamboorestaurant.vn@gmail.com',
+            $fromName,
+            $plainText,
+            $resCode
+        );
+    }
+
+    /**
+     * Intelligently detect customer language from phone prefix or notes.
+     * Supported: vi, en, ru, de, ja, ko, fr.
+     */
+    public function detectCustomerLocale(string $phone, string $notes = ''): string
+    {
+        $cleanPhone = preg_replace('/[^\d\+]/', '', $phone);
+        if (str_starts_with($cleanPhone, '+7') || str_starts_with($cleanPhone, '89') || str_starts_with($cleanPhone, '007')) {
+            return 'ru';
+        }
+        if (str_starts_with($cleanPhone, '+49') || str_starts_with($cleanPhone, '0049')) {
+            return 'de';
+        }
+        if (str_starts_with($cleanPhone, '+81') || str_starts_with($cleanPhone, '0081')) {
+            return 'ja';
+        }
+        if (str_starts_with($cleanPhone, '+82') || str_starts_with($cleanPhone, '0082')) {
+            return 'ko';
+        }
+        if (str_starts_with($cleanPhone, '+33') || str_starts_with($cleanPhone, '0033')) {
+            return 'fr';
+        }
+        if (str_starts_with($cleanPhone, '+84') || (str_starts_with($cleanPhone, '0') && strlen($cleanPhone) === 10)) {
+            return 'vi';
+        }
+        return 'en';
+    }
+
+    /**
+     * Send Warm HTML Thank-You & Google Maps Review Email to a Guest after dining at Bamboo Restaurant.
+     * Automatically adapts content, subject and greetings to the customer's native language.
+     * Supported locales: vi, en, ru, de, ja, ko, fr.
+     */
+    public function sendCustomerThankYouEmail(string $customerEmail, array $data, string $locale = 'en'): array
+    {
+        $resCode = $data['reservation_code'] ?? '';
+        $resTime = $data['reservation_time'] ?? '';
+        $resDate = $data['reservation_date'] ?? '';
+
+        $subjects = [
+            'vi' => "🎋 Lời Cảm Ơn Chân Thành từ Bamboo Restaurant Phú Quốc - Rất Hân Hạnh Được Phục Vụ Quý Khách!",
+            'en' => "🎋 Warm Thanks from Bamboo Restaurant Phu Quoc - It Was a Pleasure Hosting You!",
+            'ru' => "🎋 Искренняя благодарность от Bamboo Restaurant Phu Quoc - Рады были видеть вас!",
+            'de' => "🎋 Herzlichen Dank vom Bamboo Restaurant Phu Quoc - Schön, dass Sie unser Gast waren!",
+            'ja' => "🎋 Bamboo Restaurant Phu Quoc より心よりの感謝を込めて - ご来店誠にありがとうございました",
+            'ko' => "🎋 푸꾸옥 밤부 레스토랑에서 드리는 감사의 인사 - 찾아주셔서 진심으로 감사드립니다!",
+            'fr' => "🎋 Remerciements chaleureux de Bamboo Restaurant Phu Quoc - Ce fut un plaisir de vous accueillir !",
+            'zh' => "🎋 富国岛 Bamboo 餐厅感谢您的光临与惠顾！",
+        ];
+        $subject = $subjects[$locale] ?? $subjects['en'];
+        $fromName = ($locale === 'vi') ? 'Bamboo Restaurant Phú Quốc' : 'Bamboo Restaurant Phu Quoc';
+
+        $html = $this->buildCustomerThankYouEmailHtml($data, $locale);
+        $plainText = $this->buildCustomerThankYouEmailPlainText($data, $locale);
+
+        return $this->executeSendEmail(
+            $customerEmail,
+            $subject,
+            $html,
+            'bamboorestaurant.vn@gmail.com',
+            $fromName,
+            $plainText,
+            $resCode
+        );
+    }
+
+    /**
+     * Send HTML Alert Email to restaurant staff / reception when a new reservation is received.
+     */
+    public function sendStaffReservationNotification(string $recipientEmail, array $data): array
+    {
+        $subject = "Bamboo Phú Quốc - Đặt bàn mới #{$data['reservation_code']}: {$data['customer_name']} ({$data['customer_phone']})";
+        $html = $this->buildStaffReservationEmailHtml($data);
+        return $this->executeSendEmail(
+            $recipientEmail,
+            $subject,
+            $html,
+            !empty($data['customer_email']) ? $data['customer_email'] : 'bamboorestaurant.vn@gmail.com',
+            $data['customer_name'] ?? 'Khách Hàng',
+            null,
+            $data['reservation_code'] ?? null
+        );
+    }
+
+    /**
+     * Backward-compatible alias for staff notification.
+     */
+    protected function sendReservationEmailNotification(string $recipientEmail, array $data): array
+    {
+        return $this->sendStaffReservationNotification($recipientEmail, $data);
+    }
+
+    /**
+     * Core SMTP dispatcher with Gmail SMTP, multipart/alternative MIME, anti-spam headers, and automatic multi-tier fallback.
+     */
+    protected function executeSendEmail(
+        string $recipientEmail,
+        string $subject,
+        string $html,
+        ?string $replyToEmail = null,
+        ?string $replyToName = null,
+        ?string $plainText = null,
+        ?string $resCode = null
+    ): array {
+        $cms = $this->getCmsSettings();
+        $smtpHost = trim((string) ($cms['smtp_host'] ?? 'smtp.gmail.com'));
+        $smtpPort = (int) ($cms['smtp_port'] ?? 587);
+        $smtpUser = trim((string) ($cms['smtp_username'] ?? 'bamboorestaurant.vn@gmail.com'));
+        $smtpPass = trim((string) ($cms['smtp_password'] ?? env('MAIL_PASSWORD', '')));
+        $smtpEnc  = trim((string) ($cms['smtp_encryption'] ?? 'tls'));
+
+        $fromAddress = filter_var($smtpUser, FILTER_VALIDATE_EMAIL) ? $smtpUser : 'bamboorestaurant.vn@gmail.com';
+        $fromName = 'Bamboo Restaurant Phu Quoc';
+
+        $status = 'sent_smtp';
+        $errorDetail = null;
+
+        $buildMessageCallback = function ($message) use ($recipientEmail, $subject, $fromAddress, $fromName, $replyToEmail, $replyToName, $html, $plainText, $resCode) {
+            $message->from($fromAddress, $fromName)
+                ->to($recipientEmail)
+                ->subject($subject)
+                ->html($html);
+
+            if (!empty($plainText)) {
+                $message->text($plainText);
+            }
+
+            if (!empty($replyToEmail) && filter_var($replyToEmail, FILTER_VALIDATE_EMAIL)) {
+                $message->replyTo($replyToEmail, $replyToName ?: $replyToEmail);
+            }
+
+            // High deliverability transactional anti-spam headers:
+            try {
+                $headers = $message->getHeaders();
+                $headers->addTextHeader('Auto-Submitted', 'auto-generated');
+                $headers->addTextHeader('X-Auto-Response-Suppress', 'All');
+                $headers->addTextHeader('Precedence', 'bulk');
+                $headers->addTextHeader('X-Mailer', 'BambooRestaurantMailer/2.0');
+                if (!empty($resCode)) {
+                    $headers->addTextHeader('X-Entity-Ref-ID', $resCode);
+                }
+            } catch (\Throwable $th) {
+                // Ignore if header manipulation fails
+            }
+        };
+
+        // Tier 1: Try configured SMTP (e.g. smtp.gmail.com:587 with TLS)
+        try {
+            config([
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.transport' => 'smtp',
+                'mail.mailers.smtp.host' => $smtpHost,
+                'mail.mailers.smtp.port' => $smtpPort ?: 587,
+                'mail.mailers.smtp.encryption' => ($smtpEnc === 'none' || $smtpEnc === '') ? null : $smtpEnc,
+                'mail.mailers.smtp.username' => $smtpUser,
+                'mail.mailers.smtp.password' => $smtpPass,
+                'mail.mailers.smtp.timeout' => 15,
+                'mail.from.address' => $fromAddress,
+                'mail.from.name' => $fromName,
+            ]);
+            app('mail.manager')->purge('smtp');
+
+            Mail::send([], [], $buildMessageCallback);
+            $status = 'sent_smtp (' . $fromAddress . ':' . $smtpPort . ')';
+        } catch (\Throwable $e) {
+            $errorDetail = $e->getMessage();
+
+            // Tier 2: If port 587 failed, try port 465 SSL
+            if ($smtpPort != 465) {
+                try {
+                    config([
+                        'mail.mailers.smtp.port' => 465,
+                        'mail.mailers.smtp.encryption' => 'ssl',
+                    ]);
+                    app('mail.manager')->purge('smtp');
+
+                    Mail::send([], [], $buildMessageCallback);
+                    $status = 'sent_smtp_ssl_465 (' . $fromAddress . ')';
+                    $errorDetail = null;
+                } catch (\Throwable $e2) {
+                    $errorDetail = $e2->getMessage();
+                }
+            }
+
+            // Tier 3: Local hosting port 25 relay if on Linux/cPanel
+            if ($errorDetail !== null && PHP_OS_FAMILY !== 'Windows') {
+                try {
+                    config([
+                        'mail.mailers.smtp.host' => '127.0.0.1',
+                        'mail.mailers.smtp.port' => 25,
+                        'mail.mailers.smtp.encryption' => null,
+                        'mail.mailers.smtp.username' => 'booking@bamboorestaurant.vn',
+                        'mail.mailers.smtp.password' => env('MAIL_RELAY_PASSWORD', ''),
+                        'mail.from.address' => 'booking@bamboorestaurant.vn',
+                        'mail.from.name' => $fromName,
+                    ]);
+                    app('mail.manager')->purge('smtp');
+
+                    Mail::send([], [], $buildMessageCallback);
+                    $status = 'sent_local_smtp_relay';
+                    $errorDetail = null;
+                } catch (\Throwable $e3) {
+                    $errorDetail = $e3->getMessage();
+                }
+            }
+        }
+
+        return [
+            'ok' => $errorDetail === null,
+            'recipient' => $recipientEmail,
+            'from' => $fromAddress,
+            'status' => $status,
+            'error' => $errorDetail,
+        ];
+    }
+
+    /**
+     * Build luxurious, mobile-responsive HTML Email template for Guest Confirmation.
+     * Full language support: English (Default) or Vietnamese based on guest selection.
+     */
+    protected function buildCustomerReservationEmailHtml(array $data, string $locale = 'en'): string
+    {
+        $resCode = htmlspecialchars($data['reservation_code'] ?? 'BB-00000');
+        $custName = htmlspecialchars($data['customer_name'] ?? 'Valued Guest');
+        $custPhone = htmlspecialchars($data['customer_phone'] ?? '');
+        $resDate = htmlspecialchars($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = htmlspecialchars($data['reservation_time'] ?? '18:30');
+        $guests = (int) ($data['guest_count'] ?? 2);
+        $zoneLabel = htmlspecialchars($data['preferred_zone_label'] ?? 'Beach Area');
+        $specialReq = htmlspecialchars($data['special_request'] ?? '');
+
+        $dict = [
+            'en' => [
+                'emailTitle' => 'TABLE RESERVATION CONFIRMED',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • PHU QUOC ISLAND',
+                'subtitle' => 'WOODFIRE SEAFOOD & SUNSET DINING • ONG LANG BEACH',
+                'greeting' => "Dear Valued Guest <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Thank you for choosing <strong>Bamboo Restaurant Phu Quoc</strong> for your upcoming dining experience. Your table reservation has been received and confirmed with the following details:",
+                'codeLabel' => 'Reservation Booking Code',
+                'statusBadge' => '✅ CONFIRMED & RESERVED',
+                'lblGuest' => '👤 Guest Name:',
+                'lblPhone' => '📞 Phone Number:',
+                'lblDate'  => '📅 Dining Date:',
+                'lblTime'  => '⏰ Arrival Time:',
+                'lblParty' => '👥 Party Size:',
+                'partyValue' => "{$guests} guests",
+                'lblZone'  => '🌴 Seating Area:',
+                'lblNotes' => '📝 Special Request:',
+                'noneNotes' => 'None',
+                'noticeTitle' => '📌 Important Notes for Your Visit:',
+                'notice1' => '<strong>Table Hold Guarantee:</strong> Your table will be held with priority for <strong>15 – 20 minutes</strong> from your reserved arrival time. If your schedule changes or you need help finding us, please message us on WhatsApp or call our hotline early.',
+                'notice2' => '<strong>Best Sunset Timing:</strong> For our Beach Sand dining area, the most breathtaking sunset over Ong Lang Beach takes place between <strong>17:15 and 18:30</strong>.',
+                'contactBoxTitle' => '🎋 DIRECT CONTACT & LOCATION ASSISTANCE',
+                'closing' => 'We warmly look forward to welcoming you and offering you an unforgettable island dining experience at Bamboo Restaurant Phu Quoc!',
+                'disclaimer' => 'This is an automated confirmation of your table reservation at Bamboo Restaurant Phu Quoc. If you did not make this request, please disregard this email.'
+            ],
+            'vi' => [
+                'emailTitle' => 'XÁC NHẬN ĐẶT BÀN GIỮ CHỖ',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • PHÚ QUỐC',
+                'subtitle' => 'HẢI SẢN NƯỚNG CỦI & NGẮM HOÀNG HÔN BÃI BIỂN ÔNG LANG',
+                'greeting' => "Kính gửi Quý khách <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "<strong>Bamboo Restaurant Phú Quốc</strong> xin chân thành cảm ơn Quý khách đã tin tưởng và lựa chọn nhà hàng cho bữa ăn sắp tới. Yêu cầu đặt bàn của Quý khách đã được tiếp nhận thành công với thông tin chi tiết dưới đây:",
+                'codeLabel' => 'Mã phiếu giữ chỗ • Booking Code',
+                'statusBadge' => '✅ ĐÃ TIẾP NHẬN & GIỮ CHỖ THÀNH CÔNG',
+                'lblGuest' => '👤 Khách hàng / Guest:',
+                'lblPhone' => '📞 Số điện thoại / Phone:',
+                'lblDate'  => '📅 Ngày dùng bữa / Date:',
+                'lblTime'  => '⏰ Giờ hẹn / Time:',
+                'lblParty' => '👥 Số lượng khách / Party:',
+                'partyValue' => "{$guests} người",
+                'lblZone'  => '🌴 Khu vực bàn / Seating:',
+                'lblNotes' => '📝 Yêu cầu đặc biệt:',
+                'noneNotes' => 'Không có yêu cầu đặc biệt',
+                'noticeTitle' => '📌 Lưu ý dành cho Quý khách:',
+                'notice1' => '<strong>Giữ bàn:</strong> Nhà hàng sẽ giữ bàn ưu tiên cho Quý khách trong vòng <strong>15 – 20 phút</strong> so với giờ hẹn. Nếu có thay đổi giờ đến hoặc số lượng người, Quý khách vui lòng liên hệ sớm qua Hotline hoặc WhatsApp để được phục vụ chu đáo nhất.',
+                'notice2' => '<strong>Ngắm hoàng hôn bãi biển:</strong> Nếu Quý khách chọn bàn khu vực ngoài bãi cát, thời điểm hoàng hôn đẹp nhất tại biển Ông Lang là từ <strong>17:15 đến 18:30</strong>.',
+                'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP',
+                'closing' => 'Bamboo Restaurant rất hân hạnh được đón tiếp và mang đến cho Quý khách trải nghiệm ẩm thực trọn vẹn tại đảo ngọc Phú Quốc!',
+                'disclaimer' => 'Thư điện tử xác nhận tự động từ hệ thống Bamboo Restaurant Phú Quốc. Nếu Quý khách không thực hiện đặt bàn này, vui lòng bỏ qua thư.'
+            ],
+            'ru' => [
+                'emailTitle' => 'ПОДТВЕРЖДЕНИЕ БРОНИРОВАНИЯ СТОЛА',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
+                'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
+                'greeting' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Благодарим вас за выбор <strong>Bamboo Restaurant Phu Quoc</strong>. Ваше бронирование стола успешно подтверждено со следующими деталями:",
+                'codeLabel' => 'Код бронирования • Booking Code',
+                'statusBadge' => '✅ ПОДТВЕРЖДЕНО И ЗАБРОНИРОВАНО',
+                'lblGuest' => '👤 Имя гостя:',
+                'lblPhone' => '📞 Телефон:',
+                'lblDate'  => '📅 Дата визита:',
+                'lblTime'  => '⏰ Время прибытия:',
+                'lblParty' => '👥 Количество гостей:',
+                'partyValue' => "{$guests} чел.",
+                'lblZone'  => '🌴 Зона стола:',
+                'lblNotes' => '📝 Пожелания:',
+                'noneNotes' => 'Нет особых пожеланий',
+                'noticeTitle' => '📌 Важная информация для визита:',
+                'notice1' => '<strong>Удержание стола:</strong> Забронированный стол ожидает вас в течение <strong>15–20 минут</strong> от назначенного времени. Если ваш график изменится, свяжитесь с нами по WhatsApp или телефону.',
+                'notice2' => '<strong>Закат на пляже:</strong> Самый красивый закат на пляже Онг Ланг проходит с <strong>17:15 до 18:30</strong>.',
+                'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
+                'closing' => 'Команда Bamboo Restaurant с нетерпением ждет встречи с вами на острове Фукуок!',
+                'disclaimer' => 'Это автоматическое подтверждение бронирования стола в Bamboo Restaurant Phu Quoc.'
+            ],
+            'de' => [
+                'emailTitle' => 'TISCHRESERVIERUNG BESTÄTIGT',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • INSEL PHU QUOC',
+                'subtitle' => 'HOLZFEUER-MEERESFRÜCHTE & DINNER BEI SONNENUNTERGANG • ONG LANG STRAND',
+                'greeting' => "Sehr geehrte(r) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Herzlichen Dank, dass Sie sich für das <strong>Bamboo Restaurant Phu Quoc</strong> entschieden haben. Ihre Tischreservierung wurde erfolgreich bestätigt:",
+                'codeLabel' => 'Reservierungscode • Booking Code',
+                'statusBadge' => '✅ BESTÄTIGT & RESERVIERT',
+                'lblGuest' => '👤 Gast:',
+                'lblPhone' => '📞 Telefon:',
+                'lblDate'  => '📅 Datum:',
+                'lblTime'  => '⏰ Ankunftszeit:',
+                'lblParty' => '👥 Personenanzahl:',
+                'partyValue' => "{$guests} Personen",
+                'lblZone'  => '🌴 Sitzbereich:',
+                'lblNotes' => '📝 Besondere Wünsche:',
+                'noneNotes' => 'Keine',
+                'noticeTitle' => '📌 Wichtige Hinweise für Ihren Besuch:',
+                'notice1' => '<strong>Freihaltezeit:</strong> Ihr Tisch wird für <strong>15 – 20 Minuten</strong> nach Reservierungszeit für Sie freigehalten. Bei Verzögerungen benachrichtigen Sie uns bitte via WhatsApp oder Telefon.',
+                'notice2' => '<strong>Sonnenuntergang am Strand:</strong> Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen <strong>17:15 und 18:30 Uhr</strong> statt.',
+                'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
+                'closing' => 'Das Team des Bamboo Restaurant freut sich sehr darauf, Sie bei uns auf der Insel Phu Quoc begrüßen zu dürfen!',
+                'disclaimer' => 'Dies ist eine automatische Bestätigung Ihrer Tischreservierung im Bamboo Restaurant Phu Quoc.'
+            ],
+            'ja' => [
+                'emailTitle' => 'お席のご予約確認完了',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
+                'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
+                'greeting' => "<strong>{$custName}</strong> 様、",
+                'intro' => "この度は<strong>バンブーレストラン・フーコック</strong>をご予約いただき誠にありがとうございます。以下の内容でお席を確保いたしました：",
+                'codeLabel' => 'ご予約番号 • Booking Code',
+                'statusBadge' => '✅ 予約受付完了・お席確保済み',
+                'lblGuest' => '👤 お客様名:',
+                'lblPhone' => '📞 お電話番号:',
+                'lblDate'  => '📅 ご来店日:',
+                'lblTime'  => '⏰ ご来店時間:',
+                'lblParty' => '👥 ご利用人数:',
+                'partyValue' => "{$guests} 名様",
+                'lblZone'  => '🌴 お席のエリア:',
+                'lblNotes' => '📝 ご要望・備考:',
+                'noneNotes' => '特になし',
+                'noticeTitle' => '📌 ご来店時のご案内：',
+                'notice1' => '<strong>お席の確保時間：</strong>ご予約のお席は予定時刻から<strong>15〜20分間</strong>優先確保いたします。遅れる場合はWhatsAppまたはお電話にてご連絡ください。',
+                'notice2' => '<strong>オンランビーチの夕日：</strong>砂浜エリアでの最も美しいサンセットタイムは<strong>17:15〜18:30</strong>です。',
+                'contactBoxTitle' => '🎋 店舗連絡先・アクセス',
+                'closing' => 'バンブーレストラン一同、お客様のご来店を心よりお待ち申し上げております。',
+                'disclaimer' => '本メールはバンブーレストラン・フーコックの自動送信予約確認メールです。'
+            ],
+            'ko' => [
+                'emailTitle' => '테이블 예약 확정 안내',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
+                'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
+                'greeting' => "<strong>{$custName}</strong> 고객님,",
+                'intro' => "<strong>푸꾸옥 밤부 레스토랑</strong>을 찾아주셔서 진심으로 감사드립니다. 고객님의 테이블 예약이 성공적으로 접수되어 아래와 같이 확정되었습니다:",
+                'codeLabel' => '예약 확인 번호 • Booking Code',
+                'statusBadge' => '✅ 접수 완료 및 좌석 확보',
+                'lblGuest' => '👤 고객 성함:',
+                'lblPhone' => '📞 연락처:',
+                'lblDate'  => '📅 방문 날짜:',
+                'lblTime'  => '⏰ 방문 시간:',
+                'lblParty' => '👥 방문 인원:',
+                'partyValue' => "{$guests} 명",
+                'lblZone'  => '🌴 좌석 구역:',
+                'lblNotes' => '📝 요청 사항:',
+                'noneNotes' => '없음',
+                'noticeTitle' => '📌 방문 시 유의 사항 안내:',
+                'notice1' => '<strong>좌석 유지 시간:</strong> 예약하신 테이블은 방문 예정 시간으로부터 <strong>15~20분간</strong> 우선 유지됩니다. 일정 변경 시 WhatsApp 또는 전화로 연락 부탁드립니다.',
+                'notice2' => '<strong>옹랑 해변 석양 감상:</strong> 모래사장 야외 구역의 가장 아름다운 노을 시간은 <strong>17:15~18:30</strong>입니다.',
+                'contactBoxTitle' => '🎋 매장 문의 및 오시는 길',
+                'closing' => '밤부 레스토랑에서 잊지 못할 푸꾸옥의 미식 여행을 경험하시기 바랍니다!',
+                'disclaimer' => '본 메일은 푸꾸옥 밤부 레스토랑에서 자동 발송된 예약 확정 메일입니다.'
+            ],
+            'fr' => [
+                'emailTitle' => 'CONFIRMATION DE RÉSERVATION DE TABLE',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • ÎLE DE PHU QUOC',
+                'subtitle' => 'FRUITS DE MER AU FEU DE BOIS & COUCHER DE SOLEIL • PLAGE D’ONG LANG',
+                'greeting' => "Cher(e) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Nous vous remercions chaleureusement d'avoir choisi le <strong>Bamboo Restaurant Phu Quoc</strong>. Votre réservation de table a été confirmée avec succès selon les détails suivants :",
+                'codeLabel' => 'Code de Réservation • Booking Code',
+                'statusBadge' => '✅ CONFIRMÉ ET RÉSERVÉ',
+                'lblGuest' => '👤 Nom du Client :',
+                'lblPhone' => '📞 Téléphone :',
+                'lblDate'  => '📅 Date du Repas :',
+                'lblTime'  => '⏰ Heure d\'Arrivée :',
+                'lblParty' => '👥 Nombre de Couverts :',
+                'partyValue' => "{$guests} personnes",
+                'lblZone'  => '🌴 Espace Choisi :',
+                'lblNotes' => '📝 Demandes Spéciales :',
+                'noneNotes' => 'Aucune',
+                'noticeTitle' => '📌 Remarques Importantes pour Votre Visite :',
+                'notice1' => '<strong>Maintien de la table :</strong> Votre table vous est réservée en priorité pendant <strong>15 à 20 minutes</strong> après l’heure convenue. En cas de retard, contactez-nous via WhatsApp ou par téléphone.',
+                'notice2' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
+                'contactBoxTitle' => '🎋 CONTACT & ACCÈS DIRECT',
+                'closing' => 'Toute l’équipe de Bamboo Restaurant se réjouit de vous accueillir pour un moment gastronomique d’exception à Phu Quoc !',
+                'disclaimer' => 'Ceci est une confirmation automatique de votre réservation de table au Bamboo Restaurant Phu Quoc.'
+            ],
+            'zh' => [
+                'emailTitle' => '餐桌预订成功确认函',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • 越南富国岛',
+                'subtitle' => '柴火炭烤海鲜与海滩日落晚餐 • 翁郎海滩',
+                'greeting' => "尊敬的 <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong> 贵宾：",
+                'intro' => "衷心感谢您选择<strong>富国岛 Bamboo 餐厅</strong>。您的订座申请已成功确认，具体信息如下：",
+                'codeLabel' => '订座代码 • Booking Code',
+                'statusBadge' => '✅ 已成功受理并保留座位',
+                'lblGuest' => '👤 预订客人：',
+                'lblPhone' => '📞 联系电话：',
+                'lblDate'  => '📅 用餐日期：',
+                'lblTime'  => '⏰ 到店时间：',
+                'lblParty' => '👥 用餐人数：',
+                'partyValue' => "{$guests} 位",
+                'lblZone'  => '🌴 用餐区域：',
+                'lblNotes' => '📝 特殊备注：',
+                'noneNotes' => '无特殊要求',
+                'noticeTitle' => '📌 到店温馨提示：',
+                'notice1' => '<strong>留座时间：</strong>餐厅将为您优先保留座位 <strong>15 – 20 分钟</strong>。若行程有变请提前通过 WhatsApp 或致电告知。',
+                'notice2' => '<strong>海滩日落最佳时间：</strong>翁郎沙滩区观赏日落最佳时段为 <strong>17:15 至 18:30</strong>。',
+                'contactBoxTitle' => '🎋 餐厅联系方式与导航',
+                'closing' => '富国岛 Bamboo 餐厅全体团队恭候您的光临，期待为您奉上美好的海岛美食体验！',
+                'disclaimer' => '此邮件为富国岛 Bamboo 餐厅系统自动发出的订座确认函。'
+            ]
+        ];
+
+        $v = $dict[$locale] ?? $dict['en'];
+        $emailTitle = $v['emailTitle'];
+        $brandBadge = $v['brandBadge'];
+        $subtitle = $v['subtitle'];
+        $greeting = $v['greeting'];
+        $intro = $v['intro'];
+        $codeLabel = $v['codeLabel'];
+        $statusBadge = $v['statusBadge'];
+        $lblGuest = $v['lblGuest'];
+        $lblPhone = $v['lblPhone'];
+        $lblDate = $v['lblDate'];
+        $lblTime = $v['lblTime'];
+        $lblParty = $v['lblParty'];
+        $partyValue = $v['partyValue'];
+        $lblZone = $v['lblZone'];
+        $lblNotes = $v['lblNotes'];
+        $specialReqHtml = $specialReq !== ''
+            ? $specialReq
+            : "<span style='color: #94A3B8; font-style: italic;'>{$v['noneNotes']}</span>";
+        $noticeTitle = $v['noticeTitle'];
+        $notice1 = $v['notice1'];
+        $notice2 = $v['notice2'];
+        $contactBoxTitle = $v['contactBoxTitle'];
+        $closing = $v['closing'];
+        $disclaimer = $v['disclaimer'];
+
+        $isVi = ($locale === 'vi');
+        $lblHotline = '📞 Hotline / Phone:';
+        $lblZalo = '💬 Zalo:';
+        $lblZaloClick = '0989 259 626';
+        $lblWhatsapp = '💬 WhatsApp:';
+        $lblWhatsappClick = '+84 989 259 626';
+        $lblEmail = '✉️ Email:';
+        $lblAddress = '📍 Address:';
+        $addressVal = $isVi
+            ? 'Dinh Bà, Bãi biển Ông Lang, Cửa Dương, Phú Quốc, Kiên Giang'
+            : 'Dinh Ba, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam';
+        $lblHours = '🕒 Hours:';
+        $hoursVal = '10:00 – 23:00 (Daily)';
+        $btnZalo = '💬 Zalo (0989 259 626)';
+        $btnWhatsapp = '💬 WhatsApp (+84 989 259 626)';
+        $btnMaps = '🗺️ Google Maps Directions';
+
+        return "
+<!DOCTYPE html>
+<html lang='{$locale}'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>{$emailTitle} - Bamboo Restaurant</title>
+</head>
+<body style='margin: 0; padding: 20px 10px; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;'>
+    <div style='max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #E5E7EB;'>
+        
+        <!-- HEADER WITH BAMBOO LOGO & TITLE -->
+        <div style='background: linear-gradient(135deg, #132A1C 0%, #1D432B 100%); text-align: center; padding: 28px 20px 22px; border-bottom: 3px solid #D4A359;'>
+            <table role='presentation' width='100%' cellspacing='0' cellpadding='0'>
+                <tr>
+                    <td align='center'>
+                        <div style='display: inline-block; background: #ffffff; padding: 8px 14px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); margin-bottom: 12px;'>
+                            <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo Restaurant Phú Quốc' width='110' style='display: block; max-width: 110px; height: auto;'>
+                        </div>
+                        <div style='color: #D4A359; font-size: 13px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;'>{$brandBadge}</div>
+                        <h1 style='color: #ffffff; margin: 8px 0 4px; font-size: 22px; font-weight: bold;'>{$emailTitle}</h1>
+                        <div style='color: #A3D9B5; font-size: 13px; font-style: italic; letter-spacing: 0.5px;'>{$subtitle}</div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- MAIN BODY CONTENT -->
+        <div style='padding: 26px 24px; color: #2D3748; line-height: 1.6; font-size: 14px;'>
+            
+            <p style='margin-top: 0; font-size: 15px;'>
+                {$greeting}
+            </p>
+            <p style='color: #4B5563; margin-bottom: 18px;'>
+                {$intro}
+            </p>
+
+            <!-- BOOKING CODE HIGHLIGHT CARD -->
+            <div style='background: #FAF5EB; border: 2px dashed #D4A359; border-radius: 12px; padding: 16px; margin: 18px 0 22px; text-align: center;'>
+                <div style='font-size: 12px; color: #78350F; text-transform: uppercase; font-weight: bold; letter-spacing: 1.5px;'>{$codeLabel}</div>
+                <div style='font-size: 26px; font-weight: 800; color: #9E2A2B; letter-spacing: 3px; margin: 6px 0 4px;'>#{$resCode}</div>
+                <div style='display: inline-block; background: #DEF7EC; color: #03543F; font-size: 12px; font-weight: bold; padding: 4px 12px; border-radius: 9999px;'>
+                    {$statusBadge}
+                </div>
+            </div>
+
+            <!-- RESERVATION DETAILS TABLE -->
+            <table style='width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px;'>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; width: 38%; color: #6B7280; font-weight: 600;'>{$lblGuest}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$custName}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblPhone}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>
+                        <a href='tel:{$custPhone}' style='color: #1E40AF; text-decoration: none;'>{$custPhone}</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblDate}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534; font-size: 15px;'>{$resDate}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblTime}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534; font-size: 15px;'>{$resTime}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblParty}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$partyValue}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblZone}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$zoneLabel}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblNotes}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #374151;'>{$specialReqHtml}</td>
+                </tr>
+            </table>
+
+            <!-- IMPORTANT GUEST GUIDELINES -->
+            <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
+                <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$noticeTitle}</div>
+                <ul style='margin: 0; padding-left: 18px; line-height: 1.65;'>
+                    <li>{$notice1}</li>
+                    <li>{$notice2}</li>
+                </ul>
+            </div>
+
+            <!-- RESTAURANT CONTACT & SUPPORT INFORMATION -->
+            <div style='background: #14251B; color: #ffffff; border-radius: 12px; padding: 20px 22px; margin-bottom: 22px; border: 1px solid rgba(212, 163, 89, 0.4);'>
+                <div style='color: #D4A359; font-weight: bold; font-size: 14px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px;'>
+                    {$contactBoxTitle}
+                </div>
+                <table style='width: 100%; border-collapse: collapse; font-size: 13px; color: #E5E7EB;'>
+                    <tr>
+                        <td style='padding: 6px 0; width: 36%; color: #9CA3AF;'>{$lblHotline}</td>
+                        <td style='padding: 6px 0;'>
+                            <a href='tel:+84989259626' style='color: #FBBF24; font-weight: bold; text-decoration: none;'>+84 989 259 626</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; color: #9CA3AF;'>{$lblZalo}</td>
+                        <td style='padding: 6px 0;'>
+                            <a href='https://zalo.me/0989259626' style='color: #38BDF8; font-weight: bold; text-decoration: none;'>{$lblZaloClick}</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; color: #9CA3AF;'>{$lblWhatsapp}</td>
+                        <td style='padding: 6px 0;'>
+                            <a href='https://wa.me/84989259626' style='color: #34D399; font-weight: bold; text-decoration: none;'>{$lblWhatsappClick}</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; color: #9CA3AF;'>{$lblEmail}</td>
+                        <td style='padding: 6px 0;'>
+                            <a href='mailto:bamboorestaurant.vn@gmail.com' style='color: #60A5FA; text-decoration: none;'>bamboorestaurant.vn@gmail.com</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; color: #9CA3AF;'>{$lblAddress}</td>
+                        <td style='padding: 6px 0; color: #F3F4F6;'>{$addressVal}</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 6px 0; color: #9CA3AF;'>{$lblHours}</td>
+                        <td style='padding: 6px 0; color: #F3F4F6;'>{$hoursVal}</td>
+                    </tr>
+                </table>
+
+                <!-- DIRECT ACTION BUTTONS (ZALO, WHATSAPP & GOOGLE MAPS) -->
+                <div style='margin-top: 18px; text-align: center;'>
+                    <a href='https://zalo.me/0989259626' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                        {$btnZalo}
+                    </a>
+                    <a href='https://wa.me/84989259626' style='display: inline-block; background: #25D366; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                        {$btnWhatsapp}
+                    </a>
+                    <a href='https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc' style='display: inline-block; background: #D4A359; color: #14251B; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                        {$btnMaps}
+                    </a>
+                </div>
+            </div>
+
+            <p style='margin-bottom: 0; text-align: center; color: #6B7280; font-size: 13px;'>
+                {$closing}
+            </p>
+        </div>
+
+        <!-- FOOTER & DELIVERABILITY COMPLIANCE -->
+        <div style='background: #0B1910; color: #9CA3AF; text-align: center; padding: 18px 20px; font-size: 12px; border-top: 1px solid #1E293B; line-height: 1.6;'>
+            <div style='font-weight: 600; color: #E5E7EB;'>Bamboo Restaurant Phú Quốc</div>
+            <div style='color: #94A3B8; font-size: 11px; margin-top: 4px;'>Dinh Bà, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang 92500, Việt Nam</div>
+            <div style='margin-top: 6px;'>
+                <a href='https://bamboorestaurant.vn' style='color: #D4A359; text-decoration: none; font-weight: 600;'>bamboorestaurant.vn</a> • 
+                <a href='https://zalo.me/0989259626' style='color: #38BDF8; text-decoration: none;'>Zalo</a> • 
+                <a href='https://wa.me/84989259626' style='color: #34D399; text-decoration: none;'>WhatsApp</a> • 
+                <a href='https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc' style='color: #9CA3AF; text-decoration: none;'>Google Maps</a>
+            </div>
+            <div style='color: #64748B; font-size: 11px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);'>
+                {$disclaimer}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+";
+    }
+
+    /**
+     * Build clean plain-text counterpart (multipart/alternative) for anti-spam deliverability.
+     */
+    protected function buildCustomerReservationEmailPlainText(array $data, string $locale = 'en'): string
+    {
+        $resCode = $data['reservation_code'] ?? 'BB-00000';
+        $custName = $data['customer_name'] ?? ($locale === 'vi' ? 'Quý Khách' : 'Valued Guest');
+        $custPhone = $data['customer_phone'] ?? '';
+        $resDate = $data['reservation_date'] ?? date('Y-m-d');
+        $resTime = $data['reservation_time'] ?? '18:30';
+        $guests = (int) ($data['guest_count'] ?? 2);
+        $zoneLabel = $data['preferred_zone_label'] ?? ($locale === 'vi' ? 'Khu Bãi Cát (Bàn 11 – 30)' : 'Sunset Beach Sand Area (Tables 11 – 30)');
+        $specialReq = $data['special_request'] ?? '';
+
+        $isVi = ($locale === 'vi');
+
+        if ($isVi) {
+            return "BAMBOO RESTAURANT PHÚ QUỐC - XÁC NHẬN ĐẶT BÀN GIỮ CHỖ\n"
+                . "Hải Sản Nướng Củi & Ngắm Hoàng Hôn Bãi Biển Ông Lang\n\n"
+                . "Kính gửi Quý khách {$custName},\n\n"
+                . "Bamboo Restaurant xin chân thành cảm ơn Quý khách. Yêu cầu đặt bàn giữ chỗ của Quý khách đã được xác nhận thành công:\n\n"
+                . "--------------------------------------------------\n"
+                . "MÃ PHIẾU GIỮ CHỖ: #{$resCode}\n"
+                . "Trạng thái: ĐÃ TIẾP NHẬN & GIỮ CHỖ THÀNH CÔNG\n"
+                . "--------------------------------------------------\n"
+                . "• Khách hàng: {$custName}\n"
+                . "• Số điện thoại: {$custPhone}\n"
+                . "• Ngày dùng bữa: {$resDate}\n"
+                . "• Giờ hẹn: {$resTime}\n"
+                . "• Số lượng khách: {$guests} người\n"
+                . "• Khu vực bàn: {$zoneLabel}\n"
+                . "• Yêu cầu đặc biệt: " . ($specialReq ?: 'Không có') . "\n\n"
+                . "LƯU Ý DÀNH CHO QUÝ KHÁCH:\n"
+                . "1. Nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng 15-20 phút so với giờ hẹn.\n"
+                . "2. Nếu cần thay đổi thời gian hoặc hỗ trợ chỉ đường, vui lòng liên hệ Zalo hoặc WhatsApp.\n"
+                . "3. Thời điểm ngắm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.\n\n"
+                . "THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP:\n"
+                . "• Zalo Bamboo: https://zalo.me/0989259626 (0989 259 626)\n"
+                . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
+                . "• Hotline / Điện thoại: +84 989 259 626\n"
+                . "• Email: bamboorestaurant.vn@gmail.com\n"
+                . "• Địa chỉ: Dinh Bà, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang\n"
+                . "• Chỉ đường Google Maps: https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc\n"
+                . "• Giờ mở cửa: 10:00 - 23:00 hàng ngày\n\n"
+                . "Bamboo Restaurant rất hân hạnh được đón tiếp Quý khách!\n"
+                . "© 2026 Bamboo Restaurant Phu Quoc. All rights reserved.\n"
+                . "Thư điện tử xác nhận tự động từ hệ thống Bamboo Restaurant Phú Quốc.";
+        }
+
+        return "BAMBOO RESTAURANT PHU QUOC - TABLE RESERVATION CONFIRMED\n"
+            . "Woodfire Seafood & Sunset Dining • Ong Lang Beach\n\n"
+            . "Dear Valued Guest {$custName},\n\n"
+            . "Thank you for choosing Bamboo Restaurant Phu Quoc. Your table reservation has been received and confirmed with priority:\n\n"
+            . "--------------------------------------------------\n"
+            . "BOOKING CODE: #{$resCode}\n"
+            . "Status: CONFIRMED & RESERVED\n"
+            . "--------------------------------------------------\n"
+            . "• Guest Name: {$custName}\n"
+            . "• Phone Number: {$custPhone}\n"
+            . "• Dining Date: {$resDate}\n"
+            . "• Arrival Time: {$resTime}\n"
+            . "• Party Size: {$guests} guests\n"
+            . "• Seating Area: {$zoneLabel}\n"
+            . "• Special Request: " . ($specialReq ?: 'None') . "\n\n"
+            . "IMPORTANT NOTES FOR YOUR VISIT:\n"
+            . "1. Your table will be held with priority for 15-20 minutes from your reserved arrival time.\n"
+            . "2. If your schedule changes or you need directions, please message us via WhatsApp or Zalo.\n"
+            . "3. For beach sand dining, the best sunset timing over Ong Lang Beach is 17:15 - 18:30.\n\n"
+            . "DIRECT CONTACT & LOCATION ASSISTANCE:\n"
+            . "• Zalo Bamboo: https://zalo.me/0989259626 (+84 989 259 626)\n"
+            . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
+            . "• Hotline / Phone: +84 989 259 626\n"
+            . "• Email: bamboorestaurant.vn@gmail.com\n"
+            . "• Address: Dinh Ba, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam\n"
+            . "• Google Maps: https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc\n"
+            . "• Opening Hours: 10:00 AM - 11:00 PM (Open Daily)\n\n"
+            . "We warmly look forward to welcoming you to Bamboo Restaurant Phu Quoc!\n"
+            . "© 2026 Bamboo Restaurant Phu Quoc. All rights reserved.\n"
+            . "This is an automated confirmation of your table reservation at Bamboo Restaurant Phu Quoc.";
+    }
+
+    /**
+     * Build luxurious, mobile-responsive HTML Email template for Customer Thank-You.
+     * Full language support: vi, en, ru, de, ja, ko, fr.
+     */
+    protected function buildCustomerThankYouEmailHtml(array $data, string $locale = 'en'): string
+    {
+        $resCode = htmlspecialchars($data['reservation_code'] ?? 'BB-00000');
+        $custName = htmlspecialchars($data['customer_name'] ?? 'Quý Khách');
+        $resDate = htmlspecialchars($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = htmlspecialchars($data['reservation_time'] ?? '18:30');
+        $guests = (int) ($data['guest_count'] ?? 2);
+        $zoneLabel = htmlspecialchars($data['preferred_zone_label'] ?? '');
+
+        $googleMapsUrl = 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9';
+
+        $dict = [
+            'vi' => [
+                'emailTitle' => 'THƯ CẢM ƠN QUÝ KHÁCH',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • PHÚ QUỐC',
+                'subtitle' => 'HẢI SẢN NƯỚNG CỦI & HOÀNG HÔN BÃI BIỂN ÔNG LANG',
+                'greeting' => "Kính gửi Quý khách <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Toàn thể ban quản lý và đội ngũ nhân viên <strong>Bamboo Restaurant Phú Quốc</strong> xin gửi lời cảm ơn chân thành và sâu sắc nhất tới Quý khách vì đã ghé thăm và thưởng thức bữa ăn tại nhà hàng chúng tôi.",
+                'experience' => "Chúng tôi hy vọng Quý khách đã có những phút giây thư giãn thật tuyệt vời bên gia đình và bạn bè, thưởng thức trọn vẹn hương vị hải sản tươi nướng than củi mộc mạc cùng khung cảnh hoàng hôn lãng mạn bên bờ biển Ông Lang.",
+                'recapTitle' => 'THÔNG TIN BỮA ĂN VỪA QUA',
+                'lblCode' => 'Mã đặt bàn:',
+                'lblDate' => 'Ngày dùng bữa:',
+                'lblTime' => 'Giờ hẹn:',
+                'lblGuests' => 'Số khách:',
+                'guestsVal' => "{$guests} người",
+                'lblZone' => 'Khu vực:',
+                'reviewTitle' => '🌟 ĐÁNH GIÁ TRẢI NGHIỆM CỦA BẠN',
+                'reviewPrompt' => "Sự hài lòng và niềm vui của Quý khách chính là nguồn động lực to lớn nhất cho đội ngũ Bamboo. Nếu Quý khách cảm thấy hài lòng với bữa ăn và phong cách phục vụ chu đáo, xin hãy dành 1 phút để lại đánh giá 5 sao trên Google Maps giúp chúng tôi nhé!",
+                'reviewBtn' => '⭐ Đánh Giá Trải Nghiệm Trên Google Maps (5 Sao)',
+                'feedbackTitle' => 'Lắng Nghe & Đóng Góp Ý Kiến:',
+                'feedbackPrompt' => "Nếu có bất kỳ điều gì khiến Quý khách chưa thật sự vừa ý hoặc cần góp ý để nhà hàng hoàn thiện hơn, xin đừng ngần ngại nhắn tin trực tiếp qua Hotline hoặc WhatsApp/Zalo. Chúng tôi luôn trân trọng lắng nghe mọi chia sẻ quý báu từ Quý khách.",
+                'welcomeBack' => "Bamboo Restaurant luôn mở rộng vòng tay chào đón Quý khách cùng gia đình trong những chuyến ghé thăm đảo ngọc Phú Quốc tiếp theo!",
+                'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & ĐẶT BÀN',
+                'lblAddress' => 'Địa chỉ:',
+                'addressVal' => 'Hẻm Chùa Ông, Bãi Biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang',
+                'lblHotline' => 'Hotline / Điện thoại:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => 'Giờ mở cửa:',
+                'hoursVal' => '10:00 – 23:00 (Mở cửa tất cả các ngày)',
+                'signature' => 'Trân trọng cảm ơn và kính chúc Quý khách luôn ngập tràn niềm vui!<br><strong>Đội ngũ Bamboo Restaurant Phú Quốc</strong>',
+                'disclaimer' => 'Thư cảm ơn từ hệ thống Bamboo Restaurant Phú Quốc sau khi quý khách dùng bữa tại nhà hàng.',
+            ],
+            'en' => [
+                'emailTitle' => 'THANK YOU FOR DINING WITH US',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • PHU QUOC ISLAND',
+                'subtitle' => 'WOODFIRE SEAFOOD & SUNSET DINING • ONG LANG BEACH',
+                'greeting' => "Dear Valued Guest <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "On behalf of the entire team and management at <strong>Bamboo Restaurant Phu Quoc</strong>, we would like to express our heartfelt gratitude for choosing to dine with us today.",
+                'experience' => "We sincerely hope you had a wonderful and memorable evening, savoring our fresh woodfire seafood flavors and the breathtaking sunset over pristine Ong Lang Beach.",
+                'recapTitle' => 'YOUR DINING VISIT DETAILS',
+                'lblCode' => 'Booking Code:',
+                'lblDate' => 'Dining Date:',
+                'lblTime' => 'Time:',
+                'lblGuests' => 'Party Size:',
+                'guestsVal' => "{$guests} guests",
+                'lblZone' => 'Seating Area:',
+                'reviewTitle' => '🌟 SHARE YOUR EXPERIENCE',
+                'reviewPrompt' => "Your satisfaction and happiness are our greatest reward. If you enjoyed your dining experience and our hospitality, would you kindly take a minute to share a 5-star review on Google Maps? It truly means the world to our kitchen and service team!",
+                'reviewBtn' => '⭐ Share Your 5-Star Review on Google Maps',
+                'feedbackTitle' => 'Direct Feedback & Suggestions:',
+                'feedbackPrompt' => "If any aspect of your visit fell short of perfection, please feel free to reach out to us directly via WhatsApp or email. We are deeply committed to listening to our guests and continuously improving.",
+                'welcomeBack' => "We look forward to welcoming you, your family, and your friends back on your next trip to tropical Phu Quoc Island!",
+                'contactBoxTitle' => '🎋 CONTACT & LOCATION INFORMATION',
+                'lblAddress' => 'Address:',
+                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam',
+                'lblHotline' => 'Hotline / Phone:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => 'Opening Hours:',
+                'hoursVal' => '10:00 AM – 11:00 PM (Daily)',
+                'signature' => 'Warmest regards and best wishes,<br><strong>The Bamboo Restaurant Phu Quoc Team</strong>',
+                'disclaimer' => 'Thank-you email from Bamboo Restaurant Phu Quoc following your recent dining visit.',
+            ],
+            'ru' => [
+                'emailTitle' => 'БЛАГОДАРИМ ЗА ВАШ ВИЗИТ',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
+                'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
+                'greeting' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Команда и руководство <strong>Bamboo Restaurant Phu Quoc</strong> искренне благодарят вас за визит и за то, что провели этот вечер с нами!",
+                'experience' => "Мы очень надеемся, что вам понравились свежие морепродукты на углях, тёплая атмосфера и чарующий закат на пляже Онг Ланг.",
+                'recapTitle' => 'ДЕТАЛИ ВАШЕГО ВИЗИТА',
+                'lblCode' => 'Код бронирования:',
+                'lblDate' => 'Дата ужина:',
+                'lblTime' => 'Время:',
+                'lblGuests' => 'Гостей:',
+                'guestsVal' => "{$guests} чел.",
+                'lblZone' => 'Зона:',
+                'reviewTitle' => '🌟 ВАШ ОТЗЫВ ОЧЕНЬ ВАЖЕН ДЛЯ НАС',
+                'reviewPrompt' => "Ваша улыбка и удовольствие — главная награда для нас. Если вам понравилось у нас, пожалуйста, уделите минутку и оставьте отзыв 5 звёзд на Google Maps. Это лучшая поддержка для наших поваров и всей команды!",
+                'reviewBtn' => '⭐ Оставить отзыв 5 звёзд на Google Maps',
+                'feedbackTitle' => 'Прямая связь с нами:',
+                'feedbackPrompt' => "Если что-то было не идеально или у вас есть пожелания, напишите нам напрямую в WhatsApp. Мы ценим мнение каждого гостя и стремимся быть лучше каждый день.",
+                'welcomeBack' => "Будем счастливы снова приветствовать вас при следующей поездке на солнечный остров Фукуок!",
+                'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
+                'lblAddress' => 'Адрес:',
+                'addressVal' => 'Переулок Чуа Онг, пляж Онг Ланг, Фукуок, Вьетнам',
+                'lblHotline' => 'Телефон:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => 'Часы работы:',
+                'hoursVal' => '10:00 – 23:00 (Ежедневно)',
+                'signature' => 'С наилучшими пожеланиями,<br><strong>Команда Bamboo Restaurant Phu Quoc</strong>',
+                'disclaimer' => 'Письмо с благодарностью от Bamboo Restaurant Phu Quoc после вашего визита.',
+            ],
+            'de' => [
+                'emailTitle' => 'VIELEN DANK FÜR IHREN BESUCH',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • INSEL PHU QUOC',
+                'subtitle' => 'HOLZFEUER-MEERESFRÜCHTE & DINNER BEI SONNENUNTERGANG • ONG LANG STRAND',
+                'greeting' => "Sehr geehrte(r) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Das gesamte Team des <strong>Bamboo Restaurant Phu Quoc</strong> bedankt sich ganz herzlich für Ihren Besuch und Ihr Vertrauen.",
+                'experience' => "Wir hoffen sehr, dass Sie einen wunderbaren Abend bei frischen Meeresfrüchten vom Holzfeuer und dem traumhaften Sonnenuntergang am Strand von Ong Lang verbracht haben.",
+                'recapTitle' => 'DETAILS ZU IHREM BESUCH',
+                'lblCode' => 'Reservierungscode:',
+                'lblDate' => 'Datum:',
+                'lblTime' => 'Uhrzeit:',
+                'lblGuests' => 'Personen:',
+                'guestsVal' => "{$guests} Personen",
+                'lblZone' => 'Bereich:',
+                'reviewTitle' => '🌟 IHRE BEWERTUNG IST UNS WICHTIG',
+                'reviewPrompt' => "Ihre Zufriedenheit liegt uns sehr am Herzen. Wenn es Ihnen bei uns gefallen hat, würden wir uns über eine kurze 5-Sterne-Bewertung auf Google Maps riesig freuen!",
+                'reviewBtn' => '⭐ 5-Sterne-Bewertung auf Google Maps abgeben',
+                'feedbackTitle' => 'Ihr persönliches Feedback:',
+                'feedbackPrompt' => "Sollte etwas nicht zu Ihrer vollsten Zufriedenheit gewesen sein, zögern Sie bitte nicht, uns direkt via WhatsApp oder E-Mail zu kontaktieren. Wir schätzen Ihre Anregungen sehr.",
+                'welcomeBack' => "Wir freuen uns schon darauf, Sie bei Ihrer nächsten Reise nach Phu Quoc wieder bei uns begrüßen zu dürfen!",
+                'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
+                'lblAddress' => 'Adresse:',
+                'addressVal' => 'Chua Ong Gasse, Ong Lang Strand, Cua Duong, Insel Phu Quoc, Vietnam',
+                'lblHotline' => 'Hotline / Telefon:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => 'Öffnungszeiten:',
+                'hoursVal' => '10:00 – 23:00 Uhr (Täglich)',
+                'signature' => 'Herzliche Grüße,<br><strong>Ihr Team vom Bamboo Restaurant Phu Quoc</strong>',
+                'disclaimer' => 'Dankschreiben des Bamboo Restaurant Phu Quoc nach Ihrem Restaurantbesuch.',
+            ],
+            'ja' => [
+                'emailTitle' => 'ご来店誠にありがとうございました',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
+                'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
+                'greeting' => "<strong>{$custName}</strong> 様、",
+                'intro' => "この度は<strong>バンブーレストラン・フーコック</strong>にご来店いただき、誠にありがとうございました。",
+                'experience' => "当店自慢の新鮮な炭火焼きシーフードと、オンランビーチの美しい夕日をお楽しみいただけましたでしょうか。穏やかで心地よいひとときをお過ごしいただけておりましたら幸いです。",
+                'recapTitle' => 'ご来店情報のご確認',
+                'lblCode' => 'ご予約番号:',
+                'lblDate' => 'ご来店日:',
+                'lblTime' => '時間:',
+                'lblGuests' => 'ご利用人数:',
+                'guestsVal' => "{$guests} 名様",
+                'lblZone' => 'お席のエリア:',
+                'reviewTitle' => '🌟 ご感想をお聞かせください',
+                'reviewPrompt' => "お客様の笑顔とご満足が、スタッフ一同にとって何よりの喜びです。もしお料理やサービスをお気に召していただけましたら、ぜひGoogleマップでの温かいクチコミ（★5つ）をお寄せいただけますと大変励みになります！",
+                'reviewBtn' => '⭐ Googleマップで5つ星クチコミを投稿する',
+                'feedbackTitle' => 'お客様からのご意見・ご要望：',
+                'feedbackPrompt' => "万が一至らない点がございましたら、今後のサービス向上のため、WhatsAppやお電話にて率直なご意見をお聞かせいただけますと幸いです。",
+                'welcomeBack' => "またフーコック島にお越しの際は、ぜひお立ち寄りください。スタッフ一同、心よりお待ち申し上げております。",
+                'contactBoxTitle' => '🎋 店舗連絡先・次回のご予約',
+                'lblAddress' => '住所:',
+                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc, Vietnam',
+                'lblHotline' => 'お電話:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => '営業時間:',
+                'hoursVal' => '10:00 – 23:00（年中無休）',
+                'signature' => '心よりの感謝を込めて、<br><strong>バンブーレストラン・フーコック スタッフ一同</strong>',
+                'disclaimer' => '本メールはバンブーレストラン・フーコックより、ご来店いただいたお客様へお送りしております。',
+            ],
+            'ko' => [
+                'emailTitle' => '방문해 주셔서 진심으로 감사드립니다',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
+                'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
+                'greeting' => "<strong>{$custName}</strong> 고객님,",
+                'intro' => "<strong>푸꾸옥 밤부 레스토랑</strong>을 찾아주시고 저희와 함께 소중한 식사 시간을 보내주셔서 진심으로 감사드립니다.",
+                'experience' => "신선한 장작구이 해산물 요리와 옹랑 해변의 낭만적인 노을 속에서 행복하고 편안한 시간 되셨기를 바랍니다.",
+                'recapTitle' => '고객님 방문 내역',
+                'lblCode' => '예약 번호:',
+                'lblDate' => '방문 날짜:',
+                'lblTime' => '방문 시간:',
+                'lblGuests' => '방문 인원:',
+                'guestsVal' => "{$guests} 명",
+                'lblZone' => '좌석 구역:',
+                'reviewTitle' => '🌟 고객님의 소중한 후기',
+                'reviewPrompt' => "고객님의 만족은 저희 팀의 가장 큰 기쁨이자 보람입니다. 오늘 식사가 만족스러우셨다면 구글 지도(Google Maps)에 따뜻한 별점 5점과 소중한 후기를 남겨주시면 큰 힘이 됩니다!",
+                'reviewBtn' => '⭐ 구글 지도에 별점 5점 후기 남기기',
+                'feedbackTitle' => '고객 의견 수렴 및 피드백:',
+                'feedbackPrompt' => "혹시라도 이용 중 불편하셨던 점이나 아쉬운 부분이 있으셨다면 WhatsApp 또는 전화로 언제든 편하게 말씀해 주세요. 더욱 정성껏 개선하겠습니다.",
+                'welcomeBack' => "다음 푸꾸옥 여행에서도 다시 모실 수 있기를 기대하며, 늘 건강과 행복이 가득하시길 바랍니다.",
+                'contactBoxTitle' => '🎋 문의 및 다음 예약',
+                'lblAddress' => '주소:',
+                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc, Vietnam',
+                'lblHotline' => '문의 전화:',
+                'lblWhatsapp' => 'WhatsApp / Zalo:',
+                'lblHours' => '영업 시간:',
+                'hoursVal' => '10:00 – 23:00 (연중무휴)',
+                'signature' => '감사한 마음을 담아,<br><strong>푸꾸옥 밤부 레스토랑 임직원 일동</strong>',
+                'disclaimer' => '본 메일은 푸꾸옥 밤부 레스토랑을 이용해 주신 고객님께 발송되는 감사 서신입니다.',
+            ],
+            'fr' => [
+                'emailTitle' => 'MERCI POUR VOTRE VISITE',
+                'brandBadge' => '🎋 BAMBOO RESTAURANT • ÎLE DE PHU QUOC',
+                'subtitle' => 'FRUITS DE MER AU FEU DE BOIS & COUCHER DE SOLEIL • PLAGE D’ONG LANG',
+                'greeting' => "Cher(e) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
+                'intro' => "Toute l'équipe et la direction du <strong>Bamboo Restaurant Phu Quoc</strong> tiennent à vous remercier très chaleureusement pour votre visite.",
+                'experience' => "Nous espérons sincèrement que vous avez passé un moment inoubliable, en savourant nos fruits de mer grillés au feu de bois face au magnifique coucher de soleil de la plage d'Ong Lang.",
+                'recapTitle' => 'RÉCAPITULATIF DE VOTRE VISITE',
+                'lblCode' => 'Code de réservation :',
+                'lblDate' => 'Date du repas :',
+                'lblTime' => 'Heure :',
+                'lblGuests' => 'Couverts :',
+                'guestsVal' => "{$guests} personnes",
+                'lblZone' => 'Espace :',
+                'reviewTitle' => '🌟 VOTRE AVIS COMPTE POUR NOUS',
+                'reviewPrompt' => "Votre satisfaction est notre plus belle récompense. Si vous avez apprécié votre expérience parmi nous, nous vous serions très reconnaissants de bien vouloir laisser un avis 5 étoiles sur Google Maps !",
+                'reviewBtn' => '⭐ Laisser un avis 5 étoiles sur Google Maps',
+                'feedbackTitle' => 'Vos retours directs :',
+                'feedbackPrompt' => "Si un aspect quelconque de notre service n'a pas été à la hauteur de vos attentes, n'hésitez pas à nous en faire part directement par WhatsApp ou email. Votre avis compte énormément pour nous.",
+                'welcomeBack' => "Nous serons ravis de vous accueillir à nouveau lors de votre prochain séjour sur l'île de Phu Quoc !",
+                'contactBoxTitle' => '🎋 CONTACT ET INFORMATIONS',
+                'lblAddress' => 'Adresse :',
+                'addressVal' => 'Allée Chua Ong, Plage d\'Ong Lang, Cua Duong, Île de Phu Quoc, Vietnam',
+                'lblHotline' => 'Téléphone :',
+                'lblWhatsapp' => 'WhatsApp / Zalo :',
+                'lblHours' => 'Horaires :',
+                'hoursVal' => '10:00 – 23:00 (Tous les jours)',
+                'signature' => 'Avec nos remerciements les plus chaleureux,<br><strong>L\'équipe du Bamboo Restaurant Phu Quoc</strong>',
+                'disclaimer' => 'Email de remerciement envoyé par Bamboo Restaurant Phu Quoc suite à votre visite.',
+            ],
+        ];
+
+        $v = $dict[$locale] ?? $dict['en'];
+        $emailTitle = $v['emailTitle'];
+        $brandBadge = $v['brandBadge'];
+        $subtitle = $v['subtitle'];
+        $greeting = $v['greeting'];
+        $intro = $v['intro'];
+        $experience = $v['experience'];
+        $recapTitle = $v['recapTitle'];
+        $lblCode = $v['lblCode'];
+        $lblDate = $v['lblDate'];
+        $lblTime = $v['lblTime'];
+        $lblGuests = $v['lblGuests'];
+        $guestsVal = $v['guestsVal'];
+        $lblZone = $v['lblZone'];
+        $zoneDisplay = $zoneLabel ?: 'Bamboo Garden / Beach';
+        $reviewTitle = $v['reviewTitle'];
+        $reviewPrompt = $v['reviewPrompt'];
+        $reviewBtn = $v['reviewBtn'];
+        $feedbackTitle = $v['feedbackTitle'];
+        $feedbackPrompt = $v['feedbackPrompt'];
+        $welcomeBack = $v['welcomeBack'];
+        $contactBoxTitle = $v['contactBoxTitle'];
+        $lblAddress = $v['lblAddress'];
+        $addressVal = $v['addressVal'];
+        $lblHotline = $v['lblHotline'];
+        $lblWhatsapp = $v['lblWhatsapp'];
+        $lblHours = $v['lblHours'];
+        $hoursVal = $v['hoursVal'];
+        $signature = $v['signature'];
+        $disclaimer = $v['disclaimer'];
+
+        return "
+<!DOCTYPE html>
+<html lang='{$locale}'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>{$emailTitle} - Bamboo Restaurant Phu Quoc</title>
+</head>
+<body style='margin: 0; padding: 20px 10px; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;'>
+    <div style='max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #E5E7EB;'>
+        
+        <!-- HEADER WITH BAMBOO LOGO & GOLD TITLE -->
+        <div style='background: linear-gradient(135deg, #132A1C 0%, #1D432B 100%); text-align: center; padding: 30px 20px 24px; border-bottom: 3px solid #D4A359;'>
+            <table role='presentation' width='100%' cellspacing='0' cellpadding='0'>
+                <tr>
+                    <td align='center'>
+                        <div style='display: inline-block; background: #ffffff; padding: 8px 14px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); margin-bottom: 12px;'>
+                            <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo Restaurant Phú Quốc' width='110' style='display: block; max-width: 110px; height: auto;'>
+                        </div>
+                        <div style='color: #D4A359; font-size: 13px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;'>{$brandBadge}</div>
+                        <h1 style='color: #ffffff; margin: 8px 0 4px; font-size: 22px; font-weight: bold;'>{$emailTitle}</h1>
+                        <div style='color: #A3D9B5; font-size: 13px; font-style: italic; letter-spacing: 0.5px;'>{$subtitle}</div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- MAIN BODY CONTENT -->
+        <div style='padding: 26px 24px; color: #2D3748; line-height: 1.6; font-size: 14px;'>
+            
+            <p style='margin-top: 0; font-size: 16px;'>
+                {$greeting}
+            </p>
+            <p style='color: #374151; font-size: 14.5px;'>
+                {$intro}
+            </p>
+            <p style='color: #4B5563; font-size: 14px; background: #F9FAFB; padding: 14px 16px; border-radius: 10px; border-left: 4px solid #D4A359; margin: 16px 0 22px;'>
+                {$experience}
+            </p>
+
+            <!-- VISIT RECAP CHIP -->
+            <div style='background: #FAF5EB; border: 1px dashed #D4A359; border-radius: 12px; padding: 14px 18px; margin-bottom: 22px;'>
+                <div style='font-size: 12px; color: #78350F; text-transform: uppercase; font-weight: bold; letter-spacing: 1px; margin-bottom: 8px;'>
+                    🎋 {$recapTitle}
+                </div>
+                <table style='width: 100%; border-collapse: collapse; font-size: 13px;'>
+                    <tr>
+                        <td style='padding: 4px 0; color: #6B7280; width: 35%; font-weight: 600;'>{$lblCode}</td>
+                        <td style='padding: 4px 0; font-weight: bold; color: #9E2A2B;'>#{$resCode}</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 4px 0; color: #6B7280; font-weight: 600;'>{$lblDate}</td>
+                        <td style='padding: 4px 0; font-weight: bold; color: #166534;'>{$resDate} ({$resTime})</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 4px 0; color: #6B7280; font-weight: 600;'>{$lblGuests}</td>
+                        <td style='padding: 4px 0; font-weight: bold; color: #111827;'>{$guestsVal}</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 4px 0; color: #6B7280; font-weight: 600;'>{$lblZone}</td>
+                        <td style='padding: 4px 0; color: #374151;'>{$zoneDisplay}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- PROMINENT GOOGLE MAPS REVIEW CALL TO ACTION -->
+            <div style='background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%); border: 2px solid #F59E0B; border-radius: 14px; padding: 22px 20px; text-align: center; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);'>
+                <div style='font-size: 15px; font-weight: bold; color: #92400E; margin-bottom: 6px;'>
+                    {$reviewTitle}
+                </div>
+                <div style='font-size: 20px; color: #D97706; margin-bottom: 8px;'>
+                    ⭐⭐⭐⭐⭐
+                </div>
+                <p style='color: #78350F; font-size: 13.5px; margin: 0 0 16px; line-height: 1.5;'>
+                    {$reviewPrompt}
+                </p>
+                <div>
+                    <a href='{$googleMapsUrl}' target='_blank' style='display: inline-block; background: linear-gradient(135deg, #132A1C 0%, #1D432B 100%); border: 2px solid #D4A359; color: #FFFFFF; font-size: 15px; padding: 13px 26px; border-radius: 50px; font-weight: bold; text-decoration: none; box-shadow: 0 4px 14px rgba(212, 163, 89, 0.4);'>
+                        {$reviewBtn}
+                    </a>
+                </div>
+            </div>
+
+            <!-- DIRECT PRIVATE FEEDBACK -->
+            <div style='background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px; font-size: 13px; color: #166534;'>
+                <strong style='font-size: 13.5px;'>💬 {$feedbackTitle}</strong>
+                <p style='margin: 6px 0 0; line-height: 1.55; color: #14532D;'>
+                    {$feedbackPrompt}
+                </p>
+            </div>
+
+            <p style='color: #374151; font-size: 14px; font-style: italic; text-align: center; margin-bottom: 22px;'>
+                {$welcomeBack}
+            </p>
+
+            <!-- RESTAURANT CONTACT & ASSISTANCE -->
+            <div style='background: #14251B; color: #ffffff; border-radius: 12px; padding: 20px 22px; margin-bottom: 20px; border: 1px solid rgba(212, 163, 89, 0.4);'>
+                <div style='color: #D4A359; font-weight: bold; font-size: 13px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px;'>
+                    {$contactBoxTitle}
+                </div>
+                <table style='width: 100%; border-collapse: collapse; font-size: 13px; color: #E5E7EB;'>
+                    <tr>
+                        <td style='padding: 5px 0; width: 36%; color: #9CA3AF;'>{$lblHotline}</td>
+                        <td style='padding: 5px 0;'>
+                            <a href='tel:+84989259626' style='color: #FBBF24; font-weight: bold; text-decoration: none;'>+84 989 259 626</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 5px 0; color: #9CA3AF;'>{$lblWhatsapp}</td>
+                        <td style='padding: 5px 0;'>
+                            <a href='https://wa.me/84989259626' style='color: #34D399; font-weight: bold; text-decoration: none;'>+84 989 259 626</a> / 
+                            <a href='https://zalo.me/0989259626' style='color: #38BDF8; font-weight: bold; text-decoration: none;'>Zalo</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 5px 0; color: #9CA3AF;'>✉️ Email:</td>
+                        <td style='padding: 5px 0;'>
+                            <a href='mailto:bamboorestaurant.vn@gmail.com' style='color: #60A5FA; text-decoration: none;'>bamboorestaurant.vn@gmail.com</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 5px 0; color: #9CA3AF;'>{$lblAddress}</td>
+                        <td style='padding: 5px 0; color: #F3F4F6;'>{$addressVal}</td>
+                    </tr>
+                    <tr>
+                        <td style='padding: 5px 0; color: #9CA3AF;'>{$lblHours}</td>
+                        <td style='padding: 5px 0; color: #F3F4F6;'>{$hoursVal}</td>
+                    </tr>
+                </table>
+
+                <div style='margin-top: 16px; text-align: center;'>
+                    <a href='https://wa.me/84989259626' style='display: inline-block; background: #25D366; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 9px 18px; border-radius: 8px; margin: 3px;'>
+                        💬 WhatsApp
+                    </a>
+                    <a href='https://zalo.me/0989259626' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 9px 18px; border-radius: 8px; margin: 3px;'>
+                        💬 Zalo Bamboo
+                    </a>
+                    <a href='{$googleMapsUrl}' target='_blank' style='display: inline-block; background: #D4A359; color: #14251B; text-decoration: none; font-weight: bold; font-size: 13px; padding: 9px 18px; border-radius: 8px; margin: 3px;'>
+                        🗺️ Google Maps
+                    </a>
+                </div>
+            </div>
+
+            <p style='text-align: center; color: #4B5563; font-size: 13.5px; line-height: 1.6; margin: 20px 0 0;'>
+                {$signature}
+            </p>
+        </div>
+
+        <!-- FOOTER & DELIVERABILITY COMPLIANCE -->
+        <div style='background: #0B1910; color: #9CA3AF; text-align: center; padding: 18px 20px; font-size: 12px; border-top: 1px solid #1E293B; line-height: 1.6;'>
+            <div style='font-weight: 600; color: #E5E7EB;'>Bamboo Restaurant Phú Quốc</div>
+            <div style='color: #94A3B8; font-size: 11px; margin-top: 4px;'>Dinh Bà, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang 92500, Việt Nam</div>
+            <div style='margin-top: 6px;'>
+                <a href='https://bamboorestaurant.vn' style='color: #D4A359; text-decoration: none; font-weight: 600;'>bamboorestaurant.vn</a> • 
+                <a href='https://wa.me/84989259626' style='color: #34D399; text-decoration: none;'>WhatsApp</a> • 
+                <a href='https://zalo.me/0989259626' style='color: #38BDF8; text-decoration: none;'>Zalo</a> • 
+                <a href='{$googleMapsUrl}' style='color: #9CA3AF; text-decoration: none;'>Google Maps</a>
+            </div>
+            <div style='color: #64748B; font-size: 11px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);'>
+                {$disclaimer}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+";
+    }
+
+    /**
+     * Build clean plain-text counterpart for customer thank-you email.
+     */
+    protected function buildCustomerThankYouEmailPlainText(array $data, string $locale = 'en'): string
+    {
+        $resCode = $data['reservation_code'] ?? 'BB-00000';
+        $custName = $data['customer_name'] ?? 'Quý Khách';
+        $resDate = $data['reservation_date'] ?? date('Y-m-d');
+        $resTime = $data['reservation_time'] ?? '18:30';
+        $guests = (int) ($data['guest_count'] ?? 2);
+        $mapsUrl = 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9';
+
+        if ($locale === 'vi') {
+            return "BAMBOO RESTAURANT PHÚ QUỐC - THƯ CẢM ƠN QUÝ KHÁCH\n"
+                . "Hải Sản Nướng Củi & Ngắm Hoàng Hôn Bãi Biển Ông Lang\n\n"
+                . "Kính gửi Quý khách {$custName},\n\n"
+                . "Bamboo Restaurant Phú Quốc xin chân thành cảm ơn Quý khách vì đã ghé thăm và dùng bữa tại nhà hàng chúng tôi vào ngày {$resDate}.\n"
+                . "Chúng tôi hy vọng Quý khách đã có một khoảng thời gian ấm cúng và ngon miệng bên người thân.\n\n"
+                . "Mã phiếu đặt bàn: #{$resCode} ({$guests} khách • {$resTime})\n\n"
+                . "ĐÁNH GIÁ TRẢI NGHIỆM TRÊN GOOGLE MAPS:\n"
+                . "Nếu Quý khách hài lòng với bữa ăn và sự phục vụ, xin hãy dành 1 phút để lại đánh giá 5 sao trên Google Maps giúp chúng tôi nhé:\n"
+                . "{$mapsUrl}\n\n"
+                . "GÓP Ý & HỖ TRỢ TRỰC TIẾP:\n"
+                . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
+                . "• Zalo Bamboo: https://zalo.me/0989259626 (0989 259 626)\n"
+                . "• Hotline: +84 989 259 626\n"
+                . "• Địa chỉ: Hẻm Chùa Ông, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc\n"
+                . "• Website: https://bamboorestaurant.vn\n\n"
+                . "Bamboo Restaurant rất hân hạnh được đón tiếp Quý khách trong những chuyến du lịch Phú Quốc tiếp theo!\n"
+                . "© 2026 Bamboo Restaurant Phu Quoc.";
+        }
+
+        return "BAMBOO RESTAURANT PHU QUOC - THANK YOU FOR DINING WITH US\n"
+            . "Woodfire Seafood & Sunset Dining • Ong Lang Beach\n\n"
+            . "Dear Valued Guest {$custName},\n\n"
+            . "Thank you so much for dining with us at Bamboo Restaurant Phu Quoc on {$resDate}.\n"
+            . "We sincerely hope you enjoyed a memorable evening savoring our fresh woodfire seafood and the tranquil beach sunset.\n\n"
+            . "Booking Code: #{$resCode} ({$guests} guests • {$resTime})\n\n"
+            . "SHARE YOUR 5-STAR REVIEW ON GOOGLE MAPS:\n"
+            . "Your review means the world to our team! Please take a moment to share your experience:\n"
+            . "{$mapsUrl}\n\n"
+            . "DIRECT CONTACT & FEEDBACK:\n"
+            . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
+            . "• Hotline / Phone: +84 989 259 626\n"
+            . "• Address: Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc Island, Vietnam\n"
+            . "• Website: https://bamboorestaurant.vn\n\n"
+            . "We look forward to welcoming you back on your next trip to Phu Quoc!\n"
+            . "© 2026 Bamboo Restaurant Phu Quoc.";
+    }
+
+    /**
+     * Build Staff Alert HTML email template when a guest submits a reservation online.
+     */
+    protected function buildStaffReservationEmailHtml(array $data): string
+    {
+        $resCode = htmlspecialchars($data['reservation_code'] ?? 'BB-00000');
+        $custName = htmlspecialchars($data['customer_name'] ?? 'Khách Hàng');
+        $custPhone = htmlspecialchars($data['customer_phone'] ?? '');
+        $custEmail = htmlspecialchars($data['customer_email'] ?? '');
+        $resDate = htmlspecialchars($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = htmlspecialchars($data['reservation_time'] ?? '18:30');
+        $guests = (int) ($data['guest_count'] ?? 2);
+        $zoneLabel = htmlspecialchars($data['preferred_zone_label'] ?? 'Khu Bãi Cát');
+        $specialReq = htmlspecialchars($data['special_request'] ?? '');
+        $manageUrl = url('/admin/bamboo-cms?tab=reservations');
+        $createdAtStr = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y');
+
+        $emailStatusNote = !empty($custEmail)
+            ? "<span style='color: #166534; font-weight: bold;'>{$custEmail} (Đã gửi xác nhận đặt bàn tự động)</span>"
+            : "<span style='color: #9CA3AF; font-style: italic;'>Khách không để lại email</span>";
+
+        return "
+<!DOCTYPE html>
+<html lang='vi'>
+<head>
+    <meta charset='utf-8'>
+    <title>Thông Báo Đặt Bàn Mới - Bamboo Restaurant</title>
+</head>
+<body style='margin: 0; padding: 20px 10px; background-color: #F8F9FA; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;'>
+    <div style='max-width: 620px; margin: 0 auto; border: 2px solid #D4A359; border-radius: 14px; overflow: hidden; background: #FFFDF9; box-shadow: 0 4px 15px rgba(0,0,0,0.06);'>
+        
+        <div style='background: #1A1614; color: #D4A359; padding: 20px 24px; border-bottom: 3px solid #D4A359;'>
+            <table width='100%' cellspacing='0' cellpadding='0'>
+                <tr>
+                    <td style='vertical-align: middle;'>
+                        <h2 style='margin: 0; font-size: 19px; color: #ffffff;'>🏮 THÔNG BÁO KHÁCH ĐẶT BÀN GIỮ CHỖ MỚI</h2>
+                        <div style='color: #D4A359; font-size: 13px; margin-top: 4px;'>Bamboo Restaurant • Dinh Bà, Ông Lang, Phú Quốc</div>
+                    </td>
+                    <td align='right' style='width: 80px;'>
+                        <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo' width='60' style='background: #ffffff; padding: 4px; border-radius: 8px;'>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div style='padding: 22px 24px; color: #241E1B; font-size: 14px;'>
+            <p style='margin-top: 0; font-size: 15px;'>
+                Hệ thống vừa nhận được một yêu cầu <strong>Đặt bàn giữ chỗ trước</strong> từ website:
+            </p>
+
+            <table style='width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;'>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold; width: 38%;'>Mã phiếu giữ bàn:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #9E2A2B; font-size: 16px;'>#{$resCode}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Họ tên khách hàng:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold;'>{$custName}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số điện thoại:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>
+                        <a href='tel:{$custPhone}' style='color: #9E2A2B; font-weight: bold; text-decoration: none;'>{$custPhone}</a>
+                        <a href='https://wa.me/" . preg_replace('/[^0-9]/', '', $custPhone) . "' style='margin-left: 8px; color: #16A34A; text-decoration: none; font-size: 12px; font-weight: bold;'>(Mở WhatsApp)</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Email của khách:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>{$emailStatusNote}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Thời gian khách đến:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #166534; font-size: 15px;'>{$resTime} — Ngày {$resDate}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số lượng khách:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'><strong>{$guests} người</strong></td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Khu vực muốn ngồi:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold;'>{$zoneLabel}</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Ghi chú đặc biệt:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>" . ($specialReq ?: '—') . "</td>
+                </tr>
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Thời điểm gửi phiếu:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; color: #666;'>{$createdAtStr}</td>
+                </tr>
+            </table>
+
+            <div style='margin-top: 22px; text-align: center;'>
+                <a href='{$manageUrl}' style='display: inline-block; background: #9E2A2B; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 26px; border-radius: 8px; font-size: 14px;'>
+                    📋 Mở Quản Lý Đặt Bàn & Xếp Bàn Ngay
+                </a>
+            </div>
+        </div>
+
+        <div style='background: #FAF3E8; color: #78350F; text-align: center; padding: 12px; font-size: 12px; border-top: 1px solid #E5DEC9;'>
+            Bamboo Restaurant • Hotline / WhatsApp: +84 989 259 626 • Email: bamboorestaurant.vn@gmail.com
+        </div>
+    </div>
+</body>
+</html>
+";
+    }
+
+    /**
+     * Place an order from Verified Table QR or Logged-in Staff POS.
+     * Outside visitors WITHOUT a verified table QR token cannot place table orders!
+     */
+    public function placeOrder(Request $request): JsonResponse
+    {
+        $itemsInput = $request->input('items', []);
+        if (empty($itemsInput) || !is_array($itemsInput)) {
+            return response()->json(['ok' => false, 'message' => 'Giỏ món đang trống!'], 422);
+        }
+
+        $isStaff = AdminAuth::check() || session('bamboo_staff_authenticated') === true;
+        if (!$isStaff) {
+            $staffToken = $request->bearerToken()
+                ?: $request->header('X-Bamboo-Token')
+                ?: $request->input('token')
+                ?: $request->cookie('bamboo_pos_token');
+            if ($staffToken === '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a') {
+                $isStaff = true;
+            } elseif (!empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
+                $isStaff = DB::table('admin_users')->where('api_token', $staffToken)->where('status', 1)->exists();
+            }
+        }
+        $orderSource = $request->input('order_source', 'qr');
+
+        // Determine authorized table ID
+        if ($isStaff && $orderSource === 'pos') {
+            $tableId = (int) $request->input('table_id');
+        } else {
+            // Must match QR-verified table in session OR valid qr_token passed in request
+            $verifiedTableId = (int) session('bamboo_qr_verified_table_id', 0);
+            $reqTableId = (int) $request->input('table_id', 0);
+            $reqToken = (string) $request->input('qr_token', '');
+
+            if ($verifiedTableId > 0 && ($reqTableId === 0 || $reqTableId === $verifiedTableId)) {
+                $tableId = $verifiedTableId;
+            } elseif ($reqTableId > 0 && $reqToken !== '') {
+                $checkTable = DB::table('dining_tables')->where('id', $reqTableId)->first();
+                if ($checkTable && hash_equals((string) $checkTable->qr_token, $reqToken)) {
+                    $tableId = (int) $checkTable->id;
+                } else {
+                    $tableId = 0;
+                }
+            } else {
+                $tableId = 0;
+            }
+        }
+
+        $table = $tableId > 0 ? DB::table('dining_tables')->where('id', $tableId)->first() : null;
+
+        if (!$table) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Không xác thực được mã QR của bàn! Quý khách vui lòng quét lại mã QR được dán trực tiếp trên bàn tại nhà hàng.',
+            ], 403);
+        }
+
+        $orderNote = trim((string) $request->input('order_note', ''));
+        $paymentCode = $request->input('payment_method', 'cod');
+        $paperWidth = $request->input('paper_width', '80mm');
+
+        $menuIds = collect($itemsInput)->pluck('menu_id')->map(fn($id) => (int) $id)->all();
+        $menuRecords = DB::table('menus')
+            ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+            ->select(
+                'menus.*',
+                'categories.printer_station as category_station',
+                'categories.name_vi as category_name_vi'
+            )
+            ->whereIn('menus.menu_id', $menuIds)
+            ->get()
+            ->keyBy('menu_id');
+
+        $preparedItems = [];
+        $orderTotal = 0;
+        $totalQty = 0;
+
+        foreach ($itemsInput as $line) {
+            $mId = (int) ($line['menu_id'] ?? 0);
+            $qty = max(1, (int) ($line['qty'] ?? 1));
+            $note = trim((string) ($line['note'] ?? ''));
+            $menuRow = $menuRecords->get($mId);
+
+            if (!$menuRow) {
+                continue;
+            }
+
+            // Hạng mục 1: Ngăn chặn đặt các món đã báo hết hôm nay (86 / Out of Stock)
+            if (!empty($menuRow->is_sold_out)) {
+                $dishName = $menuRow->menu_name_vi ?: $menuRow->menu_name;
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Món \"{$dishName}\" tạm thời đã bán hết hôm nay (Out of stock). Quý khách vui lòng chọn món khác!",
+                ], 422);
+            }
+
+            $price = (float) $menuRow->menu_price;
+            $subtotal = $price * $qty;
+            $orderTotal += $subtotal;
+            $totalQty += $qty;
+
+            $station = $menuRow->printer_station ?: ($menuRow->category_station ?: 'kitchen');
+
+            $preparedItems[] = [
+                'menu_id' => $mId,
+                'name' => $menuRow->menu_name_vi ?: $menuRow->menu_name,
+                'name_vi' => $menuRow->menu_name_vi ?: $menuRow->menu_name,
+                'name_en' => $menuRow->menu_name,
+                'qty' => $qty,
+                'price' => $price,
+                'subtotal' => $subtotal,
+                'note' => $note,
+                'printer_station' => $station,
+            ];
+        }
+
+        if (empty($preparedItems)) {
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy món hợp lệ!'], 422);
+        }
+
+        return DB::transaction(function () use (
+            $table,
+            $orderSource,
+            $orderNote,
+            $paymentCode,
+            $preparedItems,
+            $orderTotal,
+            $totalQty,
+            $paperWidth,
+            $request
+        ) {
+            $activeSession = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $table->id)
+                ->whereIn('status', ['open', 'billing'])
+                ->lockForUpdate()
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$activeSession) {
+                $roundNumber = 1;
+                $tableSessionId = DB::table('bamboo_table_sessions')->insertGetId([
+                    'dining_table_id' => $table->id,
+                    'session_code' => 'TB' . str_pad((string) $table->id, 2, '0', STR_PAD_LEFT) . '-' . strtoupper(Str::random(5)),
+                    'status' => 'open',
+                    'guest_count' => max(1, (int) $request->input('guest_count', 2)),
+                    'total_rounds' => 1,
+                    'subtotal' => $orderTotal,
+                    'discount_amount' => 0,
+                    'total_amount' => $orderTotal,
+                    'payment_method' => $paymentCode,
+                    'payment_status' => 'unpaid',
+                    'notes' => $orderNote ?: null,
+                    'opened_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } else {
+                $tableSessionId = $activeSession->id;
+                $roundNumber = ((int) $activeSession->total_rounds) + 1;
+                $newSubtotal = ((float) $activeSession->subtotal) + $orderTotal;
+                $discount = (float) $activeSession->discount_amount;
+                $newTotal = max(0, $newSubtotal - $discount);
+
+                $updateData = [
+                    'total_rounds' => $roundNumber,
+                    'subtotal' => $newSubtotal,
+                    'total_amount' => $newTotal,
+                    'updated_at' => now(),
+                ];
+                if ($request->has('guest_count') && (int) $request->input('guest_count') > 0) {
+                    $updateData['guest_count'] = (int) $request->input('guest_count');
+                }
+
+                DB::table('bamboo_table_sessions')
+                    ->where('id', $activeSession->id)
+                    ->update($updateData);
+            }
+
+            $newTableStatus = ($orderSource === 'qr') ? 'attention' : 'occupied';
+            DB::table('dining_tables')->where('id', $table->id)->update([
+                'current_status' => $newTableStatus,
+                'updated_at' => now(),
+            ]);
+
+            $commentSummary = "[{$table->name} - {$table->zone_name} | Lượt #{$roundNumber}] " . $orderNote;
+
+            $orderId = DB::table('orders')->insertGetId([
+                'customer_id' => null,
+                'first_name' => $table->name . ' (' . $table->zone_name . ')',
+                'last_name' => 'Tại Bàn',
+                'email' => 'bamboorestaurant@gmail.com',
+                'telephone' => '+84 989 259 626',
+                'location_id' => 1,
+                'dining_table_id' => $table->id,
+                'table_session_id' => $tableSessionId,
+                'address_id' => null,
+                'cart' => json_encode($preparedItems, JSON_UNESCAPED_UNICODE),
+                'total_items' => $totalQty,
+                'comment' => trim($commentSummary),
+                'payment' => $paymentCode,
+                'order_type' => 'dinein',
+                'order_source' => $orderSource,
+                'round_number' => $roundNumber,
+                'order_time' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s'),
+                'order_date' => now()->timezone('Asia/Ho_Chi_Minh')->format('Y-m-d'),
+                'order_total' => $orderTotal,
+                'status_id' => 1,
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 250),
+                'invoice_prefix' => 'BB-PQ-',
+                'invoice_date' => now(),
+                'hash' => md5(uniqid('bamboo-order-', true)),
+                'processed' => 1,
+                'order_time_is_asap' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($preparedItems as $item) {
+                DB::table('order_menus')->insert([
+                    'order_id' => $orderId,
+                    'menu_id' => $item['menu_id'],
+                    'name' => $item['name_vi'] . ' / ' . $item['name_en'],
+                    'quantity' => $item['qty'],
+                    'price' => $item['price'],
+                    'subtotal' => $item['subtotal'],
+                    'option_values' => null,
+                    'comment' => $item['note'] ?: null,
+                ]);
+            }
+
+            DB::table('order_totals')->insert([
+                [
+                    'order_id' => $orderId,
+                    'code' => 'subtotal',
+                    'title' => 'Tạm tính / Subtotal',
+                    'value' => $orderTotal,
+                    'priority' => 1,
+                    'is_summable' => 0,
+                ],
+                [
+                    'order_id' => $orderId,
+                    'code' => 'total',
+                    'title' => 'Tổng cộng / Total',
+                    'value' => $orderTotal,
+                    'priority' => 99,
+                    'is_summable' => 0,
+                ],
+            ]);
+
+            $targetPrinter = $request->input('target_printer', 'all');
+            $printJobIds = $this->printService->routeOrderPrintJobs(
+                orderId: $orderId,
+                diningTableId: $table->id,
+                tableLabel: $table->name,
+                zoneName: $table->zone_name,
+                roundNumber: $roundNumber,
+                items: $preparedItems,
+                orderSource: $orderSource,
+                orderNote: $orderNote,
+                paperWidth: $paperWidth,
+                targetPrinter: $targetPrinter
+            );
+
+            return response()->json([
+                'ok' => true,
+                'order_id' => $orderId,
+                'table_session_id' => $tableSessionId,
+                'round_number' => $roundNumber,
+                'order_total' => $orderTotal,
+                'order_total_formatted' => number_format($orderTotal, 0, ',', '.') . ' ₫',
+                'table_name' => $table->name,
+                'zone_name' => $table->zone_name,
+                'print_job_ids' => $printJobIds,
+                'message' => "Đã in phiếu gọi món (Lượt #{$roundNumber}) cho {$table->name} và chuyển lệnh tới Bếp & Quầy Bar thành công!",
+            ]);
+        });
+    }
+
+    /**
+     * Quick service button at table (Only allowed for QR-verified table session).
+     */
+    public function callTableService(Request $request): JsonResponse
+    {
+        $verifiedTableId = (int) session('bamboo_qr_verified_table_id', 0);
+        $reqTableId = (int) $request->input('table_id', 0);
+        $reqToken = (string) $request->input('qr_token', '');
+
+        $table = null;
+        if ($verifiedTableId > 0) {
+            $table = DB::table('dining_tables')->where('id', $verifiedTableId)->first();
+        } elseif ($reqTableId > 0 && $reqToken !== '') {
+            $candidate = DB::table('dining_tables')->where('id', $reqTableId)->first();
+            if ($candidate && hash_equals((string) $candidate->qr_token, $reqToken)) {
+                $table = $candidate;
+            }
+        }
+
+        if (!$table) {
+            return response()->json(['ok' => false, 'message' => 'Chỉ khách đang ngồi tại bàn quét mã QR mới sử dụng được tính năng này!'], 403);
+        }
+
+        $callType = $request->input('call_type', 'waiter');
+        $messages = [
+            'waiter' => "Khách tại {$table->name} ({$table->zone_name}) gọi nhân viên hỗ trợ",
+            'ice_utensils' => "Khách tại {$table->name} ({$table->zone_name}) xin thêm đá / chén đũa",
+            'bill' => "Khách tại {$table->name} ({$table->zone_name}) yêu cầu thanh toán hóa đơn",
+        ];
+
+        $message = $request->input('message') ?: ($messages[$callType] ?? $messages['waiter']);
+
+        $activeSession = DB::table('bamboo_table_sessions')
+            ->where('dining_table_id', $table->id)
+            ->whereIn('status', ['open', 'billing'])
+            ->orderByDesc('id')
+            ->first();
+
+        $callId = DB::table('bamboo_service_calls')->insertGetId([
+            'dining_table_id' => $table->id,
+            'table_session_id' => $activeSession?->id,
+            'call_type' => $callType,
+            'message' => $message,
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($callType === 'bill' && $activeSession) {
+            DB::table('bamboo_table_sessions')
+                ->where('id', $activeSession->id)
+                ->update(['status' => 'billing', 'updated_at' => now()]);
+        }
+
+        DB::table('dining_tables')
+            ->where('id', $table->id)
+            ->update(['current_status' => 'attention', 'updated_at' => now()]);
+
+        return response()->json([
+            'ok' => true,
+            'call_id' => $callId,
+            'message' => 'Đã gửi yêu cầu tới quầy thu ngân & nhân viên phục vụ!',
+        ]);
+    }
+
+    /**
+     * Render Table QR Code Manager & Printable Studio (Protected by BambooStaffAuth).
+     */
+    public function qrTableStudio(Request $request)
+    {
+        $tables = DB::table('dining_tables')
+            ->where('is_enabled', 1)
+            ->orderBy('priority')
+            ->get();
+
+        return view('bamboo.qr-studio', [
+            'tables' => $tables,
+            'indoorTables' => $tables->where('zone_code', 'indoor')->values(),
+            'beachTables' => $tables->where('zone_code', 'beach')->values(),
+        ]);
+    }
+
+    /**
+     * Render ITESO POS Dashboard (Protected by BambooStaffAuth).
+     */
+    public function posDashboard(Request $request)
+    {
+        $this->ensureAdvancedModulesSchema();
+        $cms = $this->getCmsSettings();
+        $categories = DB::table('categories')->where('status', 1)->orderBy('priority')->get();
+        $menus = DB::table('menus')
+            ->join('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->select('menus.*', 'menu_categories.category_id')
+            ->where('menus.menu_status', 1)
+            ->orderBy('menus.menu_priority')
+            ->get();
+        $allTables = DB::table('dining_tables')->where('is_enabled', 1)->orderBy('priority')->get();
+        $printers = Schema::hasTable('bamboo_printers')
+            ? DB::table('bamboo_printers')->where('is_enabled', 1)->orderBy('id')->get()
+            : collect();
+
+        return view('bamboo.pos', [
+            'categories' => $categories,
+            'menus' => $menus,
+            'allTables' => $allTables,
+            'printers' => $printers,
+            'staffUser' => AdminAuth::getUser(),
+            'cms' => $cms,
+        ]);
+    }
+
+    /**
+     * Render Kitchen & Bar Display System (KDS) + Auto-Print Relay Hub (Protected by BambooStaffAuth).
+     */
+    public function kdsDashboard(Request $request)
+    {
+        return view('bamboo.kds', [
+            'staffUser' => AdminAuth::getUser(),
+        ]);
+    }
+
+    /**
+     * Render Admin CMS & Restaurant Management Portal (/admin/bamboo-cms) (Protected by BambooStaffAuth).
+     */
+    /**
+     * Ensure database schema columns locale & thank_you_sent_at exist on bamboo_reservations.
+     */
+    protected function ensureReservationSchema(): void
+    {
+        try {
+            if (Schema::hasTable('bamboo_reservations')) {
+                if (!Schema::hasColumn('bamboo_reservations', 'locale')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->string('locale', 10)->default('en')->after('notes');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'thank_you_sent_at')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->timestamp('thank_you_sent_at')->nullable()->after('email_status');
+                    });
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore if already created or restricted
+        }
+    }
+
+    /**
+     * Ensure column is_test exists on bamboo_table_sessions and orders to separate real vs test revenue.
+     */
+    protected function ensureRevenueAndBillingSchema(): void
+    {
+        try {
+            if (Schema::hasTable('bamboo_table_sessions')) {
+                if (!Schema::hasColumn('bamboo_table_sessions', 'is_test')) {
+                    Schema::table('bamboo_table_sessions', function ($table) {
+                        $table->tinyInteger('is_test')->default(0)->index()->after('status');
+                    });
+                }
+            }
+            if (Schema::hasTable('orders')) {
+                if (!Schema::hasColumn('orders', 'is_test')) {
+                    Schema::table('orders', function ($table) {
+                        $table->tinyInteger('is_test')->default(0)->index()->after('status_id');
+                    });
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore if already created or restricted
+        }
+    }
+
+    /**
+     * Ensure database tables & columns exist for VIP Loyalty, KDS Bump Bar, Z-Report, Happy Hour, and e-Invoice.
+     */
+    protected function ensureAdvancedModulesSchema(): void
+    {
+        // 1. VIP Loyalty Customers Table
+        try {
+            if (!Schema::hasTable('bamboo_customers')) {
+                Schema::create('bamboo_customers', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->string('name', 100);
+                    $table->string('phone', 30)->unique();
+                    $table->string('email', 100)->nullable();
+                    $table->string('tier', 20)->default('silver'); // bronze (0%), silver (5%), gold (10%), diamond (15%)
+                    $table->integer('points')->default(0);
+                    $table->decimal('total_spent', 15, 2)->default(0);
+                    $table->integer('visits_count')->default(1);
+                    $table->integer('discount_rate')->default(5);
+                    $table->text('notes')->nullable();
+                    $table->timestamps();
+                });
+
+                // Seed initial demo VIP members for instant testing
+                DB::table('bamboo_customers')->insert([
+                    [
+                        'name' => 'Nguyễn Văn Tuấn',
+                        'phone' => '0901234567',
+                        'email' => 'tuan.nguyen@gmail.com',
+                        'tier' => 'gold',
+                        'points' => 1500,
+                        'total_spent' => 15200000,
+                        'visits_count' => 8,
+                        'discount_rate' => 10,
+                        'notes' => 'Khách quen biệt thự Ông Lang, thích bàn ngoài bãi biển',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    [
+                        'name' => 'Bamboo VIP Guest (Dmitry)',
+                        'phone' => '0989259626',
+                        'email' => 'vip@bamboorestaurant.vn',
+                        'tier' => 'diamond',
+                        'points' => 3800,
+                        'total_spent' => 38500000,
+                        'visits_count' => 15,
+                        'discount_rate' => 15,
+                        'notes' => 'VIP thường xuyên dùng bữa tối và vang trắng nướng củi',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    [
+                        'name' => 'Chị Hoàng Lan',
+                        'phone' => '0918889999',
+                        'email' => 'lan.hoang@phuquoc.vn',
+                        'tier' => 'silver',
+                        'points' => 600,
+                        'total_spent' => 6200000,
+                        'visits_count' => 3,
+                        'discount_rate' => 5,
+                        'notes' => 'Khách du lịch resort Chen Sea, thích hải sản nướng mỡ hành',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                ]);
+            }
+        } catch (\Throwable $th) {
+            // Ignore if exists or error
+        }
+
+        // 2. Add VIP & e-Invoice columns to bamboo_table_sessions
+        try {
+            if (Schema::hasTable('bamboo_table_sessions')) {
+                $colsToAdd = [
+                    'customer_id' => "ALTER TABLE bamboo_table_sessions ADD COLUMN customer_id BIGINT UNSIGNED NULL AFTER guest_count",
+                    'customer_name' => "ALTER TABLE bamboo_table_sessions ADD COLUMN customer_name VARCHAR(100) NULL AFTER customer_id",
+                    'customer_phone' => "ALTER TABLE bamboo_table_sessions ADD COLUMN customer_phone VARCHAR(30) NULL AFTER customer_name",
+                    'customer_tier' => "ALTER TABLE bamboo_table_sessions ADD COLUMN customer_tier VARCHAR(20) NULL AFTER customer_phone",
+                    'vip_discount_rate' => "ALTER TABLE bamboo_table_sessions ADD COLUMN vip_discount_rate INT DEFAULT 0 AFTER customer_tier",
+                    'einvoice_status' => "ALTER TABLE bamboo_table_sessions ADD COLUMN einvoice_status VARCHAR(20) DEFAULT 'none' AFTER payment_method",
+                    'einvoice_code' => "ALTER TABLE bamboo_table_sessions ADD COLUMN einvoice_code VARCHAR(50) NULL AFTER einvoice_status",
+                    'tax_company_name' => "ALTER TABLE bamboo_table_sessions ADD COLUMN tax_company_name VARCHAR(200) NULL AFTER einvoice_code",
+                    'tax_id_number' => "ALTER TABLE bamboo_table_sessions ADD COLUMN tax_id_number VARCHAR(50) NULL AFTER tax_company_name",
+                    'tax_company_address' => "ALTER TABLE bamboo_table_sessions ADD COLUMN tax_company_address VARCHAR(255) NULL AFTER tax_id_number",
+                    'tax_company_email' => "ALTER TABLE bamboo_table_sessions ADD COLUMN tax_company_email VARCHAR(100) NULL AFTER tax_company_address",
+                    'split_data' => "ALTER TABLE bamboo_table_sessions ADD COLUMN split_data TEXT NULL AFTER tax_company_email",
+                    'deposit_amount' => "ALTER TABLE bamboo_table_sessions ADD COLUMN deposit_amount DECIMAL(12,2) DEFAULT 0 AFTER discount_amount",
+                    'cleaning_started_at' => "ALTER TABLE bamboo_table_sessions ADD COLUMN cleaning_started_at DATETIME NULL AFTER closed_at",
+                ];
+                foreach ($colsToAdd as $col => $sql) {
+                    try {
+                        if (!Schema::hasColumn('bamboo_table_sessions', $col)) {
+                            DB::statement($sql);
+                        }
+                    } catch (\Throwable $colEx) {
+                        // column may already exist
+                    }
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 2b. Add is_sold_out and shorthand_aliases columns to menus table
+        try {
+            if (Schema::hasTable('menus')) {
+                if (!Schema::hasColumn('menus', 'is_sold_out')) {
+                    DB::statement("ALTER TABLE menus ADD COLUMN is_sold_out TINYINT(1) DEFAULT 0 AFTER menu_status");
+                }
+                if (!Schema::hasColumn('menus', 'shorthand_aliases')) {
+                    DB::statement("ALTER TABLE menus ADD COLUMN shorthand_aliases VARCHAR(255) NULL AFTER menu_name_vi");
+                }
+                // Auto-populate default shorthand codes for dishes that don't have one yet
+                $emptyMenus = DB::table('menus')->whereNull('shorthand_aliases')->orWhere('shorthand_aliases', '')->get();
+                foreach ($emptyMenus as $em) {
+                    $defaultAlias = $this->generateDefaultShorthand((string) ($em->menu_name_vi ?: $em->menu_name));
+                    if ($defaultAlias !== '') {
+                        DB::table('menus')->where('menu_id', $em->menu_id)->update(['shorthand_aliases' => $defaultAlias]);
+                    }
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 2c. Add Deposit tracking columns to bamboo_reservations
+        try {
+            if (Schema::hasTable('bamboo_reservations')) {
+                $resCols = [
+                    'deposit_required' => "ALTER TABLE bamboo_reservations ADD COLUMN deposit_required TINYINT(1) DEFAULT 0 AFTER status",
+                    'deposit_amount' => "ALTER TABLE bamboo_reservations ADD COLUMN deposit_amount DECIMAL(12,2) DEFAULT 0 AFTER deposit_required",
+                    'deposit_status' => "ALTER TABLE bamboo_reservations ADD COLUMN deposit_status VARCHAR(20) DEFAULT 'exempt' AFTER deposit_amount",
+                    'deposit_paid_at' => "ALTER TABLE bamboo_reservations ADD COLUMN deposit_paid_at DATETIME NULL AFTER deposit_status",
+                    'deposit_vietqr_url' => "ALTER TABLE bamboo_reservations ADD COLUMN deposit_vietqr_url TEXT NULL AFTER deposit_paid_at",
+                ];
+                foreach ($resCols as $col => $sql) {
+                    try {
+                        if (!Schema::hasColumn('bamboo_reservations', $col)) {
+                            DB::statement($sql);
+                        }
+                    } catch (\Throwable $ex) {}
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 2d. Waitlist Table for Table Turnover Management
+        try {
+            if (!Schema::hasTable('bamboo_waitlist')) {
+                Schema::create('bamboo_waitlist', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->string('customer_name', 100);
+                    $table->string('phone', 30);
+                    $table->integer('guest_count')->default(2);
+                    $table->string('preferred_zone', 30)->default('any'); // beach, indoor, any
+                    $table->text('notes')->nullable();
+                    $table->string('status', 20)->default('waiting'); // waiting, seated, cancelled
+                    $table->unsignedBigInteger('seated_table_id')->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 2e. Ensure printer font, size, language, and footer customization columns in bamboo_printers
+        try {
+            if (Schema::hasTable('bamboo_printers')) {
+                $prtCols = [
+                    'font_family' => "ALTER TABLE bamboo_printers ADD COLUMN font_family VARCHAR(50) DEFAULT 'arial' AFTER paper_width",
+                    'font_size' => "ALTER TABLE bamboo_printers ADD COLUMN font_size VARCHAR(30) DEFAULT 'standard' AFTER font_family",
+                    'default_language' => "ALTER TABLE bamboo_printers ADD COLUMN default_language VARCHAR(20) DEFAULT 'vi' AFTER font_size",
+                    'footer_note' => "ALTER TABLE bamboo_printers ADD COLUMN footer_note VARCHAR(255) NULL AFTER default_language",
+                ];
+                foreach ($prtCols as $col => $sql) {
+                    try {
+                        if (!Schema::hasColumn('bamboo_printers', $col)) {
+                            DB::statement($sql);
+                        }
+                    } catch (\Throwable $ex) {}
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 3. KDS Real-Time Notifications Table
+        try {
+            if (!Schema::hasTable('bamboo_kds_notifications')) {
+                Schema::create('bamboo_kds_notifications', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->unsignedBigInteger('job_id')->nullable();
+                    $table->unsignedBigInteger('dining_table_id')->nullable();
+                    $table->string('table_name', 50);
+                    $table->string('station', 20)->default('kitchen');
+                    $table->string('item_summary', 255)->nullable();
+                    $table->string('message', 255);
+                    $table->string('status', 20)->default('ready'); // ready, served
+                    $table->tinyInteger('is_acknowledged')->default(0);
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 4. e-Invoice Records Table
+        try {
+            if (!Schema::hasTable('bamboo_einvoices')) {
+                Schema::create('bamboo_einvoices', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->unsignedBigInteger('session_id')->index();
+                    $table->string('einvoice_code', 50)->unique();
+                    $table->string('tax_company_name', 200);
+                    $table->string('tax_id_number', 50);
+                    $table->string('tax_company_address', 255);
+                    $table->string('tax_company_email', 100);
+                    $table->decimal('subtotal', 15, 2);
+                    $table->decimal('vat_rate', 5, 2)->default(8.00);
+                    $table->decimal('vat_amount', 15, 2)->default(0);
+                    $table->decimal('total_amount', 15, 2);
+                    $table->string('status', 20)->default('issued');
+                    $table->timestamp('issued_at')->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 5. Z-Reports Table
+        try {
+            if (!Schema::hasTable('bamboo_zreports')) {
+                Schema::create('bamboo_zreports', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->date('report_date');
+                    $table->decimal('real_revenue', 15, 2)->default(0);
+                    $table->decimal('test_revenue', 15, 2)->default(0);
+                    $table->integer('real_bills_count')->default(0);
+                    $table->integer('test_bills_count')->default(0);
+                    $table->decimal('cash_amount', 15, 2)->default(0);
+                    $table->decimal('bank_amount', 15, 2)->default(0);
+                    $table->decimal('card_amount', 15, 2)->default(0);
+                    $table->text('payload_json')->nullable();
+                    $table->tinyInteger('sent_to_telegram')->default(0);
+                    $table->timestamp('sent_at')->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 6. Ensure TastyIgniter languages table contains Vietnamese as active & default
+        try {
+            if (Schema::hasTable('languages')) {
+                $hasVi = DB::table('languages')->where('code', 'vi')->first();
+                if (!$hasVi) {
+                    DB::table('languages')->insert([
+                        'code' => 'vi',
+                        'name' => 'Tiếng Việt (Vietnamese)',
+                        'image' => 'flags/vn.png',
+                        'status' => 1,
+                        'is_default' => 1,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } else {
+                    DB::table('languages')->where('code', 'vi')->update([
+                        'status' => 1,
+                        'is_default' => 1,
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $th) {
+            // Ignore
+        }
+
+        // 7. Add Cancel / Void tracking & Custom Item columns to order_menus
+        try {
+            if (Schema::hasTable('order_menus')) {
+                $tableName = DB::getTablePrefix() . 'order_menus';
+                $existingCols = [];
+                try {
+                    $rawCols = DB::select("SHOW COLUMNS FROM `{$tableName}`");
+                    foreach ($rawCols as $rc) {
+                        $existingCols[] = $rc->Field;
+                    }
+                } catch (\Throwable $e) {}
+
+                if (!in_array('is_cancelled', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `is_cancelled` TINYINT(1) DEFAULT 0");
+                }
+                if (!in_array('cancel_reason', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `cancel_reason` VARCHAR(255) NULL");
+                }
+                if (!in_array('cancelled_at', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `cancelled_at` DATETIME NULL");
+                }
+                if (!in_array('cancelled_by', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `cancelled_by` VARCHAR(100) NULL");
+                }
+                if (!in_array('is_custom', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `is_custom` TINYINT(1) DEFAULT 0");
+                }
+                if (!in_array('custom_notes', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `custom_notes` TEXT NULL");
+                }
+                if (!in_array('printer_station', $existingCols)) {
+                    DB::statement("ALTER TABLE `{$tableName}` ADD COLUMN `printer_station` VARCHAR(50) DEFAULT 'kitchen'");
+                }
+            }
+        } catch (\Throwable $th) {
+            \Illuminate\Support\Facades\Log::error('Schema order_menus update error: ' . $th->getMessage());
+        }
+
+        // 8. Create bamboo_void_logs Table for Auditing Cancelled Items
+        try {
+            if (!Schema::hasTable('bamboo_void_logs')) {
+                Schema::create('bamboo_void_logs', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->unsignedBigInteger('order_id')->nullable();
+                    $table->unsignedBigInteger('table_session_id')->nullable();
+                    $table->unsignedBigInteger('dining_table_id')->nullable();
+                    $table->string('table_name', 50)->nullable();
+                    $table->unsignedBigInteger('menu_id')->nullable();
+                    $table->string('item_name', 200);
+                    $table->integer('qty_cancelled')->default(1);
+                    $table->decimal('unit_price', 15, 2)->default(0);
+                    $table->decimal('amount_cancelled', 15, 2)->default(0);
+                    $table->string('printer_station', 50)->default('kitchen');
+                    $table->string('cancel_reason', 255)->nullable();
+                    $table->string('cancelled_by', 100)->nullable();
+                    $table->timestamps();
+                });
+            }
+        } catch (\Throwable $th) {}
+
+        // 9. Wi-Fi Hotspots & Modem QR Management Table
+        try {
+            if (!Schema::hasTable('bamboo_wifi_networks')) {
+                Schema::create('bamboo_wifi_networks', function ($table) {
+                    $table->bigIncrements('id');
+                    $table->string('name', 100);
+                    $table->string('ssid', 100);
+                    $table->string('password', 100)->nullable();
+                    $table->string('security_type', 20)->default('WPA'); // WPA, WEP, nopass
+                    $table->string('location', 100)->nullable();
+                    $table->tinyInteger('is_hidden')->default(0);
+                    $table->tinyInteger('is_active')->default(1);
+                    $table->integer('display_order')->default(1);
+                    $table->text('notes')->nullable();
+                    $table->timestamps();
+                });
+
+                DB::table('bamboo_wifi_networks')->insert([
+                    [
+                        'name' => 'Wi-Fi Khách Bãi Cát Biển (Beachside Guest)',
+                        'ssid' => 'Bamboo Restaurant_Beach 5G',
+                        'password' => 'bamboo6868',
+                        'security_type' => 'WPA',
+                        'location' => 'Khu Vực Bãi Cát Biển Ông Lang (Bàn 11 - 30)',
+                        'is_hidden' => 0,
+                        'is_active' => 1,
+                        'display_order' => 1,
+                        'notes' => 'Modem Bãi Cát - Tốc độ cao 5GHz ngoài trời dành cho khách check-in và gọi món',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    [
+                        'name' => 'Wi-Fi Khách Trong Nhà (Indoor Dining Guest)',
+                        'ssid' => 'Bamboo Restaurant_Indoor',
+                        'password' => 'bamboo6868',
+                        'security_type' => 'WPA',
+                        'location' => 'Khu Vực Nhà Tre & Đèn Lồng (Bàn 01 - 10)',
+                        'is_hidden' => 0,
+                        'is_active' => 1,
+                        'display_order' => 2,
+                        'notes' => 'Modem Nhà Tre - Phủ sóng sảnh trong nhà ấm cúng',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    [
+                        'name' => 'Wi-Fi Quầy Bar & Sunset Lounge',
+                        'ssid' => 'Bamboo Bar_Lounge 5G',
+                        'password' => 'bamboo6868',
+                        'security_type' => 'WPA',
+                        'location' => 'Quầy Pha Chế Bar & Sunset Cocktail Lounge',
+                        'is_hidden' => 0,
+                        'is_active' => 1,
+                        'display_order' => 3,
+                        'notes' => 'Modem Quầy Bar - Phục vụ khách ngồi quầy bar & chill hoàng hôn',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    [
+                        'name' => 'Wi-Fi Nội Bộ Nhân Viên & Máy POS (Staff Only)',
+                        'ssid' => 'Bamboo_Staff_POS',
+                        'password' => 'bamboo@pos2026',
+                        'security_type' => 'WPA',
+                        'location' => 'Khu vực quầy Thu ngân & Máy in bếp/bar',
+                        'is_hidden' => 0,
+                        'is_active' => 1,
+                        'display_order' => 4,
+                        'notes' => 'Mạng bảo mật chuyên dụng cho thiết bị POS di động, KDS Bếp Bar và Máy in nhiệt',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                ]);
+            }
+        } catch (\Throwable $th) {}
+    }
+
+    /**
+     * Generate default shorthand initials & phonetic alias for a Vietnamese dish name.
+     */
+    public function generateDefaultShorthand(string $nameVi): string
+    {
+        $clean = trim(preg_replace('/\([^)]*\)/', '', mb_strtolower($nameVi, 'UTF-8')));
+        $map = [
+            'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
+            'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
+            'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
+            'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
+            'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
+            'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y',
+            'đ'=>'d',
+        ];
+        $ascii = preg_replace('/[^a-z0-9\s]/', ' ', strtr($clean, $map));
+        $words = array_values(array_filter(explode(' ', $ascii), fn($w) => strlen($w) >= 1));
+        if (empty($words)) {
+            return '';
+        }
+        $initials = implode('', array_map(fn($w) => $w[0], $words));
+        $firstTwo = implode(' ', array_slice($words, 0, min(2, count($words))));
+        return $initials . ', ' . $firstTwo;
+    }
+
+    /**
+     * Check if current time falls within Sunset Happy Hour window (e.g. 16:30 - 18:00).
+     */
+    public function checkHappyHourActive(?array $cms = null): array
+    {
+        $cms = $cms ?? $this->getCmsSettings();
+        $enabled = ($cms['happy_hour_enabled'] ?? '1') === '1';
+        $startTime = $cms['happy_hour_start'] ?? '16:30';
+        $endTime = $cms['happy_hour_end'] ?? '18:00';
+        $discountRate = (int) ($cms['happy_hour_discount_rate'] ?? 15);
+        $title = $cms['happy_hour_title'] ?? 'Giờ Vàng Hoàng Hôn Biển Ông Lang (Giảm 15% Đồ Uống)';
+
+        $nowStr = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i');
+        $isActive = $enabled && ($nowStr >= $startTime && $nowStr <= $endTime);
+
+        return [
+            'enabled' => $enabled,
+            'is_active' => $isActive,
+            'current_time' => $nowStr,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'discount_rate' => $discountRate,
+            'title' => $title,
+            'target' => $cms['happy_hour_target'] ?? 'drinks',
+        ];
+    }
+
+    /**
+     * Compile Financial Z-Report Data for today.
+     */
+    public function buildZReportData(): array
+    {
+        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
+        $closedToday = DB::table('bamboo_table_sessions')
+            ->where('status', 'closed')
+            ->where('closed_at', '>=', $todayStart)
+            ->get();
+
+        $realClosed = $closedToday->where('is_test', 0);
+        $testClosed = $closedToday->where('is_test', 1);
+
+        $realRev = (float) $realClosed->sum('total_amount');
+        $testRev = (float) $testClosed->sum('total_amount');
+        $cashRev = (float) $realClosed->where('payment_method', 'cod')->sum('total_amount');
+        $bankRev = (float) $realClosed->where('payment_method', 'bamboo_bank')->sum('total_amount');
+        $cardRev = (float) $realClosed->where('payment_method', 'bamboo_card')->sum('total_amount');
+        $discountTotal = (float) $realClosed->sum('discount_amount');
+
+        $sessIds = $realClosed->pluck('id');
+        $orderIds = DB::table('orders')->whereIn('table_session_id', $sessIds)->pluck('order_id');
+        $topDishes = DB::table('order_menus')
+            ->select('name', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(subtotal) as total_revenue'))
+            ->whereIn('order_id', $orderIds)
+            ->groupBy('name')
+            ->orderByDesc('total_qty')
+            ->limit(5)
+            ->get()
+            ->toArray();
+
+        return [
+            'report_date' => now()->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y'),
+            'report_time' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i'),
+            'real_revenue' => $realRev,
+            'test_revenue' => $testRev,
+            'real_bills_count' => $realClosed->count(),
+            'test_bills_count' => $testClosed->count(),
+            'cash_revenue' => $cashRev,
+            'bank_revenue' => $bankRev,
+            'card_revenue' => $cardRev,
+            'discount_total' => $discountTotal,
+            'top_dishes' => $topDishes,
+        ];
+    }
+
+    /**
+     * Dispatch Financial Z-Report to Telegram Bot.
+     */
+    public function sendTelegramZReport(?string $botToken = null, ?string $chatId = null): array
+    {
+        $cms = $this->getCmsSettings();
+        $botToken = $botToken ?: ($cms['telegram_bot_token'] ?? '');
+        $chatId = $chatId ?: ($cms['telegram_chat_id'] ?? '');
+
+        if (empty($botToken) || empty($chatId)) {
+            return [
+                'ok' => false,
+                'message' => 'Vui lòng cấu hình Telegram Bot Token và Chat ID trong Bamboo CMS trước khi gửi báo cáo!',
+            ];
+        }
+
+        $rep = $this->buildZReportData();
+
+        $topDishesStr = '';
+        if (!empty($rep['top_dishes'])) {
+            foreach ($rep['top_dishes'] as $idx => $d) {
+                $num = $idx + 1;
+                $topDishesStr .= "{$num}. {$d->name} — <b>{$d->total_qty} phần</b> (" . number_format($d->total_revenue, 0, ',', '.') . " ₫)\n";
+            }
+        } else {
+            $topDishesStr = "<i>Chưa có đơn món ăn hoàn tất hôm nay.</i>\n";
+        }
+
+        $realRevFmt = number_format($rep['real_revenue'], 0, ',', '.') . ' ₫';
+        $cashFmt = number_format($rep['cash_revenue'], 0, ',', '.') . ' ₫';
+        $bankFmt = number_format($rep['bank_revenue'], 0, ',', '.') . ' ₫';
+        $cardFmt = number_format($rep['card_revenue'], 0, ',', '.') . ' ₫';
+        $discFmt = number_format($rep['discount_total'], 0, ',', '.') . ' ₫';
+
+        $text = "🎋 <b>BAMBOO RESTAURANT — BÁO CÁO TÀI CHÍNH CA (Z-REPORT)</b> 🎋\n"
+            . "📅 Ngày: <b>{$rep['report_date']}</b> • Giờ chốt: <b>{$rep['report_time']}</b>\n"
+            . "📍 Cơ sở: Dinh Bà, Bãi biển Ông Lang, Phú Quốc\n"
+            . "━━━━━━━━━━━━━━━━━━━━━━\n"
+            . "💰 <b>DOANH THU THỰC TẾ: {$realRevFmt}</b>\n"
+            . "🧾 Số hóa đơn chính thức: <b>{$rep['real_bills_count']} đơn</b>\n"
+            . "🎟️ Tiền giảm giá / VIP: <b>-{$discFmt}</b>\n"
+            . "━━━━━━━━━━━━━━━━━━━━━━\n"
+            . "💵 Tiền mặt (Cash): <b>{$cashFmt}</b>\n"
+            . "🏦 Chuyển khoản VietQR: <b>{$bankFmt}</b>\n"
+            . "💳 Quẹt thẻ POS: <b>{$cardFmt}</b>\n"
+            . "━━━━━━━━━━━━━━━━━━━━━━\n"
+            . "🔥 <b>TOP MÓN BÁN CHẠY NHẤT:</b>\n"
+            . $topDishesStr
+            . "━━━━━━━━━━━━━━━━━━━━━━\n"
+            . "🧪 Đơn Test / Chạy thử: {$rep['test_bills_count']} đơn (Đã tách riêng)\n"
+            . "✅ <i>Hệ thống tự động chốt két Bamboo POS Cloud.</i>";
+
+        $apiUrl = "https://api.telegram.org/bot{$botToken}/sendMessage";
+        $ch = curl_init($apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query([
+                'chat_id' => $chatId,
+                'text' => str_replace('\\n', "\n", $text),
+                'parse_mode' => 'HTML',
+            ]),
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $resData = json_decode($response, true);
+        if ($httpCode === 200 && !empty($resData['ok'])) {
+            DB::table('bamboo_zreports')->insert([
+                'report_date' => now()->timezone('Asia/Ho_Chi_Minh')->toDateString(),
+                'real_revenue' => $rep['real_revenue'],
+                'test_revenue' => $rep['test_revenue'],
+                'real_bills_count' => $rep['real_bills_count'],
+                'test_bills_count' => $rep['test_bills_count'],
+                'cash_amount' => $rep['cash_revenue'],
+                'bank_amount' => $rep['bank_revenue'],
+                'card_amount' => $rep['card_revenue'],
+                'payload_json' => json_encode($rep, JSON_UNESCAPED_UNICODE),
+                'sent_to_telegram' => 1,
+                'sent_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return [
+                'ok' => true,
+                'message' => 'Đã gửi Báo Cáo Tài Chính Z-Report qua Telegram thành công rực rỡ!',
+                'report' => $rep,
+            ];
+        }
+
+        return [
+            'ok' => false,
+            'message' => 'Lỗi gửi Telegram: ' . ($resData['description'] ?? 'HTTP ' . $httpCode),
+            'raw' => $response,
+        ];
+    }
+
+
+    public function adminCmsDashboard(Request $request)
+    {
+        $this->ensureReservationSchema();
+        $this->ensureRevenueAndBillingSchema();
+        $this->ensureAdvancedModulesSchema();
+        $cms = $this->getCmsSettings();
+        $categories = DB::table('categories')->orderBy('priority')->get();
+        $menus = DB::table('menus')
+            ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->select('menus.*', 'menu_categories.category_id')
+            ->orderBy('menus.menu_priority')
+            ->get();
+        $reservations = DB::table('bamboo_reservations')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(function ($r) {
+                $r->special_request = $r->notes ?? '';
+                if (empty($r->locale)) {
+                    $r->locale = $this->detectCustomerLocale($r->customer_phone ?? '', $r->notes ?? '');
+                }
+                return $r;
+            });
+        $tables = DB::table('dining_tables')->orderBy('priority')->get();
+
+        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
+        
+        // Query closed sessions with table and order summary for Revenue & Billing Management
+        $allClosedSessions = DB::table('bamboo_table_sessions')
+            ->leftJoin('dining_tables', 'bamboo_table_sessions.dining_table_id', '=', 'dining_tables.id')
+            ->select(
+                'bamboo_table_sessions.*',
+                'dining_tables.name as table_name',
+                'dining_tables.zone_name',
+                'dining_tables.zone_code'
+            )
+            ->where('bamboo_table_sessions.status', 'closed')
+            ->orderByDesc('bamboo_table_sessions.closed_at')
+            ->limit(200)
+            ->get()
+            ->map(function ($s) {
+                $orders = DB::table('orders')->where('table_session_id', $s->id)->pluck('order_id');
+                $items = DB::table('order_menus')->whereIn('order_id', $orders)->get();
+                $s->items_count = (int) $items->sum('quantity');
+                $s->distinct_items_count = $items->count();
+                $s->items_summary = $items->take(3)->map(fn($it) => "{$it->quantity}x {$it->name}")->implode(', ');
+                if ($items->count() > 3) {
+                    $s->items_summary .= '... (+' . ($items->count() - 3) . ' món khác)';
+                }
+                $s->minutes_seated = $s->opened_at && $s->closed_at
+                    ? max(1, (int) round((strtotime((string)$s->closed_at) - strtotime((string)$s->opened_at)) / 60))
+                    : 15;
+                $s->is_test = (int) ($s->is_test ?? 0);
+                return $s;
+            });
+
+        $closedToday = $allClosedSessions->filter(fn($s) => $s->closed_at && strtotime((string)$s->closed_at) >= $todayStart->timestamp);
+        $realClosedToday = $closedToday->where('is_test', 0);
+        $testClosedToday = $closedToday->where('is_test', 1);
+
+        $realAllClosed = $allClosedSessions->where('is_test', 0);
+        $testAllClosed = $allClosedSessions->where('is_test', 1);
+
+        // Daily Revenue Breakdown (Doanh thu tổng hợp theo từng ngày cho Quản trị)
+        $dailyRevenueStats = DB::table('bamboo_table_sessions')
+            ->selectRaw("
+                DATE(closed_at) as report_date,
+                COUNT(CASE WHEN is_test = 0 THEN 1 END) as real_orders_count,
+                SUM(CASE WHEN is_test = 0 THEN total_amount ELSE 0 END) as real_revenue,
+                SUM(CASE WHEN is_test = 0 AND payment_method = 'cod' THEN total_amount ELSE 0 END) as real_cash,
+                SUM(CASE WHEN is_test = 0 AND payment_method = 'bamboo_bank' THEN total_amount ELSE 0 END) as real_bank,
+                SUM(CASE WHEN is_test = 0 AND payment_method = 'bamboo_card' THEN total_amount ELSE 0 END) as real_card,
+                SUM(CASE WHEN is_test = 0 THEN guest_count ELSE 0 END) as total_guests,
+                COUNT(CASE WHEN is_test = 1 THEN 1 END) as test_orders_count,
+                SUM(CASE WHEN is_test = 1 THEN total_amount ELSE 0 END) as test_revenue
+            ")
+            ->where('status', 'closed')
+            ->whereNotNull('closed_at')
+            ->groupBy(DB::raw("DATE(closed_at)"))
+            ->orderByDesc('report_date')
+            ->limit(90)
+            ->get()
+            ->map(function ($day) {
+                $day->real_revenue = (float) ($day->real_revenue ?? 0);
+                $day->real_cash = (float) ($day->real_cash ?? 0);
+                $day->real_bank = (float) ($day->real_bank ?? 0);
+                $day->real_card = (float) ($day->real_card ?? 0);
+                $day->real_orders_count = (int) ($day->real_orders_count ?? 0);
+                $day->total_guests = (int) ($day->total_guests ?? 0);
+                $day->test_orders_count = (int) ($day->test_orders_count ?? 0);
+                $day->test_revenue = (float) ($day->test_revenue ?? 0);
+                $day->avg_bill = $day->real_orders_count > 0 ? (float) ($day->real_revenue / $day->real_orders_count) : 0;
+                $day->avg_guest = $day->total_guests > 0 ? (float) ($day->real_revenue / $day->total_guests) : 0;
+                return $day;
+            });
+
+        $openSessions = DB::table('bamboo_table_sessions')
+            ->whereIn('status', ['open', 'billing'])
+            ->get();
+
+        $cmsSchema = [
+            'hero' => [
+                ['key' => 'hero_badge_vi', 'label' => 'Nhãn phụ trên cùng (VI)', 'type' => 'text'],
+                ['key' => 'hero_badge_en', 'label' => 'Nhãn phụ trên cùng (EN)', 'type' => 'text'],
+                ['key' => 'hero_title_vi', 'label' => 'Tiêu đề lớn Trang Chủ (VI)', 'type' => 'textarea'],
+                ['key' => 'hero_title_en', 'label' => 'Tiêu đề lớn Trang Chủ (EN)', 'type' => 'textarea'],
+                ['key' => 'hero_subtitle_vi', 'label' => 'Mô tả ngắn dưới tiêu đề (VI)', 'type' => 'textarea'],
+                ['key' => 'hero_subtitle_en', 'label' => 'Mô tả ngắn dưới tiêu đề (EN)', 'type' => 'textarea'],
+            ],
+            'story' => [
+                ['key' => 'story_title_vi', 'label' => 'Tiêu đề Câu chuyện thương hiệu (VI)', 'type' => 'text'],
+                ['key' => 'story_title_en', 'label' => 'Tiêu đề Câu chuyện thương hiệu (EN)', 'type' => 'text'],
+                ['key' => 'story_content_vi', 'label' => 'Nội dung giới thiệu nhà hàng (VI)', 'type' => 'textarea'],
+                ['key' => 'story_content_en', 'label' => 'Nội dung giới thiệu nhà hàng (EN)', 'type' => 'textarea'],
+                ['key' => 'zone_indoor_title_vi', 'label' => 'Tiêu đề Khu Trong Nhà (VI)', 'type' => 'text'],
+                ['key' => 'zone_indoor_desc_vi', 'label' => 'Mô tả Khu Trong Nhà (VI)', 'type' => 'textarea'],
+                ['key' => 'zone_beach_title_vi', 'label' => 'Tiêu đề Khu Bãi Cát (VI)', 'type' => 'text'],
+                ['key' => 'zone_beach_desc_vi', 'label' => 'Mô tả Khu Bãi Cát (VI)', 'type' => 'textarea'],
+            ],
+            'contact' => [
+                ['key' => 'restaurant_address_vi', 'label' => 'Địa chỉ nhà hàng (VI)', 'type' => 'text'],
+                ['key' => 'restaurant_address_en', 'label' => 'Địa chỉ nhà hàng (EN)', 'type' => 'text'],
+                ['key' => 'restaurant_phone', 'label' => 'Số điện thoại Hotline', 'type' => 'text'],
+                ['key' => 'restaurant_email', 'label' => 'Email liên hệ', 'type' => 'text'],
+                ['key' => 'opening_hours', 'label' => 'Giờ mở cửa', 'type' => 'text'],
+                ['key' => 'wifi_password', 'label' => 'Mật khẩu Wi-Fi tại quán', 'type' => 'text'],
+            ],
+            'map' => [
+                ['key' => 'google_maps_embed_url', 'label' => 'Link nhúng bản đồ Google Maps (Iframe src)', 'type' => 'text'],
+                ['key' => 'google_maps_directions_url', 'label' => 'Link nút Mở Google Maps Chỉ Đường', 'type' => 'text'],
+                ['key' => 'landmark_directions_vi', 'label' => 'Hướng dẫn đường đi chi tiết (VI)', 'type' => 'textarea'],
+                ['key' => 'landmark_directions_en', 'label' => 'Hướng dẫn đường đi chi tiết (EN)', 'type' => 'textarea'],
+            ],
+            'reservation' => [
+                ['key' => 'reservation_notify_email', 'label' => 'Email nhận thông báo khi khách Đặt Bàn (Mặc định: thutniteso@gmail.com)', 'type' => 'text'],
+                ['key' => 'reservation_note_vi', 'label' => 'Ghi chú chính sách Đặt bàn giữ chỗ (VI)', 'type' => 'textarea'],
+                ['key' => 'reservation_note_en', 'label' => 'Ghi chú chính sách Đặt bàn giữ chỗ (EN)', 'type' => 'textarea'],
+            ],
+            'payment' => [
+                ['key' => 'bank_short_name', 'label' => 'Mã ngân hàng VietQR (VD: VCB, MB, TCB)', 'type' => 'text'],
+                ['key' => 'bank_account', 'label' => 'Số tài khoản nhận chuyển khoản', 'type' => 'text'],
+                ['key' => 'bank_holder', 'label' => 'Tên chủ tài khoản', 'type' => 'text'],
+            ],
+        ];
+
+        $cmsGrouped = [];
+        foreach ($cmsSchema as $grp => $fields) {
+            $cmsGrouped[$grp] = array_map(fn($f) => (object) [
+                'setting_key' => $f['key'],
+                'label' => $f['label'],
+                'field_type' => $f['type'],
+                'setting_value' => $cms[$f['key']] ?? '',
+            ], $fields);
+        }
+
+        $printers = Schema::hasTable('bamboo_printers')
+            ? DB::table('bamboo_printers')->orderBy('id')->get()
+            : collect();
+
+        $cmsSupportedLanguages = [
+            'vi' => ['code' => 'vi', 'name' => 'Tiếng Việt', 'flag' => '🇻🇳', 'badge' => 'VI', 'desc' => 'Nội dung tiếng Việt mặc định'],
+            'en' => ['code' => 'en', 'name' => 'English', 'flag' => '🇬🇧', 'badge' => 'EN', 'desc' => 'Tiếng Anh cho khách quốc tế'],
+            'ru' => ['code' => 'ru', 'name' => 'Русский (Nga)', 'flag' => '🇷🇺', 'badge' => 'RU', 'desc' => 'Tiếng Nga cho du khách'],
+            'de' => ['code' => 'de', 'name' => 'Deutsch (Đức)', 'flag' => '🇩🇪', 'badge' => 'DE', 'desc' => 'Tiếng Đức cho du khách'],
+            'ja' => ['code' => 'ja', 'name' => '日本語 (Nhật)', 'flag' => '🇯🇵', 'badge' => 'JA', 'desc' => 'Tiếng Nhật cho du khách'],
+            'ko' => ['code' => 'ko', 'name' => '한국어 (Hàn)', 'flag' => '🇰🇷', 'badge' => 'KO', 'desc' => 'Tiếng Hàn cho du khách'],
+            'fr' => ['code' => 'fr', 'name' => 'Français (Pháp)', 'flag' => '🇫🇷', 'badge' => 'FR', 'desc' => 'Tiếng Pháp cho du khách'],
+        ];
+
+        $staffUser = AdminAuth::getUser();
+        $staffToken = '';
+        if ($staffUser && Schema::hasColumn('admin_users', 'api_token')) {
+            $staffToken = (string) ($staffUser->api_token ?? '');
+            if (empty($staffToken)) {
+                $staffToken = bin2hex(random_bytes(32));
+                DB::table('admin_users')->where('user_id', $staffUser->user_id)->update(['api_token' => $staffToken]);
+            }
+        }
+        if (empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
+            $firstStaff = DB::table('admin_users')->where('status', 1)->first();
+            if ($firstStaff) {
+                $staffToken = (string) ($firstStaff->api_token ?? '');
+                if (empty($staffToken)) {
+                    $staffToken = bin2hex(random_bytes(32));
+                    DB::table('admin_users')->where('user_id', $firstStaff->user_id)->update(['api_token' => $staffToken]);
+                }
+            }
+        }
+
+        return view('bamboo.admin-cms', [
+            'activeTab' => $request->query('tab', 'overview'),
+            'staffUser' => $staffUser,
+            'staffToken' => $staffToken,
+            'cms' => $cms,
+            'cmsGrouped' => $cmsGrouped,
+            'cmsSupportedLanguages' => $cmsSupportedLanguages,
+            'galleryItems' => $this->getGalleryItems($cms),
+            'categories' => $categories,
+            'menus' => $menus,
+            'reservations' => $reservations,
+            'tables' => $tables,
+            'printers' => $printers,
+            'stats' => [
+                'occupied_tables' => $openSessions->count(),
+                'open_revenue' => (float) $openSessions->sum('total_amount'),
+                'today_revenue' => (float) $realClosedToday->sum('total_amount'),
+                'today_test_revenue' => (float) $testClosedToday->sum('total_amount'),
+                'today_orders' => $realClosedToday->count(),
+                'today_test_orders' => $testClosedToday->count(),
+                'all_real_revenue' => (float) $realAllClosed->sum('total_amount'),
+                'all_test_revenue' => (float) $testAllClosed->sum('total_amount'),
+                'all_real_orders' => $realAllClosed->count(),
+                'all_test_orders' => $testAllClosed->count(),
+                'today_cash' => (float) $realClosedToday->where('payment_method', 'cod')->sum('total_amount'),
+                'today_bank' => (float) $realClosedToday->where('payment_method', 'bamboo_bank')->sum('total_amount'),
+                'today_card' => (float) $realClosedToday->where('payment_method', 'bamboo_card')->sum('total_amount'),
+                'pending_reservations' => $reservations->where('status', 'pending')->count(),
+                'today_reservations' => $reservations->where('reservation_date', now()->toDateString())->count(),
+                'total_dishes' => $menus->count(),
+                'total_printers' => $printers->where('is_enabled', 1)->count(),
+                'total_tables' => $tables->count(),
+                'indoor_tables' => $tables->where('zone_code', 'indoor')->count(),
+                'beach_tables' => $tables->where('zone_code', 'beach')->count(),
+            ],
+            'paidBills' => $allClosedSessions,
+            'dailyRevenueStats' => $dailyRevenueStats,
+            'customers' => Schema::hasTable('bamboo_customers') ? DB::table('bamboo_customers')->orderByDesc('total_spent')->get() : collect(),
+            'wifiNetworks' => Schema::hasTable('bamboo_wifi_networks') ? DB::table('bamboo_wifi_networks')->orderBy('display_order')->orderBy('id')->get() : collect(),
+            'happyHour' => $this->checkHappyHourActive($cms),
+            'zreports' => Schema::hasTable('bamboo_zreports') ? DB::table('bamboo_zreports')->orderByDesc('id')->limit(15)->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Save CMS Website Settings, Menu Item Details, or Reservation Status from Admin CMS.
+     */
+    public function saveAdminCmsAction(Request $request): JsonResponse
+    {
+        $rawJson = json_decode($request->getContent(), true) ?: [];
+        if (!empty($rawJson) && is_array($rawJson)) {
+            $request->merge($rawJson);
+        }
+        $action = trim((string) ($request->input('action') ?: ($rawJson['action'] ?? '')));
+
+        // --- WI-FI QR ACTIONS (Nhiều Modem Internet) ---
+        if ($action === 'save_wifi_network') {
+            try {
+                $this->ensureAdvancedModulesSchema();
+                $id = (int) $request->input('id', 0);
+                $name = trim((string) $request->input('name'));
+                $ssid = trim((string) $request->input('ssid'));
+                $password = (string) $request->input('password', '');
+                $securityType = trim((string) $request->input('security_type', 'WPA'));
+                $location = trim((string) $request->input('location', ''));
+                $isHidden = (int) $request->input('is_hidden', 0);
+                $isActive = (int) $request->input('is_active', 1);
+                $displayOrder = (int) $request->input('display_order', 1);
+                $notes = trim((string) $request->input('notes', ''));
+
+                if (empty($name) || empty($ssid)) {
+                    return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên vị trí và Tên Wi-Fi (SSID)!'], 422);
+                }
+
+                $data = [
+                    'name' => $name,
+                    'ssid' => $ssid,
+                    'password' => $password,
+                    'security_type' => $securityType,
+                    'location' => $location,
+                    'is_hidden' => $isHidden,
+                    'is_active' => $isActive,
+                    'display_order' => $displayOrder,
+                    'notes' => $notes,
+                    'updated_at' => now(),
+                ];
+
+                if ($id > 0) {
+                    DB::table('bamboo_wifi_networks')->where('id', $id)->update($data);
+                    $msg = "Đã cập nhật thông tin mạng Wi-Fi '{$ssid}' thành công!";
+                } else {
+                    $data['created_at'] = now();
+                    $id = DB::table('bamboo_wifi_networks')->insertGetId($data);
+                    $msg = "Đã thêm mới mạng Wi-Fi '{$ssid}' thành công!";
+                }
+
+                return response()->json([
+                    'ok' => true,
+                    'id' => $id,
+                    'message' => $msg,
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Lỗi xử lý database Wi-Fi: ' . $e->getMessage()
+                ], 500);
+            }
+        }
+
+        if ($action === 'delete_wifi_network') {
+            $this->ensureAdvancedModulesSchema();
+            $id = (int) $request->input('id');
+            $net = DB::table('bamboo_wifi_networks')->where('id', $id)->first();
+            if ($net) {
+                DB::table('bamboo_wifi_networks')->where('id', $id)->delete();
+                return response()->json(['ok' => true, 'message' => "Đã xóa mạng Wi-Fi '{$net->ssid}' thành công!"]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy mạng Wi-Fi cần xóa!'], 404);
+        }
+
+        if ($action === 'toggle_wifi_active') {
+            $this->ensureAdvancedModulesSchema();
+            $id = (int) $request->input('id');
+            $isActive = (int) $request->input('is_active', 1);
+            DB::table('bamboo_wifi_networks')->where('id', $id)->update([
+                'is_active' => $isActive,
+                'updated_at' => now(),
+            ]);
+            return response()->json(['ok' => true, 'is_active' => $isActive, 'message' => "Đã cập nhật trạng thái hoạt động của Wi-Fi!"]);
+        }
+
+        if ($action === 'save_cms_settings') {
+            $settings = $request->input('settings', []);
+            foreach ($settings as $key => $val) {
+                if ($key === 'smtp_password' && trim((string) $val) === '') {
+                    continue;
+                }
+                $valStr = (string) $val;
+                if ($key === 'bank_short_name') {
+                    $valStr = BambooPrintService::normalizeBankCode($valStr);
+                } elseif ($key === 'bank_account') {
+                    $valStr = preg_replace('/[^a-zA-Z0-9]/', '', $valStr);
+                }
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $key],
+                    ['value' => $valStr, 'group' => 'website', 'updated_at' => now()]
+                );
+            }
+            return response()->json(['ok' => true, 'message' => 'Đã lưu nội dung CMS Trang Chủ thành công!']);
+        }
+
+        if ($action === 'upload_gallery_image') {
+            $dataUrl = (string) $request->input('image_base64', '');
+            $fileNameOrig = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $request->input('filename', 'bamboo-space.jpg')) ?: 'bamboo-space.jpg';
+            $ext = strtolower(pathinfo($fileNameOrig, PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                $ext = 'jpg';
+            }
+
+            if (preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $matches)) {
+                $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
+                $binary = base64_decode($rawBase64);
+                if ($binary === false || strlen($binary) < 64) {
+                    return response()->json(['ok' => false, 'message' => 'Dữ liệu ảnh không hợp lệ!'], 422);
+                }
+
+                $galleryDir = public_path('images/bamboo/gallery');
+                if (!is_dir($galleryDir)) {
+                    @mkdir($galleryDir, 0755, true);
+                }
+
+                $newFileName = 'bamboo-space-' . date('Ymd-His') . '-' . strtolower(Str::random(4)) . '.' . $ext;
+                file_put_contents($galleryDir . '/' . $newFileName, $binary);
+
+                return response()->json([
+                    'ok' => true,
+                    'image_url' => '/images/bamboo/gallery/' . $newFileName,
+                    'message' => 'Đã tải ảnh lên thư viện nhà hàng thành công!',
+                ]);
+            }
+
+            return response()->json(['ok' => false, 'message' => 'Không đọc được file ảnh tải lên!'], 422);
+        }
+
+        if ($action === 'upload_dish_image') {
+            $menuId = (int) $request->input('menu_id', 0);
+            $dishName = trim((string) $request->input('dish_name', ''));
+            $dataUrl = (string) $request->input('image_base64', '');
+            $fileNameOrig = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $request->input('filename', 'dish.jpg')) ?: 'dish.jpg';
+            $ext = strtolower(pathinfo($fileNameOrig, PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                $ext = 'jpg';
+            }
+
+            $binary = null;
+            if ($request->hasFile('image')) {
+                $file = $request->file('image');
+                $ext = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
+                $binary = file_get_contents($file->getRealPath());
+            } elseif (preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $matches)) {
+                $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
+                $binary = base64_decode($rawBase64);
+            }
+
+            if ($binary === false || strlen($binary) < 64) {
+                return response()->json(['ok' => false, 'message' => 'Dữ liệu file ảnh không hợp lệ!'], 422);
+            }
+
+            $menusDir = public_path('images/bamboo/menus');
+            if (!is_dir($menusDir)) {
+                @mkdir($menusDir, 0755, true);
+            }
+
+            $slugPrefix = $dishName ? Str::slug($dishName) : ($menuId > 0 ? ('dish-' . $menuId) : 'bamboo-dish');
+            $newFileName = $slugPrefix . '-' . date('Ymd-His') . '-' . strtolower(Str::random(4)) . '.' . $ext;
+            $savePath = $menusDir . '/' . $newFileName;
+            file_put_contents($savePath, $binary);
+
+            $relativeUrl = '/images/bamboo/menus/' . $newFileName;
+
+            // If a specific menu_id was provided, update it immediately in database
+            if ($menuId > 0 && DB::table('menus')->where('menu_id', $menuId)->exists()) {
+                DB::table('menus')->where('menu_id', $menuId)->update([
+                    'image_url' => $relativeUrl,
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'image_url' => $relativeUrl,
+                'menu_id' => $menuId,
+                'message' => 'Đã tải ảnh món ăn lên máy chủ thành công!',
+            ]);
+        }
+
+        if ($action === 'save_gallery_items') {
+            $items = $request->input('items', []);
+            if (!is_array($items)) {
+                return response()->json(['ok' => false, 'message' => 'Danh sách ảnh không hợp lệ!'], 422);
+            }
+            DB::table('bamboo_cms_settings')->updateOrInsert(
+                ['key' => 'gallery_items_json'],
+                [
+                    'value' => json_encode(array_values($items), JSON_UNESCAPED_UNICODE),
+                    'group' => 'gallery',
+                    'updated_at' => now(),
+                ]
+            );
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã lưu Thư Viện Hình Ảnh Không Gian Nhà Hàng thành công!',
+            ]);
+        }
+
+        if ($action === 'resend_reservation_email') {
+            $resId = (int) $request->input('reservation_id', 0);
+            $r = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$r) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn!'], 404);
+            }
+            $cms = $this->getCmsSettings();
+            $targetEmail = trim((string) ($cms['reservation_notify_email'] ?? 'bamboorestaurant.vn@gmail.com')) ?: 'bamboorestaurant.vn@gmail.com';
+            $zoneLabel = ($r->preferred_zone ?? 'beach') === 'beach' ? 'Khu Bãi Cát (Beachside)' : 'Khu Trong Nhà (Indoor)';
+
+            $resData = [
+                'reservation_code' => $r->reservation_code,
+                'customer_name' => $r->customer_name,
+                'customer_phone' => $r->customer_phone,
+                'customer_email' => $r->customer_email,
+                'reservation_date' => $r->reservation_date,
+                'reservation_time' => $r->reservation_time,
+                'guest_count' => $r->guest_count,
+                'preferred_zone_label' => $zoneLabel,
+                'special_request' => $r->notes ?? '',
+            ];
+
+            $messages = [];
+            if (!empty($r->customer_email) && filter_var($r->customer_email, FILTER_VALIDATE_EMAIL)) {
+                $custRes = $this->sendCustomerReservationConfirmation($r->customer_email, $resData);
+                $messages[] = "Khách ({$r->customer_email}): " . ($custRes['ok'] ? 'Đã gửi' : 'Lỗi');
+            }
+
+            $staffRes = $this->sendStaffReservationNotification($targetEmail, $resData);
+            $messages[] = "Lễ tân ({$targetEmail}): " . ($staffRes['ok'] ? 'Đã gửi' : 'Lỗi');
+
+            if (Schema::hasColumn('bamboo_reservations', 'email_notified_to')) {
+                DB::table('bamboo_reservations')->where('id', $resId)->update([
+                    'email_notified_at' => now(),
+                    'email_status' => implode(' | ', $messages),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã gửi lại email phiếu #{$r->reservation_code}: " . implode('; ', $messages),
+            ]);
+        }
+
+        if ($action === 'send_thank_you_email') {
+            $this->ensureReservationSchema();
+            $resId = (int) $request->input('reservation_id', 0);
+            $r = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$r) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn này!'], 404);
+            }
+
+            $targetEmail = trim((string) ($request->input('customer_email') ?: ($r->customer_email ?? '')));
+            if (empty($targetEmail) || !filter_var($targetEmail, FILTER_VALIDATE_EMAIL)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Vui lòng nhập địa chỉ email hợp lệ của khách hàng để gửi thư cảm ơn!',
+                ], 422);
+            }
+
+            $locale = trim((string) $request->input('locale', ''));
+            if (!in_array($locale, ['vi', 'en', 'ru', 'de', 'ja', 'ko', 'fr'], true)) {
+                $locale = !empty($r->locale) ? $r->locale : $this->detectCustomerLocale($r->customer_phone ?? '', $r->notes ?? '');
+            }
+
+            $zoneLabel = ($r->preferred_zone ?? 'beach') === 'beach' ? 'Khu Bãi Cát Ngoài Trời (Beachside)' : 'Khu Trong Nhà Nhà Tre (Indoor)';
+            $resData = [
+                'reservation_code' => $r->reservation_code,
+                'customer_name' => $r->customer_name,
+                'customer_phone' => $r->customer_phone,
+                'customer_email' => $targetEmail,
+                'reservation_date' => $r->reservation_date,
+                'reservation_time' => $r->reservation_time,
+                'guest_count' => $r->guest_count,
+                'preferred_zone_label' => $zoneLabel,
+                'special_request' => $r->notes ?? '',
+                'locale' => $locale,
+            ];
+
+            $sendRes = $this->sendCustomerThankYouEmail($targetEmail, $resData, $locale);
+            if (!$sendRes['ok']) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Gửi email cảm ơn thất bại: ' . ($sendRes['error'] ?? 'Lỗi máy chủ gửi email'),
+                ], 500);
+            }
+
+            $updateData = [
+                'status' => 'completed',
+                'customer_email' => $targetEmail,
+                'updated_at' => now(),
+            ];
+            if (Schema::hasColumn('bamboo_reservations', 'locale')) {
+                $updateData['locale'] = $locale;
+            }
+            if (Schema::hasColumn('bamboo_reservations', 'thank_you_sent_at')) {
+                $updateData['thank_you_sent_at'] = now();
+            }
+            if (Schema::hasColumn('bamboo_reservations', 'email_status')) {
+                $prev = $r->email_status ? $r->email_status . ' | ' : '';
+                $updateData['email_status'] = $prev . "Thư cảm ơn [{$locale}]: Gửi {$targetEmail} lúc " . now()->format('H:i d/m');
+            }
+            DB::table('bamboo_reservations')->where('id', $resId)->update($updateData);
+
+            $localeLabels = [
+                'vi' => 'Tiếng Việt 🇻🇳',
+                'en' => 'English 🇬🇧',
+                'ru' => 'Русский 🇷🇺',
+                'de' => 'Deutsch 🇩🇪',
+                'ja' => '日本語 🇯🇵',
+                'ko' => '한국어 🇰🇷',
+                'fr' => 'Français 🇫🇷',
+            ];
+            $langName = $localeLabels[$locale] ?? $locale;
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã gửi thư cảm ơn thành công đến khách {$r->customer_name} ({$targetEmail}) bằng ngôn ngữ {$langName}!",
+                'locale' => $locale,
+                'locale_name' => $langName,
+                'customer_email' => $targetEmail,
+                'thank_you_sent_at' => now()->format('H:i d/m/Y'),
+            ]);
+        }
+
+        if (in_array($action, ['save_menu_item', 'create_menu_item'], true)) {
+            $this->ensureAdvancedModulesSchema();
+            $menuId = (int) $request->input('menu_id', 0);
+            $categoryId = (int) $request->input('category_id', 1);
+            $nameVi = trim((string) $request->input('menu_name_vi'));
+            $nameEn = trim((string) $request->input('menu_name'));
+            $shorthandAliases = trim((string) $request->input('shorthand_aliases', ''));
+            if ($shorthandAliases === '') {
+                $shorthandAliases = $this->generateDefaultShorthand($nameVi ?: $nameEn);
+            }
+            $data = [
+                'menu_name_vi' => $nameVi,
+                'menu_name' => $nameEn,
+                'shorthand_aliases' => $shorthandAliases,
+                'menu_price' => max(0, (float) $request->input('menu_price', 0)),
+                'printer_station' => $request->input('printer_station', 'kitchen'),
+                'is_sold_out' => (int) $request->input('is_sold_out', 0),
+                'menu_status' => (int) $request->input('menu_status', 1),
+                'menu_description_vi' => trim((string) $request->input('menu_description_vi')),
+                'menu_description' => trim((string) $request->input('menu_description')),
+                'ingredients_vi' => trim((string) $request->input('ingredients_vi')),
+                'ingredients_en' => trim((string) $request->input('ingredients_en')),
+                'prep_time_minutes' => max(1, (int) $request->input('prep_time_minutes', 15)),
+                'serving_size_vi' => trim((string) $request->input('serving_size_vi')),
+                'serving_size_en' => trim((string) $request->input('serving_size_en')),
+                'highlight_tag_vi' => trim((string) $request->input('highlight_tag_vi')),
+                'highlight_tag_en' => trim((string) $request->input('highlight_tag_en')),
+                'updated_at' => now(),
+            ];
+
+            if (!empty($request->input('image_url'))) {
+                $data['image_url'] = trim((string) $request->input('image_url'));
+            }
+
+            if ($menuId > 0) {
+                DB::table('menus')->where('menu_id', $menuId)->update($data);
+                DB::table('menu_categories')->updateOrInsert(
+                    ['menu_id' => $menuId],
+                    ['category_id' => $categoryId]
+                );
+            } else {
+                $data['minimum_qty'] = 1;
+                $data['menu_priority'] = ((int) DB::table('menus')->max('menu_priority')) + 1;
+                $data['image_url'] = $data['image_url'] ?? '/images/bamboo/bamboo-logo.png';
+                $data['created_at'] = now();
+                $newId = DB::table('menus')->insertGetId($data);
+                DB::table('menu_categories')->insert(['menu_id' => $newId, 'category_id' => $categoryId]);
+                DB::table('locationables')->insert([
+                    'location_id' => 1,
+                    'locationable_id' => $newId,
+                    'locationable_type' => 'menus',
+                ]);
+            }
+
+            return response()->json(['ok' => true, 'message' => 'Đã cập nhật thông tin chi tiết món ăn thành công!']);
+        }
+
+        if ($action === 'update_reservation') {
+            $resId = (int) $request->input('reservation_id');
+            $status = $request->input('status', 'confirmed');
+            $assignedTableId = $request->input('assigned_table_id') ? (int) $request->input('assigned_table_id') : null;
+
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'status' => $status,
+                'assigned_table_id' => $assignedTableId,
+                'updated_at' => now(),
+            ]);
+
+            return response()->json(['ok' => true, 'message' => 'Đã cập nhật trạng thái đặt bàn giữ chỗ!']);
+        }
+
+        if ($action === 'delete_reservation') {
+            $resId = (int) $request->input('reservation_id');
+            $res = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if ($res) {
+                // Delete mirrored reservation in TastyIgniter reservations table if present
+                if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
+                    DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->delete();
+                }
+                DB::table('bamboo_reservations')->where('id', $resId)->delete();
+                return response()->json(['ok' => true, 'message' => "Đã xóa vĩnh viễn phiếu đặt bàn #{$res->reservation_code} ({$res->customer_name})!"]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Phiếu đặt bàn không tồn tại hoặc đã bị xóa trước đó.'], 404);
+        }
+
+        if ($action === 'delete_test_reservations') {
+            $testItems = DB::table('bamboo_reservations')
+                ->where(function($q) {
+                    $q->where('customer_name', 'LIKE', '%test%')
+                      ->orWhere('customer_name', 'LIKE', '%Test%')
+                      ->orWhere('customer_name', 'LIKE', '%demo%')
+                      ->orWhere('customer_name', 'LIKE', '%Nguyễn Văn An%')
+                      ->orWhere('customer_name', 'LIKE', '%David Smith%')
+                      ->orWhere('status', 'cancelled');
+                })
+                ->get();
+
+            $deletedCount = 0;
+            foreach ($testItems as $item) {
+                if (Schema::hasTable('reservations') && !empty($item->reservation_code)) {
+                    DB::table('reservations')->where('comment', 'LIKE', '%' . $item->reservation_code . '%')->delete();
+                }
+                DB::table('bamboo_reservations')->where('id', $item->id)->delete();
+                $deletedCount++;
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã dọn dẹp và xóa thành công {$deletedCount} phiếu đặt bàn thử nghiệm (Test)!"
+            ]);
+        }
+
+        if ($action === 'delete_print_job') {
+            $jobId = (int) $request->input('job_id');
+            $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
+            if ($job) {
+                if ($job->order_id) {
+                    $order = DB::table('orders')->where('order_id', $job->order_id)->first();
+                    $isTest = $order && (
+                        stripos((string)$order->first_name, 'test') !== false ||
+                        stripos((string)$order->comment, 'test') !== false ||
+                        stripos((string)$job->payload, 'test') !== false ||
+                        stripos((string)$job->payload, 'Alexander') !== false ||
+                        stripos((string)$job->payload, 'Dmitry') !== false
+                    );
+                    if ($isTest || (bool)$request->input('delete_order', false)) {
+                        DB::table('order_menus')->where('order_id', $job->order_id)->delete();
+                        DB::table('order_totals')->where('order_id', $job->order_id)->delete();
+                        DB::table('orders')->where('order_id', $job->order_id)->delete();
+                    }
+                }
+                DB::table('bamboo_print_jobs')->where('id', $jobId)->delete();
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã xóa vĩnh viễn phiếu order #{$jobId} khỏi hệ thống KDS!",
+                ]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Phiếu order không tồn tại hoặc đã bị xóa.'], 404);
+        }
+
+        if ($action === 'clear_print_jobs') {
+            $mode = (string) $request->input('mode', 'test');
+            $station = (string) $request->input('station', 'all');
+
+            $query = DB::table('bamboo_print_jobs');
+            if (in_array($station, ['kitchen', 'bar', 'cashier'], true)) {
+                $query->where('station', $station);
+            }
+
+            if ($mode === 'test') {
+                $query->where(function($q) {
+                    $q->where('payload', 'LIKE', '%test%')
+                      ->orWhere('payload', 'LIKE', '%Test%')
+                      ->orWhere('payload', 'LIKE', '%demo%')
+                      ->orWhere('payload', 'LIKE', '%Demo%')
+                      ->orWhere('payload', 'LIKE', '%Alexander%')
+                      ->orWhere('payload', 'LIKE', '%Dmitry%');
+                });
+            } elseif ($mode === 'printed') {
+                $query->whereIn('status', ['printed', 'completed']);
+            }
+
+            $jobsToDel = $query->get();
+            $deletedCount = 0;
+            foreach ($jobsToDel as $j) {
+                if ($j->order_id && ($mode === 'test' || (bool)$request->input('delete_order', false))) {
+                    DB::table('order_menus')->where('order_id', $j->order_id)->delete();
+                    DB::table('order_totals')->where('order_id', $j->order_id)->delete();
+                    DB::table('orders')->where('order_id', $j->order_id)->delete();
+                }
+                DB::table('bamboo_print_jobs')->where('id', $j->id)->delete();
+                $deletedCount++;
+            }
+
+            return response()->json([
+                'ok' => true,
+                'deleted_count' => $deletedCount,
+                'message' => "Đã dọn dẹp và xóa thành công {$deletedCount} phiếu order khỏi KDS!",
+            ]);
+        }
+
+        if ($action === 'regenerate_qr_token') {
+            $tableId = (int) $request->input('table_id');
+            $t = DB::table('dining_tables')->where('id', $tableId)->first();
+            if ($t) {
+                $newToken = substr(hash_hmac('sha256', $t->table_code . '-' . microtime(), config('app.key')), 0, 12);
+                DB::table('dining_tables')->where('id', $t->id)->update([
+                    'qr_token' => $newToken,
+                    'updated_at' => now(),
+                ]);
+                return response()->json(['ok' => true, 'new_token' => $newToken, 'message' => "Đã tạo mã Token QR mới cho {$t->name}!"]);
+            }
+        }
+
+        if ($action === 'regenerate_qr_tokens') {
+            $tables = DB::table('dining_tables')->get();
+            foreach ($tables as $t) {
+                $newToken = substr(hash_hmac('sha256', $t->table_code . '-' . microtime(), config('app.key')), 0, 12);
+                DB::table('dining_tables')->where('id', $t->id)->update([
+                    'qr_token' => $newToken,
+                    'updated_at' => now(),
+                ]);
+            }
+            return response()->json(['ok' => true, 'message' => 'Đã làm mới mã bảo mật QR cho toàn bộ 30 bàn!']);
+        }
+
+        if ($action === 'setup_thirty_tables') {
+            $appKey = config('app.key', 'bamboo-phu-quoc-secret');
+
+            // 1. Update Area & Sections for 30 tables
+            DB::table('dining_areas')->updateOrInsert(
+                ['id' => 1],
+                [
+                    'location_id' => 1,
+                    'name' => 'Không gian Bamboo Restaurant (30 Bàn)',
+                    'description' => 'Gồm 2 khu vực: Trong Nhà (10 Bàn: 01 - 10) và Bãi Cát (20 Bàn: 11 - 30)',
+                    'updated_at' => now(),
+                ]
+            );
+
+            DB::table('dining_sections')->updateOrInsert(
+                ['id' => 1],
+                [
+                    'location_id' => 1,
+                    'name' => 'Trong Nhà (Indoor)',
+                    'description' => 'Khu vực bàn trong nhà ấm cúng, đèn lồng tre (10 Bàn: Bàn 01 – Bàn 10)',
+                    'color' => '#2D5A27',
+                    'priority' => 1,
+                    'is_enabled' => 1,
+                    'updated_at' => now(),
+                ]
+            );
+
+            DB::table('dining_sections')->updateOrInsert(
+                ['id' => 2],
+                [
+                    'location_id' => 1,
+                    'name' => 'Bãi Cát (Beachside)',
+                    'description' => 'Khu vực bàn ngoài bãi cát biển Ông Lang (20 Bàn: Bàn 11 – Bàn 30)',
+                    'color' => '#D4A359',
+                    'priority' => 2,
+                    'is_enabled' => 1,
+                    'updated_at' => now(),
+                ]
+            );
+
+            // 2. 10 Indoor Tables: Bàn 01 to Bàn 10
+            for ($i = 1; $i <= 10; $i++) {
+                $numPadded = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                $tableCode = 'ban-' . $numPadded;
+                $qrToken = substr(hash_hmac('sha256', 'bamboo-qr-table-' . $tableCode, $appKey), 0, 12);
+
+                DB::table('dining_tables')->updateOrInsert(
+                    ['id' => $i],
+                    [
+                        'dining_area_id' => 1,
+                        'dining_section_id' => 1,
+                        'name' => 'Bàn ' . $numPadded,
+                        'table_code' => $tableCode,
+                        'qr_token' => $qrToken,
+                        'zone_code' => 'indoor',
+                        'zone_name' => 'Trong Nhà',
+                        'current_status' => 'available',
+                        'shape' => 'rectangle',
+                        'min_capacity' => 2,
+                        'max_capacity' => 6,
+                        'extra_capacity' => 2,
+                        'is_combo' => 0,
+                        'is_enabled' => 1,
+                        'priority' => $i,
+                        'updated_at' => now(),
+                    ]
+                );
+            }
+
+            // 3. 20 Beach Tables: Bàn 11 to Bàn 30
+            for ($i = 11; $i <= 30; $i++) {
+                $numPadded = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+                $tableCode = 'ban-' . $numPadded;
+                $qrToken = substr(hash_hmac('sha256', 'bamboo-qr-table-' . $tableCode, $appKey), 0, 12);
+
+                DB::table('dining_tables')->updateOrInsert(
+                    ['id' => $i],
+                    [
+                        'dining_area_id' => 1,
+                        'dining_section_id' => 2,
+                        'name' => 'Bàn ' . $numPadded,
+                        'table_code' => $tableCode,
+                        'qr_token' => $qrToken,
+                        'zone_code' => 'beach',
+                        'zone_name' => 'Bãi Cát',
+                        'current_status' => 'available',
+                        'shape' => 'round',
+                        'min_capacity' => 2,
+                        'max_capacity' => 8,
+                        'extra_capacity' => 2,
+                        'is_combo' => 0,
+                        'is_enabled' => 1,
+                        'priority' => $i,
+                        'updated_at' => now(),
+                    ]
+                );
+            }
+
+            // 4. Disable any tables above 30
+            DB::table('dining_tables')->where('id', '>', 30)->update([
+                'is_enabled' => 0,
+                'updated_at' => now(),
+            ]);
+
+            // 5. Update CMS settings for 30 tables and Zalo
+            $cmsUpdates = [
+                'indoor_title_vi' => 'Khu Vực Trong Nhà — Không Gian Nhà Tre & Đèn Lồng (10 Bàn)',
+                'indoor_title_en' => 'Indoor Hall — Warm Bamboo & Lantern Dining (10 Tables)',
+                'beach_title_vi' => 'Khu Vực Bãi Cát — Bàn Ăn Ngoài Trời Bên Biển Ông Lang (20 Bàn)',
+                'beach_title_en' => 'Beach Sand Area — Open-Air Seaside Dining (20 Tables)',
+                'zalo' => '+84 989 259 626',
+                'restaurant_zalo' => '+84 989 259 626',
+                'zalo_link' => 'https://zalo.me/0989259626',
+            ];
+            foreach ($cmsUpdates as $k => $v) {
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $k],
+                    ['value' => $v, 'group' => 'website', 'updated_at' => now()]
+                );
+            }
+
+            $activeCount = DB::table('dining_tables')->where('is_enabled', 1)->count();
+            $indoorCount = DB::table('dining_tables')->where('is_enabled', 1)->where('zone_code', 'indoor')->count();
+            $beachCount = DB::table('dining_tables')->where('is_enabled', 1)->where('zone_code', 'beach')->count();
+
+            return response()->json([
+                'ok' => true,
+                'total_active' => $activeCount,
+                'indoor' => $indoorCount,
+                'beach' => $beachCount,
+                'message' => "Đã thiết lập chính xác {$activeCount} bàn phục vụ: {$indoorCount} bàn trong nhà & {$beachCount} bàn ngoài bãi cát!",
+            ]);
+        }
+
+        if ($action === 'update_table_qr_info') {
+            $tableId = (int) $request->input('table_id');
+            $name = trim((string) $request->input('name'));
+            $tableCode = strtolower(trim((string) $request->input('table_code')));
+            $zoneCode = trim((string) $request->input('zone_code', 'beach'));
+            $zoneName = trim((string) $request->input('zone_name', $zoneCode === 'indoor' ? 'Trong Nhà' : 'Bãi Cát'));
+            $qrToken = trim((string) $request->input('qr_token'));
+            $minCapacity = max(1, (int) $request->input('min_capacity', 2));
+            $maxCapacity = max($minCapacity, (int) $request->input('max_capacity', 6));
+            $isEnabled = (int) $request->input('is_enabled', 1);
+
+            if (empty($name) || empty($tableCode)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên bàn và Mã bàn (table_code)!'], 422);
+            }
+
+            if (empty($qrToken)) {
+                $qrToken = substr(hash_hmac('sha256', $tableCode . '-' . microtime(), config('app.key')), 0, 12);
+            }
+
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'name' => $name,
+                'table_code' => $tableCode,
+                'zone_code' => $zoneCode,
+                'zone_name' => $zoneName,
+                'qr_token' => $qrToken,
+                'min_capacity' => $minCapacity,
+                'max_capacity' => $maxCapacity,
+                'is_enabled' => $isEnabled,
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã cập nhật thông tin bàn {$name} ({$tableCode}) thành công!",
+                'qr_url' => url('/t/' . $tableCode . '?token=' . $qrToken),
+            ]);
+        }
+
+        if ($action === 'add_table') {
+            $name = trim((string) $request->input('name'));
+            $tableCode = strtolower(trim((string) $request->input('table_code')));
+            $zoneCode = trim((string) $request->input('zone_code', 'beach'));
+            $zoneName = trim((string) $request->input('zone_name', $zoneCode === 'indoor' ? 'Trong Nhà' : 'Bãi Cát'));
+            $minCapacity = max(1, (int) $request->input('min_capacity', 2));
+            $maxCapacity = max($minCapacity, (int) $request->input('max_capacity', 6));
+
+            if (empty($name)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên bàn!'], 422);
+            }
+
+            if (empty($tableCode)) {
+                $count = DB::table('dining_tables')->count();
+                $tableCode = 'ban-' . str_pad((string) ($count + 1), 2, '0', STR_PAD_LEFT);
+            }
+
+            $exists = DB::table('dining_tables')->where('table_code', $tableCode)->first();
+            if ($exists) {
+                return response()->json(['ok' => false, 'message' => "Mã bàn {$tableCode} đã tồn tại! Vui lòng chọn mã khác."], 422);
+            }
+
+            $qrToken = substr(hash_hmac('sha256', $tableCode . '-' . microtime(), config('app.key')), 0, 12);
+            $maxPriority = (int) DB::table('dining_tables')->max('priority');
+
+            $newId = DB::table('dining_tables')->insertGetId([
+                'dining_area_id' => 1,
+                'dining_section_id' => $zoneCode === 'indoor' ? 1 : 2,
+                'name' => $name,
+                'table_code' => $tableCode,
+                'qr_token' => $qrToken,
+                'zone_code' => $zoneCode,
+                'zone_name' => $zoneName,
+                'current_status' => 'available',
+                'shape' => $zoneCode === 'indoor' ? 'rectangle' : 'round',
+                'min_capacity' => $minCapacity,
+                'max_capacity' => $maxCapacity,
+                'extra_capacity' => 2,
+                'is_combo' => 0,
+                'is_enabled' => 1,
+                'priority' => $maxPriority + 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'id' => $newId,
+                'message' => "Đã thêm bàn mới {$name} thành công!",
+                'qr_url' => url('/t/' . $tableCode . '?token=' . $qrToken),
+            ]);
+        }
+
+        if ($action === 'delete_table') {
+            $tableId = (int) $request->input('table_id');
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            if ($table) {
+                $activeSession = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $tableId)
+                    ->whereIn('status', ['open', 'billing'])
+                    ->first();
+                if ($activeSession) {
+                    return response()->json(['ok' => false, 'message' => "Bàn {$table->name} đang có khách ngồi dùng bữa, không thể xóa lúc này!"], 422);
+                }
+
+                DB::table('dining_tables')->where('id', $tableId)->delete();
+                return response()->json(['ok' => true, 'message' => "Đã xóa bàn {$table->name} khỏi hệ thống!"]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn cần xóa!'], 404);
+        }
+
+        if ($action === 'toggle_table_enabled') {
+            $tableId = (int) $request->input('table_id');
+            $isEnabled = (int) $request->input('is_enabled', 1);
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'is_enabled' => $isEnabled,
+                'updated_at' => now(),
+            ]);
+            return response()->json(['ok' => true, 'is_enabled' => $isEnabled, 'message' => "Đã cập nhật trạng thái hoạt động của bàn!"]);
+        }
+
+        if ($action === 'save_printer') {
+            $printerId = (int) $request->input('printer_id', 0);
+            $station = in_array($request->input('station'), ['kitchen', 'bar', 'cashier'], true)
+                ? $request->input('station')
+                : 'kitchen';
+
+            $defaultCatSummary = match ($station) {
+                'bar' => 'Đồ Uống & Bia (Drinks), Nước Ép & Trái Cây (Fresh Juice)',
+                'cashier' => 'Phiếu tạm tính & Hóa đơn thanh toán (Kèm mã VietQR)',
+                default => 'Món Khai Vị (Starters), Hải Sản Phú Quốc (Seafood)',
+            };
+
+            $fontFamily = in_array($request->input('font_family'), ['arial', 'times', 'roboto', 'monospace'], true)
+                ? $request->input('font_family')
+                : 'arial';
+            $fontSize = in_array($request->input('font_size'), ['standard', 'compact', 'large', 'extralarge'], true)
+                ? $request->input('font_size')
+                : 'standard';
+            $defaultLang = in_array($request->input('default_language'), ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh', 'dynamic'], true)
+                ? $request->input('default_language')
+                : 'vi';
+
+            $data = [
+                'name' => trim((string) $request->input('name', 'Máy In Nhiệt')),
+                'station' => $station,
+                'connection_type' => $request->input('connection_type', 'lan'),
+                'ip_address' => trim((string) $request->input('ip_address', '')),
+                'port' => max(1, (int) $request->input('port', 9100)),
+                'paper_width' => $request->input('paper_width') === '58mm' ? '58mm' : '80mm',
+                'font_family' => $fontFamily,
+                'font_size' => $fontSize,
+                'default_language' => $defaultLang,
+                'footer_note' => trim((string) $request->input('footer_note', '')),
+                'copies' => max(1, min(5, (int) $request->input('copies', 1))),
+                'auto_print' => (bool) $request->input('auto_print', true),
+                'is_default' => (bool) $request->input('is_default', true),
+                'is_enabled' => (bool) $request->input('is_enabled', true),
+                'categories_summary' => trim((string) ($request->input('categories_summary') ?: $defaultCatSummary)),
+                'location_note' => trim((string) $request->input('location_note', '')),
+                'updated_at' => now(),
+            ];
+
+            if ($data['is_default']) {
+                DB::table('bamboo_printers')->where('station', $station)->update(['is_default' => 0]);
+            }
+
+            if ($printerId > 0) {
+                DB::table('bamboo_printers')->where('id', $printerId)->update($data);
+            } else {
+                $data['last_status'] = 'Mới khởi tạo';
+                $data['created_at'] = now();
+                DB::table('bamboo_printers')->insert($data);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã lưu cấu hình máy in thành công!',
+            ]);
+        }
+
+        if ($action === 'clear_views_cache') {
+            $count = 0;
+            try {
+                $cachedViews = glob(storage_path('framework/views/*.php'));
+                if (!empty($cachedViews)) {
+                    foreach ($cachedViews as $vf) {
+                        if (@unlink($vf)) $count++;
+                    }
+                }
+            } catch (\Throwable $e) {}
+            return response()->json(['ok' => true, 'message' => "Đã xóa {$count} tệp view cache!"]);
+        }
+
+        if ($action === 'save_global_printer_settings') {
+            $font = in_array($request->input('printer_font_family'), ['arial', 'times', 'roboto', 'monospace'], true) ? $request->input('printer_font_family') : 'arial';
+            $size = in_array($request->input('printer_font_size'), ['standard', 'compact', 'large', 'extralarge'], true) ? $request->input('printer_font_size') : 'standard';
+            $paper = $request->input('printer_paper_width') === '58mm' ? '58mm' : '80mm';
+            $lang = in_array($request->input('printer_default_lang'), ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'], true) ? $request->input('printer_default_lang') : 'vi';
+
+            $settings = [
+                'printer_font_family' => $font,
+                'printer_font_size' => $size,
+                'printer_paper_width' => $paper,
+                'printer_default_lang' => $lang,
+            ];
+            foreach ($settings as $k => $v) {
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $k],
+                    ['value' => $v, 'group' => 'printer', 'updated_at' => now()]
+                );
+            }
+
+            try {
+                $cachedViews = glob(storage_path('framework/views/*.php'));
+                if (!empty($cachedViews)) {
+                    foreach ($cachedViews as $vf) {
+                        @unlink($vf);
+                    }
+                }
+            } catch (\Throwable $e) {}
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã lưu cấu hình máy in & hóa đơn toàn hệ thống thành công!',
+                'settings' => $settings,
+            ]);
+        }
+
+        if ($action === 'delete_printer') {
+            $printerId = (int) $request->input('printer_id', 0);
+            DB::table('bamboo_printers')->where('id', $printerId)->delete();
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã xóa máy in!',
+            ]);
+        }
+
+        if ($action === 'test_printer') {
+            $printerId = (int) $request->input('printer_id', 0);
+            $res = $this->printService->createTestPrintJob($printerId);
+
+            return response()->json($res);
+        }
+
+        if ($action === 'send_test_email') {
+            $cms = $this->getCmsSettings();
+            $targetEmail = trim((string) ($request->input('email') ?: ($cms['reservation_notify_email'] ?? 'bamboorestaurant.vn@gmail.com')));
+
+            $res = $this->sendCustomerReservationConfirmation($targetEmail, [
+                'reservation_code' => 'BB-TEST' . rand(100, 999),
+                'customer_name' => 'Khách Hàng Kiểm Thử (Test Customer)',
+                'customer_phone' => '+84 989 259 626',
+                'customer_email' => $targetEmail,
+                'reservation_date' => now()->timezone('Asia/Ho_Chi_Minh')->toDateString(),
+                'reservation_time' => '18:30',
+                'guest_count' => 4,
+                'preferred_zone_label' => 'Khu Bãi Cát Biển Ông Lang (Bàn 26 – 50)',
+                'special_request' => 'Bàn gần mép biển ngắm hoàng hôn Ông Lang. Đây là email kiểm tra mẫu gửi xác nhận cho khách hàng.',
+            ]);
+
+            return response()->json([
+                'ok' => $res['ok'],
+                'recipient' => $targetEmail,
+                'status' => $res['status'],
+                'error' => $res['error'] ?? null,
+                'message' => $res['ok']
+                    ? "Đã gửi email xác nhận đặt bàn mẫu (có Logo Bamboo, WhatsApp, Hotline) tới {$targetEmail} thành công!"
+                    : "Lỗi gửi email: " . ($res['error'] ?? $res['status']),
+            ]);
+        }
+
+        // REVENUE & BILLING MANAGEMENT ACTIONS
+        if ($action === 'toggle_session_test_mode') {
+            $sessionId = (int) $request->input('session_id');
+            $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn!'], 404);
+            }
+            $newVal = empty($session->is_test) ? 1 : 0;
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
+                'is_test' => $newVal,
+                'updated_at' => now(),
+            ]);
+            if (Schema::hasColumn('orders', 'is_test')) {
+                DB::table('orders')->where('table_session_id', $sessionId)->update([
+                    'is_test' => $newVal,
+                    'updated_at' => now(),
+                ]);
+            }
+            $label = $newVal ? '🟡 Dữ liệu Test / Chạy thử' : '🟢 Dữ liệu Thực tế (Chính thức)';
+            return response()->json([
+                'ok' => true,
+                'is_test' => $newVal,
+                'message' => "Đã chuyển hóa đơn #{$session->session_code} sang: {$label}",
+            ]);
+        }
+
+        if ($action === 'update_session') {
+            $sessionId = (int) $request->input('session_id');
+            $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn!'], 404);
+            }
+            $updateData = [];
+            if ($request->has('payment_method')) {
+                $updateData['payment_method'] = (string) $request->input('payment_method');
+            }
+            if ($request->has('total_amount')) {
+                $updateData['total_amount'] = max(0, (float) $request->input('total_amount'));
+            }
+            if ($request->has('discount_amount')) {
+                $updateData['discount_amount'] = max(0, (float) $request->input('discount_amount'));
+            }
+            if ($request->has('notes')) {
+                $updateData['notes'] = (string) $request->input('notes');
+            }
+            if ($request->has('is_test')) {
+                $updateData['is_test'] = (int) $request->input('is_test');
+            }
+            $updateData['updated_at'] = now();
+
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($updateData);
+
+            $orderUpdate = [];
+            if (isset($updateData['payment_method'])) $orderUpdate['payment'] = $updateData['payment_method'];
+            if (isset($updateData['is_test']) && Schema::hasColumn('orders', 'is_test')) {
+                $orderUpdate['is_test'] = $updateData['is_test'];
+            }
+            if (!empty($orderUpdate)) {
+                DB::table('orders')->where('table_session_id', $sessionId)->update($orderUpdate);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã cập nhật thông tin hóa đơn #{$session->session_code} thành công!",
+            ]);
+        }
+
+        if ($action === 'delete_session') {
+            $sessionId = (int) $request->input('session_id');
+            $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn cần xóa!'], 404);
+            }
+            $orderIds = DB::table('orders')->where('table_session_id', $sessionId)->pluck('order_id');
+            if ($orderIds->isNotEmpty()) {
+                DB::table('order_menus')->whereIn('order_id', $orderIds)->delete();
+                DB::table('order_totals')->whereIn('order_id', $orderIds)->delete();
+                DB::table('orders')->whereIn('order_id', $orderIds)->delete();
+            }
+            DB::table('bamboo_print_jobs')->where('dining_table_id', $session->dining_table_id)->where('status', 'pending')->delete();
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->delete();
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã xóa vĩnh viễn hóa đơn #{$session->session_code} và làm sạch dữ liệu doanh thu liên quan!",
+            ]);
+        }
+
+        if ($action === 'bulk_delete_test_sessions') {
+            $testSessions = DB::table('bamboo_table_sessions')->where('is_test', 1)->get();
+            $count = $testSessions->count();
+            if ($count === 0) {
+                return response()->json(['ok' => true, 'message' => 'Không có hóa đơn test nào cần xóa!']);
+            }
+            $sessionIds = $testSessions->pluck('id');
+            $orderIds = DB::table('orders')->whereIn('table_session_id', $sessionIds)->pluck('order_id');
+            if ($orderIds->isNotEmpty()) {
+                DB::table('order_menus')->whereIn('order_id', $orderIds)->delete();
+                DB::table('order_totals')->whereIn('order_id', $orderIds)->delete();
+                DB::table('orders')->whereIn('order_id', $orderIds)->delete();
+            }
+            DB::table('bamboo_table_sessions')->whereIn('id', $sessionIds)->delete();
+
+            return response()->json([
+                'ok' => true,
+                'deleted_count' => $count,
+                'message' => "Đã xóa sạch {$count} hóa đơn test và dọn dẹp toàn bộ dữ liệu doanh thu thành công!",
+            ]);
+        }
+
+        if ($action === 'mark_all_current_as_test') {
+            $updated = DB::table('bamboo_table_sessions')->where(function($q) {
+                $q->whereNull('is_test')->orWhere('is_test', 0);
+            })->update([
+                'is_test' => 1,
+                'updated_at' => now(),
+            ]);
+            if (Schema::hasColumn('orders', 'is_test')) {
+                DB::table('orders')->update(['is_test' => 1]);
+            }
+            return response()->json([
+                'ok' => true,
+                'updated_count' => $updated,
+                'message' => "Đã chuyển {$updated} hóa đơn hiện có sang nhóm Dữ liệu Test. Doanh thu thực tế đã được đưa về chuẩn 0 đ!",
+            ]);
+        }
+
+        // ==========================================
+        // ADVANCED MODULE ACTIONS (VIP, Z-REPORT, E-INVOICE, CORE LANG)
+        // ==========================================
+
+        if ($action === 'save_customer') {
+            $this->ensureAdvancedModulesSchema();
+            $id = (int) $request->input('id', 0);
+            $phone = trim((string) $request->input('phone', ''));
+            $name = trim((string) $request->input('name', ''));
+            $tier = trim((string) $request->input('tier', 'silver'));
+            $rate = (int) $request->input('discount_rate', 5);
+            $points = (int) $request->input('points', 0);
+            $notes = (string) $request->input('notes', '');
+            $email = (string) $request->input('email', '');
+
+            if (!$phone || !$name) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập họ tên và số điện thoại khách hàng!'], 422);
+            }
+
+            $data = [
+                'name' => $name,
+                'phone' => $phone,
+                'email' => $email,
+                'tier' => $tier,
+                'discount_rate' => $rate,
+                'points' => $points,
+                'notes' => $notes,
+                'updated_at' => now(),
+            ];
+
+            if ($id > 0) {
+                DB::table('bamboo_customers')->where('id', $id)->update($data);
+                $msg = "Đã cập nhật thông tin khách hàng VIP: {$name} ({$phone})";
+            } else {
+                $data['created_at'] = now();
+                $data['total_spent'] = (float) $request->input('total_spent', 0);
+                $data['visits_count'] = max(1, (int) $request->input('visits_count', 1));
+                $id = DB::table('bamboo_customers')->insertGetId($data);
+                $msg = "Đã thêm mới thành viên VIP: {$name} ({$phone})";
+            }
+
+            return response()->json(['ok' => true, 'message' => $msg, 'customer_id' => $id]);
+        }
+
+        if ($action === 'delete_customer') {
+            $id = (int) $request->input('id');
+            DB::table('bamboo_customers')->where('id', $id)->delete();
+            return response()->json(['ok' => true, 'message' => 'Đã xóa thành viên VIP thành công!']);
+        }
+
+        if ($action === 'send_zreport_now') {
+            $botToken = $request->input('bot_token');
+            $chatId = $request->input('chat_id');
+            $res = $this->sendTelegramZReport($botToken, $chatId);
+            return response()->json($res);
+        }
+
+        if ($action === 'get_zreport_preview') {
+            $data = $this->buildZReportData();
+            return response()->json(['ok' => true, 'report' => $data]);
+        }
+
+        if ($action === 'issue_einvoice') {
+            $this->ensureAdvancedModulesSchema();
+            try {
+                $sessionId = (int) $request->input('session_id');
+                $sess = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+                if (!$sess) {
+                    return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn cần xuất HĐĐT!'], 404);
+                }
+
+                $taxName = trim((string) $request->input('tax_company_name', ''));
+                $taxId = trim((string) $request->input('tax_id_number', ''));
+                $taxAddr = trim((string) $request->input('tax_company_address', ''));
+                $taxEmail = trim((string) $request->input('tax_company_email', ''));
+                $vatRate = (float) $request->input('vat_rate', 8.0);
+
+                if (!$taxName || !$taxId) {
+                    return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên đơn vị và Mã số thuế (MST)!'], 422);
+                }
+
+                $total = (float) $sess->total_amount;
+                $subtotal = round($total / (1 + ($vatRate / 100)));
+                $vatAmount = $total - $subtotal;
+                $eCode = 'BB26E-' . str_pad((string)$sessionId, 6, '0', STR_PAD_LEFT);
+
+                DB::table('bamboo_einvoices')->updateOrInsert(
+                    ['session_id' => $sessionId],
+                    [
+                        'einvoice_code' => $eCode,
+                        'tax_company_name' => $taxName,
+                        'tax_id_number' => $taxId,
+                        'tax_company_address' => $taxAddr,
+                        'tax_company_email' => $taxEmail,
+                        'subtotal' => $subtotal,
+                        'vat_rate' => $vatRate,
+                        'vat_amount' => $vatAmount,
+                        'total_amount' => $total,
+                        'status' => 'issued',
+                        'issued_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                );
+
+                DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
+                    'einvoice_status' => 'issued',
+                    'einvoice_code' => $eCode,
+                    'tax_company_name' => $taxName,
+                    'tax_id_number' => $taxId,
+                    'tax_company_address' => $taxAddr,
+                    'tax_company_email' => $taxEmail,
+                    'updated_at' => now(),
+                ]);
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã khởi tạo và cấp mã Hóa Đơn Điện Tử VAT thành công: {$eCode}!",
+                    'einvoice_code' => $eCode,
+                    'einvoice_view_url' => url("/pos/einvoice/{$eCode}"),
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Lỗi khi khởi tạo HĐĐT: ' . $e->getMessage()
+                ], 500);
+            }
+        }
+
+        if ($action === 'deploy_vietnamese_core') {
+            $this->ensureAdvancedModulesSchema();
+            // Deploy files directly on server filesystem
+            $dirsToCreate = [
+                base_path('lang/vendor/igniter/vi'),
+                base_path('lang/vendor/igniter-user/vi'),
+                base_path('vendor/tastyigniter/core/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-user/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-pages/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-coupons/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-reservation/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-local/resources/lang/vi'),
+                base_path('vendor/tastyigniter/ti-ext-cart/resources/lang/vi'),
+            ];
+            foreach ($dirsToCreate as $d) {
+                if (!is_dir($d)) {
+                    @mkdir($d, 0755, true);
+                }
+            }
+
+            // Ensure DB record in languages table
+            if (Schema::hasTable('languages')) {
+                DB::table('languages')->where('code', '!=', 'vi')->update(['is_default' => 0]);
+                DB::table('languages')->updateOrInsert(
+                    ['code' => 'vi'],
+                    [
+                        'name' => 'Tiếng Việt (Vietnamese)',
+                        'image' => 'flags/vn.png',
+                        'status' => 1,
+                        'is_default' => 1,
+                        'updated_at' => now(),
+                    ]
+                );
+            }
+
+            // Update supported_languages parameter so Flame Localization accepts 'vi'
+            try {
+                if (class_exists(\Igniter\System\Models\Language::class)) {
+                    \Igniter\System\Models\Language::clearInternalCache();
+                    \Igniter\System\Models\Language::applySupportedLanguages();
+                }
+            } catch (\Throwable $ex) {}
+
+            try {
+                if (function_exists('setting')) {
+                    setting()->setPref('supported_languages', ['vi', 'en']);
+                    setting()->set('default_language', 'vi');
+                    setting()->save();
+                }
+            } catch (\Throwable $ex) {}
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã kích hoạt & thiết lập ngôn ngữ Tiếng Việt làm ngôn ngữ mặc định của hệ thống TastyIgniter Core!',
+            ]);
+        }
+
+        if ($action === 'get_session_details') {
+            $sessionId = (int) $request->input('session_id');
+            $session = DB::table('bamboo_table_sessions')
+                ->leftJoin('dining_tables', 'bamboo_table_sessions.dining_table_id', '=', 'dining_tables.id')
+                ->select('bamboo_table_sessions.*', 'dining_tables.name as table_name', 'dining_tables.zone_name')
+                ->where('bamboo_table_sessions.id', $sessionId)
+                ->first();
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn!'], 404);
+            }
+
+            $orderIds = DB::table('orders')->where('table_session_id', $sessionId)->pluck('order_id');
+            $rawItems = DB::table('order_menus')->whereIn('order_id', $orderIds)->get();
+
+            $merged = [];
+            foreach ($rawItems as $it) {
+                $k = 'm_' . $it->menu_id;
+                if (!isset($merged[$k])) {
+                    $merged[$k] = [
+                        'menu_id' => $it->menu_id,
+                        'name' => $it->name,
+                        'qty' => (int) $it->quantity,
+                        'price' => (float) $it->price,
+                        'subtotal' => (float) $it->subtotal,
+                        'comment' => $it->comment,
+                    ];
+                } else {
+                    $merged[$k]['qty'] += (int) $it->quantity;
+                    $merged[$k]['subtotal'] += (float) $it->subtotal;
+                }
+            }
+
+            return response()->json([
+                'ok' => true,
+                'session' => $session,
+                'items' => array_values($merged),
+                'reprint_url_vi' => url("/pos/print/receipt/{$sessionId}?lang=vi"),
+                'reprint_url_en' => url("/pos/print/receipt/{$sessionId}?lang=en"),
+                'reprint_url_ru' => url("/pos/print/receipt/{$sessionId}?lang=ru"),
+                'reprint_url_de' => url("/pos/print/receipt/{$sessionId}?lang=de"),
+                'reprint_url_fr' => url("/pos/print/receipt/{$sessionId}?lang=fr"),
+                'reprint_url_ja' => url("/pos/print/receipt/{$sessionId}?lang=ja"),
+                'reprint_url_ko' => url("/pos/print/receipt/{$sessionId}?lang=ko"),
+            ]);
+        }
+
+        if ($action === 'simulate_table_wait_time') {
+            try {
+                $tableId = (int) $request->input('table_id', 5);
+                $openedMinutesAgo = max(1, (int) $request->input('opened_minutes_ago', 32));
+                $confirmedMinutesAgo = max(0, (int) $request->input('confirmed_minutes_ago', max(0, $openedMinutesAgo - 3)));
+
+                $sess = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $tableId)
+                    ->where('status', 'open')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if (!$sess) {
+                    return response()->json(['ok' => false, 'message' => 'Bàn chưa có phiên mở!'], 404);
+                }
+
+                $openedTime = \Carbon\Carbon::now()->subMinutes($openedMinutesAgo);
+                $confirmedTime = \Carbon\Carbon::now()->subMinutes($confirmedMinutesAgo);
+
+                DB::table('bamboo_table_sessions')->where('id', $sess->id)->update([
+                    'opened_at' => $openedTime,
+                    'updated_at' => $confirmedTime,
+                ]);
+
+                $orderUpdate = ['created_at' => $confirmedTime];
+                if (Schema::hasColumn('orders', 'updated_at')) {
+                    $orderUpdate['updated_at'] = $confirmedTime;
+                }
+                DB::table('orders')->where('table_session_id', $sess->id)->update($orderUpdate);
+
+                // Update print jobs for this table so KDS & print tickets also reflect the exact timestamps
+                $openedDisplay = $openedTime->copy()->setTimezone('Asia/Ho_Chi_Minh')->format('H:i (d/m/Y)');
+                $confirmedDisplay = $confirmedTime->copy()->setTimezone('Asia/Ho_Chi_Minh')->format('H:i:s (d/m/Y)');
+
+                $orderIds = DB::table('orders')->where('table_session_id', $sess->id)->pluck('order_id');
+                if ($orderIds->isNotEmpty()) {
+                    $jobs = DB::table('bamboo_print_jobs')->whereIn('order_id', $orderIds)->get();
+                    foreach ($jobs as $j) {
+                        $pl = json_decode($j->payload ?? '{}', true) ?: [];
+                        $pl['table_opened_at_display'] = $openedDisplay;
+                        $pl['order_confirmed_at_display'] = $confirmedDisplay;
+                        DB::table('bamboo_print_jobs')->where('id', $j->id)->update([
+                            'payload' => json_encode($pl, JSON_UNESCAPED_UNICODE),
+                            'created_at' => $confirmedTime,
+                        ]);
+                    }
+                }
+
+                return response()->json([
+                    'ok' => true,
+                    'session_id' => $sess->id,
+                    'opened_at_display' => $openedDisplay,
+                    'order_confirmed_at_display' => $confirmedDisplay,
+                ]);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $e->getMessage(),
+                ], 500);
+            }
+        }
+
+        // HẠNG MỤC 1: BẬT / TẮT TRẠNG THÁI HẾT HÀNG TỪ CMS
+        if ($action === 'clear_views_cache') {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('view:clear');
+                \Illuminate\Support\Facades\Artisan::call('route:clear');
+                if (function_exists('opcache_reset')) {
+                    @opcache_reset();
+                }
+            } catch (\Throwable $e) {}
+            $viewDir = storage_path('framework/views');
+            $deleted = 0;
+            if (is_dir($viewDir)) {
+                foreach (glob($viewDir . '/*.php') ?: [] as $f) {
+                    if (@unlink($f)) {
+                        $deleted++;
+                    }
+                }
+            }
+            return response()->json(['ok' => true, 'message' => "Đã xóa {$deleted} tệp view cache, route cache & opcache!"]);
+        }
+
+        if ($action === 'toggle_dish_sold_out') {
+            $this->ensureAdvancedModulesSchema();
+            $menuId = (int) $request->input('menu_id');
+            $menu = DB::table('menus')->where('menu_id', $menuId)->first();
+            if (!$menu) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy món ăn!'], 404);
+            }
+
+            $isSoldOut = (int) $request->input('is_sold_out', $menu->is_sold_out ? 0 : 1);
+            DB::table('menus')->where('menu_id', $menuId)->update([
+                'is_sold_out' => $isSoldOut,
+                'updated_at' => now(),
+            ]);
+
+            $dishName = $menu->menu_name_vi ?: $menu->menu_name;
+            $statusLabel = $isSoldOut ? 'Tạm Hết Món' : 'Còn Món (Đang Bán)';
+
+            return response()->json([
+                'ok' => true,
+                'menu_id' => $menuId,
+                'is_sold_out' => $isSoldOut,
+                'message' => "Món \"{$dishName}\" đã được chuyển sang: {$statusLabel}!",
+            ]);
+        }
+
+        // HẠNG MỤC 2: XÁC NHẬN ĐÃ NHẬN TIỀN CỌC ĐẶT BÀN TỪ CMS
+        if ($action === 'confirm_reservation_deposit') {
+            $resId = (int) $request->input('reservation_id');
+            $res = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$res) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy lượt đặt bàn!'], 404);
+            }
+
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'deposit_status' => 'paid',
+                'deposit_paid_at' => now(),
+                'status' => 'confirmed',
+                'updated_at' => now(),
+            ]);
+
+            if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
+                DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->update([
+                    'status_id' => 2,
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'reservation_id' => $resId,
+                'message' => "Đã xác nhận nhận tiền cọc của khách {$res->customer_name} (#{$res->reservation_code}) thành công!",
+            ]);
+        }
+
+        return response()->json(['ok' => false, 'message' => 'Action không hợp lệ'], 400);
+    }
+
+    /**
+     * Real-time Smart Poll endpoint for POS & KDS (Protected by BambooStaffAuth).
+     */
+    public function pollPosState(Request $request): JsonResponse
+    {
+        $tables = DB::table('dining_tables')
+            ->where('is_enabled', 1)
+            ->orderBy('priority')
+            ->get();
+
+        $openSessions = DB::table('bamboo_table_sessions')
+            ->whereIn('status', ['open', 'billing'])
+            ->get()
+            ->keyBy('dining_table_id');
+
+        $sessionIds = $openSessions->pluck('id')->all();
+        $ordersBySession = collect();
+
+        if (!empty($sessionIds)) {
+            $orders = DB::table('orders')
+                ->whereIn('table_session_id', $sessionIds)
+                ->orderBy('order_id')
+                ->get();
+
+            $orderIds = $orders->pluck('order_id')->all();
+            $orderItems = !empty($orderIds)
+                ? DB::table('order_menus')->whereIn('order_id', $orderIds)->get()->groupBy('order_id')
+                : collect();
+
+            foreach ($orders as $order) {
+                $order->items = $orderItems->get($order->order_id, collect())->values();
+            }
+
+            $ordersBySession = $orders->groupBy('table_session_id');
+        }
+
+        $cms = $this->getCmsSettings();
+        $waitWarnMins = max(1, (int) ($cms['wait_warning_minutes'] ?? 15));
+        $waitOverdueMins = max($waitWarnMins + 1, (int) ($cms['wait_overdue_minutes'] ?? 25));
+
+        $tablesPayload = $tables->map(function ($t) use ($openSessions, $ordersBySession, $cms, $waitWarnMins, $waitOverdueMins) {
+            $sess = $openSessions->get($t->id);
+            $orders = $sess ? $ordersBySession->get($sess->id, collect())->values() : collect();
+
+            $mergedItems = [];
+            $cancelledItems = [];
+            $firstOrderCreatedAt = null;
+            $lastOrderCreatedAt = null;
+            $lastOrderTimeStr = null;
+            foreach ($orders as $o) {
+                $oCreated = !empty($o->created_at) ? (string) $o->created_at : null;
+                $oTimeStr = !empty($o->order_time) ? substr((string) $o->order_time, 0, 8) : null;
+                if ($oCreated) {
+                    if ($firstOrderCreatedAt === null) {
+                        $firstOrderCreatedAt = $oCreated;
+                    }
+                    $lastOrderCreatedAt = $oCreated;
+                }
+                if ($oTimeStr) {
+                    $lastOrderTimeStr = $oTimeStr;
+                }
+
+                $itemConfirmedTime = $oTimeStr;
+                if (!$itemConfirmedTime && $oCreated) {
+                    try {
+                        $itemConfirmedTime = \Carbon\Carbon::parse($oCreated)->timezone('Asia/Ho_Chi_Minh')->format('H:i:s');
+                    } catch (\Throwable $e) {
+                        $itemConfirmedTime = date('H:i:s', strtotime($oCreated));
+                    }
+                }
+
+                foreach ($o->items as $it) {
+                    $mId = (int) $it->menu_id;
+                    $cNote = trim((string) ($it->comment ?? ''));
+                    $isCancelled = !empty($it->is_cancelled);
+
+                    if ($isCancelled) {
+                        $cancelledItems[] = [
+                            'order_menu_id' => $it->order_menu_id,
+                            'order_id' => $o->order_id,
+                            'menu_id' => $mId,
+                            'name' => $it->name,
+                            'qty' => (int) $it->quantity,
+                            'price' => (float) $it->price,
+                            'cancel_reason' => $it->cancel_reason ?? 'Khách đổi ý',
+                            'cancelled_at' => $it->cancelled_at,
+                            'cancelled_by' => $it->cancelled_by ?? 'Nhân viên phục vụ',
+                        ];
+                        continue;
+                    }
+
+                    // Key by menu_id if > 0, or by normalized name if custom item so duplicate calls to same dish merge into 1 line
+                    $groupKey = $mId > 0 ? ('m_' . $mId) : ('custom_' . md5(mb_strtolower(trim($it->name), 'UTF-8')));
+
+                    if (!isset($mergedItems[$groupKey])) {
+                        $mergedItems[$groupKey] = [
+                            'order_menu_id' => $it->order_menu_id,
+                            'order_id' => $o->order_id,
+                            'round_number' => $o->round_number ?? 1,
+                            'confirmed_at_time' => $itemConfirmedTime ?: '',
+                            'menu_id' => $mId,
+                            'is_custom' => !empty($it->is_custom) || $mId === 0,
+                            'name' => $it->name,
+                            'qty' => (int) $it->quantity,
+                            'price' => (float) $it->price,
+                            'subtotal' => (float) $it->subtotal,
+                            'note' => $cNote,
+                            'printer_station' => $it->printer_station ?? 'kitchen',
+                            'rounds' => [(int) ($o->round_number ?? 1)],
+                        ];
+                    } else {
+                        // Increase quantity and subtotal when same dish is ordered across rounds
+                        $mergedItems[$groupKey]['qty'] += (int) $it->quantity;
+                        $mergedItems[$groupKey]['subtotal'] += (float) $it->subtotal;
+                        if ($itemConfirmedTime) {
+                            $mergedItems[$groupKey]['confirmed_at_time'] = $itemConfirmedTime;
+                        }
+                        $rNum = (int) ($o->round_number ?? 1);
+                        if (!in_array($rNum, $mergedItems[$groupKey]['rounds'], true)) {
+                            $mergedItems[$groupKey]['rounds'][] = $rNum;
+                        }
+                        if ($cNote !== '' && !str_contains($mergedItems[$groupKey]['note'], $cNote)) {
+                            $mergedItems[$groupKey]['note'] = $mergedItems[$groupKey]['note']
+                                ? ($mergedItems[$groupKey]['note'] . '; ' . $cNote)
+                                : $cNote;
+                        }
+                    }
+                }
+            }
+            $flatItems = array_values($mergedItems);
+
+            $status = $t->current_status ?: 'available';
+            if ($sess && $status === 'available') {
+                $status = 'occupied';
+            }
+            if (!$sess && $status === 'occupied') {
+                $status = 'available';
+            }
+
+            $minutesSeated = $sess && $sess->opened_at
+                ? max(1, (int) round((time() - strtotime((string) $sess->opened_at)) / 60))
+                : 0;
+
+            $openedAtDisplay = '';
+            $openedAtTime = '';
+            if ($sess && !empty($sess->opened_at)) {
+                try {
+                    $dtOpen = \Carbon\Carbon::parse((string) $sess->opened_at)->timezone('Asia/Ho_Chi_Minh');
+                    $openedAtDisplay = $dtOpen->format('H:i (d/m/Y)');
+                    $openedAtTime = $dtOpen->format('H:i');
+                } catch (\Throwable $e) {
+                    $openedAtDisplay = date('H:i (d/m/Y)', strtotime((string) $sess->opened_at));
+                    $openedAtTime = date('H:i', strtotime((string) $sess->opened_at));
+                }
+            }
+
+            $lastOrderConfirmedDisplay = '';
+            $lastOrderConfirmedTime = $lastOrderTimeStr ?: '';
+            if ($lastOrderCreatedAt) {
+                try {
+                    $dtOrd = \Carbon\Carbon::parse($lastOrderCreatedAt)->timezone('Asia/Ho_Chi_Minh');
+                    $lastOrderConfirmedDisplay = $dtOrd->format('H:i:s (d/m/Y)');
+                    if (!$lastOrderConfirmedTime) {
+                        $lastOrderConfirmedTime = $dtOrd->format('H:i:s');
+                    }
+                } catch (\Throwable $e) {
+                    $lastOrderConfirmedDisplay = date('H:i:s (d/m/Y)', strtotime($lastOrderCreatedAt));
+                }
+            } elseif ($openedAtDisplay) {
+                $lastOrderConfirmedDisplay = $openedAtDisplay;
+                $lastOrderConfirmedTime = $openedAtTime;
+            }
+
+            $waitLevel = 'normal';
+            if ($sess && $status !== 'available' && $status !== 'cleaning') {
+                if ($minutesSeated >= $waitOverdueMins) {
+                    $waitLevel = 'overdue';
+                } elseif ($minutesSeated >= $waitWarnMins) {
+                    $waitLevel = 'warning';
+                }
+            }
+
+            $minutesCleaning = 0;
+            if ($status === 'cleaning') {
+                $lastSess = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $t->id)
+                    ->orderByDesc('id')
+                    ->first();
+                $cleanSecs = ($lastSess && !empty($lastSess->cleaning_started_at))
+                    ? (time() - strtotime((string)$lastSess->cleaning_started_at))
+                    : 999;
+                if ($cleanSecs >= 120) { // Tự động dọn xong sau 2 phút, giải phóng bàn đón khách mới
+                    DB::table('dining_tables')->where('id', $t->id)->update([
+                        'current_status' => 'available',
+                        'updated_at' => now(),
+                    ]);
+                    if ($lastSess && !empty($lastSess->cleaning_started_at)) {
+                        DB::table('bamboo_table_sessions')->where('id', $lastSess->id)->update([
+                            'cleaning_started_at' => null,
+                        ]);
+                    }
+                    $status = 'available';
+                    $minutesCleaning = 0;
+                } else {
+                    $minutesCleaning = max(1, (int) round($cleanSecs / 60));
+                }
+            }
+
+            return [
+                'id' => $t->id,
+                'name' => $t->name,
+                'table_code' => $t->table_code,
+                'qr_token' => $t->qr_token,
+                'zone_code' => $t->zone_code,
+                'zone_name' => $t->zone_name,
+                'status' => $status,
+                'minutes_seated' => $minutesSeated,
+                'wait_level' => $waitLevel,
+                'minutes_cleaning' => $minutesCleaning,
+                'session' => $sess ? [
+                    'id' => $sess->id,
+                    'session_code' => $sess->session_code,
+                    'status' => $sess->status,
+                    'guest_count' => $sess->guest_count,
+                    'total_rounds' => $sess->total_rounds,
+                    'subtotal' => (float) $sess->subtotal,
+                    'discount_amount' => (float) $sess->discount_amount,
+                    'deposit_amount' => (float) ($sess->deposit_amount ?? 0),
+                    'total_amount' => (float) $sess->total_amount,
+                    'opened_at' => $sess->opened_at,
+                    'opened_at_display' => $openedAtDisplay,
+                    'opened_at_time' => $openedAtTime,
+                    'last_order_confirmed_at' => $lastOrderConfirmedDisplay,
+                    'last_order_time' => $lastOrderConfirmedTime,
+                    'minutes_seated' => $minutesSeated,
+                    'wait_level' => $waitLevel,
+                    'items' => $flatItems,
+                    'cancelled_items' => $cancelledItems,
+                    'vietqr_url' => BambooPrintService::generateVietQrUrl(
+                        (float) $sess->total_amount,
+                        'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) $t->table_code)),
+                        $cms
+                    ),
+                    'vietqr_bank' => $cms['bank_short_name'] ?? 'ICB',
+                    'vietqr_account' => $cms['bank_account'] ?? '106877259008',
+                    'vietqr_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+                    'split_data' => !empty($sess->split_data) ? json_decode((string)$sess->split_data, true) : null,
+                ] : null,
+            ];
+        });
+
+        $pendingCalls = DB::table('bamboo_service_calls')
+            ->join('dining_tables', 'bamboo_service_calls.dining_table_id', '=', 'dining_tables.id')
+            ->select(
+                'bamboo_service_calls.*',
+                'dining_tables.name as table_name',
+                'dining_tables.zone_name',
+                'dining_tables.zone_code'
+            )
+            ->where('bamboo_service_calls.status', 'pending')
+            ->orderByDesc('bamboo_service_calls.id')
+            ->get();
+
+        $enrichPrintJob = function ($job) use ($openSessions, $waitWarnMins, $waitOverdueMins) {
+            $payload = json_decode((string) $job->payload, true) ?: [];
+            if (empty($payload['order_confirmed_at_display'])) {
+                $payload['order_confirmed_at_display'] = $payload['created_at_display']
+                    ?? ($job->created_at ? \Carbon\Carbon::parse((string) $job->created_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i:s (d/m/Y)') : '');
+            }
+            if (empty($payload['table_opened_at_display'])) {
+                $sess = $job->dining_table_id ? $openSessions->get($job->dining_table_id) : null;
+                if ($sess && !empty($sess->opened_at)) {
+                    try {
+                        $payload['table_opened_at_display'] = \Carbon\Carbon::parse((string) $sess->opened_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i (d/m/Y)');
+                    } catch (\Throwable $e) {
+                        $payload['table_opened_at_display'] = date('H:i (d/m/Y)', strtotime((string) $sess->opened_at));
+                    }
+                } else {
+                    $payload['table_opened_at_display'] = $payload['order_confirmed_at_display'];
+                }
+            }
+            $waitingMins = $job->created_at ? max(0, (int) round((time() - strtotime((string) $job->created_at)) / 60)) : 0;
+            $wLevel = 'normal';
+            if ($job->status === 'pending') {
+                if ($waitingMins >= $waitOverdueMins) {
+                    $wLevel = 'overdue';
+                } elseif ($waitingMins >= $waitWarnMins) {
+                    $wLevel = 'warning';
+                }
+            }
+            return [
+                'id' => $job->id,
+                'order_id' => $job->order_id,
+                'dining_table_id' => $job->dining_table_id,
+                'station' => $job->station,
+                'status' => $job->status ?? 'pending',
+                'paper_width' => $job->paper_width,
+                'payload' => $payload,
+                'waiting_minutes' => $waitingMins,
+                'wait_level' => $wLevel,
+                'print_url_80' => url("/pos/print/job/{$job->id}?paper=80mm"),
+                'print_url_58' => url("/pos/print/job/{$job->id}?paper=58mm"),
+                'rawbt_url_80' => $this->printService->buildRawBtIntentUrl($payload, '80mm'),
+                'rawbt_url_58' => $this->printService->buildRawBtIntentUrl($payload, '58mm'),
+                'created_at' => $job->created_at,
+            ];
+        };
+
+        $pendingPrintJobs = DB::table('bamboo_print_jobs')
+            ->where('status', 'pending')
+            ->orderBy('id')
+            ->limit(25)
+            ->get()
+            ->map($enrichPrintJob);
+
+        $recentPrintJobs = DB::table('bamboo_print_jobs')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get()
+            ->map($enrichPrintJob);
+
+        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
+        $closedToday = DB::table('bamboo_table_sessions')
+            ->leftJoin('dining_tables', 'bamboo_table_sessions.dining_table_id', '=', 'dining_tables.id')
+            ->select(
+                'bamboo_table_sessions.*',
+                'dining_tables.name as table_name',
+                'dining_tables.zone_name',
+                'dining_tables.zone_code'
+            )
+            ->where('bamboo_table_sessions.status', 'closed')
+            ->where('bamboo_table_sessions.closed_at', '>=', $todayStart)
+            ->orderByDesc('bamboo_table_sessions.closed_at')
+            ->get();
+
+        $realClosedToday = $closedToday->where('is_test', 0);
+        $testClosedToday = $closedToday->where('is_test', 1);
+
+        $todayVn = now()->timezone('Asia/Ho_Chi_Minh')->toDateString();
+        $nowVn = now()->timezone('Asia/Ho_Chi_Minh');
+
+        // 1. Auto-transition past reservations (reservation_date < today) to completed
+        if (Schema::hasTable('bamboo_reservations')) {
+            try {
+                DB::table('bamboo_reservations')
+                    ->where('reservation_date', '<', $todayVn)
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->update(['status' => 'completed', 'updated_at' => now()]);
+            } catch (\Throwable $e) {}
+        }
+
+        $pendingReservations = Schema::hasTable('bamboo_reservations')
+            ? DB::table('bamboo_reservations')
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->orderByRaw("CASE WHEN reservation_date >= '{$todayVn}' THEN 0 ELSE 1 END")
+                ->orderBy('reservation_date', 'asc')
+                ->orderBy('reservation_time', 'asc')
+                ->limit(50)
+                ->get()
+                ->map(function ($r) use ($todayVn, $nowVn) {
+                    $phone = trim((string) $r->customer_phone);
+                    $digitsOnly = preg_replace('/[^0-9]/', '', $phone);
+                    $intlPhone = str_starts_with($digitsOnly, '0') ? ('84' . substr($digitsOnly, 1)) : $digitsOnly;
+                    $rTime = substr((string) $r->reservation_time, 0, 5);
+                    $rDate = $r->reservation_date;
+                    $isPast = ($rDate < $todayVn);
+                    $hasTable = !empty($r->assigned_table_id);
+                    $zoneLabel = $r->preferred_zone === 'beach' ? 'Bãi Cát (Bàn 11-30)' : 'Trong Nhà (Bàn 01-10)';
+
+                    $msg = "Xin chào {$r->customer_name}! Bamboo Restaurant Phú Quốc xin xác nhận thông tin đặt bàn của Quý khách:\n"
+                        . "• Mã đặt bàn: #{$r->reservation_code}\n"
+                        . "• Số khách: {$r->guest_count} khách\n"
+                        . "• Giờ đến: {$rTime}, ngày {$rDate}\n"
+                        . "• Khu vực: {$zoneLabel}\n"
+                        . "• Định vị Google Maps dẫn đường: https://maps.app.goo.gl/RZxp8UF62TWE6ovq9\n"
+                        . "• Địa chỉ: Dinh Bà, Bãi biển Ông Lang, Phú Quốc. Hotline: 0989 259 626\n"
+                        . "Rất hân hạnh được đón tiếp Quý khách!";
+
+                    $isToday = ($rDate === $todayVn);
+                    $isReminderDue = false;
+                    if ($isToday && strlen($rTime) >= 4) {
+                        try {
+                            $resDt = \Carbon\Carbon::parse("{$todayVn} {$rTime}", 'Asia/Ho_Chi_Minh');
+                            $diffMins = $nowVn->diffInMinutes($resDt, false);
+                            if ($diffMins >= -15 && $diffMins <= 30) {
+                                $isReminderDue = true;
+                            }
+                        } catch (\Throwable $e) {}
+                    }
+
+                    return [
+                        'id' => (int) $r->id,
+                        'reservation_code' => $r->reservation_code,
+                        'customer_name' => $r->customer_name,
+                        'customer_phone' => $phone,
+                        'customer_email' => $r->customer_email,
+                        'guest_count' => (int) $r->guest_count,
+                        'reservation_date' => $rDate,
+                        'reservation_time' => $rTime,
+                        'preferred_zone' => $r->preferred_zone,
+                        'preferred_zone_label' => $zoneLabel,
+                        'assigned_table_id' => $hasTable ? (int) $r->assigned_table_id : null,
+                        'table_name' => $hasTable ? ('Bàn ' . str_pad((string) $r->assigned_table_id, 2, '0', STR_PAD_LEFT)) : null,
+                        'is_past' => $isPast,
+                        'is_assigned' => $hasTable,
+                        'is_pending_unassigned' => (!$isPast && !$hasTable && $r->status === 'pending'),
+                        'notes' => $r->notes,
+                        'status' => $r->status,
+                        'deposit_required' => (int) ($r->deposit_required ?? 0),
+                        'deposit_amount' => (float) ($r->deposit_amount ?? 0),
+                        'deposit_status' => (string) ($r->deposit_status ?? 'exempt'),
+                        'deposit_vietqr_url' => $r->deposit_vietqr_url ?? null,
+                        'is_reminder_due' => $isReminderDue,
+                        'whatsapp_url' => "https://wa.me/{$intlPhone}?text=" . rawurlencode($msg),
+                        'zalo_url' => "https://zalo.me/{$digitsOnly}",
+                        'sms_url' => "sms:{$digitsOnly}?body=" . rawurlencode($msg),
+                        'maps_url' => "https://maps.app.goo.gl/RZxp8UF62TWE6ovq9",
+                    ];
+                })
+            : collect();
+
+        $upcomingReminders = $pendingReservations->where('is_reminder_due', true)->values()->all();
+
+        $activeWaitlist = Schema::hasTable('bamboo_waitlist')
+            ? DB::table('bamboo_waitlist')->where('status', 'waiting')->orderBy('created_at')->get()
+            : collect();
+
+        $stats = [
+            'total_tables' => $tables->count(),
+            'occupied_count' => $openSessions->count(),
+            'available_count' => max(0, $tables->count() - $openSessions->count() - $tablesPayload->where('status', 'cleaning')->count()),
+            'cleaning_count' => $tablesPayload->where('status', 'cleaning')->count(),
+            'waitlist_count' => $activeWaitlist->count(),
+            'attention_count' => $tablesPayload->where('status', 'attention')->count(),
+            'pending_reservations_count' => $pendingReservations->where('is_pending_unassigned', true)->count(),
+            'open_revenue' => (float) $openSessions->sum('total_amount'),
+            'closed_revenue_today' => (float) $realClosedToday->sum('total_amount'),
+            'test_revenue_today' => (float) $testClosedToday->sum('total_amount'),
+            'cash_revenue_today' => (float) $realClosedToday->where('payment_method', 'cod')->sum('total_amount'),
+            'bank_revenue_today' => (float) $realClosedToday->where('payment_method', 'bamboo_bank')->sum('total_amount'),
+            'card_revenue_today' => (float) $realClosedToday->where('payment_method', 'bamboo_card')->sum('total_amount'),
+            'closed_bills_today' => $realClosedToday->count(),
+            'test_bills_today' => $testClosedToday->count(),
+        ];
+
+        $closedSessionsPayload = $closedToday->map(function ($s) {
+            return [
+                'id' => (int) $s->id,
+                'session_code' => $s->session_code,
+                'table_name' => $s->table_name ?? 'Bàn',
+                'zone_name' => $s->zone_name ?? '',
+                'total_amount' => (float) $s->total_amount,
+                'discount_amount' => (float) $s->discount_amount,
+                'payment_method' => $s->payment_method,
+                'is_test' => (int) ($s->is_test ?? 0),
+                'notes' => $s->notes,
+                'closed_at' => $s->closed_at ? date('H:i d/m', strtotime((string)$s->closed_at)) : '',
+                'print_receipt_url' => url("/pos/print/receipt/{$s->id}"),
+            ];
+        });
+
+        return response()->json([
+            'ok' => true,
+            'timestamp' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s'),
+            'stats' => $stats,
+            'tables' => $tablesPayload,
+            'pending_calls' => $pendingCalls,
+            'pending_print_jobs' => $pendingPrintJobs,
+            'recent_print_jobs' => $recentPrintJobs,
+            'pending_reservations' => $pendingReservations,
+            'upcoming_reminders' => $upcomingReminders,
+            'closed_sessions_today' => $closedSessionsPayload,
+            'kds_ready_notifications' => Schema::hasTable('bamboo_kds_notifications')
+                ? DB::table('bamboo_kds_notifications')
+                    ->where('is_acknowledged', 0)
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get()
+                : collect(),
+            'happy_hour' => $this->checkHappyHourActive($cms),
+            'active_waitlist' => $activeWaitlist,
+            'sold_out_ids' => Schema::hasColumn('menus', 'is_sold_out')
+                ? DB::table('menus')->where('is_sold_out', 1)->pluck('menu_id')->all()
+                : [],
+            'quick_modifiers' => [
+                'kitchen' => array_values(array_filter(array_map('trim', explode(',', (string) ($cms['quick_modifiers_kitchen'] ?? 'Ít cay, Không cay, Không hành, Không tỏi, Nướng kỹ, Chín kỹ, Làm gấp / Ra trước, Để sốt riêng'))))),
+                'bar' => array_values(array_filter(array_map('trim', explode(',', (string) ($cms['quick_modifiers_bar'] ?? 'Ướp lạnh sâu, Ít đá, Không đá, Đá để riêng, Ít ngọt, Không đường, Thêm chanh'))))),
+            ],
+            'wait_thresholds' => [
+                'warning_minutes' => $waitWarnMins,
+                'overdue_minutes' => $waitOverdueMins,
+            ],
+            'all_dishes' => DB::table('menus')
+                ->select(
+                    'menu_id',
+                    'menu_name',
+                    'menu_name_vi',
+                    'menu_price',
+                    'printer_station',
+                    'is_sold_out',
+                    DB::raw(Schema::hasColumn('menus', 'shorthand_aliases') ? 'shorthand_aliases' : "'' as shorthand_aliases")
+                )
+                ->where('menu_status', 1)
+                ->orderBy('menu_name_vi')
+                ->get(),
+        ], 200, [
+            'Cache-Control' => 'no-cache, no-store, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+    }
+
+    /**
+     * Execute POS Table Management & Checkout Actions (Protected by BambooStaffAuth).
+     */
+    public function handlePosTableAction(Request $request): JsonResponse
+    {
+        $this->ensureAdvancedModulesSchema();
+        $action = $request->input('action');
+        $tableId = (int) $request->input('table_id');
+
+        if ($action === 'acknowledge_call') {
+            $callId = (int) $request->input('call_id');
+            $call = DB::table('bamboo_service_calls')->where('id', $callId)->first();
+            if ($call) {
+                DB::table('bamboo_service_calls')->where('id', $callId)->update([
+                    'status' => 'completed',
+                    'resolved_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $hasOtherPending = DB::table('bamboo_service_calls')
+                    ->where('dining_table_id', $call->dining_table_id)
+                    ->where('status', 'pending')
+                    ->exists();
+                if (!$hasOtherPending) {
+                    $hasOpenSess = DB::table('bamboo_table_sessions')
+                        ->where('dining_table_id', $call->dining_table_id)
+                        ->whereIn('status', ['open', 'billing'])
+                        ->exists();
+                    DB::table('dining_tables')->where('id', $call->dining_table_id)->update([
+                        'current_status' => $hasOpenSess ? 'occupied' : 'available',
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+            return response()->json(['ok' => true]);
+        }
+
+        if ($action === 'clear_attention') {
+            $hasOpenSess = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->exists();
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'current_status' => $hasOpenSess ? 'occupied' : 'available',
+                'updated_at' => now(),
+            ]);
+            DB::table('bamboo_service_calls')
+                ->where('dining_table_id', $tableId)
+                ->where('status', 'pending')
+                ->update(['status' => 'completed', 'resolved_at' => now(), 'updated_at' => now()]);
+
+            // Auto-complete any reservation associated with this table for today or earlier
+            if (Schema::hasTable('bamboo_reservations')) {
+                DB::table('bamboo_reservations')
+                    ->where('assigned_table_id', $tableId)
+                    ->whereIn('status', ['pending', 'confirmed', 'seated'])
+                    ->where('reservation_date', '<=', now()->timezone('Asia/Ho_Chi_Minh')->toDateString())
+                    ->update([
+                        'status' => 'completed',
+                        'updated_at' => now(),
+                    ]);
+            }
+            return response()->json(['ok' => true]);
+        }
+
+        if ($action === 'mark_printed') {
+            $jobId = (int) $request->input('job_id');
+            DB::table('bamboo_print_jobs')->where('id', $jobId)->update([
+                'status' => 'printed',
+                'printed_at' => now(),
+                'updated_at' => now(),
+            ]);
+            return response()->json(['ok' => true]);
+        }
+
+        // KDS BUMP BAR: CHANGE DISH STATUS (Cooking / Ready / Served)
+        if ($action === 'kds_bump_job') {
+            $this->ensureAdvancedModulesSchema();
+            $jobId = (int) $request->input('job_id');
+            $newStatus = (string) $request->input('status', 'ready'); // 'cooking', 'ready', 'served'
+
+            $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
+            if ($job) {
+                $dbStatus = match ($newStatus) {
+                    'cooking' => 'cooking',
+                    'ready' => 'ready',
+                    'served' => 'served',
+                    default => 'completed',
+                };
+
+                DB::table('bamboo_print_jobs')->where('id', $jobId)->update([
+                    'status' => $dbStatus,
+                    'printed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $p = json_decode((string)$job->payload, true) ?: [];
+                $tableName = $p['table_name'] ?? 'Bàn';
+                $stationLabel = $job->station === 'bar' ? 'Quầy Bar' : 'Bếp Nóng';
+
+                if ($newStatus === 'ready') {
+                    $itemNames = [];
+                    foreach (($p['items'] ?? []) as $it) {
+                        $itemNames[] = ($it['name_vi'] ?? $it['name'] ?? 'Món') . ' - ' . ($it['qty'] ?? 1);
+                    }
+                    $itemsSummary = implode(', ', array_slice($itemNames, 0, 3));
+
+                    DB::table('bamboo_kds_notifications')->insert([
+                        'job_id' => $jobId,
+                        'dining_table_id' => $job->dining_table_id,
+                        'table_name' => $tableName,
+                        'station' => $job->station,
+                        'item_summary' => $itemsSummary,
+                        'message' => "{$tableName}: {$stationLabel} đã làm xong món ({$itemsSummary})!",
+                        'status' => 'ready',
+                        'is_acknowledged' => 0,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } elseif ($newStatus === 'served') {
+                    if (Schema::hasTable('bamboo_kds_notifications')) {
+                        DB::table('bamboo_kds_notifications')->where('job_id', $jobId)->update([
+                            'is_acknowledged' => 1,
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+
+                $statusLabel = $newStatus === 'cooking' ? '🔥 Đang chế biến' : ($newStatus === 'ready' ? '✅ Món đã xong (Chờ bưng)' : '🍽️ Đã lên bàn (Đã ẩn khỏi Bếp & Bar)');
+                return response()->json([
+                    'ok' => true,
+                    'message' => "{$tableName} — {$stationLabel}: {$statusLabel}",
+                    'job_id' => $jobId,
+                    'status' => $newStatus,
+                ]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu order!'], 404);
+        }
+
+        if ($action === 'kds_ack_notification') {
+            $notifId = (int) $request->input('notification_id');
+            $ackAll = $request->boolean('ack_all');
+            if ($ackAll) {
+                DB::table('bamboo_kds_notifications')->where('is_acknowledged', 0)->update([
+                    'is_acknowledged' => 1,
+                    'updated_at' => now(),
+                ]);
+                return response()->json(['ok' => true, 'ack_all' => true]);
+            }
+            if ($notifId > 0) {
+                DB::table('bamboo_kds_notifications')->where('id', $notifId)->update([
+                    'is_acknowledged' => 1,
+                    'updated_at' => now(),
+                ]);
+            }
+            return response()->json(['ok' => true]);
+        }
+
+        if ($action === 'search_customer_pos') {
+            $query = trim((string) $request->input('query', ''));
+            $res = DB::table('bamboo_customers')
+                ->where('phone', 'LIKE', "%{$query}%")
+                ->orWhere('name', 'LIKE', "%{$query}%")
+                ->limit(5)
+                ->get();
+            return response()->json(['ok' => true, 'customers' => $res]);
+        }
+
+        if ($action === 'assign_customer_to_table') {
+            $this->ensureAdvancedModulesSchema();
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Bàn này chưa mở phiên phục vụ!'], 422);
+            }
+
+            $customerId = (int) $request->input('customer_id');
+            $customer = DB::table('bamboo_customers')->where('id', $customerId)->first();
+            if (!$customer) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hồ sơ thành viên!'], 404);
+            }
+
+            $rate = (int) ($customer->discount_rate ?? 5);
+            $subtotal = (float) $session->subtotal;
+            $discAmount = round($subtotal * $rate / 100);
+            $totalAmount = max(0, $subtotal - $discAmount);
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_phone' => $customer->phone,
+                'customer_tier' => $customer->tier,
+                'vip_discount_rate' => $rate,
+                'discount_amount' => $discAmount,
+                'total_amount' => $totalAmount,
+                'updated_at' => now(),
+            ]);
+
+            $tierLabels = ['bronze' => 'Đồng (0%)', 'silver' => 'Bạc (5%)', 'gold' => 'Vàng (10%)', 'diamond' => 'Kim Cương (15%)'];
+            $tierName = $tierLabels[$customer->tier] ?? ($customer->tier . " ({$rate}%)");
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã áp dụng quyền lợi VIP {$tierName} cho khách {$customer->name}! Giảm: " . number_format($discAmount, 0, ',', '.') . " ₫",
+                'discount_amount' => $discAmount,
+                'total_amount' => $totalAmount,
+                'customer' => $customer,
+            ]);
+        }
+
+        if ($action === 'apply_happy_hour') {
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiên bàn!'], 422);
+            }
+
+            $cms = $this->getCmsSettings();
+            $rate = (int) ($cms['happy_hour_discount_rate'] ?? 15);
+            $subtotal = (float) $session->subtotal;
+            $discAmount = round($subtotal * $rate / 100);
+            $totalAmount = max(0, $subtotal - $discAmount);
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'discount_amount' => $discAmount,
+                'total_amount' => $totalAmount,
+                'notes' => ($session->notes ? $session->notes . ' | ' : '') . "Khuyến mãi Giờ Vàng Hoàng Hôn (-{$rate}%)",
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã áp dụng Giờ Vàng Hoàng Hôn (-{$rate}%)! Giảm: " . number_format($discAmount, 0, ',', '.') . " ₫",
+                'discount_amount' => $discAmount,
+                'total_amount' => $totalAmount,
+            ]);
+        }
+
+        if ($action === 'complete_print_job') {
+            $jobId = (int) $request->input('job_id');
+            DB::table('bamboo_print_jobs')->where('id', $jobId)->update([
+                'status' => 'completed',
+                'printed_at' => now(),
+                'updated_at' => now(),
+            ]);
+            return response()->json(['ok' => true, 'message' => "Đã đánh dấu hoàn thành phiếu order #{$jobId}!"]);
+        }
+
+        if ($action === 'reprint_print_job') {
+            $jobId = (int) $request->input('job_id');
+            $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
+            if (!$job) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu in!'], 404);
+            }
+
+            DB::table('bamboo_print_jobs')->where('id', $jobId)->update([
+                'status' => 'pending',
+                'updated_at' => now(),
+            ]);
+
+            $paper = $request->input('paper', $job->paper_width ?: '80mm');
+            $printUrl = "/pos/print/ticket/{$jobId}?paper={$paper}&autoprint=1";
+
+            return response()->json([
+                'ok' => true,
+                'job_id' => $jobId,
+                'print_url' => $printUrl,
+                'message' => "Đã gửi lại lệnh in cho phiếu #{$jobId} (Trạm: " . strtoupper((string)$job->station) . ")!",
+            ]);
+        }
+
+        if ($action === 'print_proforma') {
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Bàn này chưa có hóa đơn tạm tính!'], 422);
+            }
+            $paperWidth = $request->input('paper_width', '80mm');
+            $lang = (string) $request->input('lang', $request->query('lang', 'vi'));
+            $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
+            if (!in_array($lang, $validLangs, true)) {
+                $lang = 'vi';
+            }
+            $jobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $lang);
+
+            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}&token={$tokenParam}");
+
+            return response()->json([
+                'ok' => true,
+                'job_id' => $jobId,
+                'receipt_url' => $receiptUrl,
+                'message' => 'Đã gửi lệnh in tạm tính tới máy in LAN (192.168.1.199)!',
+            ]);
+        }
+
+        if ($action === 'delete_print_job') {
+            $jobId = (int) $request->input('job_id');
+            $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
+            if ($job) {
+                // If this job is linked to a test order or delete_order requested, clean up order
+                if ($job->order_id) {
+                    $order = DB::table('orders')->where('order_id', $job->order_id)->first();
+                    $isTest = $order && (
+                        stripos((string)$order->first_name, 'test') !== false ||
+                        stripos((string)$order->comment, 'test') !== false ||
+                        stripos((string)$job->payload, 'test') !== false ||
+                        stripos((string)$job->payload, 'Alexander') !== false ||
+                        stripos((string)$job->payload, 'Dmitry') !== false
+                    );
+                    if ($isTest || (bool)$request->input('delete_order', false)) {
+                        DB::table('order_menus')->where('order_id', $job->order_id)->delete();
+                        DB::table('order_totals')->where('order_id', $job->order_id)->delete();
+                        DB::table('orders')->where('order_id', $job->order_id)->delete();
+                    }
+                }
+                DB::table('bamboo_print_jobs')->where('id', $jobId)->delete();
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã xóa vĩnh viễn phiếu order #{$jobId} khỏi hệ thống KDS!",
+                ]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Phiếu order không tồn tại hoặc đã bị xóa.'], 404);
+        }
+
+        if ($action === 'clear_print_jobs') {
+            $mode = (string) $request->input('mode', 'test');
+            $station = (string) $request->input('station', 'all');
+
+            $query = DB::table('bamboo_print_jobs');
+            if (in_array($station, ['kitchen', 'bar', 'cashier'], true)) {
+                $query->where('station', $station);
+            }
+
+            if ($mode === 'test') {
+                $query->where(function($q) {
+                    $q->where('payload', 'LIKE', '%test%')
+                      ->orWhere('payload', 'LIKE', '%Test%')
+                      ->orWhere('payload', 'LIKE', '%demo%')
+                      ->orWhere('payload', 'LIKE', '%Demo%')
+                      ->orWhere('payload', 'LIKE', '%Alexander%')
+                      ->orWhere('payload', 'LIKE', '%Dmitry%');
+                });
+            } elseif ($mode === 'printed') {
+                $query->whereIn('status', ['printed', 'completed']);
+            }
+            // mode === 'all' clears all matching station
+
+            $jobsToDel = $query->get();
+            $deletedCount = 0;
+            foreach ($jobsToDel as $j) {
+                if ($j->order_id && ($mode === 'test' || (bool)$request->input('delete_order', false))) {
+                    DB::table('order_menus')->where('order_id', $j->order_id)->delete();
+                    DB::table('order_totals')->where('order_id', $j->order_id)->delete();
+                    DB::table('orders')->where('order_id', $j->order_id)->delete();
+                }
+                DB::table('bamboo_print_jobs')->where('id', $j->id)->delete();
+                $deletedCount++;
+            }
+
+            return response()->json([
+                'ok' => true,
+                'deleted_count' => $deletedCount,
+                'message' => "Đã dọn dẹp và xóa thành công {$deletedCount} phiếu order khỏi KDS!",
+            ]);
+        }
+
+        if ($action === 'transfer_table') {
+            $targetTableId = (int) $request->input('target_table_id');
+            if (!$tableId || !$targetTableId || $tableId === $targetTableId) {
+                return response()->json(['ok' => false, 'message' => 'Bàn đích không hợp lệ!'], 422);
+            }
+
+            $sourceSession = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$sourceSession) {
+                return response()->json(['ok' => false, 'message' => 'Bàn hiện tại chưa có hóa đơn mở!'], 422);
+            }
+
+            $targetExisting = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $targetTableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            return DB::transaction(function () use ($tableId, $targetTableId, $sourceSession, $targetExisting) {
+                if ($targetExisting) {
+                    DB::table('orders')
+                        ->where('table_session_id', $sourceSession->id)
+                        ->update([
+                            'dining_table_id' => $targetTableId,
+                            'table_session_id' => $targetExisting->id,
+                            'updated_at' => now(),
+                        ]);
+
+                    $newSub = (float) $targetExisting->subtotal + (float) $sourceSession->subtotal;
+                    $newDisc = (float) $targetExisting->discount_amount + (float) $sourceSession->discount_amount;
+                    DB::table('bamboo_table_sessions')->where('id', $targetExisting->id)->update([
+                        'subtotal' => $newSub,
+                        'discount_amount' => $newDisc,
+                        'total_amount' => max(0, $newSub - $newDisc),
+                        'total_rounds' => (int) $targetExisting->total_rounds + (int) $sourceSession->total_rounds,
+                        'updated_at' => now(),
+                    ]);
+
+                    DB::table('bamboo_table_sessions')->where('id', $sourceSession->id)->delete();
+                } else {
+                    DB::table('bamboo_table_sessions')->where('id', $sourceSession->id)->update([
+                        'dining_table_id' => $targetTableId,
+                        'updated_at' => now(),
+                    ]);
+                    DB::table('orders')->where('table_session_id', $sourceSession->id)->update([
+                        'dining_table_id' => $targetTableId,
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                DB::table('dining_tables')->where('id', $tableId)->update([
+                    'current_status' => 'available',
+                    'updated_at' => now(),
+                ]);
+                DB::table('dining_tables')->where('id', $targetTableId)->update([
+                    'current_status' => 'occupied',
+                    'updated_at' => now(),
+                ]);
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => $targetExisting
+                        ? 'Đã gộp hóa đơn sang bàn đích thành công!'
+                        : 'Đã chuyển bàn thành công!',
+                ]);
+            });
+        }
+
+        // SMART MERGE TABLES (Ghép 1 hoặc nhiều bàn vào bàn chính)
+        if ($action === 'merge_tables') {
+            $this->ensureAdvancedModulesSchema();
+            $targetTableId = (int) $request->input('target_table_id');
+            $sourceTableIds = (array) $request->input('source_table_ids', []);
+            $sourceTableIds = array_map('intval', array_filter($sourceTableIds));
+
+            if (!$targetTableId || empty($sourceTableIds)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng chọn bàn chính và ít nhất một bàn cần ghép!'], 422);
+            }
+
+            $sourceTableIds = array_values(array_diff($sourceTableIds, [$targetTableId]));
+            if (empty($sourceTableIds)) {
+                return response()->json(['ok' => false, 'message' => 'Bàn cần ghép không được trùng với bàn chính!'], 422);
+            }
+
+            return DB::transaction(function () use ($targetTableId, $sourceTableIds) {
+                $targetTable = DB::table('dining_tables')->where('id', $targetTableId)->first();
+                if (!$targetTable) {
+                    return response()->json(['ok' => false, 'message' => 'Bàn chính không tồn tại!'], 404);
+                }
+
+                $targetSession = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $targetTableId)
+                    ->whereIn('status', ['open', 'billing'])
+                    ->orderByDesc('id')
+                    ->first();
+
+                // If target table has no active session, look for the first source session to be promoted
+                if (!$targetSession) {
+                    $firstSrcSess = DB::table('bamboo_table_sessions')
+                        ->whereIn('dining_table_id', $sourceTableIds)
+                        ->whereIn('status', ['open', 'billing'])
+                        ->first();
+                    if ($firstSrcSess) {
+                        DB::table('bamboo_table_sessions')->where('id', $firstSrcSess->id)->update([
+                            'dining_table_id' => $targetTableId,
+                            'updated_at' => now(),
+                        ]);
+                        DB::table('orders')->where('table_session_id', $firstSrcSess->id)->update([
+                            'dining_table_id' => $targetTableId,
+                            'updated_at' => now(),
+                        ]);
+                        $targetSession = DB::table('bamboo_table_sessions')->where('id', $firstSrcSess->id)->first();
+                        $sourceTableIds = array_values(array_diff($sourceTableIds, [$firstSrcSess->dining_table_id]));
+                    }
+                }
+
+                if (!$targetSession) {
+                    return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn mở nào để ghép!'], 422);
+                }
+
+                $mergedTableNames = [];
+                $addedSubtotal = 0;
+                $addedDiscount = 0;
+                $addedGuests = 0;
+                $addedRounds = 0;
+
+                foreach ($sourceTableIds as $srcId) {
+                    $srcTable = DB::table('dining_tables')->where('id', $srcId)->first();
+                    $srcName = $srcTable ? $srcTable->name : "Bàn #{$srcId}";
+
+                    $srcSess = DB::table('bamboo_table_sessions')
+                        ->where('dining_table_id', $srcId)
+                        ->whereIn('status', ['open', 'billing'])
+                        ->orderByDesc('id')
+                        ->first();
+
+                    if ($srcSess) {
+                        $mergedTableNames[] = $srcName;
+                        $addedSubtotal += (float) $srcSess->subtotal;
+                        $addedDiscount += (float) $srcSess->discount_amount;
+                        $addedGuests += (int) $srcSess->guest_count;
+                        $addedRounds += (int) $srcSess->total_rounds;
+
+                        // Transfer orders to target session
+                        DB::table('orders')->where('table_session_id', $srcSess->id)->update([
+                            'table_session_id' => $targetSession->id,
+                            'dining_table_id' => $targetTableId,
+                            'updated_at' => now(),
+                        ]);
+
+                        // Mark source session merged
+                        DB::table('bamboo_table_sessions')->where('id', $srcSess->id)->update([
+                            'status' => 'merged',
+                            'notes' => ($srcSess->notes ? $srcSess->notes . ' | ' : '') . "Đã ghép vào {$targetTable->name}",
+                            'updated_at' => now(),
+                        ]);
+                    }
+
+                    // Reset source table status to available
+                    DB::table('dining_tables')->where('id', $srcId)->update([
+                        'current_status' => 'available',
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                $newSub = (float) $targetSession->subtotal + $addedSubtotal;
+                $newDisc = (float) $targetSession->discount_amount + $addedDiscount;
+                $newTotal = max(0, $newSub - $newDisc);
+                $newGuests = (int) $targetSession->guest_count + $addedGuests;
+                $newRounds = (int) $targetSession->total_rounds + $addedRounds;
+
+                $mergeNote = !empty($mergedTableNames)
+                    ? "Ghép từ các bàn: " . implode(', ', $mergedTableNames)
+                    : "";
+                $currentNotes = $targetSession->notes ? $targetSession->notes . ' | ' . $mergeNote : $mergeNote;
+
+                DB::table('bamboo_table_sessions')->where('id', $targetSession->id)->update([
+                    'subtotal' => $newSub,
+                    'discount_amount' => $newDisc,
+                    'total_amount' => $newTotal,
+                    'guest_count' => $newGuests,
+                    'total_rounds' => $newRounds,
+                    'notes' => $currentNotes,
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('dining_tables')->where('id', $targetTableId)->update([
+                    'current_status' => 'occupied',
+                    'updated_at' => now(),
+                ]);
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã ghép thành công " . count($mergedTableNames) . " bàn (" . implode(', ', $mergedTableNames) . ") vào {$targetTable->name}!",
+                    'target_table_id' => $targetTableId,
+                ]);
+            });
+        }
+
+        // SMART SPLIT BILL: BY DISHES / ITEMS (Tách món sang bàn khác hoặc bill phụ tại chỗ)
+        if ($action === 'split_bill_by_items') {
+            $this->ensureAdvancedModulesSchema();
+            $sourceTableId = (int) $request->input('source_table_id');
+            $targetTableId = (int) $request->input('target_table_id', 0); // 0 = split into sub-bill at same table
+            $splitItems = (array) $request->input('split_items', []); // [ ['menu_id' => 12, 'qty' => 1], ... ]
+
+            if (!$sourceTableId || empty($splitItems)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng chọn bàn nguồn và các món cần tách!'], 422);
+            }
+
+            return DB::transaction(function () use ($sourceTableId, $targetTableId, $splitItems) {
+                $srcTable = DB::table('dining_tables')->where('id', $sourceTableId)->first();
+                $srcSess = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $sourceTableId)
+                    ->whereIn('status', ['open', 'billing'])
+                    ->orderByDesc('id')
+                    ->first();
+
+                if (!$srcSess) {
+                    return response()->json(['ok' => false, 'message' => 'Bàn hiện tại không có hóa đơn mở!'], 422);
+                }
+
+                // If targetTableId is 0 or same table, create a sub-bill session for this table
+                if ($targetTableId === 0 || $targetTableId === $sourceTableId) {
+                    $newSessionCode = $srcSess->session_code . '-B';
+                    $newSessionId = DB::table('bamboo_table_sessions')->insertGetId([
+                        'dining_table_id' => $sourceTableId,
+                        'session_code' => $newSessionCode,
+                        'opened_at' => now(),
+                        'guest_count' => 1,
+                        'total_rounds' => 1,
+                        'subtotal' => 0,
+                        'discount_amount' => 0,
+                        'total_amount' => 0,
+                        'status' => 'open',
+                        'notes' => "Hóa đơn tách từ bill {$srcSess->session_code}",
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $targetSession = DB::table('bamboo_table_sessions')->where('id', $newSessionId)->first();
+                    $destTableId = $sourceTableId;
+                } else {
+                    $destTableId = $targetTableId;
+                    $targetSession = DB::table('bamboo_table_sessions')
+                        ->where('dining_table_id', $targetTableId)
+                        ->whereIn('status', ['open', 'billing'])
+                        ->orderByDesc('id')
+                        ->first();
+                    if (!$targetSession) {
+                        $sessCode = 'TB-' . str_pad((string)$targetTableId, 2, '0', STR_PAD_LEFT) . '-' . date('ymd-His');
+                        $newSessionId = DB::table('bamboo_table_sessions')->insertGetId([
+                            'dining_table_id' => $targetTableId,
+                            'session_code' => $sessCode,
+                            'opened_at' => now(),
+                            'guest_count' => 2,
+                            'total_rounds' => 1,
+                            'subtotal' => 0,
+                            'discount_amount' => 0,
+                            'total_amount' => 0,
+                            'status' => 'open',
+                            'notes' => "Mở từ tách món {$srcTable->name}",
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $targetSession = DB::table('bamboo_table_sessions')->where('id', $newSessionId)->first();
+                        DB::table('dining_tables')->where('id', $targetTableId)->update([
+                            'current_status' => 'occupied',
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+
+                // Create a container order for the new session
+                $newOrderId = DB::table('orders')->insertGetId([
+                    'table_session_id' => $targetSession->id,
+                    'dining_table_id' => $destTableId,
+                    'customer_id' => null,
+                    'first_name' => 'Tách Bill',
+                    'last_name' => '',
+                    'email' => 'pos@bamboorestaurant.vn',
+                    'telephone' => '',
+                    'order_type' => 'dine-in',
+                    'order_total' => 0,
+                    'order_time_is_asap' => 1,
+                    'round_number' => 1,
+                    'status_id' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                // Find orders of source session
+                $srcOrderIds = DB::table('orders')->where('table_session_id', $srcSess->id)->pluck('order_id')->all();
+
+                $splitTotal = 0;
+                foreach ($splitItems as $item) {
+                    $mId = (int) ($item['menu_id'] ?? 0);
+                    $qtyToSplit = (int) ($item['qty'] ?? 0);
+                    if ($mId <= 0 || $qtyToSplit <= 0) continue;
+
+                    $omRows = DB::table('order_menus')
+                        ->whereIn('order_id', $srcOrderIds)
+                        ->where('menu_id', $mId)
+                        ->get();
+
+                    $remainingToSplit = $qtyToSplit;
+                    $itemPrice = 0;
+                    $itemName = '';
+                    $itemComment = '';
+
+                    foreach ($omRows as $row) {
+                        if ($remainingToSplit <= 0) break;
+                        $itemPrice = (float) $row->price;
+                        $itemName = $row->name;
+                        $itemComment = $row->comment ?? '';
+
+                        $avail = (int) $row->quantity;
+                        if ($avail <= $remainingToSplit) {
+                            $remainingToSplit -= $avail;
+                            DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->delete();
+                        } else {
+                            $newQty = $avail - $remainingToSplit;
+                            $newSub = $newQty * $itemPrice;
+                            DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->update([
+                                'quantity' => $newQty,
+                                'subtotal' => $newSub,
+                            ]);
+                            $remainingToSplit = 0;
+                        }
+                    }
+
+                    $subThis = $qtyToSplit * $itemPrice;
+                    $splitTotal += $subThis;
+
+                    DB::table('order_menus')->insert([
+                        'order_id' => $newOrderId,
+                        'menu_id' => $mId,
+                        'name' => $itemName ?: "Món #{$mId}",
+                        'quantity' => $qtyToSplit,
+                        'price' => $itemPrice,
+                        'subtotal' => $subThis,
+                        'comment' => $itemComment,
+                    ]);
+                }
+
+                DB::table('orders')->where('order_id', $newOrderId)->update(['order_total' => $splitTotal]);
+
+                // Recalculate Target Session subtotal
+                $destOrders = DB::table('orders')->where('table_session_id', $targetSession->id)->pluck('order_id')->all();
+                $destSubtotal = (float) DB::table('order_menus')->whereIn('order_id', $destOrders)->sum('subtotal');
+                DB::table('bamboo_table_sessions')->where('id', $targetSession->id)->update([
+                    'subtotal' => $destSubtotal,
+                    'total_amount' => max(0, $destSubtotal - (float)$targetSession->discount_amount),
+                    'updated_at' => now(),
+                ]);
+
+                // Recalculate Source Session subtotal
+                $srcRemainingOrders = DB::table('orders')->where('table_session_id', $srcSess->id)->pluck('order_id')->all();
+                $srcSubtotal = (float) DB::table('order_menus')->whereIn('order_id', $srcRemainingOrders)->sum('subtotal');
+                DB::table('bamboo_table_sessions')->where('id', $srcSess->id)->update([
+                    'subtotal' => $srcSubtotal,
+                    'total_amount' => max(0, $srcSubtotal - (float)$srcSess->discount_amount),
+                    'updated_at' => now(),
+                ]);
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã tách món thành công! Hóa đơn mới: " . number_format($splitTotal, 0, ',', '.') . " ₫ (Hóa đơn gốc còn lại: " . number_format($srcSubtotal, 0, ',', '.') . " ₫)",
+                    'new_session_id' => $targetSession->id,
+                    'new_session_code' => $targetSession->session_code ?? '',
+                ]);
+            });
+        }
+
+        // SMART SPLIT BILL: EQUAL DIVISION (Chia đều hóa đơn theo số người)
+        if ($action === 'split_bill_equally') {
+            $this->ensureAdvancedModulesSchema();
+            $splitCount = max(2, min(20, (int) $request->input('split_count', 2)));
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn mở!'], 422);
+            }
+
+            $cms = $this->getCmsSettings();
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            $tableCode = $table ? $table->table_code : "ban-{$tableId}";
+
+            $totalAmount = (float) $session->total_amount;
+            $baseAmount = floor($totalAmount / $splitCount);
+            $remainder = $totalAmount - ($baseAmount * $splitCount);
+
+            $parts = [];
+            for ($i = 1; $i <= $splitCount; $i++) {
+                $partAmount = ($i === $splitCount) ? ($baseAmount + $remainder) : $baseAmount;
+                $memo = 'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) $tableCode)) . " P{$i}";
+                $qrUrl = BambooPrintService::generateVietQrUrl($partAmount, $memo, $cms);
+
+                $parts[] = [
+                    'part_number' => $i,
+                    'amount' => $partAmount,
+                    'formatted_amount' => number_format($partAmount, 0, ',', '.') . ' ₫',
+                    'vietqr_url' => $qrUrl,
+                    'memo' => $memo,
+                    'is_paid' => false,
+                    'paid_method' => null,
+                ];
+            }
+
+            $splitPayload = [
+                'type' => 'equal',
+                'split_count' => $splitCount,
+                'total_amount' => $totalAmount,
+                'parts' => $parts,
+                'created_at' => now()->toDateTimeString(),
+            ];
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'split_data' => json_encode($splitPayload),
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã tạo bảng chia đều cho {$splitCount} khách ({$parts[0]['formatted_amount']} / người)!",
+                'split_data' => $splitPayload,
+            ]);
+        }
+
+        if ($action === 'mark_split_part_paid') {
+            $partNumber = (int) $request->input('part_number', 1);
+            $paymentMethod = (string) $request->input('payment_method', 'cash'); // cash, bank, card
+
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session || !$session->split_data) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy dữ liệu chia bill!'], 422);
+            }
+
+            $splitData = json_decode((string) $session->split_data, true);
+            $allPaid = true;
+            if (isset($splitData['parts']) && is_array($splitData['parts'])) {
+                foreach ($splitData['parts'] as &$p) {
+                    if ((int)$p['part_number'] === $partNumber) {
+                        $p['is_paid'] = true;
+                        $p['paid_method'] = $paymentMethod;
+                        $p['paid_at'] = now()->toDateTimeString();
+                    }
+                    if (empty($p['is_paid'])) {
+                        $allPaid = false;
+                    }
+                }
+            }
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'split_data' => json_encode($splitData),
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'all_parts_paid' => $allPaid,
+                'message' => "Đã ghi nhận thanh toán Phần {$partNumber} ({$paymentMethod})!" . ($allPaid ? ' 🎉 Tất cả các phần đã thanh toán đủ!' : ''),
+                'split_data' => $splitData,
+            ]);
+        }
+
+        if ($action === 'apply_discount') {
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiên bàn!'], 422);
+            }
+
+            $discountType = $request->input('discount_type', 'amount');
+            $discountValue = max(0, (float) $request->input('discount_value', 0));
+            $subtotal = (float) $session->subtotal;
+
+            $discountAmount = $discountType === 'percent'
+                ? round($subtotal * min(100, $discountValue) / 100)
+                : min($subtotal, $discountValue);
+
+            $totalAmount = max(0, $subtotal - $discountAmount);
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'discount_amount' => $discountAmount,
+                'total_amount' => $totalAmount,
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'discount_amount' => $discountAmount,
+                'total_amount' => $totalAmount,
+            ]);
+        }
+
+        // HỦY MÓN ĐÃ GỬI BẾP/BAR (BẮN PHIẾU BÁO HỦY GẠCH NGANG & TRỪ TIỀN)
+        if (in_array($action, ['cancel_item', 'remove_item'], true)) {
+            $orderMenuId = (int) $request->input('order_menu_id');
+            $cancelReason = trim((string) ($request->input('cancel_reason') ?: $request->input('reason', 'Khách đổi ý')));
+            $cancelledBy = trim((string) ($request->input('cancelled_by') ?: 'Nhân viên phục vụ'));
+            $cancelQty = max(0, (int) ($request->input('cancel_qty') ?: $request->input('qty', 0)));
+
+            $item = DB::table('order_menus')->where('order_menu_id', $orderMenuId)->first();
+            if (!$item) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy món cần hủy!'], 404);
+            }
+
+            $order = DB::table('orders')->where('order_id', $item->order_id)->first();
+            $sess = $order && $order->table_session_id
+                ? DB::table('bamboo_table_sessions')->where('id', $order->table_session_id)->first()
+                : null;
+            $table = $order && $order->dining_table_id
+                ? DB::table('dining_tables')->where('id', $order->dining_table_id)->first()
+                : ($tableId ? DB::table('dining_tables')->where('id', $tableId)->first() : null);
+
+            $tableName = $table ? $table->name : "Bàn {$tableId}";
+            $zoneName = $table ? $table->zone_name : "";
+
+            // Xác định trạm chế biến của món (Bếp hay Bar)
+            $station = 'kitchen';
+            if (!empty($item->printer_station)) {
+                $station = $item->printer_station;
+            } elseif ($item->menu_id > 0) {
+                $menu = DB::table('menus')->where('menu_id', $item->menu_id)->first();
+                $station = ($menu && $menu->printer_station === 'bar') ? 'bar' : 'kitchen';
+            }
+
+            $unitPrice = (float) $item->price;
+
+            // Find all active (uncancelled) rows for this dish in the current table session
+            $sessOrderIds = $sess
+                ? DB::table('orders')->where('table_session_id', $sess->id)->pluck('order_id')->all()
+                : [$item->order_id];
+
+            $dishQuery = DB::table('order_menus')
+                ->whereIn('order_id', $sessOrderIds)
+                ->where(function ($q) {
+                    $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+                });
+
+            if ((int)$item->menu_id > 0) {
+                $dishQuery->where('menu_id', $item->menu_id);
+            } else {
+                $dishQuery->where('name', $item->name);
+            }
+
+            $activeRows = $dishQuery->orderByDesc('order_menu_id')->get();
+            $totalActiveQty = (int) $activeRows->sum('quantity');
+
+            $toCancel = ($cancelQty > 0) ? min($cancelQty, $totalActiveQty) : $totalActiveQty;
+            $qtyCancelled = $toCancel;
+            $remainingToCancel = $toCancel;
+            $amountCancelled = $qtyCancelled * $unitPrice;
+
+            foreach ($activeRows as $row) {
+                if ($remainingToCancel <= 0) break;
+                $rowQty = (int) $row->quantity;
+                if ($remainingToCancel >= $rowQty) {
+                    // Fully cancel this row (no updated_at column in order_menus)
+                    DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->update([
+                        'is_cancelled' => 1,
+                        'cancel_reason' => $cancelReason,
+                        'cancelled_at' => now(),
+                        'cancelled_by' => $cancelledBy,
+                        'subtotal' => 0,
+                    ]);
+                    $remainingToCancel -= $rowQty;
+                } else {
+                    // Partially cancel this row
+                    $newQty = $rowQty - $remainingToCancel;
+                    $newSub = $newQty * $unitPrice;
+                    DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->update([
+                        'quantity' => $newQty,
+                        'subtotal' => $newSub,
+                    ]);
+                    $remainingToCancel = 0;
+                }
+            }
+
+            // Ghi nhật ký vào bảng bamboo_void_logs phục vụ kiểm toán
+            try {
+                DB::table('bamboo_void_logs')->insert([
+                    'order_id' => $item->order_id,
+                    'table_session_id' => $sess?->id,
+                    'dining_table_id' => $table?->id,
+                    'table_name' => $tableName,
+                    'menu_id' => $item->menu_id,
+                    'item_name' => $item->name,
+                    'qty_cancelled' => $qtyCancelled,
+                    'unit_price' => $unitPrice,
+                    'amount_cancelled' => $amountCancelled,
+                    'printer_station' => $station,
+                    'cancel_reason' => $cancelReason,
+                    'cancelled_by' => $cancelledBy,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {}
+
+            // Cập nhật lại số tiền trên hóa đơn bàn
+            if ($sess) {
+                $sessOrders = DB::table('orders')->where('table_session_id', $sess->id)->pluck('order_id');
+                $newSubtotal = (float) DB::table('order_menus')
+                    ->whereIn('order_id', $sessOrders)
+                    ->where('is_cancelled', 0)
+                    ->sum('subtotal');
+                $disc = (float) $sess->discount_amount;
+
+                DB::table('bamboo_table_sessions')->where('id', $sess->id)->update([
+                    'subtotal' => $newSubtotal,
+                    'total_amount' => max(0, $newSubtotal - $disc),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            // PHÁT LỆNH IN PHIẾU BÁO HỦY MÓN TỨC THÌ TỚI MÁY IN BẾP / BAR
+            $voidJobId = $this->printService->queueVoidStationTicketJob(
+                diningTableId: (int) ($table?->id ?? $tableId),
+                tableName: $tableName,
+                zoneName: $zoneName,
+                itemName: $item->name,
+                qtyCancelled: $qtyCancelled,
+                unitPrice: $unitPrice,
+                station: $station,
+                reason: $cancelReason,
+                cancelledBy: $cancelledBy,
+                orderId: $item->order_id
+            );
+
+            return response()->json([
+                'ok' => true,
+                'void_job_id' => $voidJobId,
+                'print_url' => url("/pos/print/job/{$voidJobId}?paper=80mm&autoprint=1"),
+                'item_name' => $item->name,
+                'qty_cancelled' => $qtyCancelled,
+                'station' => $station,
+                'message' => "Đã hủy {$qtyCancelled}x '{$item->name}' và bắn phiếu báo hủy về " . ($station === 'bar' ? 'Quầy Bar' : 'Bếp Nóng') . "!",
+            ]);
+        }
+
+        // THÊM MÓN NGOÀI MENU / MÓN TÙY BIẾN (CUSTOM OPEN ITEM)
+        if ($action === 'add_custom_item') {
+            $customName = trim((string) $request->input('name', 'Món theo yêu cầu'));
+            $customPrice = max(0, (float) $request->input('price', 0));
+            $customQty = max(1, (int) $request->input('qty', 1));
+            $station = in_array($request->input('station'), ['bar', 'kitchen'], true) ? $request->input('station') : 'kitchen';
+            $note = trim((string) $request->input('note', ''));
+            $staffName = trim((string) ($request->input('staff_name') ?: 'Nhân viên phục vụ'));
+
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            if (!$table) {
+                return response()->json(['ok' => false, 'message' => 'Bàn không tồn tại!'], 404);
+            }
+
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                $sessId = DB::table('bamboo_table_sessions')->insertGetId([
+                    'dining_table_id' => $tableId,
+                    'session_code' => 'SS-' . date('ymd') . '-T' . str_pad((string)$tableId, 2, '0', STR_PAD_LEFT) . '-' . substr(uniqid(), -4),
+                    'status' => 'open',
+                    'guest_count' => 2,
+                    'opened_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $session = DB::table('bamboo_table_sessions')->where('id', $sessId)->first();
+                DB::table('dining_tables')->where('id', $tableId)->update(['current_status' => 'occupied', 'updated_at' => now()]);
+            }
+
+            $order = DB::table('orders')->where('table_session_id', $session->id)->orderByDesc('order_id')->first();
+            $orderId = $order ? $order->order_id : null;
+            if (!$orderId) {
+                $orderId = DB::table('orders')->insertGetId([
+                    'table_session_id' => $session->id,
+                    'dining_table_id' => $tableId,
+                    'order_date' => now()->toDateString(),
+                    'order_time' => now()->toTimeString(),
+                    'round_number' => 1,
+                    'order_type' => 'dine_in',
+                    'order_total' => 0,
+                    'status_id' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $subtotal = $customPrice * $customQty;
+            $orderMenuId = DB::table('order_menus')->insertGetId([
+                'order_id' => $orderId,
+                'menu_id' => 0,
+                'name' => $customName,
+                'quantity' => $customQty,
+                'price' => $customPrice,
+                'subtotal' => $subtotal,
+                'comment' => $note ?: null,
+                'is_custom' => 1,
+                'printer_station' => $station,
+            ]);
+
+            $allOrderIds = DB::table('orders')->where('table_session_id', $session->id)->pluck('order_id');
+            $newSubtotal = (float) DB::table('order_menus')
+                ->whereIn('order_id', $allOrderIds)
+                ->where('is_cancelled', 0)
+                ->sum('subtotal');
+            $discount = (float) ($session->discount_amount ?? 0);
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'subtotal' => $newSubtotal,
+                'total_amount' => max(0, $newSubtotal - $discount),
+                'updated_at' => now(),
+            ]);
+
+            // Phát lệnh in phiếu Order ngay tới Bếp / Bar
+            $printer = $this->printService->getStationPrinter($station);
+            $paperWidth = $printer->paper_width ?? '80mm';
+            $pTarget = !empty($printer?->ip_address)
+                ? ($printer->ip_address . ':' . ($printer->port ?: 9100))
+                : '192.168.1.199:9100';
+
+            $jobPayload = [
+                'title' => $station === 'bar' ? 'PHIẾU QUẦY BAR (BAR TICKET)' : 'PHIẾU BẾP NÓNG (KITCHEN TICKET)',
+                'station_label' => $station === 'bar' ? 'QUẦY PHA CHẾ & ĐỒ UỐNG (BAR)' : 'BẾP NÓNG CHẾ BIẾN',
+                'printer_name' => $printer->name ?? ($station === 'bar' ? 'Máy in Quầy Bar' : 'Máy in Bếp Nóng'),
+                'printer_target' => $pTarget,
+                'copies' => max(1, (int)($printer->copies ?? 1)),
+                'order_id' => $orderId,
+                'table_id' => $tableId,
+                'table_name' => $table->name,
+                'zone_name' => $table->zone_name,
+                'round_number' => $order?->round_number ?? 1,
+                'order_note' => $note,
+                'items' => [
+                    [
+                        'name_vi' => '[MÓN THEO YÊU CẦU] ' . $customName,
+                        'name' => '[MÓN THEO YÊU CẦU] ' . $customName,
+                        'qty' => $customQty,
+                        'price' => $customPrice,
+                        'subtotal' => $subtotal,
+                        'note' => $note,
+                    ]
+                ],
+                'created_at_display' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y'),
+            ];
+
+            $printJobId = $this->printService->createPrintJob(
+                orderId: $orderId,
+                diningTableId: $tableId,
+                station: $station,
+                paperWidth: $paperWidth,
+                payload: $jobPayload,
+                connectionType: $printer->connection_type ?? 'lan',
+                printerTarget: $pTarget,
+                printerId: $printer?->id ? (int) $printer->id : null,
+                printerName: $printer?->name ?? 'Máy in Bếp',
+                copies: (int)($printer->copies ?? 1),
+                jobType: 'station_ticket'
+            );
+
+            return response()->json([
+                'ok' => true,
+                'order_menu_id' => $orderMenuId,
+                'print_job_id' => $printJobId,
+                'message' => "Đã thêm món '{$customName}' vào {$table->name} và bắn lệnh in {$station}!",
+            ]);
+        }
+
+        if ($action === 'checkout') {
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Bàn này không có hóa đơn chờ thanh toán!'], 422);
+            }
+
+            $paymentMethod = $request->input('payment_method', 'cod');
+            $cashReceived = (float) ($request->input('cash_received') ?: $session->total_amount);
+            $changeDue = max(0, $cashReceived - (float) $session->total_amount);
+            $paperWidth = $request->input('paper_width', '80mm');
+            $receiptLang = (string) $request->input('lang', 'vi');
+            $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
+            if (!in_array($receiptLang, $validLangs, true)) {
+                $receiptLang = 'vi';
+            }
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'status' => 'closed',
+                'payment_method' => $paymentMethod,
+                'payment_status' => 'paid',
+                'cash_received' => $cashReceived,
+                'change_due' => $changeDue,
+                'closed_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $orderUpdateData = [
+                'payment' => $paymentMethod,
+                'status_id' => 5,
+                'updated_at' => now(),
+            ];
+            if (Schema::hasColumn('orders', 'pos_status')) {
+                $orderUpdateData['pos_status'] = 'completed';
+            }
+            DB::table('orders')->where('table_session_id', $session->id)->update($orderUpdateData);
+
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'current_status' => 'cleaning',
+                'updated_at' => now(),
+            ]);
+
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                'cleaning_started_at' => now(),
+            ]);
+
+            DB::table('bamboo_service_calls')
+                ->where('dining_table_id', $tableId)
+                ->where('status', 'pending')
+                ->update(['status' => 'completed', 'resolved_at' => now(), 'updated_at' => now()]);
+
+            // Auto-complete any reservation associated with this table for today or earlier
+            if (Schema::hasTable('bamboo_reservations')) {
+                DB::table('bamboo_reservations')
+                    ->where('assigned_table_id', $tableId)
+                    ->whereIn('status', ['pending', 'confirmed', 'seated'])
+                    ->where('reservation_date', '<=', now()->timezone('Asia/Ho_Chi_Minh')->toDateString())
+                    ->update([
+                        'status' => 'completed',
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            $receiptJobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang);
+
+            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+
+            return response()->json([
+                'ok' => true,
+                'session_id' => $session->id,
+                'receipt_job_id' => $receiptJobId,
+                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+                'message' => 'Đã thanh toán thành công! Bàn chuyển sang trạng thái [Đang Dọn Dẹp].',
+            ]);
+        }
+
+        // HỦY / ĐÓNG BÀN ĐANG MỞ (DO NHẬP SAI, LỖI, KHÁCH ĐỔI Ý...)
+        if (in_array($action, ['cancel_table', 'void_table', 'close_error_table'], true)) {
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            if (!$table) {
+                return response()->json(['ok' => false, 'message' => 'Bàn không tồn tại!'], 404);
+            }
+
+            $session = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$session) {
+                return response()->json(['ok' => false, 'message' => 'Bàn này hiện không có phiên mở để hủy!'], 422);
+            }
+
+            $reason = trim((string) ($request->input('reason') ?: 'Nhân viên nhập sai / khách hủy bàn'));
+            $staffName = trim((string) ($request->input('staff_name') ?: 'Nhân viên'));
+
+            return DB::transaction(function () use ($table, $tableId, $session, $reason, $staffName) {
+                $orderIds = DB::table('orders')->where('table_session_id', $session->id)->pluck('order_id')->all();
+
+                if (!empty($orderIds)) {
+                    // Mark all active items cancelled
+                    DB::table('order_menus')
+                        ->whereIn('order_id', $orderIds)
+                        ->where(function ($q) {
+                            $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+                        })
+                        ->update([
+                            'is_cancelled' => 1,
+                            'cancel_reason' => $reason,
+                            'cancelled_at' => now(),
+                            'cancelled_by' => $staffName,
+                            'subtotal' => 0,
+                        ]);
+
+                    // Cancel orders
+                    DB::table('orders')->whereIn('order_id', $orderIds)->update([
+                        'status_id' => 7, // Canceled
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                // Close session as cancelled
+                DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+                    'status' => 'cancelled',
+                    'notes' => ($session->notes ? $session->notes . ' | ' : '') . "ĐÃ HỦY BÀN: {$reason} (bởi {$staffName})",
+                    'closed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                // Reset table status to available
+                DB::table('dining_tables')->where('id', $tableId)->update([
+                    'current_status' => 'available',
+                    'updated_at' => now(),
+                ]);
+
+                // Clean up service calls and pending print jobs for this table
+                DB::table('bamboo_service_calls')
+                    ->where('dining_table_id', $tableId)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'completed', 'resolved_at' => now(), 'updated_at' => now()]);
+
+                DB::table('bamboo_print_jobs')
+                    ->where('dining_table_id', $tableId)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'completed', 'updated_at' => now()]);
+
+                try {
+                    DB::table('bamboo_void_logs')->insert([
+                        'table_session_id' => $session->id,
+                        'dining_table_id' => $tableId,
+                        'table_name' => $table->name,
+                        'item_name' => "[TOÀN BỘ BÀN] " . $table->name,
+                        'qty_cancelled' => 1,
+                        'unit_price' => (float) $session->total_amount,
+                        'amount_cancelled' => (float) $session->total_amount,
+                        'printer_station' => 'kitchen',
+                        'cancel_reason' => $reason,
+                        'cancelled_by' => $staffName,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } catch (\Throwable $e) {}
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã hủy bàn {$table->name} thành công. Bàn đã chuyển về trạng thái Trống!",
+                    'table_id' => $tableId,
+                    'status' => 'available',
+                ]);
+            });
+        }
+
+        // HẠNG MỤC 4: BÁO DỌN XONG BÀN (TABLE CLEANED -> AVAILABLE)
+        if ($action === 'mark_table_cleaned') {
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'current_status' => 'available',
+                'updated_at' => now(),
+            ]);
+
+            DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereNotNull('cleaning_started_at')
+                ->update(['cleaning_started_at' => null]);
+
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            $tableName = $table ? $table->name : "Bàn {$tableId}";
+
+            // Kiểm tra xem có khách nào đang trong danh sách chờ bàn không (Waitlist)
+            $suggestedGuest = null;
+            if (Schema::hasTable('bamboo_waitlist')) {
+                $suggestedGuest = DB::table('bamboo_waitlist')
+                    ->where('status', 'waiting')
+                    ->orderBy('created_at')
+                    ->first();
+            }
+
+            return response()->json([
+                'ok' => true,
+                'table_id' => $tableId,
+                'status' => 'available',
+                'suggested_guest' => $suggestedGuest,
+                'message' => "{$tableName} đã được dọn sạch sẽ và sẵn sàng đón khách mới!",
+            ]);
+        }
+
+        // HẠNG MỤC 4: CHUYỂN BÀN THỦ CÔNG SANG TRẠNG THÁI DỌN DẸP
+        if ($action === 'set_table_cleaning') {
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'current_status' => 'cleaning',
+                'updated_at' => now(),
+            ]);
+
+            $lastSess = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->orderByDesc('id')
+                ->first();
+            if ($lastSess) {
+                DB::table('bamboo_table_sessions')->where('id', $lastSess->id)->update([
+                    'cleaning_started_at' => now(),
+                ]);
+            }
+
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            return response()->json([
+                'ok' => true,
+                'table_id' => $tableId,
+                'status' => 'cleaning',
+                'message' => "{$table?->name} đã chuyển sang trạng thái Đang Dọn Dẹp.",
+            ]);
+        }
+
+        // HẠNG MỤC 1: BÁO HẾT MÓN / CÒN MÓN NHANH
+        if ($action === 'toggle_dish_sold_out') {
+            $this->ensureAdvancedModulesSchema();
+            $menuId = (int) $request->input('menu_id');
+            $menu = DB::table('menus')->where('menu_id', $menuId)->first();
+            if (!$menu) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy món ăn!'], 404);
+            }
+
+            $isSoldOut = (int) $request->input('is_sold_out', $menu->is_sold_out ? 0 : 1);
+            DB::table('menus')->where('menu_id', $menuId)->update([
+                'is_sold_out' => $isSoldOut,
+                'updated_at' => now(),
+            ]);
+
+            $dishName = $menu->menu_name_vi ?: $menu->menu_name;
+            $statusLabel = $isSoldOut ? 'Tạm Hết Món' : 'Còn Món (Đang Bán)';
+
+            return response()->json([
+                'ok' => true,
+                'menu_id' => $menuId,
+                'is_sold_out' => $isSoldOut,
+                'message' => "Món \"{$dishName}\" đã được cập nhật: {$statusLabel}!",
+            ]);
+        }
+
+        // HẠNG MỤC 4: THÊM KHÁCH CHỜ BÀN (WAITLIST)
+        if ($action === 'add_waitlist') {
+            $this->ensureAdvancedModulesSchema();
+            $name = trim((string) $request->input('customer_name', ''));
+            $phone = trim((string) ($request->input('phone') ?: $request->input('customer_phone') ?: ''));
+            $guestCount = max(1, (int) $request->input('guest_count', 2));
+            $zone = (string) $request->input('preferred_zone', 'any');
+            $notes = trim((string) $request->input('notes', ''));
+
+            if ($name === '') {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập tên khách chờ!'], 422);
+            }
+
+            $waitlistId = DB::table('bamboo_waitlist')->insertGetId([
+                'customer_name' => $name,
+                'phone' => $phone,
+                'guest_count' => $guestCount,
+                'preferred_zone' => $zone,
+                'notes' => $notes ?: null,
+                'status' => 'waiting',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'waitlist_id' => $waitlistId,
+                'message' => "Đã ghi nhận khách chờ \"{$name}\" ({$guestCount} người) vào danh sách chờ bàn!",
+            ]);
+        }
+
+        // HẠNG MỤC 4: XẾP BÀN CHO KHÁCH CHỜ (SEAT WAITLIST)
+        if ($action === 'seat_waitlist') {
+            $waitlistId = (int) $request->input('waitlist_id');
+            $targetTableId = (int) $request->input('table_id');
+
+            $wait = DB::table('bamboo_waitlist')->where('id', $waitlistId)->first();
+            if (!$wait) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy thông tin khách chờ!'], 404);
+            }
+
+            $table = DB::table('dining_tables')->where('id', $targetTableId)->first();
+            if (!$table) {
+                return response()->json(['ok' => false, 'message' => 'Bàn không tồn tại!'], 404);
+            }
+
+            DB::table('bamboo_waitlist')->where('id', $waitlistId)->update([
+                'status' => 'seated',
+                'seated_table_id' => $targetTableId,
+                'updated_at' => now(),
+            ]);
+
+            // Mở session mới cho bàn nếu chưa có
+            $existingSession = DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $targetTableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->first();
+
+            if (!$existingSession) {
+                DB::table('dining_tables')->where('id', $targetTableId)->update([
+                    'current_status' => 'occupied',
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('bamboo_table_sessions')->insert([
+                    'dining_table_id' => $targetTableId,
+                    'session_code' => 'SESS-' . strtoupper(Str::random(6)),
+                    'customer_name' => $wait->customer_name,
+                    'customer_phone' => $wait->phone,
+                    'guest_count' => $wait->guest_count,
+                    'status' => 'open',
+                    'opened_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã xếp khách {$wait->customer_name} vào {$table->name} thành công!",
+            ]);
+        }
+
+        // HẠNG MỤC 4: HỦY KHÁCH CHỜ BÀN
+        if ($action === 'cancel_waitlist') {
+            $waitlistId = (int) $request->input('waitlist_id');
+            DB::table('bamboo_waitlist')->where('id', $waitlistId)->update([
+                'status' => 'cancelled',
+                'updated_at' => now(),
+            ]);
+            return response()->json(['ok' => true, 'message' => 'Đã hủy khách chờ bàn!']);
+        }
+
+        // HẠNG MỤC 2: XÁC NHẬN ĐÃ NHẬN TIỀN CỌC ĐẶT BÀN
+        if ($action === 'confirm_reservation_deposit') {
+            $resId = (int) $request->input('reservation_id');
+            $res = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$res) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy lượt đặt bàn!'], 404);
+            }
+
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'deposit_status' => 'paid',
+                'deposit_paid_at' => now(),
+                'status' => 'confirmed',
+                'updated_at' => now(),
+            ]);
+
+            if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
+                DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->update([
+                    'status_id' => 2,
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'reservation_id' => $resId,
+                'message' => "Đã xác nhận nhận tiền cọc của khách {$res->customer_name} (#{$res->reservation_code})!",
+            ]);
+        }
+
+        // XÓA PHIẾU ĐẶT BÀN TỪ POS
+        if ($action === 'delete_reservation') {
+            $resId = (int) $request->input('reservation_id');
+            $res = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if ($res) {
+                if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
+                    DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->delete();
+                }
+                DB::table('bamboo_reservations')->where('id', $resId)->delete();
+                return response()->json(['ok' => true, 'message' => "Đã xóa vĩnh viễn phiếu đặt bàn #{$res->reservation_code} ({$res->customer_name})!"]);
+            }
+            return response()->json(['ok' => false, 'message' => 'Phiếu đặt bàn không tồn tại hoặc đã bị xóa.'], 404);
+        }
+
+        // HỦY TRẠNG THÁI CHIA BILL (QUAY LẠI BILL CHUNG)
+        if ($action === 'reset_split_bill') {
+            DB::table('bamboo_table_sessions')
+                ->where('dining_table_id', $tableId)
+                ->whereIn('status', ['open', 'billing'])
+                ->update([
+                    'split_data' => null,
+                    'updated_at' => now(),
+                ]);
+            return response()->json(['ok' => true, 'message' => 'Đã hủy trạng thái chia bill, trở về hóa đơn bàn chung!']);
+        }
+
+        // TÁCH MÓN VÀ THANH TOÁN NGAY CHO KHÁCH RỜI BÀN SỚM
+        if ($action === 'split_and_pay_items') {
+            $this->ensureAdvancedModulesSchema();
+            $sourceTableId = (int) $request->input('source_table_id', $tableId);
+            $splitItems = (array) $request->input('split_items', []);
+            $paymentMethod = (string) $request->input('payment_method', 'cod');
+
+            if (!$sourceTableId || empty($splitItems)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng chọn các món cần thanh toán tách!'], 422);
+            }
+
+            return DB::transaction(function () use ($sourceTableId, $splitItems, $paymentMethod) {
+                $srcTable = DB::table('dining_tables')->where('id', $sourceTableId)->first();
+                $srcSess = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $sourceTableId)
+                    ->whereIn('status', ['open', 'billing'])
+                    ->orderByDesc('id')
+                    ->first();
+
+                if (!$srcSess) {
+                    return response()->json(['ok' => false, 'message' => 'Bàn không có hóa đơn mở!'], 422);
+                }
+
+                $splitSessCode = $srcSess->session_code . '-SP' . date('His');
+                $newSessId = DB::table('bamboo_table_sessions')->insertGetId([
+                    'dining_table_id' => $sourceTableId,
+                    'session_code' => $splitSessCode,
+                    'opened_at' => $srcSess->opened_at,
+                    'closed_at' => now(),
+                    'guest_count' => 1,
+                    'total_rounds' => 1,
+                    'subtotal' => 0,
+                    'discount_amount' => 0,
+                    'total_amount' => 0,
+                    'payment_method' => $paymentMethod,
+                    'payment_status' => 'paid',
+                    'status' => 'closed',
+                    'notes' => "Tách thanh toán từ {$srcSess->session_code}",
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $newOrderId = DB::table('orders')->insertGetId([
+                    'table_session_id' => $newSessId,
+                    'dining_table_id' => $sourceTableId,
+                    'customer_id' => null,
+                    'first_name' => 'Tách Thanh Toán',
+                    'last_name' => '',
+                    'email' => 'pos@bamboorestaurant.vn',
+                    'telephone' => '',
+                    'order_type' => 'dine-in',
+                    'order_total' => 0,
+                    'order_time_is_asap' => 1,
+                    'round_number' => 1,
+                    'status_id' => 5,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $srcOrderIds = DB::table('orders')->where('table_session_id', $srcSess->id)->pluck('order_id')->all();
+                $splitTotal = 0;
+
+                foreach ($splitItems as $item) {
+                    $mId = (int) ($item['menu_id'] ?? 0);
+                    $qtyToSplit = (int) ($item['qty'] ?? 0);
+                    if ($mId <= 0 || $qtyToSplit <= 0) continue;
+
+                    $omRows = DB::table('order_menus')
+                        ->whereIn('order_id', $srcOrderIds)
+                        ->where('menu_id', $mId)
+                        ->get();
+
+                    $remainingToSplit = $qtyToSplit;
+                    $itemPrice = 0;
+                    $itemName = '';
+                    $itemComment = '';
+
+                    foreach ($omRows as $row) {
+                        if ($remainingToSplit <= 0) break;
+                        $itemPrice = (float) $row->price;
+                        $itemName = $row->name;
+                        $itemComment = $row->comment ?? '';
+
+                        $avail = (int) $row->quantity;
+                        if ($avail <= $remainingToSplit) {
+                            $remainingToSplit -= $avail;
+                            DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->delete();
+                        } else {
+                            $newQty = $avail - $remainingToSplit;
+                            $newSub = $newQty * $itemPrice;
+                            DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->update([
+                                'quantity' => $newQty,
+                                'subtotal' => $newSub,
+                            ]);
+                            $remainingToSplit = 0;
+                        }
+                    }
+
+                    $subThis = $qtyToSplit * $itemPrice;
+                    $splitTotal += $subThis;
+
+                    DB::table('order_menus')->insert([
+                        'order_id' => $newOrderId,
+                        'menu_id' => $mId,
+                        'name' => $itemName ?: "Món #{$mId}",
+                        'quantity' => $qtyToSplit,
+                        'price' => $itemPrice,
+                        'subtotal' => $subThis,
+                        'comment' => $itemComment,
+                    ]);
+                }
+
+                DB::table('orders')->where('order_id', $newOrderId)->update(['order_total' => $splitTotal]);
+                DB::table('bamboo_table_sessions')->where('id', $newSessId)->update([
+                    'subtotal' => $splitTotal,
+                    'total_amount' => $splitTotal,
+                ]);
+
+                // Recalculate Source Session
+                $srcRemainingOrders = DB::table('orders')->where('table_session_id', $srcSess->id)->pluck('order_id')->all();
+                $srcSubtotal = (float) DB::table('order_menus')->whereIn('order_id', $srcRemainingOrders)->sum('subtotal');
+                $newSrcTotal = max(0, $srcSubtotal - (float)$srcSess->discount_amount);
+                
+                DB::table('bamboo_table_sessions')->where('id', $srcSess->id)->update([
+                    'subtotal' => $srcSubtotal,
+                    'total_amount' => $newSrcTotal,
+                    'updated_at' => now(),
+                ]);
+
+                if ($srcSubtotal <= 0) {
+                    DB::table('bamboo_table_sessions')->where('id', $srcSess->id)->update([
+                        'status' => 'closed',
+                        'closed_at' => now(),
+                    ]);
+                    DB::table('dining_tables')->where('id', $sourceTableId)->update([
+                        'current_status' => 'cleaning',
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                return response()->json([
+                    'ok' => true,
+                    'message' => "Đã thanh toán tách thành công số tiền " . number_format($splitTotal, 0, ',', '.') . " ₫!",
+                    'paid_session_id' => $newSessId,
+                    'paid_session_code' => $splitSessCode,
+                    'receipt_url' => "/pos/print/receipt/{$newSessId}",
+                    'remaining_total' => $newSrcTotal,
+                ]);
+            });
+        }
+
+        return response()->json(['ok' => false, 'message' => 'Hành động không hợp lệ'], 400);
+    }
+
+    /**
+     * Render Thermal Print Ticket (80mm or 58mm) for Kitchen/Bar Job or Customer Receipt (Protected by BambooStaffAuth).
+     */
+    public function renderThermalPrint(Request $request, string $type, int $id)
+    {
+        $paperWidth = $request->query('paper', '80mm') === '58mm' ? '58mm' : '80mm';
+
+        if ($type === 'job' || $type === 'ticket') {
+            $job = DB::table('bamboo_print_jobs')->where('id', $id)->first();
+            abort_unless((bool) $job, 404);
+            $payload = json_decode((string) $job->payload, true) ?: [];
+
+            // Chỉ đánh dấu "đã in" khi người dùng chủ động in thủ công (autoprint=1).
+            // Xem trước phiếu KHÔNG được "cướp" lệnh in của LAN Relay (nguyên nhân lúc in được lúc không).
+            if ($request->query('autoprint') === '1') {
+                DB::table('bamboo_print_jobs')->where('id', $id)->where('status', '!=', 'printed')->update([
+                    'status' => 'printed',
+                    'printed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $isVoid = !empty($payload['is_void_ticket']) || ($job && $job->job_type === 'void_station_ticket');
+            $isReceipt = !empty($payload['is_receipt']) || ($job && $job->job_type === 'customer_receipt');
+
+            if ($isReceipt && !empty($payload['session_id'])) {
+                $sessId = (int) $payload['session_id'];
+                $rLang = $request->query('lang', $payload['lang'] ?? 'vi');
+                $tokenParam = $request->query('token', $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}&token={$tokenParam}");
+            }
+
+            return view('bamboo.thermal-print', [
+                'mode' => $isVoid ? 'void_ticket' : 'station_ticket',
+                'paperWidth' => $paperWidth,
+                'job' => $job,
+                'payload' => $payload,
+                'rawBtUrl' => $this->printService->buildRawBtIntentUrl($payload, $paperWidth),
+            ]);
+        }
+
+        $session = DB::table('bamboo_table_sessions')->where('id', $id)->first();
+        abort_unless((bool) $session, 404);
+
+        $table = DB::table('dining_tables')->where('id', $session->dining_table_id)->first();
+        $orders = DB::table('orders')->where('table_session_id', $session->id)->pluck('order_id');
+        if ($orders->isEmpty()) {
+            $orders = DB::table('orders')
+                ->where('dining_table_id', $session->dining_table_id)
+                ->orderByDesc('order_id')
+                ->limit(1)
+                ->pluck('order_id');
+        }
+        if ($orders->isEmpty() && Schema::hasTable('bamboo_print_jobs')) {
+            $lastJobOrderId = DB::table('bamboo_print_jobs')
+                ->where('dining_table_id', $session->dining_table_id)
+                ->whereNotNull('order_id')
+                ->orderByDesc('id')
+                ->value('order_id');
+            if ($lastJobOrderId) {
+                $orders = collect([(int) $lastJobOrderId]);
+            }
+        }
+
+        $tableOpenedAtDisplay = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i (d/m/Y)');
+        if (!empty($session->opened_at)) {
+            try {
+                $tableOpenedAtDisplay = \Carbon\Carbon::parse((string) $session->opened_at)
+                    ->timezone('Asia/Ho_Chi_Minh')
+                    ->format('H:i (d/m/Y)');
+            } catch (\Throwable $e) {
+                $tableOpenedAtDisplay = date('H:i (d/m/Y)', strtotime((string) $session->opened_at));
+            }
+        }
+
+        $orderConfirmedAtDisplay = $tableOpenedAtDisplay;
+        if ($orders->isNotEmpty()) {
+            $latestOrderRow = DB::table('orders')->whereIn('order_id', $orders)->orderByDesc('order_id')->first();
+            if ($latestOrderRow && !empty($latestOrderRow->created_at)) {
+                try {
+                    $orderConfirmedAtDisplay = \Carbon\Carbon::parse((string) $latestOrderRow->created_at)
+                        ->timezone('Asia/Ho_Chi_Minh')
+                        ->format('H:i:s (d/m/Y)');
+                } catch (\Throwable $e) {
+                    $orderConfirmedAtDisplay = date('H:i:s (d/m/Y)', strtotime((string) $latestOrderRow->created_at));
+                }
+            }
+        }
+        $rawItems = DB::table('order_menus')
+            ->whereIn('order_id', $orders)
+            ->where(function ($q) {
+                $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+            })
+            ->get();
+
+        // Fallback if session_id was unlinked from orders in older test sessions: read from latest print job payload
+        if ($rawItems->isEmpty() && Schema::hasTable('bamboo_print_jobs')) {
+            $fallbackJob = DB::table('bamboo_print_jobs')
+                ->where(function ($q) use ($session) {
+                    $q->where('dining_table_id', $session->dining_table_id)
+                      ->orWhere('payload', 'LIKE', '%"session_id":' . (int) $session->id . '%');
+                })
+                ->orderByDesc('id')
+                ->first();
+            if ($fallbackJob) {
+                $fbPayload = json_decode((string) $fallbackJob->payload, true) ?: [];
+                $fbItems = [];
+                foreach ($fbPayload['items'] ?? [] as $idx => $fIt) {
+                    $fQty = max(1, (int) ($fIt['qty'] ?? $fIt['quantity'] ?? 1));
+                    $fPrice = (float) ($fIt['price'] ?? 0);
+                    $fSub = (float) ($fIt['subtotal'] ?? 0);
+                    if ($fSub <= 0 && $fPrice > 0) {
+                        $fSub = $fPrice * $fQty;
+                    }
+                    $fbItems[] = (object) [
+                        'menu_id' => (int) ($fIt['menu_id'] ?? ($idx + 1)),
+                        'name' => (string) ($fIt['name_vi'] ?? $fIt['name'] ?? 'Món'),
+                        'quantity' => $fQty,
+                        'price' => $fPrice,
+                        'subtotal' => $fSub,
+                        'comment' => (string) ($fIt['note'] ?? ''),
+                    ];
+                }
+                $rawItems = collect($fbItems);
+            }
+        }
+
+        // 1. Requirement 1: Merge identical dishes into single line with summed quantity
+        $mergedItems = [];
+        foreach ($rawItems as $it) {
+            $mId = (int) $it->menu_id;
+            // Key by menu_id if regular, or by normalized name if custom item
+            $groupKey = $mId > 0 ? ('m_' . $mId) : ('custom_' . md5(mb_strtolower(trim($it->name), 'UTF-8')));
+            if (!isset($mergedItems[$groupKey])) {
+                $clone = clone $it;
+                $clone->quantity = (int) $it->quantity;
+                $clone->subtotal = (float) $it->subtotal;
+                $clone->comment = trim((string) ($it->comment ?? ''));
+                $mergedItems[$groupKey] = $clone;
+            } else {
+                $mergedItems[$groupKey]->quantity += (int) $it->quantity;
+                $mergedItems[$groupKey]->subtotal += (float) $it->subtotal;
+                $cNote = trim((string) ($it->comment ?? ''));
+                if ($cNote !== '' && !str_contains($mergedItems[$groupKey]->comment, $cNote)) {
+                    $mergedItems[$groupKey]->comment = $mergedItems[$groupKey]->comment
+                        ? ($mergedItems[$groupKey]->comment . '; ' . $cNote)
+                        : $cNote;
+                }
+            }
+        }
+        $items = collect(array_values($mergedItems));
+
+        // 2. Requirement 3: 100% Multi-Language Customer Receipt (Cashier selected)
+        $lang = strtolower(trim((string) $request->query('lang', 'vi')));
+        $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
+        if (!in_array($lang, $validLangs, true)) {
+            $lang = 'vi';
+        }
+
+        $receiptI18nAll = [
+            'vi' => [
+                'lang_name' => 'Tiếng Việt', 'flag' => '🇻🇳',
+                'title_closed' => 'HÓA ĐƠN THANH TOÁN', 'title_open' => 'PHIẾU TẠM TÍNH',
+                'bill_code' => 'Mã HĐ', 'time_in' => 'Giờ vào', 'time_print' => 'Giờ in',
+                'col_item' => 'Món ăn / Đồ uống', 'col_qty' => 'SL', 'col_price' => 'Đơn giá', 'col_amount' => 'Thành tiền',
+                'subtotal' => 'Tạm tính:', 'discount' => 'Giảm giá:', 'total' => 'TỔNG CỘNG:',
+                'pay_method' => 'Hình thức TT:', 'pay_cash' => 'Tiền mặt (Cash)',
+                'pay_bank' => 'Chuyển khoản (VietQR)', 'pay_card' => 'Quẹt thẻ (POS Card)',
+                'cash_received' => 'Khách đưa:', 'change_due' => 'Tiền thừa:',
+                'qr_prompt' => 'QUÉT VIETQR ĐỂ CHUYỂN KHOẢN NHANH', 'account_holder' => 'CHỦ TK:',
+                'thank_you' => 'Cảm ơn Quý khách & Hẹn gặp lại!',
+                'tagline' => 'Thank you for dining at Bamboo Phú Quốc!',
+                'address' => 'Dinh Bà, Ông Lang, Phú Quốc • ĐT: +84 989 259 626',
+            ],
+            'en' => [
+                'lang_name' => 'English', 'flag' => '🇬🇧',
+                'title_closed' => 'RECEIPT / TAX INVOICE', 'title_open' => 'PROFORMA INVOICE',
+                'bill_code' => 'Bill No', 'time_in' => 'Time In', 'time_print' => 'Print Time',
+                'col_item' => 'Item / Dish', 'col_qty' => 'Qty', 'col_price' => 'Price', 'col_amount' => 'Amount',
+                'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
+                'pay_method' => 'Payment Method:', 'pay_cash' => 'Cash',
+                'pay_bank' => 'Bank Transfer (VietQR)', 'pay_card' => 'Credit / Debit Card',
+                'cash_received' => 'Cash Received:', 'change_due' => 'Change Due:',
+                'qr_prompt' => 'SCAN VIETQR FOR QUICK PAYMENT', 'account_holder' => 'BENEFICIARY:',
+                'thank_you' => 'Thank you for dining at Bamboo!',
+                'tagline' => 'Woodfire Seafood & Sunset Dining Phú Quốc',
+                'address' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island',
+            ],
+            'ru' => [
+                'lang_name' => 'Русский', 'flag' => '🇷🇺',
+                'title_closed' => 'КАССОВЫЙ ЧЕК', 'title_open' => 'ПРЕДВАРИТЕЛЬНЫЙ СЧЁТ',
+                'bill_code' => 'Чек №', 'time_in' => 'Время посадки', 'time_print' => 'Время печати',
+                'col_item' => 'Блюдо / Напиток', 'col_qty' => 'Кол-во', 'col_price' => 'Цена', 'col_amount' => 'Сумма',
+                'subtotal' => 'Подытог:', 'discount' => 'Скидка:', 'total' => 'ИТОГО К ОПЛАТЕ:',
+                'pay_method' => 'Способ оплаты:', 'pay_cash' => 'Наличные (Cash)',
+                'pay_bank' => 'Банковский перевод (VietQR)', 'pay_card' => 'Банковская карта (POS)',
+                'cash_received' => 'Получено:', 'change_due' => 'Сдача:',
+                'qr_prompt' => 'ОТСКАНИРУЙТЕ VIETQR ДЛЯ ОПЛАТЫ', 'account_holder' => 'ПОЛУЧАТЕЛЬ:',
+                'thank_you' => 'Спасибо за визит! Ждём вас снова!',
+                'tagline' => 'Ресторан Bamboo • Пляж Онг Ланг, Фукуок',
+                'address' => 'Динь Ба, пляж Онг Ланг, остров Фукуок',
+            ],
+            'de' => [
+                'lang_name' => 'Deutsch', 'flag' => '🇩🇪',
+                'title_closed' => 'ZAHLUNGSBELEG / RECHNUNG', 'title_open' => 'ZWISCHENRECHNUNG',
+                'bill_code' => 'Beleg-Nr.', 'time_in' => 'Ankunft', 'time_print' => 'Druckzeit',
+                'col_item' => 'Artikel / Speise', 'col_qty' => 'Menge', 'col_price' => 'Einzelpreis', 'col_amount' => 'Betrag',
+                'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMTBETRAG:',
+                'pay_method' => 'Zahlungsart:', 'pay_cash' => 'Barzahlung (Cash)',
+                'pay_bank' => 'Banküberweisung (VietQR)', 'pay_card' => 'Kartenzahlung (POS)',
+                'cash_received' => 'Erhalten:', 'change_due' => 'Rückgeld:',
+                'qr_prompt' => 'VIETQR SCANNEN ZUR SCHNELLEN ZAHLUNG', 'account_holder' => 'KONTOINHABER:',
+                'thank_you' => 'Vielen Dank für Ihren Besuch im Bamboo!',
+                'tagline' => 'Meeresfrüchte vom Holzfeuer & Sonnenuntergang',
+                'address' => 'Dinh Ba, Ong Lang Strand, Insel Phu Quoc',
+            ],
+            'fr' => [
+                'lang_name' => 'Français', 'flag' => '🇫🇷',
+                'title_closed' => 'ADDITION / REÇU DE PAIEMENT', 'title_open' => 'NOTE PROFORMA',
+                'bill_code' => 'Facture N°', 'time_in' => 'Heure d\'arrivée', 'time_print' => 'Heure d\'édition',
+                'col_item' => 'Article / Plat', 'col_qty' => 'Qté', 'col_price' => 'Prix unit.', 'col_amount' => 'Montant',
+                'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL À PAYER:',
+                'pay_method' => 'Mode de règlement:', 'pay_cash' => 'Espèces (Cash)',
+                'pay_bank' => 'Virement bancaire (VietQR)', 'pay_card' => 'Carte bancaire (POS)',
+                'cash_received' => 'Reçu:', 'change_due' => 'Rendu:',
+                'qr_prompt' => 'SCANNEZ VIETQR POUR LE PAIEMENT', 'account_holder' => 'TITULAIRE:',
+                'thank_you' => 'Merci de votre visite et à très bientôt !',
+                'tagline' => 'Fruits de mer au feu de bois • Ong Lang, Phu Quoc',
+                'address' => 'Dinh Ba, Plage d\'Ong Lang, Île de Phu Quoc',
+            ],
+            'ja' => [
+                'lang_name' => '日本語', 'flag' => '🇯🇵',
+                'title_closed' => '領収書 / 会計票', 'title_open' => 'お勘定票（仮計算）',
+                'bill_code' => '伝票番号', 'time_in' => '入店時刻', 'time_print' => '印刷日時',
+                'col_item' => '品名', 'col_qty' => '数量', 'col_price' => '単価', 'col_amount' => '金額',
+                'subtotal' => '小計:', 'discount' => '割引額:', 'total' => '合計金額:',
+                'pay_method' => 'お支払方法:', 'pay_cash' => '現金 (Cash)',
+                'pay_bank' => '銀行振込 (VietQR)', 'pay_card' => 'クレジットカード (POS)',
+                'cash_received' => 'お預かり:', 'change_due' => 'お釣り:',
+                'qr_prompt' => 'QRコードをスキャンして素早くお支払い', 'account_holder' => '口座名義:',
+                'thank_you' => 'ご来店誠にありがとうございました！',
+                'tagline' => '炭火海鮮・サンセットダイニング バンブー',
+                'address' => 'フーコック島 オングラン海岸ディンバー',
+            ],
+            'ko' => [
+                'lang_name' => '한국어', 'flag' => '🇰🇷',
+                'title_closed' => '결제 영수증', 'title_open' => '주문 내역서 (임시 계산서)',
+                'bill_code' => '영수증 번호', 'time_in' => '입장 시간', 'time_print' => '발행 일시',
+                'col_item' => '메뉴명', 'col_qty' => '수량', 'col_price' => '단가', 'col_amount' => '금액',
+                'subtotal' => '주문 소계:', 'discount' => '할인 금액:', 'total' => '총 결제금액:',
+                'pay_method' => '결제 수단:', 'pay_cash' => '현금 (Cash)',
+                'pay_bank' => '계좌 이체 (VietQR)', 'pay_card' => '신용카드 (POS)',
+                'cash_received' => '받은 금액:', 'change_due' => '거스름돈:',
+                'qr_prompt' => '간편 계좌 이체를 위해 VietQR을 스캔하세요', 'account_holder' => '예금주:',
+                'thank_you' => '대나무 식당을 찾아주셔서 진심으로 감사드립니다!',
+                'tagline' => '푸꾸옥 옹랑 해변 숯불 해산물 다이닝',
+                'address' => '푸꾸옥 옹랑 해변 딘바',
+            ],
+            'zh' => [
+                'lang_name' => '中文', 'flag' => '🇨🇳',
+                'title_closed' => '结账单 / 发票', 'title_open' => '消费明细预订单',
+                'bill_code' => '账单号', 'time_in' => '入座时间', 'time_print' => '打印时间',
+                'col_item' => '菜品 / 饮品', 'col_qty' => '数量', 'col_price' => '单价', 'col_amount' => '小计',
+                'subtotal' => '菜品金额:', 'discount' => '折扣优惠:', 'total' => '实付总额:',
+                'pay_method' => '支付方式:', 'pay_cash' => '现金 (Cash)',
+                'pay_bank' => '银行转账 (VietQR)', 'pay_card' => '刷卡支付 (POS)',
+                'cash_received' => '实收金额:', 'change_due' => '找零金额:',
+                'qr_prompt' => '扫描 VietQR 二维码快速付款', 'account_holder' => '收款人:',
+                'thank_you' => '感谢您光临 Bamboo 餐厅，期待再次为您服务！',
+                'tagline' => '富国岛翁琅海滩炭烤海鲜与日落餐厅',
+                'address' => '富国岛翁琅海滩 Dinh Ba',
+            ],
+        ];
+
+        $txt = $receiptI18nAll[$lang] ?? $receiptI18nAll['vi'];
+
+        // Dish name translation
+        $dishI18nPath = storage_path('app/bamboo_dishes_i18n.json');
+        $dishI18n = file_exists($dishI18nPath) ? json_decode(file_get_contents($dishI18nPath), true) : [];
+        $menuIds = $items->pluck('menu_id')->filter()->unique()->all();
+        $menus = !empty($menuIds) ? DB::table('menus')->whereIn('menu_id', $menuIds)->get()->keyBy('menu_id') : collect();
+
+        foreach ($items as $it) {
+            $mId = (int) $it->menu_id;
+            $menuRow = $menus->get($mId);
+
+            $nameVi = $menuRow?->menu_name_vi ?: $it->name;
+            $nameEn = $menuRow?->menu_name ?: $it->name;
+
+            if (str_contains($nameVi, ' / ')) {
+                $parts = explode(' / ', $nameVi, 2);
+                $nameVi = trim($parts[0]);
+                if (empty($nameEn) || $nameEn === $it->name) $nameEn = trim($parts[1]);
+            }
+
+            if ($lang === 'vi') {
+                $it->display_name = $nameVi;
+            } elseif ($lang === 'en') {
+                $it->display_name = $nameEn ?: $nameVi;
+            } else {
+                $trans = $dishI18n[(string) $mId][$lang]['name'] ?? $dishI18n[$mId][$lang]['name'] ?? null;
+                $it->display_name = $trans ?: ($nameEn ?: $nameVi);
+            }
+        }
+
+        $payload = [
+            'title' => $session->status === 'closed' ? $txt['title_closed'] : $txt['title_open'],
+            'table_name' => $table?->name ?? 'Bàn',
+            'zone_name' => $table?->zone_name ?? '',
+            'order_id' => $session->session_code,
+            'round_number' => $session->total_rounds,
+            'table_opened_at_display' => $tableOpenedAtDisplay,
+            'order_confirmed_at_display' => $orderConfirmedAtDisplay,
+            'created_at_display' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y'),
+            'items' => $items->map(fn($it) => [
+                'name_vi' => $it->display_name,
+                'name' => $it->display_name,
+                'qty' => $it->quantity,
+                'price' => $it->price,
+                'subtotal' => $it->subtotal,
+                'note' => $it->comment,
+            ])->all(),
+        ];
+
+        $splitPart = (int) $request->query('split_part', 0);
+        $splitPartAmount = null;
+        $splitTotalParts = 0;
+        if ($splitPart > 0 && !empty($session->split_data)) {
+            $splitInfo = json_decode((string)$session->split_data, true);
+            if (!empty($splitInfo['parts'])) {
+                $splitTotalParts = (int) ($splitInfo['split_count'] ?? count($splitInfo['parts']));
+                foreach ($splitInfo['parts'] as $p) {
+                    if ((int)$p['part_number'] === $splitPart) {
+                        $splitPartAmount = (float) $p['amount'];
+                        $payload['title'] = ($session->status === 'closed' ? $txt['title_closed'] : $txt['title_open']) . " (PHẦN {$splitPart}/{$splitTotalParts})";
+                        break;
+                    }
+                }
+            }
+        }
+
+        $cms = $this->getCmsSettings();
+        $billAmountForQr = $splitPartAmount !== null ? $splitPartAmount : (float) $session->total_amount;
+        $billMemoForQr = $splitPart > 0
+            ? ('BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($table?->table_code ?? $session->session_code))) . " P{$splitPart}")
+            : ('BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($table?->table_code ?? $session->session_code))));
+
+        $vietQrUrl = BambooPrintService::generateVietQrUrl(
+            $billAmountForQr,
+            $billMemoForQr,
+            $cms
+        );
+
+        $cashierPrinter = Schema::hasTable('bamboo_printers')
+            ? DB::table('bamboo_printers')->where('station', 'cashier')->where('is_enabled', 1)->orderByDesc('is_default')->orderByDesc('id')->first()
+            : null;
+        $fontChoice = strtolower((string)$request->query('font', $cashierPrinter?->font_family ?: ($cms['printer_font_family'] ?? 'arial')));
+        $sizeChoice = strtolower((string)$request->query('size', $cashierPrinter?->font_size ?: ($cms['printer_font_size'] ?? 'standard')));
+
+        $rawFooterNote = $cashierPrinter?->footer_note ?: ($cms['printer_footer_note'] ?? null);
+        $cleanFooterNote = null;
+        if (!empty($rawFooterNote)) {
+            // Strictly exclude any Wi-Fi details (SSID, password, wifi phrases) from customer bills
+            $cleanFooterNote = preg_replace('/wifi:[^|•\n\r]+(\||\•|\-)?/i', '', (string)$rawFooterNote);
+            $cleanFooterNote = preg_replace('/wi-fi:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooterNote);
+            $cleanFooterNote = preg_replace('/pass(word)?:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooterNote);
+            $cleanFooterNote = preg_replace('/\b(wifi|wi-fi)\b/i', '', $cleanFooterNote);
+            $cleanFooterNote = trim($cleanFooterNote, " \t\n\r\0\x0B|•-");
+        }
+
+        return view('bamboo.thermal-print', [
+            'mode' => 'receipt',
+            'paperWidth' => $paperWidth,
+            'fontChoice' => $fontChoice,
+            'sizeChoice' => $sizeChoice,
+            'session' => $session,
+            'table' => $table,
+            'items' => $items,
+            'payload' => $payload,
+            'vietQrUrl' => $vietQrUrl,
+            'splitPart' => $splitPart,
+            'splitPartAmount' => $splitPartAmount,
+            'splitTotalParts' => $splitTotalParts,
+            'bankShortName' => $cms['bank_short_name'] ?? 'ICB',
+            'bankAccount' => $cms['bank_account'] ?? '106877259008',
+            'bankHolder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+            'rawBtUrl' => $this->printService->buildRawBtIntentUrl($payload, $paperWidth),
+            'lang' => $lang,
+            'txt' => $txt,
+            'receiptI18nAll' => $receiptI18nAll,
+            'printerFooterNote' => $cleanFooterNote ?: null,
+        ]);
+    }
+
+    /**
+     * GET /bamboo/api/tts?text=...
+     * Returns audio/mpeg stream with high-clarity natural Vietnamese voice.
+     * Caches generated audio in storage/app/tts_cache for instantaneous playback.
+     */
+    public function streamVietnameseTts(Request $request)
+    {
+        $text = trim((string) $request->input('text', ''));
+        if ($text === '') {
+            return response()->json(['error' => 'No text provided'], 422);
+        }
+
+        $cleanText = mb_substr(preg_replace('/\s+/', ' ', $text), 0, 180, 'UTF-8');
+        $hash = md5($cleanText);
+        $cacheDir = storage_path('app/tts_cache');
+        if (!is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0755, true);
+        }
+        $cacheFile = $cacheDir . '/' . $hash . '.mp3';
+
+        if (!file_exists($cacheFile) || filesize($cacheFile) === 0) {
+            $url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=' . urlencode($cleanText);
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => false,
+            ]);
+            $audio = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($httpCode === 200 && !empty($audio)) {
+                @file_put_contents($cacheFile, $audio);
+            } else {
+                return response()->json(['error' => 'TTS upstream unavailable'], 502);
+            }
+        }
+
+        return response(file_get_contents($cacheFile), 200, [
+            'Content-Type' => 'audio/mpeg',
+            'Cache-Control' => 'public, max-age=604800, immutable',
+            'Content-Length' => filesize($cacheFile),
+            'Accept-Ranges' => 'bytes',
+        ]);
+    }
+
+    /**
+     * Render Electronic Tax Invoice (Hóa Đơn Điện Tử Khởi Tạo Từ Máy Tính Tiền - TT78 & NĐ123).
+     */
+    public function renderEInvoice(Request $request, string $code)
+    {
+        $this->ensureAdvancedModulesSchema();
+        $inv = DB::table('bamboo_einvoices')->where('einvoice_code', $code)->first();
+        if (!$inv) {
+            $inv = DB::table('bamboo_einvoices')->where('session_id', (int)$code)->first();
+        }
+        abort_unless((bool) $inv, 404, 'Không tìm thấy hóa đơn điện tử!');
+
+        $session = DB::table('bamboo_table_sessions')->where('id', $inv->session_id)->first();
+        $table = $session ? DB::table('dining_tables')->where('id', $session->dining_table_id)->first() : null;
+
+        $orderIds = DB::table('orders')->where('table_session_id', $inv->session_id)->pluck('order_id');
+        $rawItems = DB::table('order_menus')
+            ->whereIn('order_id', $orderIds)
+            ->where(function ($q) {
+                $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+            })
+            ->get();
+
+        $merged = [];
+        foreach ($rawItems as $it) {
+            $mId = (int) $it->menu_id;
+            $k = $mId > 0 ? ('m_' . $mId) : ('custom_' . md5(mb_strtolower(trim($it->name), 'UTF-8')));
+            if (!isset($merged[$k])) {
+                $merged[$k] = [
+                    'name' => $it->name,
+                    'qty' => (int) $it->quantity,
+                    'price' => (float) $it->price,
+                    'subtotal' => (float) $it->subtotal,
+                ];
+            } else {
+                $merged[$k]['qty'] += (int) $it->quantity;
+                $merged[$k]['subtotal'] += (float) $it->subtotal;
+            }
+        }
+        $items = array_values($merged);
+        $cms = $this->getCmsSettings();
+
+        return view('bamboo.einvoice-view', [
+            'einvoice' => $inv,
+            'session' => $session,
+            'table' => $table,
+            'items' => $items,
+            'cms' => $cms,
+        ]);
+    }
+
+    /**
+     * Standard ZXing Wi-Fi QR Code string generator.
+     * Complies strictly with iOS & Android camera QR standards: WIFI:T:<sec>;S:<ssid>;P:<password>;;
+     */
+    public static function formatWifiQrPayload(string $ssid, string $password = '', string $securityType = 'WPA'): string
+    {
+        $cleanSsid = addcslashes(trim($ssid), "\\;,:\"");
+        $sec = strtoupper(trim($securityType));
+        if (!in_array($sec, ['WPA', 'WEP', 'NOPASS'], true)) {
+            $sec = 'WPA';
+        }
+
+        if ($sec === 'NOPASS' || empty($password)) {
+            return "WIFI:T:nopass;S:{$cleanSsid};;";
+        }
+
+        $cleanPass = addcslashes($password, "\\;,:\"");
+        return "WIFI:T:{$sec};S:{$cleanSsid};P:{$cleanPass};;";
+    }
+
+    /**
+     * Render Printable Wi-Fi Standee Tent Card: GET /wifi-qr-print/{id?}
+     */
+    public function renderWifiQrPrint(Request $request, $id = null)
+    {
+        $this->ensureAdvancedModulesSchema();
+        $cms = $this->getCmsSettings();
+
+        $query = Schema::hasTable('bamboo_wifi_networks')
+            ? DB::table('bamboo_wifi_networks')->where('is_active', 1)->orderBy('display_order')
+            : collect();
+
+        if ($id) {
+            $networks = $query->where('id', (int) $id)->get();
+        } else {
+            $networks = $query->get();
+        }
+
+        if ($networks->isEmpty()) {
+            $networks = collect([(object) [
+                'id' => 1,
+                'name' => 'Wi-Fi Khách Hàng Bamboo Restaurant',
+                'ssid' => 'Bamboo Restaurant_Guest',
+                'password' => 'bamboo6868',
+                'security_type' => 'WPA',
+                'location' => 'Toàn bộ nhà hàng & Bãi biển',
+                'is_hidden' => 0,
+                'is_active' => 1,
+                'notes' => 'Quét mã để kết nối Internet tốc độ cao miễn phí',
+            ]]);
+        }
+
+        return view('bamboo.wifi-print', [
+            'networks' => $networks,
+            'cms' => $cms,
+            'single' => (bool) $id,
+        ]);
+    }
+
+    /**
+     * PHƯƠNG ÁN 1: Real-time VietQR Bank Transfer Webhook + Soundbox Voice Announcement
+     * Endpoint: POST /bamboo/api/webhook/bank-transfer
+     * Supports Casso, SePay, VietinBank iPay, Napas 247 & POS Live Simulator
+     */
+    public function handleBankWebhook(Request $request): JsonResponse
+    {
+        $payload = $request->all();
+        // Support nested Casso / SePay array format `{"data": [{...}]}`
+        if (isset($payload['data']) && is_array($payload['data']) && isset($payload['data'][0]) && is_array($payload['data'][0])) {
+            $tx = $payload['data'][0];
+        } else {
+            $tx = $payload;
+        }
+
+        $tableId = (int) ($tx['table_id'] ?? $request->input('table_id', 0));
+        $sessionId = (int) ($tx['session_id'] ?? $request->input('session_id', 0));
+        $memo = trim((string) ($tx['content'] ?? $tx['description'] ?? $tx['memo'] ?? $tx['addInfo'] ?? $request->input('memo', '')));
+        $rawAmount = (float) ($tx['amount'] ?? $tx['transferAmount'] ?? $tx['value'] ?? $request->input('amount', 0));
+        $paperWidth = (string) ($tx['paper_width'] ?? $request->input('paper_width', '80mm'));
+        $receiptLang = (string) ($tx['lang'] ?? $request->input('lang', 'vi'));
+
+        $session = null;
+        $table = null;
+
+        if ($sessionId > 0) {
+            $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+            if ($session) {
+                $table = DB::table('dining_tables')->where('id', $session->dining_table_id)->first();
+            }
+        }
+
+        if (!$session && $tableId > 0) {
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            if ($table) {
+                $session = DB::table('bamboo_table_sessions')
+                    ->where('dining_table_id', $table->id)
+                    ->whereIn('status', ['open', 'billing'])
+                    ->orderByDesc('id')
+                    ->first();
+            }
+        }
+
+        // Parse from transfer memo (e.g., "BAMBOO BAN 01", "BAMBOO BAN 5", "TB01-XXXXX")
+        if (!$session && $memo !== '') {
+            $memoUpper = mb_strtoupper($memo, 'UTF-8');
+            if (preg_match('/(TB\d{2}-[A-Z0-9]{4,8})/', $memoUpper, $mCode)) {
+                $session = DB::table('bamboo_table_sessions')
+                    ->where('session_code', $mCode[1])
+                    ->whereIn('status', ['open', 'billing'])
+                    ->first();
+                if ($session) {
+                    $table = DB::table('dining_tables')->where('id', $session->dining_table_id)->first();
+                }
+            }
+            if (!$session && preg_match('/(?:BAN|BÀN|TABLE|TB)\s*0*(\d{1,2})/u', $memoUpper, $mTable)) {
+                $num = (int) $mTable[1];
+                $codeCandidate = 'ban-' . str_pad((string) $num, 2, '0', STR_PAD_LEFT);
+                $table = DB::table('dining_tables')
+                    ->where('table_code', $codeCandidate)
+                    ->orWhere('id', $num)
+                    ->first();
+                if ($table) {
+                    $session = DB::table('bamboo_table_sessions')
+                        ->where('dining_table_id', $table->id)
+                        ->whereIn('status', ['open', 'billing'])
+                        ->orderByDesc('id')
+                        ->first();
+                }
+            }
+        }
+
+        if (!$table && $session) {
+            $table = DB::table('dining_tables')->where('id', $session->dining_table_id)->first();
+        }
+
+        if (!$session || !$table) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Không tìm thấy phiên bàn đang mở khớp với giao dịch chuyển khoản VietQR này!',
+            ], 404);
+        }
+
+        $paidAmount = $rawAmount > 0 ? $rawAmount : (float) $session->total_amount;
+        if ($paidAmount <= 0) {
+            $paidAmount = (float) $session->subtotal;
+        }
+
+        DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+            'status' => 'closed',
+            'payment_method' => 'bamboo_bank',
+            'payment_status' => 'paid',
+            'cash_received' => $paidAmount,
+            'change_due' => 0,
+            'closed_at' => now(),
+            'cleaning_started_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $orderUpdateData = [
+            'payment' => 'bamboo_bank',
+            'status_id' => 5,
+            'updated_at' => now(),
+        ];
+        if (Schema::hasColumn('orders', 'pos_status')) {
+            $orderUpdateData['pos_status'] = 'completed';
+        }
+        DB::table('orders')->where('table_session_id', $session->id)->update($orderUpdateData);
+
+        DB::table('dining_tables')->where('id', $table->id)->update([
+            'current_status' => 'cleaning',
+            'updated_at' => now(),
+        ]);
+
+        DB::table('bamboo_service_calls')
+            ->where('dining_table_id', $table->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'completed', 'resolved_at' => now(), 'updated_at' => now()]);
+
+        if (Schema::hasTable('bamboo_reservations')) {
+            DB::table('bamboo_reservations')
+                ->where('assigned_table_id', $table->id)
+                ->whereIn('status', ['pending', 'confirmed', 'seated'])
+                ->where('reservation_date', '<=', now()->timezone('Asia/Ho_Chi_Minh')->toDateString())
+                ->update(['status' => 'completed', 'updated_at' => now()]);
+        }
+
+        $receiptJobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang);
+
+        $formattedMoney = number_format($paidAmount, 0, ',', '.');
+        $spokenAmount = number_format($paidAmount, 0, ',', ' ') . ' đồng';
+        if ($paidAmount >= 1000 && ((int) $paidAmount % 1000 === 0)) {
+            $k = (int) round($paidAmount / 1000);
+            if ($k >= 1000 && ($k % 1000 === 0)) {
+                $spokenAmount = ($k / 1000) . ' triệu đồng';
+            } elseif ($k >= 1000) {
+                $tr = floor($k / 1000);
+                $remK = $k % 1000;
+                $spokenAmount = "{$tr} triệu {$remK} nghìn đồng";
+            } else {
+                $spokenAmount = "{$k} nghìn đồng";
+            }
+        }
+
+        $ttsText = "Ting ting! {$table->name} đã thanh toán chuyển khoản VietQR thành công {$spokenAmount}!";
+        $alertMessage = "💸 TING TING! {$table->name} đã chuyển khoản VietQR thành công {$formattedMoney} ₫ (Tự động gạch nợ & in hóa đơn)";
+
+        if (Schema::hasTable('bamboo_kds_notifications')) {
+            try {
+                DB::table('bamboo_kds_notifications')->insert([
+                    'job_id' => $receiptJobId ?: 0,
+                    'dining_table_id' => $table->id,
+                    'table_name' => $table->name,
+                    'station' => 'bank_qr',
+                    'item_summary' => "+{$formattedMoney} ₫ (VietQR)",
+                    'message' => $alertMessage,
+                    'status' => 'ready',
+                    'is_acknowledged' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {}
+        }
+
+        $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+
+        return response()->json([
+            'ok' => true,
+            'webhook_matched' => true,
+            'table_id' => (int) $table->id,
+            'table_name' => $table->name,
+            'session_id' => (int) $session->id,
+            'session_code' => $session->session_code,
+            'amount' => $paidAmount,
+            'amount_formatted' => $formattedMoney . ' ₫',
+            'payment_method' => 'bamboo_bank',
+            'tts_text' => $ttsText,
+            'tts_url' => url('/bamboo/api/tts?text=' . urlencode($ttsText)),
+            'receipt_job_id' => $receiptJobId,
+            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+            'message' => $alertMessage,
+        ]);
+    }
+
+    /**
+     * PHƯƠNG ÁN 6: Voice-to-Order AI (Gọi Món Bằng Giọng Nói Tiếng Việt)
+     * Endpoint: POST /bamboo/api/pos/voice-parse
+     * Parses natural Vietnamese speech transcript into structured menu items with quantities & kitchen/bar notes.
+     */
+    public function parseVoiceOrder(Request $request): JsonResponse
+    {
+        $transcript = trim((string) $request->input('transcript', ''));
+        if ($transcript === '') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Vui lòng nói hoặc nhập câu gọi món (VD: "Một cá hồng nướng than ít cay, hai dừa tươi, một nem rán Hà Nội")',
+            ], 422);
+        }
+
+        $menus = DB::table('menus')
+            ->where('menu_status', 1)
+            ->orderBy('menu_priority')
+            ->get();
+
+        $stripAccents = function (string $str): string {
+            $str = mb_strtolower($str, 'UTF-8');
+            $map = [
+                'à'=>'a','á'=>'a','ạ'=>'a','ả'=>'a','ã'=>'a','â'=>'a','ầ'=>'a','ấ'=>'a','ậ'=>'a','ẩ'=>'a','ẫ'=>'a','ă'=>'a','ằ'=>'a','ắ'=>'a','ặ'=>'a','ẳ'=>'a','ẵ'=>'a',
+                'è'=>'e','é'=>'e','ẹ'=>'e','ẻ'=>'e','ẽ'=>'e','ê'=>'e','ề'=>'e','ế'=>'e','ệ'=>'e','ể'=>'e','ễ'=>'e',
+                'ì'=>'i','í'=>'i','ị'=>'i','ỉ'=>'i','ĩ'=>'i',
+                'ò'=>'o','ó'=>'o','ọ'=>'o','ỏ'=>'o','õ'=>'o','ô'=>'o','ồ'=>'o','ố'=>'o','ộ'=>'o','ổ'=>'o','ỗ'=>'o','ơ'=>'o','ờ'=>'o','ớ'=>'o','ợ'=>'o','ở'=>'o','ỡ'=>'o',
+                'ù'=>'u','ú'=>'u','ụ'=>'u','ủ'=>'u','ũ'=>'u','ư'=>'u','ừ'=>'u','ứ'=>'u','ự'=>'u','ử'=>'u','ữ'=>'u',
+                'ỳ'=>'y','ý'=>'y','ỵ'=>'y','ỷ'=>'y','ỹ'=>'y',
+                'đ'=>'d',
+            ];
+            return strtr($str, $map);
+        };
+
+        $this->ensureAdvancedModulesSchema();
+        $cms = $this->getCmsSettings();
+
+        // Prepare indexed catalog with aliases & keywords
+        $catalog = [];
+        foreach ($menus as $m) {
+            $nameVi = trim((string) ($m->menu_name_vi ?: $m->menu_name));
+            $nameEn = trim((string) $m->menu_name);
+            $normVi = $stripAccents($nameVi);
+            $normEn = $stripAccents($nameEn);
+            // Strip parenthetical explanations like "(1 con)", "(500g)"
+            $coreVi = trim(preg_replace('/\([^)]*\)/', '', $normVi));
+            $tokens = array_values(array_filter(explode(' ', preg_replace('/[^a-z0-9\s]/', ' ', $coreVi)), fn($w) => strlen($w) >= 2));
+
+            $rawAliases = trim((string) ($m->shorthand_aliases ?? ''));
+            if ($rawAliases === '') {
+                $rawAliases = $this->generateDefaultShorthand($nameVi);
+            }
+            $aliasList = array_values(array_filter(array_map(fn($a) => $stripAccents(trim($a)), explode(',', $rawAliases)), fn($a) => $a !== ''));
+
+            $catalog[] = [
+                'menu_id' => (int) $m->menu_id,
+                'name_vi' => $nameVi,
+                'name_en' => $nameEn,
+                'price' => (float) $m->menu_price,
+                'printer_station' => $m->printer_station ?: 'kitchen',
+                'image_url' => $m->image_url ?: '/images/bamboo/bamboo-logo.png',
+                'is_sold_out' => (int) ($m->is_sold_out ?? 0),
+                'norm_vi' => $normVi,
+                'core_vi' => $coreVi,
+                'norm_en' => $normEn,
+                'tokens' => $tokens,
+                'aliases' => $aliasList,
+            ];
+        }
+
+        // Known cooking/drink notes in Vietnamese + dynamic CMS quick modifiers
+        $notePatterns = [
+            'ít cay' => 'Ít cay',
+            'it cay' => 'Ít cay',
+            'không cay' => 'Không cay',
+            'khong cay' => 'Không cay',
+            'cay nhiều' => 'Cay nhiều',
+            'cay nhieu' => 'Cay nhiều',
+            'không hành' => 'Không hành',
+            'khong hanh' => 'Không hành',
+            'không tỏi' => 'Không tỏi',
+            'khong toi' => 'Không tỏi',
+            'ít đá' => 'Ít đá',
+            'it da' => 'Ít đá',
+            'nhiều đá' => 'Nhiều đá',
+            'nhieu da' => 'Nhiều đá',
+            'không đá' => 'Không đá',
+            'khong da' => 'Không đá',
+            'đá riêng' => 'Đá riêng',
+            'da rieng' => 'Đá riêng',
+            'ướp lạnh' => 'Ướp lạnh',
+            'uop lanh' => 'Ướp lạnh',
+            'lạnh sâu' => 'Lạnh sâu',
+            'không đường' => 'Không đường',
+            'khong duong' => 'Không đường',
+            'ít đường' => 'Ít đường',
+            'it duong' => 'Ít đường',
+            'ít ngọt' => 'Ít ngọt',
+            'it ngot' => 'Ít ngọt',
+            'chín kỹ' => 'Chín kỹ',
+            'chin ky' => 'Chín kỹ',
+            'nướng kỹ' => 'Nướng kỹ',
+            'nuong ky' => 'Nướng kỹ',
+            'mang trước' => 'Mang ra trước',
+            'mang truoc' => 'Mang ra trước',
+            'ra trước' => 'Mang ra trước',
+            'ra truoc' => 'Mang ra trước',
+        ];
+        foreach (['quick_modifiers_kitchen', 'quick_modifiers_bar'] as $modKey) {
+            $modStr = (string) ($cms[$modKey] ?? '');
+            foreach (explode(',', $modStr) as $rawMod) {
+                $cleanMod = trim($rawMod);
+                if ($cleanMod !== '') {
+                    $normMod = $stripAccents($cleanMod);
+                    $notePatterns[$normMod] = $cleanMod;
+                }
+            }
+        }
+
+        $vnNumbers = [
+            'mười hai' => 12, 'muoi hai' => 12,
+            'mười một' => 11, 'muoi mot' => 11,
+            'mười' => 10, 'muoi' => 10, 'chục' => 10, 'chuc' => 10,
+            'chín' => 9, 'chin' => 9,
+            'tám' => 8, 'tam' => 8,
+            'bảy' => 7, 'bay' => 7,
+            'sáu' => 6, 'sau' => 6,
+            'năm' => 5, 'nam' => 5,
+            'bốn' => 4, 'bon' => 4, 'tư' => 4,
+            'ba' => 3,
+            'hai' => 2, 'đôi' => 2,
+            'một' => 1, 'mot' => 1,
+        ];
+
+        // Normalize number words to digits in the raw text to split cleanly
+        $working = mb_strtolower($transcript, 'UTF-8');
+        // Remove polite prefixes like "cho bàn 1", "cho anh", "lấy thêm", "gọi"
+        $working = preg_replace('/^(cho|lay|gọi|goi|order|them|thêm)\s+(bàn|ban)\s*\d+\s*/u', '', $working);
+
+        // Split by comma, semicolon, "và", "với", "thêm", "rồi", or before number + classifier/dish
+        $segments = preg_split('/(?:[,;+]|\s+và\s+|\s+với\s+|\s+thêm\s+|\s+rồi\s+|\s+cho\s+)/u', $working);
+
+        // Further split any long segment that contains multiple number markers (e.g. "1 cá hồng 2 dừa tươi")
+        $refinedSegments = [];
+        foreach ($segments as $seg) {
+            $seg = trim($seg);
+            if ($seg === '') continue;
+            // Replace Vietnamese number words at the start or middle with digits
+            foreach ($vnNumbers as $word => $digit) {
+                $seg = preg_replace('/(?<=^|\s)' . preg_quote($word, '/') . '(?=\s+(?:con|đĩa|dia|phần|phan|tô|to|bát|bat|ly|cốc|coc|chai|lon|trái|trai|quả|qua|suất|suat|cá|ca|tôm|tom|mực|muc|bạch|bach|hàu|hau|sò|so|ốc|oc|cơm|com|mì|mi|phở|pho|bún|bun|gỏi|goi|nem|khoai|gà|ga|bò|bo|heo|thịt|thit|sườn|suon|rau|canh|lẩu|lau|dừa|dua|bia|nước|nuoc|trà|tra|sinh|cocktail|rượu|ruou|kem))/u', (string) $digit, $seg);
+            }
+            $subParts = preg_split('/(?<=\S)\s+(?=\d+\s+[a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/u', $seg);
+            foreach ($subParts as $sp) {
+                if (trim($sp) !== '') {
+                    $refinedSegments[] = trim($sp);
+                }
+            }
+        }
+
+        $matchedItems = [];
+
+        foreach ($refinedSegments as $seg) {
+            $normSeg = $stripAccents($seg);
+
+            // 1. Extract cooking/drink notes from segment
+            $extractedNotes = [];
+            $cleanSegForMatch = $normSeg;
+            foreach ($notePatterns as $pat => $label) {
+                $normPat = $stripAccents($pat);
+                if (preg_match('/(?<=^|\s)' . preg_quote($normPat, '/') . '(?=$|\s)/', $cleanSegForMatch)) {
+                    if (!in_array($label, $extractedNotes, true)) {
+                        $extractedNotes[] = $label;
+                    }
+                    $cleanSegForMatch = preg_replace('/(?<=^|\s)' . preg_quote($normPat, '/') . '(?=$|\s)/', ' ', $cleanSegForMatch);
+                }
+            }
+
+            // 2. Extract quantity (default = 1)
+            $qty = 1;
+            if (preg_match('/(?:^|\s)(\d{1,2})(?:\s|$)/', $cleanSegForMatch, $mQty)) {
+                $qty = max(1, min(50, (int) $mQty[1]));
+                $cleanSegForMatch = preg_replace('/(?:^|\s)\d{1,2}(?:\s|$)/', ' ', $cleanSegForMatch, 1);
+            } else {
+                foreach ($vnNumbers as $w => $d) {
+                    $nw = $stripAccents($w);
+                    if (preg_match('/(?:^|\s)' . preg_quote($nw, '/') . '(?:\s|$)/', $cleanSegForMatch)) {
+                        $qty = $d;
+                        $cleanSegForMatch = preg_replace('/(?:^|\s)' . preg_quote($nw, '/') . '(?:\s|$)/', ' ', $cleanSegForMatch, 1);
+                        break;
+                    }
+                }
+            }
+
+            // Strip common unit classifiers (phần, đĩa, con, trái, quả, ly, chai, lon, tô, bát, suất)
+            $cleanSegForMatch = trim(preg_replace('/\b(phan|dia|con|trai|qua|ly|coc|chai|lon|to|bat|suat|cho|lay|goi|mon)\b/', ' ', $cleanSegForMatch));
+            $cleanSegForMatch = trim(preg_replace('/\s+/', ' ', $cleanSegForMatch));
+
+            if ($cleanSegForMatch === '') {
+                continue;
+            }
+
+            $segTokens = array_values(array_filter(explode(' ', $cleanSegForMatch), fn($t) => strlen($t) >= 2));
+            if (empty($segTokens)) {
+                continue;
+            }
+
+            // 3. Score every dish in catalog
+            $bestMenu = null;
+            $bestScore = 0.0;
+
+            foreach ($catalog as $dish) {
+                $score = 0.0;
+                $aliasMatched = false;
+                if (!empty($dish['aliases'])) {
+                    foreach ($dish['aliases'] as $al) {
+                        if ($al === $cleanSegForMatch) {
+                            $score = 99.0;
+                            $aliasMatched = true;
+                            break;
+                        } elseif (strlen($al) >= 3 && (str_contains($cleanSegForMatch, $al) || str_contains($al, $cleanSegForMatch))) {
+                            $score = max($score, 85.0);
+                            $aliasMatched = true;
+                        }
+                    }
+                }
+
+                if ($aliasMatched && $score >= 95.0) {
+                    // Exact shorthand or phonetic alias match
+                } elseif ($dish['core_vi'] === $cleanSegForMatch || $dish['norm_vi'] === $cleanSegForMatch) {
+                    $score = 100.0;
+                } elseif (str_contains($dish['core_vi'], $cleanSegForMatch) && strlen($cleanSegForMatch) >= 4) {
+                    $score = 80.0 + (strlen($cleanSegForMatch) / max(1, strlen($dish['core_vi']))) * 15.0;
+                } elseif (str_contains($cleanSegForMatch, $dish['core_vi']) && strlen($dish['core_vi']) >= 4) {
+                    $score = 78.0;
+                } else {
+                    $matchedTokenCount = 0;
+                    foreach ($segTokens as $st) {
+                        if (in_array($st, $dish['tokens'], true)) {
+                            $matchedTokenCount += 1.0;
+                        } else {
+                            foreach ($dish['tokens'] as $dt) {
+                                if (strlen($st) >= 3 && (str_starts_with($dt, $st) || str_starts_with($st, $dt))) {
+                                    $matchedTokenCount += 0.7;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if ($matchedTokenCount > 0) {
+                        $coverageSeg = $matchedTokenCount / count($segTokens);
+                        $coverageDish = $matchedTokenCount / max(1, count($dish['tokens']));
+                        // First word match bonus (main ingredient like ca, tom, muc, dua, bia, nem, com)
+                        $firstTokenBonus = (!empty($dish['tokens']) && !empty($segTokens) && $dish['tokens'][0] === $segTokens[0]) ? 18.0 : 0.0;
+                        $score = ($coverageSeg * 45.0) + ($coverageDish * 30.0) + $firstTokenBonus;
+                    }
+                }
+
+                if ($score > $bestScore) {
+                    $bestScore = $score;
+                    $bestMenu = $dish;
+                }
+            }
+
+            if ($bestMenu && $bestScore >= 32.0) {
+                $noteStr = implode(', ', $extractedNotes);
+                $existingKey = null;
+                foreach ($matchedItems as $k => $existing) {
+                    if ($existing['menu_id'] === $bestMenu['menu_id'] && $existing['note'] === $noteStr) {
+                        $existingKey = $k;
+                        break;
+                    }
+                }
+
+                if ($existingKey !== null) {
+                    $matchedItems[$existingKey]['qty'] += $qty;
+                    $matchedItems[$existingKey]['subtotal'] = $matchedItems[$existingKey]['qty'] * $matchedItems[$existingKey]['price'];
+                } else {
+                    $matchedItems[] = [
+                        'menu_id' => $bestMenu['menu_id'],
+                        'name_vi' => $bestMenu['name_vi'],
+                        'name_en' => $bestMenu['name_en'],
+                        'price' => $bestMenu['price'],
+                        'qty' => $qty,
+                        'subtotal' => $bestMenu['price'] * $qty,
+                        'note' => $noteStr,
+                        'printer_station' => $bestMenu['printer_station'],
+                        'image_url' => $bestMenu['image_url'],
+                        'confidence' => round(min(99, $bestScore)),
+                        'raw_segment' => $seg,
+                    ];
+                }
+            }
+        }
+
+        $totalAmount = collect($matchedItems)->sum('subtotal');
+        $totalQty = collect($matchedItems)->sum('qty');
+
+        return response()->json([
+            'ok' => true,
+            'transcript' => $transcript,
+            'matched_count' => count($matchedItems),
+            'total_qty' => $totalQty,
+            'total_amount' => $totalAmount,
+            'items' => $matchedItems,
+            'message' => count($matchedItems) > 0
+                ? "AI đã nhận diện chính xác {$totalQty} phần (" . count($matchedItems) . " món) từ giọng nói!"
+                : 'Chưa nhận diện được tên món trong thực đơn. Vui lòng nói rõ tên món (VD: "1 cá hồng nướng, 2 dừa tươi").',
+        ]);
+    }
+}

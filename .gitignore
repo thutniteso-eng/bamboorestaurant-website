@@ -1,0 +1,49 @@
+# Quarantined test & utility scripts
+test_gmail_smtp_live.php
+_sync_verify_v2.php
+public/_sync_verify_v2.php
+cpanel_seed_menu.php
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.htpasswd
+auth.json
+
+# Dependencies & built vendor assets
+/vendor/
+/node_modules/
+/public/vendor/
+
+# Storage & logs
+/storage/logs/
+/storage/framework/
+/storage/temp/
+/storage/app/
+/storage/igniter/cache/
+/storage/igniter/composer/cache/
+/bootstrap/cache/
+/public/storage/
+/public/temp/
+*.log
+error_log
+
+# Uploads & media
+/assets/media/uploads/
+/assets/media/attachments/
+
+# Database dumps, archives & binary packages
+*.sql
+*.sql.gz
+*.tar.gz
+*.zip
+*.apk
+*.create
+/download/
+/public/download/
+
+# Cache & system files
+.phpunit.result.cache
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'brand_name' => 'Bamboo Restaurant Phú Quốc',
+    'tagline' => 'Ẩm Thực Việt & Hải Sản Nướng Củi Tại Bãi Biển Ông Lang',
+    'address' => 'Dinh Ba, Ông Lang, Phú Quốc, Kiên Giang',
+    'open_hours' => 'Mở cửa hàng ngày: 10:00 – 23:00',
+    'order_now' => 'Đặt Món Ngay',
+    'book_table' => 'Đặt Bàn Trước',
+    'our_menu' => 'Thực Đơn Bamboo',
+    'all_categories' => 'Tất cả món',
+    'add_to_order' => 'Thêm món',
+    'your_order' => 'Giỏ món của bạn',
+    'send_order_kitchen' => 'Gửi Gọi Món (Bếp & Bar)',
+    'table_badge' => 'Đang ngồi tại: :table (:zone)',
+    'zone_indoor' => 'Trong Nhà',
+    'zone_beach' => 'Bãi Cát',
+    'call_waiter' => 'Gọi nhân viên',
+    'request_ice' => 'Thêm đá / Chén đũa',
+    'request_bill' => 'Gọi thanh toán',
+    'payment_cash' => 'Tiền mặt (Cash)',
+    'payment_bank' => 'Chuyển khoản (VietQR)',
+    'payment_card' => 'Quẹt thẻ (POS Card)',
+    'station_kitchen' => 'Bếp Nóng',
+    'station_bar' => 'Quầy Bar & Đồ Uống',
+];

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'brand_name' => 'Bamboo Restaurant Phu Quoc',
+    'tagline' => 'Authentic Vietnamese Fusion & Woodfire Seafood at Ong Lang Beach',
+    'address' => 'Dinh Ba, Ong Lang, Phu Quoc Island, Kien Giang',
+    'open_hours' => 'Open Daily: 10:00 AM – 11:00 PM',
+    'order_now' => 'Order Now',
+    'book_table' => 'Book a Table',
+    'our_menu' => 'Bamboo Menu',
+    'all_categories' => 'All Dishes',
+    'add_to_order' => 'Add',
+    'your_order' => 'Your Order',
+    'send_order_kitchen' => 'Send Order to Kitchen & Bar',
+    'table_badge' => 'Seated at: :table (:zone)',
+    'zone_indoor' => 'Indoor Area',
+    'zone_beach' => 'Beach Sand Area',
+    'call_waiter' => 'Call Waiter',
+    'request_ice' => 'More Ice / Utensils',
+    'request_bill' => 'Request Bill',
+    'payment_cash' => 'Cash',
+    'payment_bank' => 'Bank Transfer (VietQR)',
+    'payment_card' => 'Card Terminal (POS)',
+    'station_kitchen' => 'Kitchen',
+    'station_bar' => 'Bar & Drinks',
+];

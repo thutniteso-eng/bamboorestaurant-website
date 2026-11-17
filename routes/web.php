@@ -1,0 +1,173 @@
+<?php
+
+use App\Http\Controllers\Bamboo\BambooManagementModulesController;
+use App\Http\Controllers\Bamboo\BambooMobilePosApiController;
+use App\Http\Controllers\Bamboo\BambooSystemController;
+use App\Http\Middleware\BambooStaffAuth;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Bamboo Restaurant Phu Quoc Routes
+|--------------------------------------------------------------------------
+| 1. Public Brand Website (GET /) - Menu, Dish Details, Map, Reservation
+| 2. Verified Table QR Ordering (GET /t/{tableCode}?token=...)
+| 3. Staff & Admin Protected Routes (POS, KDS, QR Studio, Bamboo CMS)
+|--------------------------------------------------------------------------
+*/
+
+// 1. Public Brand Website (Outside visitors)
+Route::get('/', [BambooSystemController::class, 'publicHome'])->name('bamboo.home');
+
+// 2. Table QR Code entry links (e.g. /t/ban-01?token=... or /qr/ban-01?token=...)
+Route::get('/t/{tableCode}', [BambooSystemController::class, 'enterTableQr'])->name('bamboo.qr.short');
+Route::get('/qr/{tableCode}', [BambooSystemController::class, 'enterTableQr'])->name('bamboo.qr.table');
+
+// Wi-Fi QR Code Standee & Tent Card Studio (Public printable view for table standees)
+Route::get('/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQrPrint'])->name('bamboo.wifi.print');
+
+// 3. Staff & Admin Protected Routes (Requires TastyIgniter Admin Login)
+Route::middleware([BambooStaffAuth::class])->group(function () {
+    // Bamboo CMS & Restaurant Admin Portal
+    Route::get('/admin/bamboo-cms', [BambooSystemController::class, 'adminCmsDashboard'])->name('bamboo.admin.cms');
+    Route::post('/admin/bamboo-cms/action', [BambooSystemController::class, 'saveAdminCmsAction'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.admin.cms.action');
+
+    // 50-Table QR Code Printable Studio
+    Route::get('/qr-tables', [BambooSystemController::class, 'qrTableStudio'])->name('bamboo.qr.studio');
+    Route::get('/admin/qr-tables', [BambooSystemController::class, 'qrTableStudio'])->name('bamboo.admin.qr.studio');
+
+    // Wi-Fi QR Code Standee & Tent Card Studio (Admin portal)
+    Route::get('/admin/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQrPrint'])->name('bamboo.admin.wifi.print');
+
+    // ITESO POS & Table Map (Supports Laptop, iPhone, Android, Sunmi POS)
+    Route::get('/pos', [BambooSystemController::class, 'posDashboard'])->name('bamboo.pos');
+    Route::get('/admin/pos', [BambooSystemController::class, 'posDashboard'])->name('bamboo.admin.pos');
+
+    // Kitchen & Bar Display System (KDS) + Auto-Print Relay Hub
+    Route::get('/pos/kds', [BambooSystemController::class, 'kdsDashboard'])->name('bamboo.kds');
+    Route::get('/kds', [BambooSystemController::class, 'kdsDashboard'])->name('bamboo.kds.short');
+
+    // Thermal Ticket & Receipt Printer View (Supports 80mm & 58mm + RawBT Sunmi/Android)
+    Route::get('/pos/print/{type}/{id}', [BambooSystemController::class, 'renderThermalPrint'])->name('bamboo.print');
+
+    // Module B (Daily Expense Management - Voice Input) & Module A (Best-Selling Dishes)
+    Route::get('/admin/expenses-voice', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.admin.expenses.voice');
+    Route::get('/admin/bamboo-management', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.admin.management');
+    Route::get('/admin/best-selling', function (\Illuminate\Http\Request $request) {
+        $request->merge(['tab' => 'best-selling']);
+        return app(BambooManagementModulesController::class)->renderManagementPortal($request);
+    })->name('bamboo.admin.best.selling');
+    Route::get('/pos/expenses', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.pos.expenses');
+});
+
+// Electronic VAT Tax Invoice Public Lookup (Circular 78 & Decree 123)
+Route::get('/pos/einvoice/{code}', [BambooSystemController::class, 'renderEInvoice'])->name('bamboo.einvoice');
+
+// 4. APIs (Separated into Public/QR Session APIs vs Staff Protected APIs)
+Route::prefix('bamboo/api')->group(function () {
+    // Public Table Reservation API (No payment required, holds table)
+    Route::post('/reservation/book', [BambooSystemController::class, 'bookReservation'])->name('bamboo.api.reservation.book');
+
+    // QR Table Session Protected APIs (Controller checks verified session or staff login)
+    Route::post('/table/call', [BambooSystemController::class, 'callTableService'])->name('bamboo.api.table.call');
+    Route::post('/order/place', [BambooSystemController::class, 'placeOrder'])->name('bamboo.api.order.place');
+
+    // High-Clarity Studio Vietnamese Voice Stream (Plays loud over device speaker)
+    Route::get('/tts', [BambooSystemController::class, 'streamVietnameseTts'])->name('bamboo.api.tts');
+
+    // Real-time VietQR Bank Webhook (Casso / SePay / VietinBank / Napas & POS Simulator)
+    Route::post('/webhook/bank-transfer', [BambooSystemController::class, 'handleBankWebhook'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.webhook.bank');
+
+    // AI Voice-to-Order Vietnamese NLP Parser
+    Route::post('/pos/voice-parse', [BambooSystemController::class, 'parseVoiceOrder'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.voice.parse');
+
+    // Staff & Admin Protected APIs
+    Route::middleware([BambooStaffAuth::class])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->group(function () {
+        Route::post('/table/select', [BambooSystemController::class, 'selectTable'])->name('bamboo.api.table.select');
+        Route::get('/pos/poll', [BambooSystemController::class, 'pollPosState'])->name('bamboo.api.pos.poll');
+        Route::post('/pos/action', [BambooSystemController::class, 'handlePosTableAction'])->name('bamboo.api.pos.action');
+        Route::post('/cms/action', [BambooSystemController::class, 'saveAdminCmsAction'])->name('bamboo.api.cms.action');
+
+        // Module B: Daily Expense Management APIs (Voice NLP, Batch Store, Daily/Monthly Reports, Categories, Canonical Items, Audit Logs, Excel Export)
+        Route::post('/expenses/voice-parse', [BambooManagementModulesController::class, 'parseVoiceExpenses'])->name('bamboo.api.expenses.voice.parse');
+        Route::post('/expenses/batch-store', [BambooManagementModulesController::class, 'storeExpensesBatch'])->name('bamboo.api.expenses.batch.store');
+        Route::post('/expenses/upload-receipt', [BambooManagementModulesController::class, 'uploadReceiptImage'])->name('bamboo.api.expenses.upload.receipt');
+        Route::post('/expenses/{id}/update', [BambooManagementModulesController::class, 'updateExpense'])->name('bamboo.api.expenses.update');
+        Route::post('/expenses/{id}/delete', [BambooManagementModulesController::class, 'deleteExpense'])->name('bamboo.api.expenses.delete');
+        Route::get('/expenses/daily-report', [BambooManagementModulesController::class, 'getDailyExpenseReport'])->name('bamboo.api.expenses.daily.report');
+        Route::get('/expenses/monthly-report', [BambooManagementModulesController::class, 'getMonthlyExpenseReport'])->name('bamboo.api.expenses.monthly.report');
+        Route::get('/expenses/logs', [BambooManagementModulesController::class, 'getExpenseAuditLogs'])->name('bamboo.api.expenses.logs');
+        Route::post('/expenses/categories/action', [BambooManagementModulesController::class, 'handleCategoryAction'])->name('bamboo.api.expenses.categories.action');
+        Route::post('/expenses/items/action', [BambooManagementModulesController::class, 'handleCanonicalItemAction'])->name('bamboo.api.expenses.items.action');
+        Route::get('/expenses/export', [BambooManagementModulesController::class, 'exportExpenseReport'])->name('bamboo.api.expenses.export');
+
+        // Module A: Best-Selling Dishes Analytics APIs (Ranking, Filters, Dish Sales History, Excel Export)
+        Route::get('/reports/best-selling', [BambooManagementModulesController::class, 'getBestSellingDishes'])->name('bamboo.api.reports.bestselling');
+        Route::get('/reports/best-selling/history', [BambooManagementModulesController::class, 'getBestSellingDishHistory'])->name('bamboo.api.reports.bestselling.history');
+        Route::get('/reports/best-selling/export', [BambooManagementModulesController::class, 'exportBestSellingDishes'])->name('bamboo.api.reports.bestselling.export');
+    });
+
+    // 5. Stateless Mobile / Sunmi POS APIs (v1) - Supports Bearer Token & PIN Login for Flutter App
+    Route::prefix('v1/mobile')
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->group(function () {
+            Route::get('/auth/staff-directory', [BambooMobilePosApiController::class, 'staffDirectory']);
+            Route::post('/auth/login', [BambooMobilePosApiController::class, 'login']);
+            Route::get('/auth/me', [BambooMobilePosApiController::class, 'me']);
+
+            Route::get('/bootstrap', [BambooMobilePosApiController::class, 'bootstrap']);
+            Route::get('/sync-delta', [BambooMobilePosApiController::class, 'syncDelta']);
+
+            Route::post('/orders/place', [BambooMobilePosApiController::class, 'placeOrder']);
+            Route::post('/orders/voice-parse', [BambooSystemController::class, 'parseVoiceOrder']);
+            Route::post('/orders/update-status', [BambooMobilePosApiController::class, 'updateOrderStatus']);
+            Route::post('/tables/action', [BambooMobilePosApiController::class, 'tableAction']);
+
+            Route::post('/print-jobs/claim', [BambooMobilePosApiController::class, 'claimPrintJob']);
+            Route::post('/print-jobs/ack', [BambooMobilePosApiController::class, 'acknowledgePrintJobs']);
+            Route::post('/print-jobs/reprint', [BambooMobilePosApiController::class, 'manualReprint']);
+            Route::get('/print-jobs/status', [BambooMobilePosApiController::class, 'printJobsStatus']);
+
+            // Specialized Printer Management (Add/Edit/Delete/Test)
+            Route::get('/printers/list', [BambooMobilePosApiController::class, 'printersList']);
+            Route::post('/printers/save', [BambooMobilePosApiController::class, 'savePrinter']);
+            Route::post('/printers/delete', [BambooMobilePosApiController::class, 'deletePrinter']);
+            Route::post('/printers/test', [BambooMobilePosApiController::class, 'testPrinter']);
+
+            Route::get('/staff/list', [BambooMobilePosApiController::class, 'staffList']);
+            Route::post('/staff/save', [BambooMobilePosApiController::class, 'saveStaff']);
+            Route::post('/staff/toggle-status', [BambooMobilePosApiController::class, 'toggleStaffStatus']);
+            Route::post('/staff/shift', [BambooMobilePosApiController::class, 'handleShift']);
+
+            Route::get('/reports/daily', [BambooMobilePosApiController::class, 'dailyReports']);
+            Route::post('/settings/save', [BambooMobilePosApiController::class, 'savePosSettings']);
+            Route::post('/reservations/action', [BambooMobilePosApiController::class, 'reservationAction']);
+            Route::get('/app/check-update', [BambooMobilePosApiController::class, 'checkAppUpdate']);
+        });
+});
+
+// 6. ITESO Internal POS Mobile / Sunmi Application & APK Portal (Self-contained PIN/Staff Login)
+Route::get('/pos-app', [BambooMobilePosApiController::class, 'renderPosMobileApp'])->name('bamboo.pos.mobile.app');
+Route::get('/admin/pos-app', [BambooMobilePosApiController::class, 'renderPosMobileApp'])->name('bamboo.admin.pos.mobile.app');
+
+// 7. Android POS APK Direct Download Route
+Route::get('/download/bamboo-pos.apk', function () {
+    $apkPath = public_path('download/bamboo-pos.apk');
+    if (!file_exists($apkPath)) {
+        abort(404, 'File cài đặt APK đang được cập nhật, vui lòng thử lại sau giây lát!');
+    }
+    return response()->download($apkPath, 'bamboo-pos.apk', [
+        'Content-Type' => 'application/vnd.android.package-archive',
+        'Cache-Control' => 'no-cache, must-revalidate',
+    ]);
+})->name('bamboo.download.apk');
