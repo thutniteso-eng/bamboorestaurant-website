@@ -3,6 +3,16 @@ test_gmail_smtp_live.php
 _sync_verify_v2.php
 public/_sync_verify_v2.php
 cpanel_seed_menu.php
+check_res.php
+_run_remote_migrate_pos.php
+check_db.php
+migrate_printers_schema.php
+test_err.php
+opcache_reset.php
+php_info_test.php
+menu_dataset.php
+public/temp_probe.php
+temp_probe.php
 
 # Environment & secrets
 .env

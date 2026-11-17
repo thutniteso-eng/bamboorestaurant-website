@@ -1,3 +1,4 @@
-*
-!demo/
-!.gitignore
+/*
+!/demo
+!/bamboo-phuquoc
+!/.gitignore
