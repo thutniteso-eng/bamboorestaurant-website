@@ -1,0 +1,9 @@
+{
+    "code": "bamboo-phuquoc",
+    "name": "Bamboo Restaurant Phu Quoc Theme",
+    "author": "Bamboo Restaurant",
+    "description": "Giao diện độc quyền cho Bamboo Restaurant (Dinh Ba, Ông Lang, Phú Quốc) — Đèn lồng ấm cúng, Hải sản nướng củi, Menu QR 50 bàn & Đặt món 1 chạm.",
+    "parent": "igniter-orange",
+    "source-path": "",
+    "meta-path": "/_meta"
+}
