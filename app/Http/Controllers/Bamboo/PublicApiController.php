@@ -447,7 +447,13 @@ class PublicApiController extends Controller
         if (preg_match('#^https?://#i', $raw)) {
             return $raw;
         }
-        return rtrim($request->getSchemeAndHttpHost(), '/') . '/' . ltrim($raw, '/');
+        // PUBLIC_ASSET_BASE lets staging point image URLs at the public production host,
+        // because staging files sit behind basic auth (only /api/public/v1/ is exempt).
+        $base = trim((string) env('PUBLIC_ASSET_BASE', ''));
+        if ($base === '' || !preg_match('#^https://#i', $base)) {
+            $base = $request->getSchemeAndHttpHost();
+        }
+        return rtrim($base, '/') . '/' . ltrim($raw, '/');
     }
 
     /**
