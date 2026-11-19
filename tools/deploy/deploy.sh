@@ -295,7 +295,10 @@ echo "Checking touched files against deny-list..."
 while IFS= read -r f; do
     [ -z "$f" ] && continue
     case "$f" in
-        .env*|storage/*|vendor/*|bootstrap/cache/*|public/uploads/*|composer.json|composer.lock|database/migrations/*|.htaccess)
+        .htaccess)
+            echo "WARNING: .htaccess changed in this release; it is never auto-deployed — apply/verify manually via a ticket."
+            ;;
+        .env*|storage/*|vendor/*|bootstrap/cache/*|public/uploads/*|composer.json|composer.lock|database/migrations/*)
             echo "FATAL: File '$f' matches protected deny-list pattern."
             echo "Direct deployment of infrastructure / config / vendor / migration files is forbidden."
             exit 1
@@ -307,7 +310,7 @@ echo "Deny-list check passed: 0 forbidden files touched."
 is_excluded_file() {
     local f="$1"
     case "$f" in
-        .github/*|tools/*|.gitattributes|.gitignore|README.md)
+        .github/*|tools/*|.gitattributes|.gitignore|README.md|.htaccess)
             return 0
             ;;
         *)
