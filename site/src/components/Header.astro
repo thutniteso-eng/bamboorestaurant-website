@@ -9,16 +9,16 @@ const { currentLang = 'en', transparent = true } = Astro.props;
 
 <header class={`site-header ${transparent ? 'header-overlay' : 'header-solid'}`}>
   <div class="container header-inner">
-    <a href="#top" class="logo-link" aria-label="Bamboo Restaurant home">
+    <a href="/" class="logo-link" aria-label="Bamboo Restaurant home">
       <img src="/images/logo-light.png" alt="Bamboo Restaurant" width="168" height="48" class="logo-img" />
     </a>
 
     <!-- Desktop Nav -->
     <nav class="desktop-nav" aria-label="Main">
-      <a href="#menu" class="nav-link">Menu</a>
-      <a href="#story" class="nav-link">Our family</a>
-      <a href="#beach" class="nav-link">Beach and massage</a>
-      <a href="#find" class="nav-link">Getting here</a>
+      <a href="/menu" class="nav-link">Menu</a>
+      <a href="/#story" class="nav-link">Our family</a>
+      <a href="/#beach" class="nav-link">Beach and massage</a>
+      <a href="/#find" class="nav-link">Getting here</a>
       
       <div class="lang-switch-wrap">
         <button type="button" class="lang-btn" aria-label="Change language, current English">
@@ -26,7 +26,7 @@ const { currentLang = 'en', transparent = true } = Astro.props;
         </button>
       </div>
 
-      <a href="#book" class="btn-book-header">Book a table</a>
+      <a href="/#book" class="btn-book-header">Book a table</a>
     </nav>
 
     <!-- Mobile Header Actions -->
@@ -55,11 +55,11 @@ const { currentLang = 'en', transparent = true } = Astro.props;
         </button>
       </div>
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        <a href="#menu" class="mobile-nav-link">Menu</a>
-        <a href="#story" class="mobile-nav-link">Our family</a>
-        <a href="#beach" class="mobile-nav-link">Beach and massage</a>
-        <a href="#find" class="mobile-nav-link">Getting here</a>
-        <a href="#book" class="mobile-nav-link btn-book-mobile">Book a table</a>
+        <a href="/menu" class="mobile-nav-link">Menu</a>
+        <a href="/#story" class="mobile-nav-link">Our family</a>
+        <a href="/#beach" class="mobile-nav-link">Beach and massage</a>
+        <a href="/#find" class="mobile-nav-link">Getting here</a>
+        <a href="/#book" class="mobile-nav-link btn-book-mobile">Book a table</a>
       </nav>
     </div>
   </div>

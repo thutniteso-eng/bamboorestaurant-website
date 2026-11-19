@@ -1,3 +1,9 @@
+/* Self-hosted fonts via Fontsource (AG-009 PR 2) */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+
 /* Design v2 Design Tokens & Global CSS for Bamboo Restaurant */
 :root {
   --color-palm-green: #0F3D2A;
