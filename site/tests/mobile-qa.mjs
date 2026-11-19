@@ -1,0 +1,164 @@
+// Mobile-first layout QA for the static site (AG-009). Run after `npm run build`:
+//   npx astro preview --port 4321 &   then   node tests/mobile-qa.mjs [baseUrl]
+// Exit code 1 if any check fails. Screenshots + report in tests/qa-out/.
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+
+const BASE = process.argv[2] || 'http://localhost:4321';
+const OUT = new URL('./qa-out/', import.meta.url).pathname;
+fs.mkdirSync(OUT, { recursive: true });
+
+// Phones first (most guests), then tablet, landscape phone and desktop.
+const VIEWPORTS = [
+  { name: 'iphone-se-320', width: 320, height: 568, mobile: true },
+  { name: 'android-360', width: 360, height: 780, mobile: true },
+  { name: 'iphone-375', width: 375, height: 667, mobile: true },
+  { name: 'iphone-390', width: 390, height: 844, mobile: true },
+  { name: 'pixel-412', width: 412, height: 915, mobile: true },
+  { name: 'iphone-max-430', width: 430, height: 932, mobile: true },
+  { name: 'landscape-844', width: 844, height: 390, mobile: true },
+  { name: 'tablet-768', width: 768, height: 1024, mobile: true },
+  { name: 'desktop-1280', width: 1280, height: 800, mobile: false },
+  { name: 'desktop-1440', width: 1440, height: 900, mobile: false },
+];
+
+// Every page that exists in dist/ is checked. Add paths here as pages are built.
+const PAGES = (process.env.QA_PAGES || '/,/menu/').split(',');
+
+const failures = [];
+const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);
+
+const browser = await chromium.launch(process.env.QA_CHROME ? { executablePath: process.env.QA_CHROME, args: ['--no-sandbox'] } : {});
+for (const vp of VIEWPORTS) {
+  const ctx = await browser.newContext({
+    viewport: { width: vp.width, height: vp.height },
+    isMobile: vp.mobile, hasTouch: vp.mobile, deviceScaleFactor: vp.mobile ? 2 : 1,
+  });
+  for (const path of PAGES) {
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    page.on('requestfailed', r => errors.push('request failed ' + r.url()));
+    const res = await page.goto(BASE + path, { waitUntil: 'networkidle' });
+    if (!res || res.status() >= 400) { fail(vp.name, path, `HTTP ${res && res.status()}`); continue; }
+
+    // Scroll through so lazy images load, then back to top.
+    const h = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < h; y += Math.round(vp.height * 0.8)) {
+      await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(80);
+    }
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    const r = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const out = { overflow: [], tap: [], smallText: [], inputFont: [], brokenImg: [], overlapHeader: null, fixedCover: null, scrollW: document.documentElement.scrollWidth, vw };
+      const visible = el => { const s = getComputedStyle(el); const b = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
+      const label = el => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30) + '"');
+      // 1. Nothing sticks out to the right (horizontal scroll on phones).
+      for (const el of document.body.querySelectorAll('*')) {
+        if (!visible(el)) continue;
+        const b = el.getBoundingClientRect();
+        if (b.right > vw + 1 && getComputedStyle(el).position !== 'fixed') {
+          let p = el.parentElement, clipped = false;
+          while (p && p !== document.body) { const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll' || ox === 'hidden') { clipped = true; break; } p = p.parentElement; }
+          if (!clipped) out.overflow.push(label(el) + ` right=${Math.round(b.right)}`);
+        }
+      }
+      // 2. Tap targets. Controls (buttons, fields, header/nav links, pills, anything styled as a button)
+      //    must be at least 44x44. Other standalone links at least 24px tall (WCAG 2.2 AA 2.5.8).
+      //    Links inside a sentence are exempt.
+      for (const el of document.querySelectorAll('a, button, input, select, textarea, [role=button], summary')) {
+        if (!visible(el) || el.type === 'hidden' || el.name === 'website') continue;
+        const b = el.getBoundingClientRect();
+        const cls = typeof el.className === 'string' ? el.className : '';
+        const control = el.tagName !== 'A' || el.closest('header, nav, [role=dialog], dialog') || /btn|button|pill|action|cta/i.test(cls);
+        if (control) {
+          if (b.width < 44 || b.height < 44) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 44x44)`);
+        } else {
+          const inSentence = el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length + 15;
+          if (!inSentence && b.height < 24) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 24px tall)`);
+        }
+      }
+      // 3. Readable text: nothing under 12px; form fields 16px+ (iOS zooms below 16px).
+      for (const el of document.body.querySelectorAll('p, li, span, a, button, label, td, th, dd, dt, small, h1, h2, h3, h4')) {
+        if (!visible(el) || !el.textContent.trim()) continue;
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (fs < 12) out.smallText.push(label(el) + ` ${fs}px`);
+      }
+      for (const el of document.querySelectorAll('input, select, textarea')) {
+        if (!visible(el) || el.name === 'website') continue;
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (fs < 16) out.inputFont.push(label(el) + ` ${fs}px`);
+      }
+      // 4. Images actually loaded.
+      for (const img of document.images) if (img.complete && img.naturalWidth === 0 && visible(img)) out.brokenImg.push(img.currentSrc || img.src);
+      // 5. Fixed/sticky header must not cover the first heading.
+      const header = document.querySelector('header');
+      const h1 = document.querySelector('main h1, h1');
+      if (header && h1) {
+        const a = header.getBoundingClientRect(), b = h1.getBoundingClientRect();
+        const pos = getComputedStyle(header).position;
+        const overlaps = a.bottom > b.top + 2 && a.top < b.bottom && a.left < b.right && a.right > b.left;
+        const heroOverlay = h1.closest('[data-hero]');
+        if (overlaps && pos !== 'static' && !heroOverlay) out.overlapHeader = `header bottom ${Math.round(a.bottom)} > h1 top ${Math.round(b.top)}`;
+      }
+      // 6. Bottom action bar must not hide the end of the page.
+      const bar = [...document.querySelectorAll('body *')].find(el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().bottom >= window.innerHeight - 1 && el.getBoundingClientRect().height < 140 && visible(el));
+      if (bar) {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        const last = [...document.querySelectorAll('footer a, footer p')].filter(visible).pop();
+        if (last) { const lb = last.getBoundingClientRect(), bb = bar.getBoundingClientRect(); if (lb.bottom > bb.top + 1) out.fixedCover = `action bar covers "${last.textContent.trim().slice(0, 30)}"`; }
+        window.scrollTo(0, 0);
+      }
+      return out;
+    });
+
+    if (r.scrollW > r.vw + 1) fail(vp.name, path, `horizontal scroll: page ${r.scrollW}px wide in ${r.vw}px viewport`);
+    r.overflow.slice(0, 5).forEach(x => fail(vp.name, path, 'sticks out right: ' + x));
+    if (vp.mobile) r.tap.slice(0, 8).forEach(x => fail(vp.name, path, 'tap target too small: ' + x));
+    r.smallText.slice(0, 5).forEach(x => fail(vp.name, path, 'text < 12px: ' + x));
+    r.inputFont.forEach(x => fail(vp.name, path, 'form field < 16px (iOS zoom): ' + x));
+    r.brokenImg.forEach(x => fail(vp.name, path, 'broken image: ' + x));
+    if (r.overlapHeader) fail(vp.name, path, 'header covers the page title: ' + r.overlapHeader);
+    if (r.fixedCover) fail(vp.name, path, r.fixedCover);
+    errors.slice(0, 3).forEach(e => fail(vp.name, path, 'console: ' + e));
+
+    const slug = path === '/' ? 'home' : path.replace(/\W+/g, '-').replace(/^-|-$/g, '');
+    await page.screenshot({ path: `${OUT}${slug}__${vp.name}.png`, fullPage: true });
+
+    // Dialog check on the menu page: opens, fits the screen, Esc closes.
+    if (path.startsWith('/menu')) {
+      const trigger = page.locator('[data-dish], .menu-item, [aria-haspopup="dialog"]').first();
+      if (await trigger.count()) {
+        await trigger.click();
+        await page.waitForTimeout(300);
+        const d = await page.evaluate(() => {
+          const dlg = document.querySelector('dialog[open], [role=dialog]:not([hidden])');
+          if (!dlg) return { open: false };
+          const b = dlg.getBoundingClientRect();
+          const close = dlg.querySelector('button[aria-label], .close, [data-close]');
+          const cb = close && close.getBoundingClientRect();
+          return { open: true, w: b.width, h: b.height, left: b.left, right: b.right, vw: innerWidth, vh: innerHeight, closeOk: !!cb && cb.width >= 44 && cb.height >= 44 && cb.top >= 0 };
+        });
+        if (!d.open) fail(vp.name, path, 'dish dialog did not open');
+        else {
+          if (d.left < -1 || d.right > d.vw + 1) fail(vp.name, path, 'dish dialog wider than screen');
+          if (!d.closeOk) fail(vp.name, path, 'dialog close button missing, < 44px or off-screen');
+          await page.screenshot({ path: `${OUT}${slug}-dialog__${vp.name}.png` });
+          await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+          const still = await page.evaluate(() => !!document.querySelector('dialog[open], [role=dialog]:not([hidden])'));
+          if (still) fail(vp.name, path, 'Esc does not close the dish dialog');
+        }
+      }
+    }
+    await page.close();
+  }
+  await ctx.close();
+}
+await browser.close();
+
+fs.writeFileSync(OUT + 'report.txt', failures.length ? failures.join('\n') + '\n' : 'ALL CHECKS PASSED\n');
+console.log(failures.length ? `FAILED: ${failures.length} problem(s)\n` + failures.join('\n') : `ALL CHECKS PASSED (${VIEWPORTS.length} viewports x ${PAGES.length} pages)`);
+process.exit(failures.length ? 1 : 0);
