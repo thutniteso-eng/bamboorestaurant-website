@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
+import BookingForm from '@/components/BookingForm.astro';
 import { Picture, Image } from 'astro:assets';
 import { getMenu, formatPrice, type MenuItem } from '@/lib/api';
 
@@ -250,27 +251,7 @@ for (const id of featuredIds) {
         Free, no deposit. Bookings from 9am to 9pm; we confirm by email or WhatsApp.
       </p>
 
-      <form class="booking-form" action="#book" method="POST">
-        <div class="form-group">
-          <label for="book-date" class="form-label">Date</label>
-          <input type="text" id="book-date" name="date" value="Tomorrow" class="form-input" required />
-        </div>
-        <div class="form-group">
-          <label for="book-time" class="form-label">Time</label>
-          <input type="text" id="book-time" name="time" value="18:00" class="form-input" required />
-        </div>
-        <div class="form-group">
-          <label for="book-guests" class="form-label">Guests</label>
-          <input type="text" id="book-guests" name="guests" value="2" class="form-input" required />
-        </div>
-        <div class="form-group">
-          <label for="book-area" class="form-label">Table</label>
-          <input type="text" id="book-area" name="area" value="On the sand" class="form-input" required />
-        </div>
-        <div class="form-action">
-          <button type="submit" class="btn btn-submit">Check availability</button>
-        </div>
-      </form>
+      <BookingForm />
 
       <p class="book-footnote">
         Prefer to talk? Call <a href="tel:+84989259626">+84 989 259 626</a>. Guest reviews: <a href="https://maps.google.com/?q=Bamboo+Restaurant+Phu+Quoc" target="_blank" rel="noopener noreferrer">Google Maps</a> and <a href="https://www.tripadvisor.com/Restaurant_Review-g297920-d12836262-Reviews-Bamboo_Restaurant-Phu_Quoc_Island_Kien_Giang_Province.html" target="_blank" rel="noopener noreferrer">Tripadvisor</a>.
@@ -838,33 +819,6 @@ for (const id of featuredIds) {
   .book-desc {
     margin: 8px 0 28px;
     color: var(--color-muted);
-  }
-
-  .booking-form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px;
-    align-items: end;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .form-label {
-    font-size: 15px;
-    font-weight: 500;
-  }
-
-  .form-input {
-    font-size: 17px;
-    padding: 14px;
-    border: 1px solid var(--color-border-input);
-    border-radius: var(--radius-btn);
-    background: #FFFFFF;
-    color: var(--color-ink);
   }
 
   .book-footnote {
