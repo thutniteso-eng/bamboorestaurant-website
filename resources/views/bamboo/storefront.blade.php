@@ -4,6 +4,26 @@
     $isStaffLoggedIn = $isStaffLoggedIn ?? false;
     $cms = $cms ?? [];
 
+    // AG-004: Sanitize opening hours, false claims and deposit copy from CMS
+    if (isset($cms['opening_hours'])) {
+        $cms['opening_hours'] = str_replace('10:00', '09:00', $cms['opening_hours']);
+    }
+    if (isset($cms['reservation_note_vi'])) {
+        $cms['reservation_note_vi'] = 'Đặt bàn giữ chỗ hoàn toàn miễn phí (không cần thanh toán trước). Nhà hàng sẽ giữ bàn trong vòng 30 phút tính từ giờ hẹn.';
+    }
+    if (isset($cms['reservation_note_en'])) {
+        $cms['reservation_note_en'] = 'Table reservation is 100% free (no prepayment needed). We hold your table for up to 30 minutes from your selected time.';
+    }
+    if (isset($cms['story_content_vi'])) {
+        $cms['story_content_vi'] = str_replace(['đánh bắt trong ngày', 'đánh bắt mỗi ngày'], 'tươi mua mỗi sáng từ ngư dân và chợ địa phương', $cms['story_content_vi']);
+    }
+    if (isset($cms['story_content_en'])) {
+        $cms['story_content_en'] = str_replace(['daily-caught', 'caught fresh daily', 'caught daily'], 'fresh seafood bought every morning from local fishermen and the market', $cms['story_content_en']);
+    }
+    foreach (['sunset_reason_title_en', 'sunset_reason_title_vi', 'sunset_reason_1_en', 'sunset_reason_1_vi', 'sunset_reason_2_en', 'sunset_reason_2_vi', 'sunset_reason_deduct_en', 'sunset_reason_deduct_vi', 'sunset_reason_free_note_en', 'sunset_reason_free_note_vi', 'happy_hour_title_en', 'happy_hour_title_vi'] as $k) {
+        unset($cms[$k]);
+    }
+
     $heroBadgeVi = $cms['hero_badge_vi'] ?? 'DINH BÀ, BÃI BIỂN ÔNG LANG • PHÚ QUỐC';
     $heroBadgeEn = $cms['hero_badge_en'] ?? 'DINH BA, ONG LANG BEACH • PHU QUOC ISLAND';
     $heroTitleVi = $cms['hero_title_vi'] ?? 'Hương Vị Biển Đảo Phú Quốc Trong Không Gian Tre & Đèn Lồng Ấm Cúng';
@@ -831,8 +851,12 @@
                                 <span class="station-tag station-kitchen"><i class="fa-solid fa-fire-burner me-1"></i><span class="station-tag-label" data-station="kitchen" data-i18n="station_kitchen">Woodfire & Kitchen</span></span>
                             @endif
                         </div>
-                        <p class="text-muted small mb-0 mt-1 cat-desc-text" data-cat-id="{{ $cat->category_id }}" data-en="{{ $cat->description ?: $cat->description_vi }}" data-vi="{{ $cat->description_vi ?: $cat->description }}">
-                            {{ $cat->description ?: $cat->description_vi }}
+                        @php
+                            $catDescEn = ($cat->category_id == 2) ? 'Fresh seafood bought every morning from local fishermen and the market' : ($cat->description ?: $cat->description_vi);
+                            $catDescVi = ($cat->category_id == 2) ? 'Hải sản tươi mua mỗi sáng từ ngư dân và chợ địa phương tại đảo Phú Quốc' : ($cat->description_vi ?: $cat->description);
+                        @endphp
+                        <p class="text-muted small mb-0 mt-1 cat-desc-text" data-cat-id="{{ $cat->category_id }}" data-en="{{ $catDescEn }}" data-vi="{{ $catDescVi }}">
+                            {{ $catDescEn }}
                         </p>
                     </div>
                 </div>
@@ -1732,15 +1756,7 @@
                 address_val: 'restaurant_address_',
                 map_landmark: 'landmark_directions_',
                 res_notice_free: 'reservation_note_',
-                open_daily_hours: 'open_hours_',
-                sunset_modal_badge: 'sunset_modal_badge_',
-                sunset_modal_title: 'sunset_modal_title_',
-                sunset_reason_title: 'sunset_reason_title_',
-                sunset_reason_1: 'sunset_reason_1_',
-                sunset_reason_2: 'sunset_reason_2_',
-                sunset_reason_deduct: 'sunset_reason_deduct_',
-                sunset_reason_free_note: 'sunset_reason_free_note_',
-                btn_sunset_submit: 'sunset_btn_submit_'
+                open_daily_hours: 'open_hours_'
             };
             for (const [dictKey, prefix] of Object.entries(cmsMap)) {
                 const localizedVal = BAMBOO_CMS[prefix + currentLang]
