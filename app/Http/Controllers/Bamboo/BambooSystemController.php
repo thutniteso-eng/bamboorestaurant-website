@@ -568,20 +568,8 @@ class BambooSystemController extends Controller
         $depositSunsetStart = $cms['deposit_sunset_start'] ?? '16:30';
         $depositSunsetEnd = $cms['deposit_sunset_end'] ?? '19:30';
 
+        // Owner 2026-11-17: Bamboo never takes deposits
         $isDepositRequired = false;
-        if ($depositEnabled && $depositAmount > 0) {
-            $timePart = substr($time, 0, 5);
-            $isSunsetTime = ($timePart >= $depositSunsetStart && $timePart <= $depositSunsetEnd);
-            if ($request->input('is_sunset_deposit') == 1) {
-                $isDepositRequired = true;
-            } elseif ($depositPolicy === 'beach_sunset' && $zone === 'beach' && $isSunsetTime) {
-                $isDepositRequired = true;
-            } elseif ($depositPolicy === 'beach_only' && $zone === 'beach') {
-                $isDepositRequired = true;
-            } elseif ($depositPolicy === 'all') {
-                $isDepositRequired = true;
-            }
-        }
 
         $depositVietQrUrl = null;
         if ($isDepositRequired) {
