@@ -173,7 +173,7 @@ fi
 
 # If ahead_by == 0 and status is behind/identical, commit is in branch history
 if [ "$AHEAD_BY" -ne 0 ] && [ "$REACH_STATUS" != "identical" ] && [ "$REACH_STATUS" != "behind" ]; then
-    if [ "$DRY_RUN" -eq 1 ]; then
+    if [ "$IS_DRY_RUN" -eq 1 ]; then
         echo "WARNING (dry-run): Target commit $COMMIT_SHA is NOT reachable from branch '$REQUIRED_BRANCH' (status: $REACH_STATUS, ahead_by: $AHEAD_BY)."
         echo "Proceeding with dry-run diff computation..."
     else
