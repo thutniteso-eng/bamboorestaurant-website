@@ -114,8 +114,8 @@ if [ -z "$COMPARE_JSON" ]; then
     exit 1
 fi
 
-REACH_STATUS=$(echo "$COMPARE_JSON" | grep -m1 '"status":' | sed -E 's/.*"status": *"([^"]+)".*/\1/' || echo "")
-AHEAD_BY=$(echo "$COMPARE_JSON" | grep -m1 '"ahead_by":' | tr -cd '0-9' || echo "999")
+REACH_STATUS=$(echo "$COMPARE_JSON" | grep -o -E '"status": *"[^"]+"' | head -n1 | sed -E 's/.*"([^"]+)".*/\1/' || echo "")
+AHEAD_BY=$(echo "$COMPARE_JSON" | grep -o -E '"ahead_by": *[0-9]+' | head -n1 | tr -cd '0-9' || echo "999")
 
 # If status is 'behind' or 'identical' (ahead_by == 0), the commit is in the branch history.
 if [ "$AHEAD_BY" -ne 0 ] && [ "$REACH_STATUS" != "identical" ] && [ "$REACH_STATUS" != "behind" ]; then
@@ -123,7 +123,7 @@ if [ "$AHEAD_BY" -ne 0 ] && [ "$REACH_STATUS" != "identical" ] && [ "$REACH_STAT
     echo "Deployment refused: code must be merged into '$REQUIRED_BRANCH' first."
     exit 1
 fi
-echo "Verified: $COMMIT_SHA is reachable from '$REQUIRED_BRANCH' (status: $REACH_STATUS)."
+echo "Verified: $COMMIT_SHA is reachable from '$REQUIRED_BRANCH' (status: $REACH_STATUS, ahead_by: $AHEAD_BY)."
 
 # ------------------------------------------------------------------------------
 # 4. COMPUTE CHANGED FILES SINCE CURRENT DEPLOYED COMMIT
@@ -148,7 +148,7 @@ if [ -z "$DIFF_JSON" ]; then
 fi
 
 # Extract files list from comparison
-RAW_FILES=$(echo "$DIFF_JSON" | grep -E '"filename":|"status":' || true)
+RAW_FILES=$(echo "$DIFF_JSON" | grep -o -E '"filename": *"[^"]+"|"status": *"[^"]+"' || true)
 
 # Parse filename and status pairs
 FILES_TO_ADD=""
@@ -179,7 +179,8 @@ while IFS= read -r line; do
 done <<< "$RAW_FILES"
 
 ALL_TOUCHED="${FILES_TO_ADD}${FILES_TO_MODIFY}${FILES_TO_DELETE}"
-TOUCHED_COUNT=$(echo -n "$ALL_TOUCHED" | grep -c '^' || echo "0")
+TOUCHED_COUNT=$(echo "$ALL_TOUCHED" | grep -v '^[[:space:]]*$' | wc -l | tr -cd '0-9')
+[ -z "$TOUCHED_COUNT" ] && TOUCHED_COUNT=0
 
 if [ "$TOUCHED_COUNT" -eq 0 ]; then
     echo "Notice: Zero file diff between $CURRENT_SHA and $COMMIT_SHA. Nothing to deploy."
@@ -264,7 +265,10 @@ if [ -d "$BACKUP_ROOT/files" ]; then
     cp -rp "$BACKUP_ROOT/files/." "$TARGET_DIR/"
 fi
 echo "$PREV_SHA" > "/home/bamboore/.deployed_${TARGET}"
-cd "$TARGET_DIR" && /bin/php artisan view:clear 2>/dev/null || true
+PHP_BIN="/opt/alt/php83/usr/bin/php"
+[ ! -x "$PHP_BIN" ] && PHP_BIN="/usr/local/bin/php"
+[ ! -x "$PHP_BIN" ] && PHP_BIN="/usr/bin/php"
+cd "$TARGET_DIR" && "$PHP_BIN" artisan view:clear 2>/dev/null || true
 echo "Rollback completed to commit $PREV_SHA."
 EOF
 
@@ -327,8 +331,12 @@ fi
 # ------------------------------------------------------------------------------
 # 8. POST-DEPLOY CACHE CLEAR & SMOKE TEST
 # ------------------------------------------------------------------------------
-echo "Clearing compiled views: php artisan view:clear..."
-(cd "$TARGET_DIR" && /bin/php artisan view:clear) || true
+PHP_BIN="/opt/alt/php83/usr/bin/php"
+[ ! -x "$PHP_BIN" ] && PHP_BIN="/usr/local/bin/php"
+[ ! -x "$PHP_BIN" ] && PHP_BIN="/usr/bin/php"
+
+echo "Clearing compiled views: $PHP_BIN artisan view:clear..."
+(cd "$TARGET_DIR" && "$PHP_BIN" artisan view:clear) || true
 
 # Run smoke test
 echo "Running automated smoke test..."
