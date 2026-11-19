@@ -1,0 +1,66 @@
+---
+---
+
+<nav class="quick-action-bar" aria-label="Quick actions">
+  <a href="#book" class="action-btn btn-book">Book</a>
+  <a href="tel:+84989259626" class="action-btn btn-call">Call</a>
+  <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="action-btn btn-whatsapp">WhatsApp</a>
+</nav>
+
+<style>
+  .quick-action-bar {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .quick-action-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--color-palm-green);
+      padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .action-btn {
+      text-decoration: none;
+      font-weight: 600;
+      text-align: center;
+      font-size: 16px;
+      border-radius: var(--radius-btn);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .btn-book {
+      background: var(--color-lantern-amber);
+      color: var(--color-ink);
+      padding: 10px 4px;
+    }
+
+    .btn-book:hover {
+      background: var(--color-lantern-amber-hover);
+      color: var(--color-ink);
+    }
+
+    .btn-call,
+    .btn-whatsapp {
+      color: var(--color-sand);
+      border: 1.5px solid var(--color-sand);
+      padding: 9px 4px;
+    }
+
+    .btn-call:hover,
+    .btn-whatsapp:hover {
+      background: rgba(243, 231, 207, 0.1);
+      color: #FFFFFF;
+    }
+  }
+</style>

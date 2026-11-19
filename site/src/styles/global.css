@@ -1,0 +1,113 @@
+/* Design v2 Design Tokens & Global CSS for Bamboo Restaurant */
+:root {
+  --color-palm-green: #0F3D2A;
+  --color-bamboo-green: #005B2F;
+  --color-bamboo-green-hover: #003D1F;
+  --color-lantern-amber: #E9A23B;
+  --color-lantern-amber-hover: #D48F29;
+  --color-sand: #F3E7CF;
+  --color-sand-light: #FBF3E2;
+  --color-ink: #17221B;
+  --color-rule: #DCCFB4;
+  --color-rule-sand: #CDBB94;
+  --color-border-input: #B9AE95;
+  --color-muted: #4A564D;
+  --color-muted-subtle: #5A665C;
+  --color-muted-dark-bg: #CFDCCF;
+  --color-muted-extra: #A9C0AF;
+
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  --radius-btn: 6px;
+  --radius-img: 4px;
+
+  --max-width: 1280px;
+  --gutter-desktop: 40px;
+  --gutter-mobile: 18px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--color-ink);
+  background-color: #FFFFFF;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #FFFFFF;
+  color: var(--color-ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+img, picture, video, canvas, svg {
+  display: block;
+  max-width: 100%;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+a {
+  color: var(--color-bamboo-green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--color-bamboo-green-hover);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-lantern-amber);
+  outline-offset: 3px;
+}
+
+.container {
+  max-width: var(--max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--gutter-desktop);
+  padding-right: var(--gutter-desktop);
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: var(--gutter-mobile);
+    padding-right: var(--gutter-mobile);
+  }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
