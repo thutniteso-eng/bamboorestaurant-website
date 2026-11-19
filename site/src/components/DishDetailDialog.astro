@@ -23,6 +23,8 @@
         <span id="dialogPrice" class="dialog-price"></span>
       </div>
 
+      <div id="dialogTags" class="dialog-tags" hidden></div>
+
       <p id="dialogDesc" class="dialog-desc"></p>
       
       <div id="dialogMetaWrap" class="dialog-meta-wrap">
@@ -57,12 +59,17 @@
     const descEl = document.getElementById('dialogDesc');
     const imgEl = document.getElementById('dialogImg') as HTMLImageElement | null;
     const placeholderEl = document.getElementById('dialogPlaceholder');
+    const tagsEl = document.getElementById('dialogTags');
     const ingredientsEl = document.getElementById('dialogIngredients');
     const servingEl = document.getElementById('dialogServing');
     const viNameEl = document.getElementById('dialogViName');
     const waBtn = document.getElementById('dialogWaBtn') as HTMLAnchorElement | null;
 
     let lastActiveElement: HTMLElement | null = null;
+
+    function cleanTag(text: string): string {
+      return text.replace(/^[\p{Emoji}\p{Symbol}\s]+/u, '').trim();
+    }
 
     function openDialog(data: any, triggerEl?: HTMLElement) {
       if (!dialog) return;
@@ -83,6 +90,25 @@
         placeholderEl.hidden = false;
       }
 
+      // Render tags without leading emoji
+      if (tagsEl) {
+        if (Array.isArray(data.tags) && data.tags.length > 0) {
+          tagsEl.innerHTML = '';
+          data.tags.forEach((t: string) => {
+            const cleaned = cleanTag(t);
+            if (cleaned) {
+              const span = document.createElement('span');
+              span.className = 'dialog-tag';
+              span.textContent = cleaned;
+              tagsEl.appendChild(span);
+            }
+          });
+          tagsEl.hidden = tagsEl.children.length === 0;
+        } else {
+          tagsEl.hidden = true;
+        }
+      }
+
       if (ingredientsEl) {
         if (data.ingredients) {
           ingredientsEl.textContent = data.ingredients;
@@ -101,9 +127,12 @@
         }
       }
 
+      // Hide Vietnamese name if empty OR identical to English name
       if (viNameEl) {
-        if (data.name_vi) {
-          viNameEl.textContent = 'Vietnamese name: ' + data.name_vi;
+        const vi = (data.name_vi || '').trim();
+        const en = (data.name || '').trim();
+        if (vi && vi.toLowerCase() !== en.toLowerCase()) {
+          viNameEl.textContent = 'Vietnamese name: ' + vi;
           viNameEl.hidden = false;
         } else {
           viNameEl.hidden = true;
@@ -153,7 +182,7 @@
       }
     });
 
-    // Simple Focus Trap
+    // Focus Trap
     dialog?.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
       const focusables = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
@@ -195,7 +224,7 @@
   }
 
   .dish-dialog::backdrop {
-    background: transparent; /* Handled by .dialog-backdrop for animation consistency */
+    background: transparent;
   }
 
   .dialog-backdrop {
@@ -294,6 +323,21 @@
     font-size: 19px;
     white-space: nowrap;
     color: var(--color-ink);
+  }
+
+  .dialog-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  :global(.dialog-tag) {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-palm-green);
+    background: rgba(15, 61, 42, 0.08);
+    padding: 3px 8px;
+    border-radius: 4px;
   }
 
   .dialog-desc {

@@ -1,9 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
-import { getMenu, formatPrice } from '@/lib/api';
+import { Image } from 'astro:assets';
+import { getMenu, formatPrice, stripLeadingEmoji } from '@/lib/api';
 
-// Fetch all menu categories from API at build time
+// Fetch all menu categories from API at build time (hidden categories like "Dịch vụ khác" are filtered out)
 const categories = await getMenu('en');
 ---
 
@@ -53,7 +54,8 @@ const categories = await getMenu('en');
                 description: item.description,
                 image_url: item.image_url,
                 ingredients: item.ingredients,
-                serving_size: item.serving_size
+                serving_size: item.serving_size,
+                tags: item.tags
               });
 
               return (
@@ -67,11 +69,11 @@ const categories = await getMenu('en');
                   >
                     <div class="card-thumb-wrap">
                       {item.image_url ? (
-                        <img
+                        <Image
                           src={item.image_url}
                           alt={item.name}
-                          width="96"
-                          height="96"
+                          width={192}
+                          height={192}
                           class="card-img"
                           loading="lazy"
                         />
@@ -86,7 +88,7 @@ const categories = await getMenu('en');
                         {!item.available && <span class="badge-sold-out">Sold out</span>}
                       </div>
                       
-                      {item.name_vi && item.name_vi !== item.name && (
+                      {item.name_vi && item.name_vi.trim().toLowerCase() !== item.name.trim().toLowerCase() && (
                         <p class="card-name-vi">{item.name_vi}</p>
                       )}
 
@@ -97,7 +99,7 @@ const categories = await getMenu('en');
                       {item.tags && item.tags.length > 0 && (
                         <div class="card-tags">
                           {item.tags.map((tag) => (
-                            <span class="card-tag">{tag}</span>
+                            <span class="card-tag">{stripLeadingEmoji(tag)}</span>
                           ))}
                         </div>
                       )}
@@ -143,7 +145,7 @@ const categories = await getMenu('en');
   .menu-header {
     background: var(--color-palm-green);
     color: var(--color-sand);
-    padding: 64px 0 48px;
+    padding: 56px 0 44px;
   }
 
   .menu-header-inner {
@@ -172,7 +174,7 @@ const categories = await getMenu('en');
 
   @media (max-width: 768px) {
     .menu-header {
-      padding: 36px 0 28px;
+      padding: 32px 0 24px;
     }
 
     .menu-page-title {
