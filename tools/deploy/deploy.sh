@@ -192,13 +192,13 @@ echo "Files touched in diff ($TOUCHED_COUNT total):"
 [ -n "$FILES_TO_DELETE" ] && echo "--- Removed ---"$'\n'"$FILES_TO_DELETE"
 
 # ------------------------------------------------------------------------------
-# 5. DENY-LIST VALIDATION
+# 5. DENY-LIST VALIDATION & EXCLUSIONS
 # ------------------------------------------------------------------------------
 echo "Checking touched files against deny-list..."
 while IFS= read -r f; do
     [ -z "$f" ] && continue
     case "$f" in
-        .env*|storage/*|vendor/*|bootstrap/cache/*|public/uploads/*|composer.json|composer.lock|database/migrations/*|.htaccess|.github/*|tools/*)
+        .env*|storage/*|vendor/*|bootstrap/cache/*|public/uploads/*|composer.json|composer.lock|database/migrations/*|.htaccess)
             echo "FATAL: File '$f' matches protected deny-list pattern."
             echo "Direct deployment of infrastructure / config / vendor / migration files is forbidden."
             exit 1
@@ -206,6 +206,18 @@ while IFS= read -r f; do
     esac
 done <<< "$ALL_TOUCHED"
 echo "Deny-list check passed: 0 forbidden files touched."
+
+is_excluded_file() {
+    local f="$1"
+    case "$f" in
+        .github/*|tools/*|.gitattributes|.gitignore|README.md)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
 
 if [ "$IS_DRY_RUN" -eq 1 ]; then
     echo "Dry-run validation successful. Exiting without making changes."
@@ -223,6 +235,9 @@ chmod 700 "$BACKUP_DIR"
 echo "Backing up touched files to $BACKUP_DIR..."
 while IFS= read -r f; do
     [ -z "$f" ] && continue
+    if is_excluded_file "$f"; then
+        continue
+    fi
     SRC="${TARGET_DIR}/${f}"
     if [ -f "$SRC" ]; then
         DEST="${BACKUP_DIR}/files/${f}"
@@ -282,6 +297,10 @@ tar -xzf "$TAR_FILE" -C "$EXTRACT_DIR" --strip-components=1
 echo "Applying new and modified files to $TARGET_DIR..."
 while IFS= read -r f; do
     [ -z "$f" ] && continue
+    if is_excluded_file "$f"; then
+        echo "Skipping non-app excluded file: $f"
+        continue
+    fi
     SRC="${EXTRACT_DIR}/${f}"
     DEST="${TARGET_DIR}/${f}"
     if [ -f "$SRC" ]; then
@@ -295,6 +314,9 @@ if [ -n "$FILES_TO_DELETE" ]; then
     echo "Removing deleted files from $TARGET_DIR..."
     while IFS= read -r f; do
         [ -z "$f" ] && continue
+        if is_excluded_file "$f"; then
+            continue
+        fi
         DEST="${TARGET_DIR}/${f}"
         if [ -f "$DEST" ]; then
             rm -f "$DEST"
@@ -315,7 +337,8 @@ if [ "$TARGET" = "staging" ] && [ -f "$STAGING_AUTH_FILE" ]; then
     export SMOKE_AUTH=$(tr -d ' \r\n' < "$STAGING_AUTH_FILE")
 fi
 
-SMOKE_SCRIPT="/home/bamboore/staging.bamboorestaurant.vn/tools/smoke_test.sh"
+SMOKE_SCRIPT="/home/bamboore/_deploy/smoke_test.sh"
+[ ! -f "$SMOKE_SCRIPT" ] && SMOKE_SCRIPT="/home/bamboore/staging.bamboorestaurant.vn/tools/smoke_test.sh"
 [ ! -f "$SMOKE_SCRIPT" ] && SMOKE_SCRIPT="${TARGET_DIR}/tools/smoke_test.sh"
 
 SMOKE_EXIT=0
