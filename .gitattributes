@@ -4,3 +4,12 @@
 
 # Set the default behavior, in case people don't have core.autocrlf set.
 text=auto
+
+# Force LF on text / code assets across all operating systems
+*.php text eol=lf
+*.blade.php text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
