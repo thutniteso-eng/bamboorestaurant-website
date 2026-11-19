@@ -1,0 +1,303 @@
+---
+interface Props {
+  currentLang?: string;
+  transparent?: boolean;
+}
+
+const { currentLang = 'en', transparent = true } = Astro.props;
+---
+
+<header class={`site-header ${transparent ? 'header-overlay' : 'header-solid'}`}>
+  <div class="container header-inner">
+    <a href="#top" class="logo-link" aria-label="Bamboo Restaurant home">
+      <img src="/images/logo-light.png" alt="Bamboo Restaurant" width="168" height="48" class="logo-img" />
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav class="desktop-nav" aria-label="Main">
+      <a href="#menu" class="nav-link">Menu</a>
+      <a href="#story" class="nav-link">Our family</a>
+      <a href="#beach" class="nav-link">Beach and massage</a>
+      <a href="#find" class="nav-link">Getting here</a>
+      
+      <div class="lang-switch-wrap">
+        <button type="button" class="lang-btn" aria-label="Change language, current English">
+          English
+        </button>
+      </div>
+
+      <a href="#book" class="btn-book-header">Book a table</a>
+    </nav>
+
+    <!-- Mobile Header Actions -->
+    <div class="mobile-actions">
+      <button type="button" class="mobile-lang-btn" aria-label="Change language, current English">
+        EN
+      </button>
+      <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3E7CF" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <div class="mobile-menu-inner">
+      <div class="mobile-menu-top">
+        <span class="mobile-menu-title">Bamboo Restaurant</span>
+        <button type="button" class="mobile-menu-close" id="mobileMenuClose" aria-label="Close menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3E7CF" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#menu" class="mobile-nav-link">Menu</a>
+        <a href="#story" class="mobile-nav-link">Our family</a>
+        <a href="#beach" class="mobile-nav-link">Beach and massage</a>
+        <a href="#find" class="mobile-nav-link">Getting here</a>
+        <a href="#book" class="mobile-nav-link btn-book-mobile">Book a table</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggleBtn = document.getElementById('mobileMenuToggle');
+  const closeBtn = document.getElementById('mobileMenuClose');
+  const menu = document.getElementById('mobileMenu');
+
+  function openMenu() {
+    if (!menu || !toggleBtn) return;
+    menu.hidden = false;
+    toggleBtn.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMenu() {
+    if (!menu || !toggleBtn) return;
+    menu.hidden = true;
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  }
+
+  toggleBtn?.addEventListener('click', openMenu);
+  closeBtn?.addEventListener('click', closeMenu);
+
+  menu?.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', closeMenu);
+  });
+</script>
+
+<style>
+  .site-header {
+    width: 100%;
+    z-index: 30;
+  }
+
+  .header-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: transparent;
+  }
+
+  .header-solid {
+    position: relative;
+    background: var(--color-palm-green);
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+
+  .logo-link {
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .logo-img {
+    height: 48px;
+    width: auto;
+    display: block;
+  }
+
+  .desktop-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 28px;
+    font-size: 16px;
+  }
+
+  .nav-link {
+    color: var(--color-sand);
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .nav-link:hover {
+    color: #FFFFFF;
+  }
+
+  .lang-btn {
+    font: inherit;
+    font-size: 15px;
+    color: var(--color-sand);
+    background: rgba(15, 61, 42, 0.4);
+    border: 1px solid #C9D6CC;
+    border-radius: var(--radius-btn);
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .lang-btn:hover {
+    background: rgba(15, 61, 42, 0.7);
+  }
+
+  .btn-book-header {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: var(--radius-btn);
+    transition: background 0.15s ease;
+  }
+
+  .btn-book-header:hover {
+    background: var(--color-lantern-amber-hover);
+  }
+
+  .mobile-actions {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .header-inner {
+      padding-top: 14px;
+      padding-bottom: 14px;
+    }
+
+    .logo-img {
+      height: 36px;
+    }
+
+    .desktop-nav {
+      display: none;
+    }
+
+    .mobile-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mobile-lang-btn {
+      font: inherit;
+      font-size: 14px;
+      color: var(--color-sand);
+      background: transparent;
+      border: 1px solid #5E7F6B;
+      border-radius: var(--radius-btn);
+      padding: 0 12px;
+      height: 44px;
+      cursor: pointer;
+    }
+
+    .mobile-menu-toggle {
+      background: transparent;
+      border: 1px solid #5E7F6B;
+      border-radius: var(--radius-btn);
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      background: var(--color-palm-green);
+      color: var(--color-sand);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-menu[hidden] {
+      display: none;
+    }
+
+    .mobile-menu-inner {
+      padding: 24px var(--gutter-mobile);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .mobile-menu-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(243, 231, 207, 0.2);
+    }
+
+    .mobile-menu-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--color-sand);
+    }
+
+    .mobile-menu-close {
+      background: transparent;
+      border: none;
+      color: var(--color-sand);
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mobile-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      font-size: 20px;
+    }
+
+    .mobile-nav-link {
+      color: var(--color-sand);
+      text-decoration: none;
+      padding: 8px 0;
+    }
+
+    .btn-book-mobile {
+      margin-top: 16px;
+      background: var(--color-lantern-amber);
+      color: var(--color-ink) !important;
+      text-align: center;
+      font-weight: 600;
+      padding: 14px 20px;
+      border-radius: var(--radius-btn);
+    }
+  }
+</style>

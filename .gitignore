@@ -25,6 +25,9 @@ auth.json
 /vendor/
 /node_modules/
 /public/vendor/
+/site/node_modules/
+/site/dist/
+/site/.astro/
 
 # Storage & logs
 /storage/logs/
