@@ -15,7 +15,11 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    // AG-008C: 'api/*' removed. The only API routes are /api/public/v1/*, whose CORS is
+    // handled by PublicApiController::applyCors() with an exact allow-list
+    // (PUBLIC_SITE_ORIGINS). Leaving 'api/*' here would make HandleCors answer
+    // preflights with Access-Control-Allow-Origin: * before the controller runs.
+    'paths' => ['sanctum/csrf-cookie'],
 
     'allowed_methods' => ['*'],
 
