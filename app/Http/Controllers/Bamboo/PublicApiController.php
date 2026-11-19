@@ -21,8 +21,9 @@ class PublicApiController extends Controller
      */
     protected array $fallbackFacts = [
         'name' => 'Bamboo Restaurant',
-        'address' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island, Kien Giang, Vietnam',
-        'address_vi' => 'Dinh Bà, Bãi biển Ông Lang, Đảo Phú Quốc, Kiên Giang, Việt Nam',
+        // Official address per 00_CORE/FACTS_REGISTER.md (owner confirmed 2026-11-17).
+        'address' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam',
+        'address_vi' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang',
         'phone' => '+84 989 259 626',
         'whatsapp' => '+84 989 259 626',
         'zalo' => '0989 259 626',
@@ -114,11 +115,11 @@ class PublicApiController extends Controller
 
         $data = [
             'name' => $this->fallbackFacts['name'],
-            'address' => $cms['restaurant_address_en'] ?? $this->fallbackFacts['address'],
-            'address_vi' => $cms['restaurant_address_vi'] ?? $this->fallbackFacts['address_vi'],
-            'phone' => $cms['restaurant_phone'] ?? $this->fallbackFacts['phone'],
-            'whatsapp' => $cms['restaurant_whatsapp'] ?? $this->fallbackFacts['whatsapp'],
-            'zalo' => $cms['restaurant_zalo'] ?? $this->fallbackFacts['zalo'],
+            'address' => $this->cmsValue($cms, 'restaurant_address_en', $this->fallbackFacts['address']),
+            'address_vi' => $this->cmsValue($cms, 'restaurant_address_vi', $this->fallbackFacts['address_vi']),
+            'phone' => $this->cmsValue($cms, 'restaurant_phone', $this->fallbackFacts['phone']),
+            'whatsapp' => $this->cmsValue($cms, 'restaurant_whatsapp', $this->fallbackFacts['whatsapp']),
+            'zalo' => $this->cmsValue($cms, 'restaurant_zalo', $this->fallbackFacts['zalo']),
             'hours' => $this->fallbackFacts['hours'],
             'seasonal_closure' => $this->fallbackFacts['seasonal_closure'],
             'sunbeds' => $this->fallbackFacts['sunbeds'],
@@ -189,6 +190,11 @@ class PublicApiController extends Controller
                     $tags[] = trim((string) $tag);
                 }
 
+                $ingVi = trim((string) ($m->ingredients_vi ?? ''));
+                $ingEn = trim((string) ($m->ingredients_en ?? ''));
+                $servVi = trim((string) ($m->serving_size_vi ?? ''));
+                $servEn = trim((string) ($m->serving_size_en ?? ''));
+
                 $items[] = [
                     'id' => (int) $m->menu_id,
                     'slug' => Str::slug($m->menu_name ?: $m->menu_name_vi ?: ('dish-' . $m->menu_id)),
@@ -197,7 +203,9 @@ class PublicApiController extends Controller
                     'description' => $desc ?: '',
                     'price_vnd' => $priceVnd,
                     'price_note' => $priceNote,
-                    'image_url' => !empty($m->image_url) ? $m->image_url : null,
+                    'image_url' => $this->publicImageUrl($m->image_url ?? null, $request),
+                    'ingredients' => (($lang === 'vi') ? ($ingVi ?: $ingEn) : ($ingEn ?: $ingVi)) ?: null,
+                    'serving_size' => (($lang === 'vi') ? ($servVi ?: $servEn) : ($servEn ?: $servVi)) ?: null,
                     'tags' => $tags,
                     'available' => empty($m->is_sold_out) && ((int) $m->menu_status === 1),
                 ];
@@ -419,6 +427,30 @@ class PublicApiController extends Controller
     }
 
     /**
+     * CMS value only when it is a non-empty string; otherwise the FACTS fallback.
+     */
+    protected function cmsValue(array $cms, string $key, string $fallback): string
+    {
+        $v = isset($cms[$key]) ? trim((string) $cms[$key]) : '';
+        return $v !== '' ? $v : $fallback;
+    }
+
+    /**
+     * Absolute image URL for an external (static) site; null for the generic logo placeholder.
+     */
+    protected function publicImageUrl(?string $raw, Request $request): ?string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '' || str_contains($raw, 'bamboo-logo')) {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+        return rtrim($request->getSchemeAndHttpHost(), '/') . '/' . ltrim($raw, '/');
+    }
+
+    /**
      * Cache GET JSON response for 5 minutes (max-age=300) with ETag validation.
      */
     protected function cachedJsonResponse(array $data, Request $request): Response
@@ -451,10 +483,11 @@ class PublicApiController extends Controller
         $allowedOrigins = array_filter(array_map('trim', explode(',', $allowedRaw)));
 
         $origin = $request->header('Origin');
-        if ($origin && (in_array($origin, $allowedOrigins, true) || in_array('*', $allowedOrigins, true))) {
+        // Exact-match allow-list only; a '*' entry is ignored on purpose.
+        if ($origin && in_array($origin, $allowedOrigins, true)) {
             $response->headers->set('Access-Control-Allow-Origin', $origin);
             $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-            $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+            $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, X-Requested-With');
             $response->headers->set('Vary', 'Origin');
         }
 
