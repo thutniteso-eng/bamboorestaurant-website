@@ -647,28 +647,7 @@
     <div class="lantern-glow" style="bottom: -80px; right: 12%;"></div>
 
     <div class="container position-relative">
-        @php
-            $hhNow = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i');
-            $hhStart = $cms['happy_hour_start'] ?? '16:30';
-            $hhEnd = $cms['happy_hour_end'] ?? '18:00';
-            $hhActive = (($cms['happy_hour_enabled'] ?? '1') === '1') && ($hhNow >= $hhStart && $hhNow <= $hhEnd);
-            $hhRate = $cms['happy_hour_discount_rate'] ?? 15;
-        @endphp
 
-        @if($hhActive)
-            <div class="alert alert-warning border border-warning shadow-lg my-2 py-2 px-3 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: linear-gradient(135deg, #78350F 0%, #B45309 100%); color: #FEF3C7;">
-                <div>
-                    <span class="fs-5 me-1">🌅</span>
-                    <strong class="text-uppercase text-warning">ĐANG TRONG GIỜ VÀNG HOÀNG HÔN ({{ $hhStart }} – {{ $hhEnd }})!</strong>
-                    <span class="ms-1">Giảm ngay <strong>{{ $hhRate }}%</strong> đồ uống & cocktail tại bãi biển Ông Lang.</span>
-                </div>
-                @if(!$isQrMode)
-                    <button type="button" class="btn btn-sm btn-warning text-dark fw-bold py-1 px-3 rounded-pill shadow-sm" onclick="openSunsetReservationModal()">
-                        <i class="fa-solid fa-umbrella-beach me-1"></i> Đặt Bàn Hoàng Hôn
-                    </button>
-                @endif
-            </div>
-        @endif
         @if($isQrMode)
             <!-- VERIFIED QR TABLE MODE BANNER (Only when customer scanned QR code at the table) -->
             <div class="qr-table-banner p-3 p-md-4">
