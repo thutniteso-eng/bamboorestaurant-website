@@ -20,8 +20,10 @@
     if (isset($cms['story_content_en'])) {
         $cms['story_content_en'] = str_replace(['daily-caught', 'caught fresh daily', 'caught daily'], 'fresh seafood bought every morning from local fishermen and the market', $cms['story_content_en']);
     }
-    foreach (['sunset_reason_title_en', 'sunset_reason_title_vi', 'sunset_reason_1_en', 'sunset_reason_1_vi', 'sunset_reason_2_en', 'sunset_reason_2_vi', 'sunset_reason_deduct_en', 'sunset_reason_deduct_vi', 'sunset_reason_free_note_en', 'sunset_reason_free_note_vi', 'happy_hour_title_en', 'happy_hour_title_vi'] as $k) {
-        unset($cms[$k]);
+    foreach ($cms as $k => $v) {
+        if (str_starts_with($k, 'deposit_') || str_starts_with($k, 'sunset_') || str_starts_with($k, 'happy_hour_')) {
+            unset($cms[$k]);
+        }
     }
 
     $heroBadgeVi = $cms['hero_badge_vi'] ?? 'DINH BÀ, BÃI BIỂN ÔNG LANG • PHÚ QUỐC';
