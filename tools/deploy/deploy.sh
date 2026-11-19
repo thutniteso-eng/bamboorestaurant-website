@@ -360,9 +360,9 @@ ROLLBACK_SCRIPT="${BACKUP_DIR}/rollback.sh"
 cat << 'EOF' > "$ROLLBACK_SCRIPT"
 #!/usr/bin/env bash
 set -euo pipefail
-BACKUP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EOF
 
+echo "BACKUP_ROOT=\"${BACKUP_DIR}\"" >> "$ROLLBACK_SCRIPT"
 echo "TARGET_DIR=\"${TARGET_DIR}\"" >> "$ROLLBACK_SCRIPT"
 echo "TARGET=\"${TARGET}\"" >> "$ROLLBACK_SCRIPT"
 echo "PREV_SHA=\"${CURRENT_SHA}\"" >> "$ROLLBACK_SCRIPT"
