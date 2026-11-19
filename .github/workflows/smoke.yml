@@ -1,0 +1,23 @@
+name: Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging
+
+jobs:
+  smoke-staging:
+    name: Staging Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run smoke tests against staging
+        env:
+          SMOKE_AUTH: ${{ secrets.STAGING_BASIC_AUTH }}
+          SMOKE_TABLE_CODE: ${{ secrets.SMOKE_TABLE_CODE || 'table-01' }}
+        run: |
+          chmod +x tools/smoke_test.sh
+          ./tools/smoke_test.sh "https://staging.bamboorestaurant.vn"
