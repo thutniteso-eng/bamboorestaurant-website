@@ -6,5 +6,8 @@ export default defineConfig({
   output: 'static',
   build: {
     format: 'directory'
+  },
+  image: {
+    domains: ['bamboorestaurant.vn', 'staging.bamboorestaurant.vn']
   }
 });

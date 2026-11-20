@@ -63,7 +63,16 @@ export interface SiteFacts {
   }>;
 }
 
-const API_BASE = 'https://staging.bamboorestaurant.vn/api/public/v1';
+// Category 11: "Dịch vụ khác" (sunbed item 68, already represented in beach & massage section)
+export const HIDDEN_CATEGORY_IDS = [11];
+
+// Menu dish IDs that have confirmed real restaurant photos (empty by default per owner instruction: "some are real, some are from internet")
+// Owner-confirmed real photos (FACTS_REGISTER, 2026-11-20) + packaged drinks where the maker's
+// photo is acceptable. Any other dish shows the sand tile. Claude maintains this list.
+export const REAL_PHOTO_IDS: number[] = [1, 5, 16, 17, 50, 51, 53, 54, 55, 56, 57, 61, 65, 66, 67];
+
+// Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
+export const API_BASE = import.meta.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1';
 
 export async function getMenu(lang: string = 'en'): Promise<MenuCategory[]> {
   const url = `${API_BASE}/menu?lang=${lang}`;
@@ -76,7 +85,8 @@ export async function getMenu(lang: string = 'en'): Promise<MenuCategory[]> {
     if (!Array.isArray(data) || data.length === 0) {
       throw new Error(`[API Error] Empty or invalid menu data returned from ${url}`);
     }
-    return data;
+    // Filter hidden categories
+    return data.filter(cat => !HIDDEN_CATEGORY_IDS.includes(cat.id));
   } catch (err: any) {
     console.error(`CRITICAL BUILD ERROR: Unable to load Bamboo Restaurant menu from API:`, err);
     throw new Error(`Build failed: Menu API is unreachable (${err?.message || err}). Never publish empty prices.`);
@@ -109,4 +119,12 @@ export function formatPrice(priceVnd: number | null | undefined, priceNote: stri
     return priceVnd.toLocaleString('en-US') + ' ₫';
   }
   return 'Market price';
+}
+
+/**
+ * Strips leading emojis and whitespace from tag strings (e.g. "🔥 Charcoal Grilled" -> "Charcoal Grilled")
+ */
+export function stripLeadingEmoji(text: string): string {
+  if (!text) return '';
+  return text.replace(/^[\p{Emoji}\p{Symbol}\s]+/u, '').trim();
 }
