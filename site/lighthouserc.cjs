@@ -6,7 +6,7 @@ module.exports = {
         'http://localhost:4321/menu/',
         'http://localhost:4321/book/'
       ],
-      numberOfRuns: 1,
+      numberOfRuns: 3,
       settings: {
         chromeFlags: '--no-sandbox --headless'
       }
