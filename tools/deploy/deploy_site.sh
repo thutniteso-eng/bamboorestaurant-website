@@ -102,8 +102,8 @@ if [ "$TARGET" != "preview" ]; then
     exit 1
 fi
 
-if [ -z "$COMMIT_SHA" ]; then
-    echo "ERROR: Missing commit SHA."
+if ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: commit SHA must be the full 40-character hex SHA (artifact names use it)."
     echo "Usage: $0 preview <commit_sha> [--dry-run]"
     exit 1
 fi
@@ -146,16 +146,23 @@ if [ -z "$TOKEN" ]; then
     echo "FATAL: GitHub token file is empty."
     exit 1
 fi
+# Keep secrets out of the process list: curl reads headers / credentials from 0600 temp files.
+umask 077
+HDR_FILE=$(mktemp "${DEPLOY_DIR}/.gh_hdr_XXXXXX")
+NETRC_FILE=$(mktemp "${DEPLOY_DIR}/.netrc_XXXXXX")
+TMP_ZIP=""
+cleanup() { rm -f "$HDR_FILE" "$NETRC_FILE" ${TMP_ZIP:+"$TMP_ZIP"}; }
+trap cleanup EXIT
+printf 'Authorization: Bearer %s\nAccept: application/vnd.github+json\nUser-Agent: Bamboo-Deploy-Site\n' "$TOKEN" > "$HDR_FILE"
+unset TOKEN
+umask 022   # back to normal so the published files stay readable by the web server
 
 # Query GitHub API for artifact named site-dist-<sha>
 ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
 echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
 
-API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?per_page=30"
-RESP=$(curl -s -f -H "Authorization: Bearer ${TOKEN}" \
-             -H "Accept: application/vnd.github+json" \
-             -H "User-Agent: Bamboo-Deploy-Site" \
-             "$API_URL" || true)
+API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
+RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
 
 if [ -z "$RESP" ]; then
     echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
@@ -171,7 +178,7 @@ try:
     target = "site-dist-'"${COMMIT_SHA}"'"
     for a in arts:
         name = a.get("name", "")
-        if name == target or name.startswith(target):
+        if name == target and not a.get("expired", False):
             print(a.get("id", ""))
             break
 except Exception:
@@ -196,14 +203,10 @@ fi
 
 # Download artifact
 TMP_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
-trap 'rm -f "$TMP_ZIP"' EXIT
 
 echo "Downloading artifact from GitHub Actions..."
 DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
-curl -sL -f -H "Authorization: Bearer ${TOKEN}" \
-          -H "Accept: application/vnd.github+json" \
-          -H "User-Agent: Bamboo-Deploy-Site" \
-          "$DOWNLOAD_URL" -o "$TMP_ZIP"
+curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
 
 # Verify zip
 if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
@@ -256,16 +259,19 @@ echo "==========================================================================
 SMOKE_FAILED=0
 CURL_AUTH_OPTS=()
 if [ -f "$PREVIEW_AUTH_FILE" ]; then
-    AUTH_CRED=$(head -n 1 "$PREVIEW_AUTH_FILE" | tr -d '\r\n[:space:]')
+    AUTH_CRED=$(head -n 1 "$PREVIEW_AUTH_FILE" | tr -d '\r\n')
     if [ -n "$AUTH_CRED" ]; then
-        CURL_AUTH_OPTS=(-u "$AUTH_CRED")
+        # user:password -> netrc file (0600), so the password never appears on a command line
+        printf 'machine preview.bamboorestaurant.vn login %s password %s\n' "${AUTH_CRED%%:*}" "${AUTH_CRED#*:}" > "$NETRC_FILE"
+        CURL_AUTH_OPTS=(--netrc-file "$NETRC_FILE")
     fi
+    unset AUTH_CRED
 fi
 
 # 1. Check endpoints 200
 for path in "/" "/menu/" "/book/" "/vi/"; do
     url="${SITE_URL}${path}"
-    status=$(curl -s -k "${CURL_AUTH_OPTS[@]}" -o /dev/null -w "%{http_code}" "$url" || true)
+    status=$(curl -s "${CURL_AUTH_OPTS[@]}" -o /dev/null -w "%{http_code}" "$url" || true)
     if [ "$status" = "200" ]; then
         echo "  PASS: ${url} -> HTTP 200"
     else
@@ -275,7 +281,7 @@ for path in "/" "/menu/" "/book/" "/vi/"; do
 done
 
 # 2. Check robots.txt
-robots_content=$(curl -s -k "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/robots.txt" || true)
+robots_content=$(curl -s "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/robots.txt" || true)
 if echo "$robots_content" | grep -q "Disallow: /"; then
     echo "  PASS: /robots.txt contains 'Disallow: /'"
 else
@@ -284,7 +290,7 @@ else
 fi
 
 # 3. Check X-Robots-Tag header
-headers=$(curl -s -k -I "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/" || true)
+headers=$(curl -s -I "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/" || true)
 if echo "$headers" | grep -i -q "X-Robots-Tag:.*noindex"; then
     echo "  PASS: X-Robots-Tag header contains 'noindex'"
 else
