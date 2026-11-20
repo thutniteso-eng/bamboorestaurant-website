@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "81acd46e11edf09d5b89886995e24cd98b2358ed0607fae2e4fb40c12419a357",
+  "_source_en_sha": "9b690314aa24d3d8600d5388996c61295ca6c1244208cedf47b65a98b1dc65b4",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -48,7 +48,8 @@
     "beachP": "해변에는 아이들을 위한 그네가 마련되어 있습니다.",
     "learnBeach": "해변 및 마사지 안내",
     "bookTitle": "테이블 예약",
-    "bookLead": "예약금 없이 무료로 예약하세요. 예약 가능 시간은 오전 9시부터 오후 9시까지이며, 이메일 또는 WhatsApp으로 확정해 드립니다."
+    "bookLead": "예약금 없이 무료로 예약하세요. 예약 가능 시간은 오전 9시부터 오후 9시까지이며, 이메일 또는 WhatsApp으로 확정해 드립니다.",
+    "heroNote": "예약은 무료이며 보증금이 필요 없습니다."
   },
   "menu": {
     "metaTitle": "메뉴 및 가격 | Bamboo Restaurant Phu Quoc",

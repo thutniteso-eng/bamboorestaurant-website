@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "81acd46e11edf09d5b89886995e24cd98b2358ed0607fae2e4fb40c12419a357",
+  "_source_en_sha": "9b690314aa24d3d8600d5388996c61295ca6c1244208cedf47b65a98b1dc65b4",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -48,7 +48,8 @@
     "beachP": "Il y a une balançoire sur la plage pour les enfants.",
     "learnBeach": "Plage et massages",
     "bookTitle": "Réserver une table",
-    "bookLead": "Gratuit, sans acompte. Réservations de 9h00 à 21h00 ; nous confirmons par e-mail ou WhatsApp."
+    "bookLead": "Gratuit, sans acompte. Réservations de 9h00 à 21h00 ; nous confirmons par e-mail ou WhatsApp.",
+    "heroNote": "La réservation est gratuite et sans acompte."
   },
   "menu": {
     "metaTitle": "Menu et prix | Bamboo Restaurant Phu Quoc",
