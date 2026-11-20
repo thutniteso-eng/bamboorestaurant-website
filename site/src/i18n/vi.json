@@ -46,7 +46,19 @@
     "beachP": "Có xích đu trên bãi biển cho trẻ em.",
     "learnBeach": "Bãi biển và massage",
     "bookTitle": "Đặt bàn",
-    "bookLead": "Miễn phí, không cần đặt cọc. Nhận đặt bàn từ 9:00 đến 21:00; chúng tôi xác nhận qua email hoặc WhatsApp."
+    "bookLead": "Miễn phí, không cần đặt cọc. Nhận đặt bàn từ 9:00 đến 21:00; chúng tôi xác nhận qua email hoặc WhatsApp.",
+    "heroNote": "Đặt bàn miễn phí, không cần đặt cọc.",
+    "waButton": "Nhắn tin qua WhatsApp",
+    "checkAvailability": "Xem bàn trống",
+    "guestsShort": "Số khách",
+    "tableLabel": "Chỗ ngồi",
+    "areaSandShort": "Trên bãi cát",
+    "areaHallShort": "Trong nhà tre",
+    "talkPrefix": "Muốn gọi điện? Số",
+    "reviewsPrefix": "Đánh giá của khách:",
+    "and": "và",
+    "sunbed1": "Ghế tắm nắng, dưới 1 giờ",
+    "sunbed2": "Ghế tắm nắng, từ 1 giờ trở lên, đến khi quán đóng cửa"
   },
   "menu": {
     "metaTitle": "Thực đơn và giá | Bamboo Restaurant Phú Quốc",

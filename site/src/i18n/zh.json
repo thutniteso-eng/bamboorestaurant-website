@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "81acd46e11edf09d5b89886995e24cd98b2358ed0607fae2e4fb40c12419a357",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -48,7 +48,19 @@
     "beachP": "海滩上设有供儿童玩耍的秋千。",
     "learnBeach": "了解海滩与按摩",
     "bookTitle": "预订餐桌",
-    "bookLead": "免费预订，无需定金。预订时间为上午9:00至晚上9:00；我们将通过电子邮件或WhatsApp为您确认。"
+    "bookLead": "免费预订，无需定金。预订时间为上午9:00至晚上9:00；我们将通过电子邮件或WhatsApp为您确认。",
+    "heroNote": "预订免费，无需押金。",
+    "waButton": "通过 WhatsApp 联系我们",
+    "checkAvailability": "查看空位",
+    "guestsShort": "人数",
+    "tableLabel": "座位",
+    "areaSandShort": "沙滩上",
+    "areaHallShort": "竹厅内",
+    "talkPrefix": "想打电话？请拨打",
+    "reviewsPrefix": "顾客评价：",
+    "and": "和",
+    "sunbed1": "沙滩椅，1小时以内",
+    "sunbed2": "沙滩椅，1小时及以上，至打烊"
   },
   "menu": {
     "metaTitle": "菜单与价格 | Bamboo Restaurant Phu Quoc",

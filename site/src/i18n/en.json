@@ -46,7 +46,19 @@
     "beachP": "There is a swing on the beach for children.",
     "learnBeach": "Beach and massage",
     "bookTitle": "Book a table",
-    "bookLead": "Free, no deposit. Bookings from 9am to 9pm; we confirm by email or WhatsApp."
+    "bookLead": "Free, no deposit. Bookings from 9am to 9pm; we confirm by email or WhatsApp.",
+    "heroNote": "Booking is free and needs no deposit.",
+    "waButton": "Message us on WhatsApp",
+    "checkAvailability": "Check availability",
+    "guestsShort": "Guests",
+    "tableLabel": "Table",
+    "areaSandShort": "On the sand",
+    "areaHallShort": "In the bamboo hall",
+    "talkPrefix": "Prefer to talk? Call",
+    "reviewsPrefix": "Guest reviews:",
+    "and": "and",
+    "sunbed1": "Sunbed, under 1 hour",
+    "sunbed2": "Sunbed, 1 hour or longer, until we close"
   },
   "menu": {
     "metaTitle": "Menu and prices | Bamboo Restaurant Phu Quoc",

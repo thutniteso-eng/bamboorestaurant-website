@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "81acd46e11edf09d5b89886995e24cd98b2358ed0607fae2e4fb40c12419a357",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -48,7 +48,19 @@
     "beachP": "На пляже есть качели для детей.",
     "learnBeach": "Пляж и массаж",
     "bookTitle": "Забронировать стол",
-    "bookLead": "Бесплатно, без депозита. Бронирование с 9:00 до 21:00; подтверждаем по электронной почте или WhatsApp."
+    "bookLead": "Бесплатно, без депозита. Бронирование с 9:00 до 21:00; подтверждаем по электронной почте или WhatsApp.",
+    "heroNote": "Бронирование бесплатное, без предоплаты.",
+    "waButton": "Напишите нам в WhatsApp",
+    "checkAvailability": "Проверить наличие мест",
+    "guestsShort": "Гости",
+    "tableLabel": "Место",
+    "areaSandShort": "На песке",
+    "areaHallShort": "В бамбуковом зале",
+    "talkPrefix": "Удобнее позвонить? Звоните:",
+    "reviewsPrefix": "Отзывы гостей:",
+    "and": "и",
+    "sunbed1": "Шезлонг, меньше часа",
+    "sunbed2": "Шезлонг, от часа и дольше, до закрытия"
   },
   "menu": {
     "metaTitle": "Меню и цены | Bamboo Restaurant Phu Quoc",

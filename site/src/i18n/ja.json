@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "81acd46e11edf09d5b89886995e24cd98b2358ed0607fae2e4fb40c12419a357",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -48,7 +48,19 @@
     "beachP": "ビーチにはお子様用のブランコがございます。",
     "learnBeach": "ビーチとマッサージについて",
     "bookTitle": "テーブルを予約する",
-    "bookLead": "デポジット不要、無料です。ご予約は午前9時から午後9時まで承っており、メールまたはWhatsAppにて確定のご連絡を差し上げます。"
+    "bookLead": "デポジット不要、無料です。ご予約は午前9時から午後9時まで承っており、メールまたはWhatsAppにて確定のご連絡を差し上げます。",
+    "heroNote": "ご予約は無料で、デポジットは不要です。",
+    "waButton": "WhatsAppでメッセージ",
+    "checkAvailability": "空席を確認",
+    "guestsShort": "人数",
+    "tableLabel": "お席",
+    "areaSandShort": "砂浜",
+    "areaHallShort": "竹のホール",
+    "talkPrefix": "お電話の場合:",
+    "reviewsPrefix": "お客様のレビュー:",
+    "and": "と",
+    "sunbed1": "サンベッド、1時間未満",
+    "sunbed2": "サンベッド、1時間以上、閉店まで"
   },
   "menu": {
     "metaTitle": "メニューと料金 | Bamboo Restaurant Phu Quoc",
