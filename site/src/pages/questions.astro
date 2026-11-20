@@ -146,7 +146,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           </summary>
           <div class="faq-answer">
             <p>
-              We are located at Tổ 5, Khu phố Ông Lang, near Dinh Bà at Ong Lang Beach. Guests walk about 200 meters from the main road down a sandy path to the beach.
+              We are located at Tổ 5, Khu phố Ông Lang, near Dinh Bà at Ong Lang Beach. Guests walk about 200 metres from the road down to the beach.
             </p>
             <p>
               Because the lane can be narrow and dark after sunset, if you message or call us on WhatsApp (+84 989 259 626), our staff will come out to the road to meet you and guide you down.
@@ -166,7 +166,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         </p>
         <div class="help-actions">
           <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-            Message on WhatsApp (+84 989 259 626)
+            WhatsApp +84 989 259 626
           </a>
           <a href="/book" class="btn btn-outline">Book a table</a>
         </div>
@@ -177,15 +177,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
 <style>
   .questions-page {
-    background: var(--color-sand-light);
-    color: var(--color-dark-bg);
+    background: var(--color-sand);
+    color: var(--color-ink);
   }
 
   /* Header Banner */
   .page-header {
     background: var(--color-palm-green);
     color: var(--color-sand);
-    padding: 44px 0 36px;
+    padding: 48px 0 40px;
   }
 
   .page-header-inner {
@@ -196,15 +196,16 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .page-title {
     font-family: var(--font-display);
-    font-size: clamp(32px, 5vw, 44px);
+    font-size: clamp(36px, 5vw, 52px);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.1;
     margin: 0;
     color: var(--color-sand);
+    letter-spacing: -1px;
   }
 
   .page-subtitle {
-    font-size: clamp(16px, 2.5vw, 18px);
+    font-size: clamp(16px, 2.5vw, 19px);
     line-height: 1.5;
     color: var(--color-muted-dark-bg);
     max-width: 680px;
@@ -213,31 +214,25 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   /* Content */
   .questions-content {
-    padding-top: 48px;
-    padding-bottom: 72px;
+    padding-top: 56px;
+    padding-bottom: 80px;
     max-width: 860px;
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: 48px;
   }
 
   .faq-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
 
   .faq-item {
     background: #FFFFFF;
-    border: 1px solid #E6D8C0;
-    border-radius: 10px;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
     overflow: hidden;
-    transition: border-color 0.2s ease;
-  }
-
-  .faq-item[open] {
-    border-color: #D4C3A3;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   }
 
   .faq-summary {
@@ -259,7 +254,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   }
 
   .faq-summary:hover {
-    background: #FAF6EE;
+    background: var(--color-sand-light);
   }
 
   .faq-q {
@@ -270,7 +265,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   .faq-chevron {
     font-size: 16px;
     transition: transform 0.2s ease;
-    color: var(--color-warm-wood);
+    color: var(--color-palm-green);
   }
 
   .faq-item[open] .faq-chevron {
@@ -279,17 +274,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .faq-answer {
     padding: 0 20px 20px;
-    border-top: 1px solid #F0E6D2;
+    border-top: 1px solid var(--color-sand-light);
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
   .faq-answer p {
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.6;
-    margin: 12px 0 0;
-    color: var(--color-dark-bg);
+    margin: 14px 0 0;
+    color: var(--color-ink);
   }
 
   .faq-dish-list {
@@ -302,11 +297,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .faq-dish-list li {
     font-size: 15px;
-    color: var(--color-dark-bg);
+    color: var(--color-ink);
   }
 
   .faq-link {
-    color: var(--color-palm-green);
+    color: var(--color-bamboo-green);
     text-decoration: underline;
     text-underline-offset: 3px;
     font-weight: 600;
@@ -318,9 +313,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   /* Help card */
   .help-card {
     background: #FFFFFF;
-    border: 1.5px solid #D4C3A3;
-    border-radius: 12px;
-    padding: 32px;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 36px 32px;
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -330,22 +325,23 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .help-title {
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 700;
     margin: 0;
     color: var(--color-palm-green);
+    letter-spacing: -0.5px;
   }
 
   .help-desc {
-    font-size: 15px;
-    color: #4B5563;
+    font-size: 16px;
+    color: var(--color-muted);
     max-width: 500px;
     margin: 0;
   }
 
   .help-actions {
     display: flex;
-    gap: 12px;
+    gap: 14px;
     flex-wrap: wrap;
     justify-content: center;
     margin-top: 8px;
@@ -355,42 +351,44 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 24px;
-    border-radius: 8px;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     min-height: 44px;
     text-decoration: none;
     transition: all 0.2s ease;
+    font-family: inherit;
   }
 
   .btn-primary {
-    background: var(--color-warm-wood);
-    color: #1A1A18;
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
   }
 
   .btn-primary:hover {
-    background: #B37D2F;
+    background: var(--color-lantern-amber-hover);
   }
 
   .btn-outline {
     background: transparent;
-    color: var(--color-palm-green);
+    color: var(--color-palm-green) !important;
     border: 1.5px solid var(--color-palm-green);
   }
 
   .btn-outline:hover {
-    background: var(--color-sand);
+    background: rgba(15, 61, 42, 0.08);
   }
 
   @media (max-width: 768px) {
     .page-header {
-      padding: 32px 0 24px;
+      padding: 36px 0 28px;
     }
 
     .questions-content {
-      padding-top: 32px;
-      gap: 32px;
+      padding-top: 36px;
+      gap: 36px;
     }
 
     .faq-summary {
@@ -403,7 +401,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     }
 
     .help-card {
-      padding: 24px 16px;
+      padding: 28px 20px;
     }
 
     .help-actions {
@@ -413,6 +411,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     .help-actions .btn {
       width: 100%;
+      text-align: center;
     }
   }
 </style>

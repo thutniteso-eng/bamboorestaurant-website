@@ -28,35 +28,32 @@ import swingSea from '@/assets/images/swing-sea.jpg';
 
     <div class="container beach-content">
       <!-- Section 1: Beach & Sunbeds -->
-      <section class="beach-section">
-        <div class="section-grid">
-          <div class="section-text">
-            <span class="eyebrow">On the sand</span>
-            <h2 class="section-heading">Sunbeds with cushions</h2>
-            <p>
+      <section class="beach-block" aria-label="Sunbeds">
+        <div class="beach-grid">
+          <div class="beach-text">
+            <h2 class="section-title">Sunbeds with cushions</h2>
+            <p class="section-lead">
               Spend a quiet morning or afternoon on Ong Lang Beach. Our sunbeds come with comfortable cushions, placed right on the sand facing the sea.
             </p>
-            <div class="price-cards">
-              <div class="price-card">
-                <span class="price-label">Under 1 hour</span>
-                <span class="price-val">50.000 ₫</span>
-                <span class="price-note">Per sunbed, cushion included</span>
+            <div class="price-list">
+              <div class="price-row">
+                <span class="price-label">Sunbed, under 1 hour (cushion included)</span>
+                <strong class="price-val">50,000 ₫</strong>
               </div>
-              <div class="price-card highlight">
-                <span class="price-label">1 hour or more</span>
-                <span class="price-val">100.000 ₫</span>
-                <span class="price-note">Per sunbed until end of day, cushion included</span>
+              <div class="price-row">
+                <span class="price-label">Sunbed, 1 hour or longer, until we close (cushion included)</span>
+                <strong class="price-val">100,000 ₫</strong>
               </div>
             </div>
           </div>
-          <div class="section-media">
+          <div class="beach-media">
             <Picture
               src={beachPano1}
               formats={['avif', 'webp']}
               widths={[360, 640, 960]}
               sizes="(max-width: 768px) 100vw, 540px"
-              alt="Panoramic view of Ong Lang Beach with calm sea water and beach chairs on the sand"
-              class="rounded-photo"
+              alt="Panoramic view of Ong Lang Beach with sea water and beach chairs on the sand"
+              class="beach-photo"
               loading="lazy"
             />
           </div>
@@ -64,77 +61,73 @@ import swingSea from '@/assets/images/swing-sea.jpg';
       </section>
 
       <!-- Section 2: Massage -->
-      <section class="beach-section alt-layout">
-        <div class="section-grid reverse">
-          <div class="section-text">
-            <span class="eyebrow">Relaxation</span>
-            <h2 class="section-heading">Beachside massage</h2>
-            <p>
+      <section class="beach-block" aria-label="Beachside massage">
+        <div class="beach-grid reverse">
+          <div class="beach-text">
+            <h2 class="section-title">Beachside massage</h2>
+            <p class="section-lead">
               Body and foot massage, a few steps from the sea.
             </p>
-            <div class="price-cards">
-              <div class="price-card">
-                <span class="price-label">Body massage</span>
-                <span class="price-val">400.000 ₫</span>
-                <span class="price-note">60 minutes</span>
+            <div class="price-list">
+              <div class="price-row">
+                <span class="price-label">Body massage, 60 minutes</span>
+                <strong class="price-val">400,000 ₫</strong>
               </div>
-              <div class="price-card">
-                <span class="price-label">Foot massage</span>
-                <span class="price-val">300.000 ₫</span>
-                <span class="price-note">60 minutes</span>
+              <div class="price-row">
+                <span class="price-label">Foot massage, 60 minutes</span>
+                <strong class="price-val">300,000 ₫</strong>
               </div>
             </div>
-            <p class="service-tip">
-              Ask our staff on arrival or send a message on WhatsApp to check availability.
+            <p class="section-note">
+              Ask our staff on arrival or message us on WhatsApp to check availability.
             </p>
           </div>
-          <div class="section-media">
+          <div class="beach-media">
             <Picture
               src={seaClear}
               formats={['avif', 'webp']}
               widths={[360, 640, 960]}
               sizes="(max-width: 768px) 100vw, 540px"
               alt="Clear turquoise sea water gently lapping the shore at Ong Lang Beach"
-              class="rounded-photo"
+              class="beach-photo"
               loading="lazy"
             />
           </div>
         </div>
       </section>
 
-      <!-- Section 3: Swing & Calm Sea -->
-      <section class="beach-section">
-        <div class="section-grid">
-          <div class="section-text">
-            <span class="eyebrow">For children & photos</span>
-            <h2 class="section-heading">The swing by the water</h2>
-            <p>
-              There is a swing by the water for children, with the open sea behind it.
+      <!-- Section 3: Swing by the water -->
+      <section class="beach-block" aria-label="Beach swing">
+        <div class="beach-grid">
+          <div class="beach-text">
+            <h2 class="section-title">The swing by the water</h2>
+            <p class="section-lead">
+              There is a swing by the water for children, with the open sea behind it. Come in the late afternoon if you want the sunset.
             </p>
-            <div class="cta-actions">
+            <div class="beach-actions">
               <a href="/book" class="btn btn-primary">Book a table for sunset</a>
               <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
                 WhatsApp +84 989 259 626
               </a>
             </div>
           </div>
-          <div class="section-media">
+          <div class="beach-media">
             <Picture
               src={sunsetSwing}
               formats={['avif', 'webp']}
               widths={[360, 640, 960]}
               sizes="(max-width: 768px) 100vw, 540px"
-              alt="Wooden swing under evening string lights with sunset glowing across the sea"
-              class="rounded-photo"
+              alt="Swing under evening string lights with sunset glowing across the sea"
+              class="beach-photo"
               loading="lazy"
             />
           </div>
         </div>
       </section>
 
-      <!-- Gallery Grid -->
-      <section class="gallery-section" aria-label="Beach photo gallery">
-        <h2 class="gallery-heading">A day at Ong Lang Beach</h2>
+      <!-- Section 4: Photo Gallery -->
+      <section class="gallery-block" aria-label="Beach photo gallery">
+        <h2 class="gallery-title">A day at Ong Lang Beach</h2>
         <div class="gallery-grid">
           <div class="gallery-item">
             <Picture
@@ -142,7 +135,7 @@ import swingSea from '@/assets/images/swing-sea.jpg';
               formats={['avif', 'webp']}
               widths={[320, 480, 640]}
               sizes="(max-width: 768px) 100vw, 360px"
-              alt="Wooden swing on the sand looking out over the calm sea"
+              alt="Swing on the sand looking out over the sea"
               class="gallery-photo"
               loading="lazy"
             />
@@ -153,7 +146,7 @@ import swingSea from '@/assets/images/swing-sea.jpg';
               formats={['avif', 'webp']}
               widths={[320, 480, 640]}
               sizes="(max-width: 768px) 100vw, 360px"
-              alt="Calm sea water under the afternoon sky"
+              alt="Sea water under the afternoon sky"
               class="gallery-photo"
               loading="lazy"
             />
@@ -177,15 +170,15 @@ import swingSea from '@/assets/images/swing-sea.jpg';
 
 <style>
   .beach-page {
-    background: var(--color-sand-light);
-    color: var(--color-dark-bg);
+    background: var(--color-sand);
+    color: var(--color-ink);
   }
 
-  /* Page Header */
+  /* Header Banner */
   .page-header {
     background: var(--color-palm-green);
     color: var(--color-sand);
-    padding: 44px 0 36px;
+    padding: 48px 0 40px;
   }
 
   .page-header-inner {
@@ -196,122 +189,114 @@ import swingSea from '@/assets/images/swing-sea.jpg';
 
   .page-title {
     font-family: var(--font-display);
-    font-size: clamp(32px, 5vw, 44px);
+    font-size: clamp(36px, 5vw, 52px);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.1;
     margin: 0;
     color: var(--color-sand);
+    letter-spacing: -1px;
   }
 
   .page-subtitle {
-    font-size: clamp(16px, 2.5vw, 18px);
+    font-size: clamp(16px, 2.5vw, 19px);
     line-height: 1.5;
     color: var(--color-muted-dark-bg);
     max-width: 680px;
     margin: 0;
   }
 
-  /* Main Content */
+  /* Main Content: space-separated sections, no card boxes */
   .beach-content {
-    padding-top: 48px;
-    padding-bottom: 72px;
+    padding-top: 56px;
+    padding-bottom: 80px;
     display: flex;
     flex-direction: column;
-    gap: 64px;
+    gap: 72px;
   }
 
-  .beach-section {
-    background: #FFFFFF;
-    border: 1px solid #E6D8C0;
-    border-radius: 12px;
-    padding: 36px;
+  .beach-block {
+    position: relative;
   }
 
-  .section-grid {
+  .beach-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
+    gap: 48px;
     align-items: center;
   }
 
-  .section-text {
+  .beach-grid.reverse {
+    direction: rtl;
+  }
+
+  .beach-grid.reverse > * {
+    direction: ltr;
+  }
+
+  .beach-text {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
   }
 
-  .eyebrow {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--color-warm-wood);
-  }
-
-  .section-heading {
+  .section-title {
     font-family: var(--font-display);
-    font-size: clamp(24px, 3.5vw, 32px);
+    font-size: clamp(26px, 3.5vw, 36px);
     font-weight: 700;
     line-height: 1.2;
     margin: 0;
     color: var(--color-palm-green);
+    letter-spacing: -0.5px;
   }
 
-  .section-text p {
-    font-size: 16px;
+  .section-lead {
+    font-size: 17px;
     line-height: 1.6;
     margin: 0;
-    color: var(--color-dark-bg);
+    color: var(--color-ink);
   }
 
-  .price-cards {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-top: 8px;
-  }
-
-  .price-card {
-    background: var(--color-sand-light);
-    border: 1px solid #E6D8C0;
-    border-radius: 8px;
-    padding: 16px;
+  /* Hairline price list per design-v2 */
+  .price-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    margin-top: 6px;
   }
 
-  .price-card.highlight {
-    background: #F4EBD9;
-    border-color: #D4C3A3;
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-rule-sand);
+  }
+
+  .price-row:last-child {
+    border-bottom: 1px solid var(--color-rule-sand);
   }
 
   .price-label {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-palm-green);
+    font-size: 16px;
+    color: var(--color-ink);
   }
 
   .price-val {
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--color-palm-green);
+    white-space: nowrap;
   }
 
-  .price-note {
-    font-size: 13px;
-    color: #6B7280;
-    line-height: 1.3;
+  .section-note {
+    font-size: 14px;
+    color: var(--color-muted);
+    margin: 0;
+    line-height: 1.5;
   }
 
-  .service-tip {
-    font-size: 14px !important;
-    color: #6B7280 !important;
-    font-style: italic;
-  }
-
-  .cta-actions {
+  .beach-actions {
     display: flex;
     gap: 14px;
     flex-wrap: wrap;
@@ -322,53 +307,57 @@ import swingSea from '@/assets/images/swing-sea.jpg';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 24px;
-    border-radius: 8px;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     min-height: 44px;
     text-decoration: none;
     transition: all 0.2s ease;
+    font-family: inherit;
   }
 
   .btn-primary {
-    background: var(--color-warm-wood);
-    color: #1A1A18;
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
   }
 
   .btn-primary:hover {
-    background: #B37D2F;
+    background: var(--color-lantern-amber-hover);
   }
 
   .btn-outline {
     background: transparent;
-    color: var(--color-palm-green);
+    color: var(--color-palm-green) !important;
     border: 1.5px solid var(--color-palm-green);
   }
 
   .btn-outline:hover {
-    background: var(--color-sand);
+    background: rgba(15, 61, 42, 0.08);
   }
 
-  .rounded-photo {
+  .beach-photo {
     width: 100%;
     height: auto;
-    border-radius: 8px;
+    border-radius: var(--radius-img);
     object-fit: cover;
     aspect-ratio: 4 / 3;
     display: block;
   }
 
-  /* Gallery Section */
-  .gallery-section {
+  /* Gallery Block */
+  .gallery-block {
     display: flex;
     flex-direction: column;
     gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-rule-sand);
   }
 
-  .gallery-heading {
+  .gallery-title {
     font-family: var(--font-display);
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 700;
     color: var(--color-palm-green);
     margin: 0;
@@ -383,7 +372,7 @@ import swingSea from '@/assets/images/swing-sea.jpg';
   .gallery-photo {
     width: 100%;
     height: 100%;
-    border-radius: 8px;
+    border-radius: var(--radius-img);
     object-fit: cover;
     aspect-ratio: 4 / 3;
     display: block;
@@ -391,30 +380,21 @@ import swingSea from '@/assets/images/swing-sea.jpg';
 
   @media (max-width: 768px) {
     .page-header {
-      padding: 32px 0 24px;
+      padding: 36px 0 28px;
     }
 
     .beach-content {
-      padding-top: 32px;
-      gap: 40px;
+      padding-top: 36px;
+      gap: 48px;
     }
 
-    .beach-section {
-      padding: 24px 20px;
-    }
-
-    .section-grid {
+    .beach-grid {
       grid-template-columns: 1fr;
       gap: 24px;
     }
 
-    .section-grid.reverse {
-      display: flex;
-      flex-direction: column-reverse;
-    }
-
-    .price-cards {
-      grid-template-columns: 1fr;
+    .beach-grid.reverse {
+      direction: ltr;
     }
 
     .gallery-grid {
@@ -422,12 +402,13 @@ import swingSea from '@/assets/images/swing-sea.jpg';
       gap: 16px;
     }
 
-    .cta-actions {
+    .beach-actions {
       flex-direction: column;
     }
 
-    .cta-actions .btn {
+    .beach-actions .btn {
       width: 100%;
+      text-align: center;
     }
   }
 </style>

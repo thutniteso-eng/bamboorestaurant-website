@@ -19,8 +19,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     </header>
 
     <div class="container privacy-content">
-      <article class="privacy-card">
-        <h2 class="card-heading">Our commitment to your privacy</h2>
+      <article class="privacy-body">
+        <h2 class="section-title">Our commitment to your privacy</h2>
         
         <p class="privacy-text">
           When you make a reservation at Bamboo Restaurant, we collect your name, phone number, optional email address, date, time, number of guests, seating area, and any special notes you provide.
@@ -57,15 +57,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
 <style>
   .privacy-page {
-    background: var(--color-sand-light);
-    color: var(--color-dark-bg);
+    background: var(--color-sand);
+    color: var(--color-ink);
   }
 
   /* Header Banner */
   .page-header {
     background: var(--color-palm-green);
     color: var(--color-sand);
-    padding: 44px 0 36px;
+    padding: 48px 0 40px;
   }
 
   .page-header-inner {
@@ -76,15 +76,16 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .page-title {
     font-family: var(--font-display);
-    font-size: clamp(32px, 5vw, 44px);
+    font-size: clamp(36px, 5vw, 52px);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.1;
     margin: 0;
     color: var(--color-sand);
+    letter-spacing: -1px;
   }
 
   .page-subtitle {
-    font-size: clamp(16px, 2.5vw, 18px);
+    font-size: clamp(16px, 2.5vw, 19px);
     line-height: 1.5;
     color: var(--color-muted-dark-bg);
     max-width: 680px;
@@ -93,97 +94,99 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   /* Content */
   .privacy-content {
-    padding-top: 48px;
-    padding-bottom: 72px;
-    max-width: 760px;
+    padding-top: 56px;
+    padding-bottom: 80px;
+    max-width: 780px;
   }
 
-  .privacy-card {
+  .privacy-body {
     background: #FFFFFF;
-    border: 1px solid #E6D8C0;
-    border-radius: 12px;
-    padding: 36px;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 40px 36px;
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
 
-  .card-heading {
+  .section-title {
     font-family: var(--font-display);
-    font-size: clamp(22px, 3vw, 28px);
+    font-size: clamp(24px, 3vw, 30px);
     font-weight: 700;
     margin: 0 0 4px;
     color: var(--color-palm-green);
+    letter-spacing: -0.5px;
   }
 
   .privacy-text {
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1.65;
     margin: 0;
-    color: var(--color-dark-bg);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
   }
 
   .text-link {
-    color: var(--color-palm-green);
+    color: var(--color-bamboo-green);
     text-decoration: underline;
     text-underline-offset: 3px;
     font-weight: 600;
-    min-height: 24px;
-    display: inline-flex;
-    align-items: center;
+    word-break: break-word;
   }
 
   .privacy-actions {
     display: flex;
     gap: 14px;
     flex-wrap: wrap;
-    margin-top: 16px;
+    margin-top: 12px;
     padding-top: 24px;
-    border-top: 1px solid #F0E6D2;
+    border-top: 1px solid var(--color-sand-light);
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 24px;
-    border-radius: 8px;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     min-height: 44px;
     text-decoration: none;
     transition: all 0.2s ease;
+    font-family: inherit;
   }
 
   .btn-primary {
-    background: var(--color-warm-wood);
-    color: #1A1A18;
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
   }
 
   .btn-primary:hover {
-    background: #B37D2F;
+    background: var(--color-lantern-amber-hover);
   }
 
   .btn-outline {
     background: transparent;
-    color: var(--color-palm-green);
+    color: var(--color-palm-green) !important;
     border: 1.5px solid var(--color-palm-green);
   }
 
   .btn-outline:hover {
-    background: var(--color-sand);
+    background: rgba(15, 61, 42, 0.08);
   }
 
   @media (max-width: 768px) {
     .page-header {
-      padding: 32px 0 24px;
+      padding: 36px 0 28px;
     }
 
     .privacy-content {
-      padding-top: 32px;
+      padding-top: 36px;
     }
 
-    .privacy-card {
+    .privacy-body {
       padding: 24px 20px;
     }
 
@@ -193,6 +196,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     .privacy-actions .btn {
       width: 100%;
+      text-align: center;
     }
   }
 </style>

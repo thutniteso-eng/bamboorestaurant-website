@@ -28,8 +28,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
 <style>
   .not-found-page {
-    background: var(--color-sand-light);
-    color: var(--color-dark-bg);
+    background: var(--color-sand);
+    color: var(--color-ink);
     min-height: 60vh;
     display: flex;
     align-items: center;
@@ -45,25 +45,25 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   .not-found-card {
     background: #FFFFFF;
-    border: 1px solid #E6D8C0;
-    border-radius: 12px;
-    padding: 44px 32px;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 48px 36px;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
   }
 
   .error-badge {
     font-family: var(--font-display);
     font-size: 20px;
     font-weight: 700;
-    color: var(--color-warm-wood);
+    color: var(--color-palm-green);
     background: var(--color-sand-light);
     padding: 4px 16px;
     border-radius: 20px;
-    border: 1px solid #E6D8C0;
+    border: 1px solid var(--color-rule-sand);
   }
 
   .page-title {
@@ -72,22 +72,23 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     font-weight: 700;
     margin: 0;
     color: var(--color-palm-green);
+    letter-spacing: -0.5px;
   }
 
   .page-desc {
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1.6;
-    color: #4B5563;
+    color: var(--color-muted);
     margin: 0;
     max-width: 440px;
   }
 
   .nav-actions {
     display: flex;
-    gap: 12px;
+    gap: 14px;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: 16px;
+    margin-top: 14px;
     width: 100%;
   }
 
@@ -95,32 +96,34 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 12px 24px;
-    border-radius: 8px;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 16px;
     min-height: 44px;
     text-decoration: none;
     transition: all 0.2s ease;
+    font-family: inherit;
   }
 
   .btn-primary {
-    background: var(--color-warm-wood);
-    color: #1A1A18;
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
   }
 
   .btn-primary:hover {
-    background: #B37D2F;
+    background: var(--color-lantern-amber-hover);
   }
 
   .btn-outline {
     background: transparent;
-    color: var(--color-palm-green);
+    color: var(--color-palm-green) !important;
     border: 1.5px solid var(--color-palm-green);
   }
 
   .btn-outline:hover {
-    background: var(--color-sand);
+    background: rgba(15, 61, 42, 0.08);
   }
 
   @media (max-width: 768px) {
@@ -138,6 +141,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     .nav-actions .btn {
       width: 100%;
+      text-align: center;
     }
   }
 </style>
