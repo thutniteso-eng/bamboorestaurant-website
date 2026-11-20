@@ -3,9 +3,10 @@
 // Exit code 1 if any check fails. Screenshots + report in tests/qa-out/.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.argv[2] || 'http://localhost:4321';
-const OUT = new URL('./qa-out/', import.meta.url).pathname;
+const OUT = fileURLToPath(new URL('./qa-out/', import.meta.url));
 fs.mkdirSync(OUT, { recursive: true });
 
 // Phones first (most guests), then tablet, landscape phone and desktop.

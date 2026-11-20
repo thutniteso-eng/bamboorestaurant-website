@@ -49,7 +49,7 @@
 
   @media (max-width: 768px) {
     .site-footer {
-      padding-bottom: 120px; /* Space for fixed mobile quick actions bar */
+      padding-bottom: 140px; /* Safe clearance for fixed bottom quick action bar */
     }
   }
 
@@ -94,6 +94,10 @@
     color: var(--color-muted-dark-bg);
     text-decoration: underline;
     text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 0;
   }
 
   .footer-link:hover {

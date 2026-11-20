@@ -42,7 +42,7 @@ for (const id of featuredIds) {
   isHome={true}
 >
   <!-- 1. HERO SECTION -->
-  <section class="hero-section" aria-label="Welcome">
+  <section class="hero-section" aria-label="Welcome" data-hero>
     <div class="hero-bg-wrap">
       <Picture
         src={heroImg}
@@ -631,6 +631,15 @@ for (const id of featuredIds) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 56px;
+  }
+
+  @media (max-width: 768px) {
+    .story-content-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding-top: 32px;
+      padding-bottom: 24px;
+    }
   }
 
   .story-text {

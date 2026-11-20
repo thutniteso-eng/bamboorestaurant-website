@@ -66,6 +66,9 @@ export interface SiteFacts {
 // Category 11: "Dịch vụ khác" (sunbed item 68, already represented in beach & massage section)
 export const HIDDEN_CATEGORY_IDS = [11];
 
+// Menu dish IDs that have confirmed real restaurant photos (empty by default per owner instruction: "some are real, some are from internet")
+export const REAL_PHOTO_IDS: number[] = [];
+
 // Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
 export const API_BASE = import.meta.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1';
 
