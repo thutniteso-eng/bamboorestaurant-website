@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9b690314aa24d3d8600d5388996c61295ca6c1244208cedf47b65a98b1dc65b4",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -49,7 +49,18 @@
     "learnBeach": "Plage et massages",
     "bookTitle": "Réserver une table",
     "bookLead": "Gratuit, sans acompte. Réservations de 9h00 à 21h00 ; nous confirmons par e-mail ou WhatsApp.",
-    "heroNote": "La réservation est gratuite et sans acompte."
+    "heroNote": "La réservation est gratuite et sans acompte.",
+    "waButton": "Écrivez-nous sur WhatsApp",
+    "checkAvailability": "Voir les disponibilités",
+    "guestsShort": "Personnes",
+    "tableLabel": "Table",
+    "areaSandShort": "Sur le sable",
+    "areaHallShort": "Dans la salle en bambou",
+    "talkPrefix": "Vous préférez appeler ? Composez le",
+    "reviewsPrefix": "Avis des clients :",
+    "and": "et",
+    "sunbed1": "Transat, moins d'une heure",
+    "sunbed2": "Transat, 1 heure ou plus, jusqu'à la fermeture"
   },
   "menu": {
     "metaTitle": "Menu et prix | Bamboo Restaurant Phu Quoc",

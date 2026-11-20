@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9b690314aa24d3d8600d5388996c61295ca6c1244208cedf47b65a98b1dc65b4",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -49,7 +49,18 @@
     "learnBeach": "Strand und Massage",
     "bookTitle": "Tisch reservieren",
     "bookLead": "Kostenlos, keine Anzahlung. Reservierungen von 9:00 bis 21:00 Uhr; wir bestätigen per E-Mail oder WhatsApp.",
-    "heroNote": "Die Reservierung ist kostenlos und ohne Anzahlung."
+    "heroNote": "Die Reservierung ist kostenlos und ohne Anzahlung.",
+    "waButton": "Schreiben Sie uns auf WhatsApp",
+    "checkAvailability": "Verfügbarkeit prüfen",
+    "guestsShort": "Personen",
+    "tableLabel": "Tisch",
+    "areaSandShort": "Im Sand",
+    "areaHallShort": "In der Bambushalle",
+    "talkPrefix": "Lieber telefonieren? Rufen Sie an:",
+    "reviewsPrefix": "Gästebewertungen:",
+    "and": "und",
+    "sunbed1": "Sonnenliege, unter 1 Stunde",
+    "sunbed2": "Sonnenliege, ab 1 Stunde, bis zur Schließung"
   },
   "menu": {
     "metaTitle": "Speisekarte und Preise | Bamboo Restaurant Phu Quoc",

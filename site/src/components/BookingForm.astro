@@ -259,6 +259,22 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const maxDateObj = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
       const maxStr = toYMD(maxDateObj);
 
+      // Prefill from the home-page booking strip (?date=&time=&guests=&area=)
+      const qs = new URLSearchParams(window.location.search);
+      const setIfValid = (el: HTMLInputElement | HTMLSelectElement | null, v: string | null) => {
+        if (!el || !v) return;
+        if (el instanceof HTMLSelectElement) {
+          if (Array.from(el.options).some((o) => o.value === v)) el.value = v;
+        } else {
+          el.value = v;
+        }
+      };
+      const qDate = qs.get('date');
+      if (dateInput && qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate) && qDate >= todayStr && qDate <= maxStr) dateInput.value = qDate;
+      setIfValid(timeSelect, qs.get('time'));
+      setIfValid(widget.querySelector('#booking-guests') as HTMLSelectElement | null, qs.get('guests'));
+      setIfValid(widget.querySelector('#booking-area') as HTMLSelectElement | null, qs.get('area'));
+
       if (dateInput) {
         dateInput.min = todayStr;
         dateInput.max = maxStr;

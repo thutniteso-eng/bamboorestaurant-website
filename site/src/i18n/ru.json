@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9b690314aa24d3d8600d5388996c61295ca6c1244208cedf47b65a98b1dc65b4",
+  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -49,7 +49,18 @@
     "learnBeach": "Пляж и массаж",
     "bookTitle": "Забронировать стол",
     "bookLead": "Бесплатно, без депозита. Бронирование с 9:00 до 21:00; подтверждаем по электронной почте или WhatsApp.",
-    "heroNote": "Бронирование бесплатное, без предоплаты."
+    "heroNote": "Бронирование бесплатное, без предоплаты.",
+    "waButton": "Напишите нам в WhatsApp",
+    "checkAvailability": "Проверить наличие мест",
+    "guestsShort": "Гости",
+    "tableLabel": "Место",
+    "areaSandShort": "На песке",
+    "areaHallShort": "В бамбуковом зале",
+    "talkPrefix": "Удобнее позвонить? Звоните:",
+    "reviewsPrefix": "Отзывы гостей:",
+    "and": "и",
+    "sunbed1": "Шезлонг, меньше часа",
+    "sunbed2": "Шезлонг, от часа и дольше, до закрытия"
   },
   "menu": {
     "metaTitle": "Меню и цены | Bamboo Restaurant Phu Quoc",
