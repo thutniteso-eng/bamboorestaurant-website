@@ -83,7 +83,15 @@ if [ "$ACTION" = "rollback" ]; then
     PREV_SHA=$(basename "$PREV_RELEASE")
     echo "=== ROLLING BACK ${TARGET} TO PREVIOUS RELEASE: ${PREV_SHA} ==="
 
-    rsync -a --delete "${PREV_RELEASE}/" "${DOCROOT}/"
+    if command -v rsync >/dev/null 2>&1; then
+        rsync -a --delete \
+              --exclude='.htaccess' \
+              --exclude='.htpasswd' \
+              "${PREV_RELEASE}/" "${DOCROOT}/"
+    else
+        find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
+        cp -a "${PREV_RELEASE}/." "${DOCROOT}/"
+    fi
     echo "$PREV_SHA" > "$MARKER_FILE"
 
     echo "Rollback to ${PREV_SHA} successful."
@@ -230,10 +238,15 @@ mkdir -p "$DOCROOT"
 
 # Sync release files to docroot (keeping .htaccess and .htpasswd if they exist in docroot)
 echo "Deploying release to ${DOCROOT}..."
-rsync -a --delete \
-      --exclude='.htaccess' \
-      --exclude='.htpasswd' \
-      "${RELEASE_PATH}/" "${DOCROOT}/"
+if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete \
+          --exclude='.htaccess' \
+          --exclude='.htpasswd' \
+          "${RELEASE_PATH}/" "${DOCROOT}/"
+else
+    find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
+    cp -a "${RELEASE_PATH}/." "${DOCROOT}/"
+fi
 
 # Record deployment marker
 echo "$COMMIT_SHA" > "$MARKER_FILE"
