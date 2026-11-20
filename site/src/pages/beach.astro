@@ -113,11 +113,11 @@ import swingSea from '@/assets/images/swing-sea.jpg';
           </div>
           <div class="beach-media">
             <Picture
-              src={sunsetSwing}
+              src={swingSea}
               formats={['avif', 'webp']}
               widths={[360, 640, 960]}
               sizes="(max-width: 768px) 100vw, 540px"
-              alt="Swing under evening string lights with sunset glowing across the sea"
+              alt="Swing on the sand looking out over the sea"
               class="beach-photo"
               loading="lazy"
             />
@@ -131,22 +131,11 @@ import swingSea from '@/assets/images/swing-sea.jpg';
         <div class="gallery-grid">
           <div class="gallery-item">
             <Picture
-              src={swingSea}
+              src={beachPano1}
               formats={['avif', 'webp']}
               widths={[320, 480, 640]}
-              sizes="(max-width: 768px) 100vw, 360px"
-              alt="Swing on the sand looking out over the sea"
-              class="gallery-photo"
-              loading="lazy"
-            />
-          </div>
-          <div class="gallery-item">
-            <Picture
-              src={seaCalm}
-              formats={['avif', 'webp']}
-              widths={[320, 480, 640]}
-              sizes="(max-width: 768px) 100vw, 360px"
-              alt="Sea water under the afternoon sky"
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 280px"
+              alt="Panoramic view across Ong Lang Beach"
               class="gallery-photo"
               loading="lazy"
             />
@@ -156,8 +145,30 @@ import swingSea from '@/assets/images/swing-sea.jpg';
               src={beachPano2}
               formats={['avif', 'webp']}
               widths={[320, 480, 640]}
-              sizes="(max-width: 768px) 100vw, 360px"
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 280px"
               alt="View across Ong Lang Beach with sand and trees"
+              class="gallery-photo"
+              loading="lazy"
+            />
+          </div>
+          <div class="gallery-item">
+            <Picture
+              src={seaCalm}
+              formats={['avif', 'webp']}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 280px"
+              alt="Sea water under the afternoon sky"
+              class="gallery-photo"
+              loading="lazy"
+            />
+          </div>
+          <div class="gallery-item">
+            <Picture
+              src={sunsetSwing}
+              formats={['avif', 'webp']}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 280px"
+              alt="Sunset glowing over Ong Lang Beach with evening string lights"
               class="gallery-photo"
               loading="lazy"
             />
@@ -365,8 +376,14 @@ import swingSea from '@/assets/images/swing-sea.jpg';
 
   .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 1024px) {
+    .gallery-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
   .gallery-photo {

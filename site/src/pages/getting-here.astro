@@ -22,10 +22,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       <div class="directions-grid">
         <!-- Directions Column -->
         <div class="directions-col">
-          <div class="directions-card">
+          <section class="directions-section" aria-label="Finding the restaurant">
             <h2 class="card-heading">Finding the restaurant</h2>
             
-            <div class="address-box">
+            <div class="address-section">
               <p class="address-title">Official address</p>
               <p class="address-text">
                 Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang<br />
@@ -56,7 +56,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
               </div>
             </div>
 
-            <div class="road-pickup-box">
+            <div class="road-pickup-section">
               <h3 class="pickup-heading">Road Pick-up via WhatsApp</h3>
               <p class="pickup-text">
                 The lane down to the beach is narrow and can be dark at night. If you feel unsure or need a hand, send us a quick message when you reach the road:
@@ -73,12 +73,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
                 Our staff or family will walk up to the road to meet you and guide you down to your table.
               </p>
             </div>
-          </div>
+          </section>
         </div>
 
         <!-- Map Column -->
         <div class="map-col">
-          <div class="map-card">
+          <section class="map-section" aria-label="Location map">
             <div class="map-header">
               <h2 class="card-heading">Location map</h2>
               <a
@@ -110,7 +110,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
               <a href="/book" class="btn btn-primary full-btn">Book a table</a>
               <a href="/menu" class="btn btn-outline full-btn">View menu</a>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>
@@ -184,19 +184,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   .directions-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
+    gap: 48px;
     align-items: start;
   }
 
-  .directions-card,
-  .map-card {
-    background: #FFFFFF;
-    border: 1px solid var(--color-rule-sand);
-    border-radius: var(--radius-btn);
-    padding: 32px;
+  .directions-section,
+  .map-section {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 28px;
   }
 
   .card-heading {
@@ -208,11 +204,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     letter-spacing: -0.5px;
   }
 
-  .address-box {
-    background: var(--color-sand-light);
-    border: 1px solid var(--color-rule-sand);
-    border-radius: var(--radius-btn);
-    padding: 18px 20px;
+  .address-section {
+    border-top: 1px solid var(--color-rule-sand);
+    border-bottom: 1px solid var(--color-rule-sand);
+    padding: 16px 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -270,14 +265,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     color: var(--color-ink);
   }
 
-  .road-pickup-box {
-    background: var(--color-sand-light);
-    border: 1px solid var(--color-rule-sand);
-    border-radius: var(--radius-btn);
-    padding: 22px;
+  .road-pickup-section {
+    border-top: 1px solid var(--color-rule-sand);
+    padding-top: 20px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .pickup-heading {
