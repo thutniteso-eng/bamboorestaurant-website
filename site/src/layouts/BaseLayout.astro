@@ -41,6 +41,8 @@ const ogImage = await getImage({
   format: 'jpeg'
 });
 const ogImageUrl = `${siteOrigin}${ogImage.src}`;
+// Restaurant JSON-LD gets the real built hero image (the old /images/hero-sunset.jpg path does not exist).
+const jsonLd = schema && schema['@type'] === 'Restaurant' ? { ...schema, image: ogImageUrl } : schema;
 
 const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
 ---
@@ -84,8 +86,8 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
     <meta name="twitter:image" content={ogImageUrl} />
 
     <!-- Schema.org JSON-LD -->
-    {schema && (
-      <script type="application/ld+json" set:html={JSON.stringify(schema, null, 2)} />
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd, null, 2)} />
     )}
   </head>
   <body>

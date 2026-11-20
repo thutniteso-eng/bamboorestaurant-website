@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 function failOnOwnerMarkersInProduction() {
   return {
@@ -23,6 +24,8 @@ function failOnOwnerMarkersInProduction() {
             }
           };
           scanDir(path.resolve('./src'));
+          // Translations must come from the current en.json (see tests/i18n-check.mjs).
+          execFileSync(process.execPath, ['tests/i18n-check.mjs'], { stdio: 'inherit' });
         }
       }
     }

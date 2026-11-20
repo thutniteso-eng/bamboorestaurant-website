@@ -11,7 +11,6 @@ export function getRestaurantSchema(lang: Locale) {
     '@context': 'https://schema.org',
     '@type': 'Restaurant',
     name: 'Bamboo Restaurant',
-    image: `${siteOrigin}/images/hero-sunset.jpg`,
     telephone: '+84989259626',
     url: homeUrl,
     menu: menuUrl,
@@ -23,7 +22,6 @@ export function getRestaurantSchema(lang: Locale) {
       streetAddress: 'Tổ 5, Khu phố Ông Lang, Cửa Dương',
       addressLocality: 'Đặc khu Phú Quốc',
       addressRegion: 'Tỉnh An Giang',
-      postalCode: '920000',
       addressCountry: 'VN'
     },
     geo: {
