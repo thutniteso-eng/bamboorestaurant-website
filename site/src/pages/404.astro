@@ -1,0 +1,147 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page Not Found (404) | Bamboo Restaurant Phu Quoc"
+  description="The page you were looking for could not be found. Return to Bamboo Restaurant home, explore our menu, or book a table."
+  isHome={false}
+>
+  <main id="main-content" class="not-found-page">
+    <div class="container not-found-container">
+      <div class="not-found-card">
+        <span class="error-badge">404</span>
+        <h1 class="page-title">Page not found</h1>
+        <p class="page-desc">
+          The page you are looking for doesn't exist or has moved. Come join us on the beach instead:
+        </p>
+
+        <div class="nav-actions">
+          <a href="/" class="btn btn-primary">Home</a>
+          <a href="/menu" class="btn btn-outline">Our Menu</a>
+          <a href="/book" class="btn btn-outline">Book a table</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .not-found-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 72px 0;
+  }
+
+  .not-found-container {
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .not-found-card {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 48px 36px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .error-badge {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    background: var(--color-sand-light);
+    padding: 4px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--color-rule-sand);
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 36px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .page-desc {
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--color-muted);
+    margin: 0;
+    max-width: 440px;
+  }
+
+  .nav-actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 14px;
+    width: 100%;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
+    font-weight: 600;
+    font-size: 16px;
+    min-height: 44px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: var(--color-lantern-amber-hover);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green) !important;
+    border: 1.5px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover {
+    background: rgba(15, 61, 42, 0.08);
+  }
+
+  @media (max-width: 768px) {
+    .not-found-page {
+      padding: 40px 0;
+    }
+
+    .not-found-card {
+      padding: 32px 20px;
+    }
+
+    .nav-actions {
+      flex-direction: column;
+    }
+
+    .nav-actions .btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,417 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Questions & FAQ | Bamboo Restaurant Phu Quoc"
+  description="Common questions about Bamboo Restaurant on Ong Lang Beach: opening hours, table booking, payment methods, takeaway, children and directions."
+  isHome={false}
+>
+  <main id="main-content" class="questions-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">Questions & Answers</h1>
+        <p class="page-subtitle">
+          Everything you need to know about dining, reservations, and visiting Bamboo Restaurant.
+        </p>
+      </div>
+    </header>
+
+    <div class="container questions-content">
+      <div class="faq-list">
+        <!-- 1. Hours & Season -->
+        <details class="faq-item" open>
+          <summary class="faq-summary">
+            <span class="faq-q">What are your opening hours?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              We are open daily from 9:00 AM to 11:00 PM.
+            </p>
+            <p>
+              <strong>Rainy season closure:</strong> Bamboo Restaurant closes annually from 1 June to 31 August for the rainy season, and reopens on 1 September.
+            </p>
+          </div>
+        </details>
+
+        <!-- 2. Reservations & Deposit -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">Do I need to make a reservation or pay a deposit?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              Reservations are 100% free and <strong>require no deposit</strong> for any area or time slot.
+            </p>
+            <p>
+              Bookable slots are available every 30 minutes from 9:00 AM to 9:00 PM (25 continuous slots daily). You can choose between tables on the sand or inside the open bamboo hall.
+            </p>
+            <p>
+              <a href="/book" class="faq-link">Book a table online</a> or message us on WhatsApp if your plans change.
+            </p>
+          </div>
+        </details>
+
+        <!-- 3. Payment Methods -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">What payment methods do you accept?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              We accept cash (Vietnamese dong), cards and bank transfer.
+            </p>
+          </div>
+        </details>
+
+        <!-- 4. Vegetarian Dishes -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">Do you have vegetarian dishes?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              While we are primarily a seafood restaurant, our menu includes the following freshly prepared vegetable dishes:
+            </p>
+            <ul class="faq-dish-list">
+              <li>Stir-Fried Morning-Glory With Garlic</li>
+              <li>Stir-Fried Broccoli with Garlic</li>
+              <li>Stir-Fried Cabbage With Garlic</li>
+              <li>Boiled Morning Glory</li>
+              <li>Boiled Mixed Vegetables</li>
+              <li>Salad</li>
+              <li>Stir-Fried Noodles with Vegetables</li>
+            </ul>
+            <p>
+              Please let our staff know about any dietary requirements or preferences when you order.
+            </p>
+          </div>
+        </details>
+
+        <!-- 5. Takeaway & Delivery -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">Do you offer takeaway or delivery?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              <strong>Takeaway:</strong> Yes, takeaway is offered directly at the restaurant.
+            </p>
+            <p>
+              <strong>Delivery:</strong> We do not offer food delivery service.
+            </p>
+          </div>
+        </details>
+
+        <!-- 6. Children & Families -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">Is the restaurant suitable for children?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              Yes, children are welcome. There is a swing on the beach by the water.
+            </p>
+          </div>
+        </details>
+
+        <!-- 7. Large Groups -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">Can we book for a large group?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              You can book online for groups up to 30 guests on our <a href="/book" class="faq-link">booking page</a>.
+            </p>
+            <p>
+              For parties larger than 30 guests, please contact us directly on WhatsApp (+84 989 259 626) so our family can arrange seating in the bamboo hall or on the beach.
+            </p>
+          </div>
+        </details>
+
+        <!-- 8. Getting Here & Pick-up -->
+        <details class="faq-item">
+          <summary class="faq-summary">
+            <span class="faq-q">How do we reach the restaurant? Is there road pick-up?</span>
+            <span class="faq-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="faq-answer">
+            <p>
+              We are located at Tổ 5, Khu phố Ông Lang, near Dinh Bà at Ong Lang Beach. Guests walk about 200 metres from the road down to the beach.
+            </p>
+            <p>
+              Because the lane can be narrow and dark after sunset, if you message or call us on WhatsApp (+84 989 259 626), our staff will come out to the road to meet you and guide you down.
+            </p>
+            <p>
+              Read full directions on our <a href="/getting-here" class="faq-link">Getting Here page</a>.
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <!-- Still have questions card -->
+      <div class="help-card">
+        <h2 class="help-title">Still have a question?</h2>
+        <p class="help-desc">
+          Send us a message directly. Phương and our family are always happy to answer.
+        </p>
+        <div class="help-actions">
+          <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            WhatsApp +84 989 259 626
+          </a>
+          <a href="/book" class="btn btn-outline">Book a table</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .questions-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -1px;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .questions-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .faq-item {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    overflow: hidden;
+  }
+
+  .faq-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    min-height: 48px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--color-palm-green);
+    list-style: none;
+    user-select: none;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-summary:hover {
+    background: var(--color-sand-light);
+  }
+
+  .faq-q {
+    flex: 1;
+    padding-right: 16px;
+  }
+
+  .faq-chevron {
+    font-size: 16px;
+    transition: transform 0.2s ease;
+    color: var(--color-palm-green);
+  }
+
+  .faq-item[open] .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-answer {
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--color-sand-light);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .faq-answer p {
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 14px 0 0;
+    color: var(--color-ink);
+  }
+
+  .faq-dish-list {
+    margin: 4px 0 8px 20px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .faq-dish-list li {
+    font-size: 15px;
+    color: var(--color-ink);
+  }
+
+  .faq-link {
+    color: var(--color-bamboo-green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 600;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Help card */
+  .help-card {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 36px 32px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .help-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .help-desc {
+    font-size: 16px;
+    color: var(--color-muted);
+    max-width: 500px;
+    margin: 0;
+  }
+
+  .help-actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
+    font-weight: 600;
+    font-size: 16px;
+    min-height: 44px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: var(--color-lantern-amber-hover);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green) !important;
+    border: 1.5px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover {
+    background: rgba(15, 61, 42, 0.08);
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .questions-content {
+      padding-top: 36px;
+      gap: 36px;
+    }
+
+    .faq-summary {
+      font-size: 16px;
+      padding: 14px 16px;
+    }
+
+    .faq-answer {
+      padding: 0 16px 16px;
+    }
+
+    .help-card {
+      padding: 28px 20px;
+    }
+
+    .help-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .help-actions .btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>

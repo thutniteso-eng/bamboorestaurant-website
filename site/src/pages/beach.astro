@@ -1,0 +1,414 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { Picture } from 'astro:assets';
+
+import beachPano1 from '@/assets/images/beach-panorama-1.jpg';
+import beachPano2 from '@/assets/images/beach-panorama-2.jpg';
+import seaClear from '@/assets/images/sea-clear-water.jpg';
+import seaCalm from '@/assets/images/sea-calm.jpg';
+import sunsetSwing from '@/assets/images/sunset-string-lights-swing.jpg';
+import swingSea from '@/assets/images/swing-sea.jpg';
+---
+
+<BaseLayout
+  title="Beach & Relax — Sunbeds, Massage & Sunset | Bamboo Restaurant Phu Quoc"
+  description="Spend the day on Ong Lang Beach with comfortable sunbeds, beach massage, and a swing by the water. Free table booking with no deposit."
+  isHome={false}
+>
+  <main id="main-content" class="beach-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">Beach & Relax</h1>
+        <p class="page-subtitle">
+          Sunbeds on the sand, massage by the sea, and a swing a few steps from the water.
+        </p>
+      </div>
+    </header>
+
+    <div class="container beach-content">
+      <!-- Section 1: Beach & Sunbeds -->
+      <section class="beach-block" aria-label="Sunbeds">
+        <div class="beach-grid">
+          <div class="beach-text">
+            <h2 class="section-title">Sunbeds with cushions</h2>
+            <p class="section-lead">
+              Spend a quiet morning or afternoon on Ong Lang Beach. Our sunbeds come with comfortable cushions, placed right on the sand facing the sea.
+            </p>
+            <div class="price-list">
+              <div class="price-row">
+                <span class="price-label">Sunbed, under 1 hour (cushion included)</span>
+                <strong class="price-val">50,000 ₫</strong>
+              </div>
+              <div class="price-row">
+                <span class="price-label">Sunbed, 1 hour or longer, until we close (cushion included)</span>
+                <strong class="price-val">100,000 ₫</strong>
+              </div>
+            </div>
+          </div>
+          <div class="beach-media">
+            <Picture
+              src={beachPano1}
+              formats={['avif', 'webp']}
+              widths={[360, 640, 960]}
+              sizes="(max-width: 768px) 100vw, 540px"
+              alt="Panoramic view of Ong Lang Beach with sea water and beach chairs on the sand"
+              class="beach-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Massage -->
+      <section class="beach-block" aria-label="Beachside massage">
+        <div class="beach-grid reverse">
+          <div class="beach-text">
+            <h2 class="section-title">Beachside massage</h2>
+            <p class="section-lead">
+              Body and foot massage, a few steps from the sea.
+            </p>
+            <div class="price-list">
+              <div class="price-row">
+                <span class="price-label">Body massage, 60 minutes</span>
+                <strong class="price-val">400,000 ₫</strong>
+              </div>
+              <div class="price-row">
+                <span class="price-label">Foot massage, 60 minutes</span>
+                <strong class="price-val">300,000 ₫</strong>
+              </div>
+            </div>
+            <p class="section-note">
+              Ask our staff on arrival or message us on WhatsApp to check availability.
+            </p>
+          </div>
+          <div class="beach-media">
+            <Picture
+              src={seaClear}
+              formats={['avif', 'webp']}
+              widths={[360, 640, 960]}
+              sizes="(max-width: 768px) 100vw, 540px"
+              alt="Clear turquoise sea water gently lapping the shore at Ong Lang Beach"
+              class="beach-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Swing by the water -->
+      <section class="beach-block" aria-label="Beach swing">
+        <div class="beach-grid">
+          <div class="beach-text">
+            <h2 class="section-title">The swing by the water</h2>
+            <p class="section-lead">
+              There is a swing by the water for children, with the open sea behind it. Come in the late afternoon if you want the sunset.
+            </p>
+            <div class="beach-actions">
+              <a href="/book" class="btn btn-primary">Book a table for sunset</a>
+              <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                WhatsApp +84 989 259 626
+              </a>
+            </div>
+          </div>
+          <div class="beach-media">
+            <Picture
+              src={sunsetSwing}
+              formats={['avif', 'webp']}
+              widths={[360, 640, 960]}
+              sizes="(max-width: 768px) 100vw, 540px"
+              alt="Swing under evening string lights with sunset glowing across the sea"
+              class="beach-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Photo Gallery -->
+      <section class="gallery-block" aria-label="Beach photo gallery">
+        <h2 class="gallery-title">A day at Ong Lang Beach</h2>
+        <div class="gallery-grid">
+          <div class="gallery-item">
+            <Picture
+              src={swingSea}
+              formats={['avif', 'webp']}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 768px) 100vw, 360px"
+              alt="Swing on the sand looking out over the sea"
+              class="gallery-photo"
+              loading="lazy"
+            />
+          </div>
+          <div class="gallery-item">
+            <Picture
+              src={seaCalm}
+              formats={['avif', 'webp']}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 768px) 100vw, 360px"
+              alt="Sea water under the afternoon sky"
+              class="gallery-photo"
+              loading="lazy"
+            />
+          </div>
+          <div class="gallery-item">
+            <Picture
+              src={beachPano2}
+              formats={['avif', 'webp']}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 768px) 100vw, 360px"
+              alt="View across Ong Lang Beach with sand and trees"
+              class="gallery-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .beach-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -1px;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Main Content: space-separated sections, no card boxes */
+  .beach-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 72px;
+  }
+
+  .beach-block {
+    position: relative;
+  }
+
+  .beach-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .beach-grid.reverse {
+    direction: rtl;
+  }
+
+  .beach-grid.reverse > * {
+    direction: ltr;
+  }
+
+  .beach-text {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.5vw, 36px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .section-lead {
+    font-size: 17px;
+    line-height: 1.6;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  /* Hairline price list per design-v2 */
+  .price-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 6px;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-rule-sand);
+  }
+
+  .price-row:last-child {
+    border-bottom: 1px solid var(--color-rule-sand);
+  }
+
+  .price-label {
+    font-size: 16px;
+    color: var(--color-ink);
+  }
+
+  .price-val {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    white-space: nowrap;
+  }
+
+  .section-note {
+    font-size: 14px;
+    color: var(--color-muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .beach-actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 26px;
+    border-radius: var(--radius-btn);
+    font-weight: 600;
+    font-size: 16px;
+    min-height: 44px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: var(--color-lantern-amber-hover);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green) !important;
+    border: 1.5px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover {
+    background: rgba(15, 61, 42, 0.08);
+  }
+
+  .beach-photo {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-img);
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    display: block;
+  }
+
+  /* Gallery Block */
+  .gallery-block {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-rule-sand);
+  }
+
+  .gallery-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .gallery-photo {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-img);
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    display: block;
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .beach-content {
+      padding-top: 36px;
+      gap: 48px;
+    }
+
+    .beach-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .beach-grid.reverse {
+      direction: ltr;
+    }
+
+    .gallery-grid {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .beach-actions {
+      flex-direction: column;
+    }
+
+    .beach-actions .btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>

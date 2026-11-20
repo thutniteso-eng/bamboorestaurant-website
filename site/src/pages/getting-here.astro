@@ -1,0 +1,469 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Getting Here & Pick-up Service | Bamboo Restaurant Phu Quoc"
+  description="How to find Bamboo Restaurant on Ong Lang Beach, Phu Quoc. Walking directions from the road, free staff pick-up via WhatsApp, and map."
+  isHome={false}
+>
+  <main id="main-content" class="getting-here-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">Getting Here</h1>
+        <p class="page-subtitle">
+          How to reach Bamboo Restaurant on Ong Lang Beach, with free road pick-up if you need assistance.
+        </p>
+      </div>
+    </header>
+
+    <div class="container getting-here-content">
+      <div class="directions-grid">
+        <!-- Directions Column -->
+        <div class="directions-col">
+          <div class="directions-card">
+            <h2 class="card-heading">Finding the restaurant</h2>
+            
+            <div class="address-box">
+              <p class="address-title">Official address</p>
+              <p class="address-text">
+                Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang<br />
+                <span class="landmark">(Area near Dinh Bà, Bãi biển Ông Lang)</span>
+              </p>
+            </div>
+
+            <div class="step-guide">
+              <div class="step-item">
+                <span class="step-num">1</span>
+                <div class="step-desc">
+                  <strong>Head for Ong Lang Beach:</strong> open our address in Google Maps.
+                </div>
+              </div>
+
+              <div class="step-item">
+                <span class="step-num">2</span>
+                <div class="step-desc">
+                  <strong>Walk ~200 m to the sand:</strong> From the road, a narrow lane leads about 200 metres down to the beach where the restaurant is.
+                </div>
+              </div>
+
+              <div class="step-item">
+                <span class="step-num">3</span>
+                <div class="step-desc">
+                  <strong>Follow our sign:</strong> Look for the Bamboo sign on the beach.
+                </div>
+              </div>
+            </div>
+
+            <div class="road-pickup-box">
+              <h3 class="pickup-heading">Road Pick-up via WhatsApp</h3>
+              <p class="pickup-text">
+                The lane down to the beach is narrow and can be dark at night. If you feel unsure or need a hand, send us a quick message when you reach the road:
+              </p>
+              <div class="pickup-actions">
+                <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                  WhatsApp: +84 989 259 626
+                </a>
+                <a href="tel:+84989259626" class="btn btn-phone">
+                  Call: 0989 259 626
+                </a>
+              </div>
+              <p class="pickup-sub">
+                Our staff or family will walk up to the road to meet you and guide you down to your table.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map Column -->
+        <div class="map-col">
+          <div class="map-card">
+            <div class="map-header">
+              <h2 class="card-heading">Location map</h2>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="maps-external-link"
+              >
+                Open in Google Maps
+              </a>
+            </div>
+
+            <!-- Click to load map embed container -->
+            <div class="map-container" id="mapWrapper">
+              <div class="map-placeholder" id="mapPlaceholder">
+                <div class="placeholder-content">
+                  <p class="placeholder-title">Bamboo Restaurant, Ong Lang Beach</p>
+                  <p class="placeholder-note">
+                    To protect your privacy and speed up the page, Google Maps only loads when you request it.
+                  </p>
+                  <button type="button" class="btn btn-primary" id="btnLoadMap" aria-label="Load interactive Google Map">
+                    Click to load Google Maps
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="map-footer-links">
+              <a href="/book" class="btn btn-primary full-btn">Book a table</a>
+              <a href="/menu" class="btn btn-outline full-btn">View menu</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const loadBtn = document.getElementById('btnLoadMap');
+  const wrapper = document.getElementById('mapWrapper');
+  const placeholder = document.getElementById('mapPlaceholder');
+
+  loadBtn?.addEventListener('click', () => {
+    if (!wrapper || !placeholder) return;
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://maps.google.com/maps?q=10.2485472,103.9448954&z=16&output=embed';
+    iframe.width = '100%';
+    iframe.height = '100%';
+    iframe.style.border = '0';
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    iframe.title = 'Google Maps location of Bamboo Restaurant';
+    
+    placeholder.remove();
+    wrapper.appendChild(iframe);
+  });
+</script>
+
+<style>
+  .getting-here-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -1px;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .getting-here-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+  }
+
+  .directions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .directions-card,
+  .map-card {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .card-heading {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .address-box {
+    background: var(--color-sand-light);
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .address-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .address-text {
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .landmark {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .step-guide {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-desc {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+
+  .road-pickup-box {
+    background: var(--color-sand-light);
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pickup-heading {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+  }
+
+  .pickup-text {
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .pickup-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .pickup-sub {
+    font-size: 14px;
+    color: var(--color-muted);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  /* Map column */
+  .map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .maps-external-link {
+    color: var(--color-palm-green);
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .map-container {
+    width: 100%;
+    height: 380px;
+    border-radius: var(--radius-img);
+    overflow: hidden;
+    background: #EBE5D8;
+    position: relative;
+    border: 1px solid var(--color-rule-sand);
+  }
+
+  .map-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  .placeholder-content {
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .placeholder-title {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .placeholder-note {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .map-footer-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 6px;
+  }
+
+  .full-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 24px;
+    border-radius: var(--radius-btn);
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 44px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Primary button: brand amber with ink text (contrast 8.8:1) */
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: var(--color-lantern-amber-hover);
+  }
+
+  .btn-phone {
+    background: var(--color-palm-green);
+    color: var(--color-sand) !important;
+    border: none;
+  }
+
+  .btn-phone:hover {
+    background: #003D1F;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green) !important;
+    border: 1.5px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover {
+    background: rgba(15, 61, 42, 0.08);
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .getting-here-content {
+      padding-top: 36px;
+    }
+
+    .directions-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .directions-card,
+    .map-card {
+      padding: 24px 18px;
+    }
+
+    .pickup-actions {
+      flex-direction: column;
+    }
+
+    .pickup-actions .btn {
+      width: 100%;
+    }
+
+    .map-footer-links {
+      grid-template-columns: 1fr;
+    }
+
+    .map-container {
+      height: 300px;
+    }
+  }
+</style>
