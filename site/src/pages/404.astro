@@ -1,25 +1,29 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { useTranslations, getLocalizedPath, DEFAULT_LOCALE } from '@/i18n';
+
+const t = useTranslations(DEFAULT_LOCALE);
 ---
 
 <BaseLayout
-  title="Page Not Found (404) | Bamboo Restaurant Phu Quoc"
-  description="The page you were looking for could not be found. Return to Bamboo Restaurant home, explore our menu, or book a table."
-  isHome={false}
+  title={t('notFound.metaTitle')}
+  description={t('notFound.metaDescription')}
+  lang={DEFAULT_LOCALE}
+  transparent={false}
 >
   <main id="main-content" class="not-found-page">
     <div class="container not-found-container">
       <div class="not-found-card">
         <span class="error-badge">404</span>
-        <h1 class="page-title">Page not found</h1>
+        <h1 class="page-title">{t('notFound.pageTitle')}</h1>
         <p class="page-desc">
-          The page you are looking for doesn't exist or has moved. Come join us on the beach instead:
+          {t('notFound.pageSubtitle')}
         </p>
 
         <div class="nav-actions">
-          <a href="/" class="btn btn-primary">Home</a>
-          <a href="/menu" class="btn btn-outline">Our Menu</a>
-          <a href="/book" class="btn btn-outline">Book a table</a>
+          <a href={getLocalizedPath('/', DEFAULT_LOCALE)} class="btn btn-primary">{t('notFound.backHome')}</a>
+          <a href={getLocalizedPath('/menu', DEFAULT_LOCALE)} class="btn btn-outline">{t('notFound.viewMenu')}</a>
+          <a href={getLocalizedPath('/book', DEFAULT_LOCALE)} class="btn btn-outline">{t('notFound.bookTable')}</a>
         </div>
       </div>
     </div>
@@ -61,87 +65,84 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     font-weight: 700;
     color: var(--color-palm-green);
     background: var(--color-sand-light);
-    padding: 4px 16px;
-    border-radius: 20px;
     border: 1px solid var(--color-rule-sand);
+    padding: 4px 14px;
+    border-radius: 9999px;
   }
 
   .page-title {
     font-family: var(--font-display);
-    font-size: clamp(28px, 4vw, 36px);
+    font-size: clamp(32px, 4vw, 44px);
     font-weight: 700;
     margin: 0;
     color: var(--color-palm-green);
-    letter-spacing: -0.5px;
   }
 
   .page-desc {
-    font-size: 17px;
-    line-height: 1.6;
+    font-size: 16px;
+    line-height: 1.5;
     color: var(--color-muted);
-    margin: 0;
     max-width: 440px;
+    margin: 0;
   }
 
   .nav-actions {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: 14px;
-    width: 100%;
+    margin-top: 8px;
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 13px 26px;
-    border-radius: var(--radius-btn);
+    padding: 12px 20px;
+    font-size: 15px;
     font-weight: 600;
-    font-size: 16px;
-    min-height: 44px;
+    border-radius: var(--radius-btn);
     text-decoration: none;
-    transition: all 0.2s ease;
-    font-family: inherit;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
   }
 
   .btn-primary {
     background: var(--color-lantern-amber);
     color: var(--color-ink) !important;
-    border: none;
   }
 
-  .btn-primary:hover {
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
     background: var(--color-lantern-amber-hover);
+    outline: none;
   }
 
   .btn-outline {
     background: transparent;
-    color: var(--color-palm-green) !important;
-    border: 1.5px solid var(--color-palm-green);
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
   }
 
-  .btn-outline:hover {
-    background: rgba(15, 61, 42, 0.08);
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
   }
 
-  @media (max-width: 768px) {
-    .not-found-page {
-      padding: 40px 0;
-    }
-
+  @media (max-width: 600px) {
     .not-found-card {
       padding: 32px 20px;
     }
 
     .nav-actions {
       flex-direction: column;
+      width: 100%;
     }
 
     .nav-actions .btn {
       width: 100%;
-      text-align: center;
     }
   }
 </style>

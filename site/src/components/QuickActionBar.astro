@@ -1,9 +1,18 @@
 ---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  currentLang?: string;
+}
+
+const { currentLang = DEFAULT_LOCALE } = Astro.props;
+const lang: Locale = isValidLocale(currentLang) ? currentLang : DEFAULT_LOCALE;
+const t = useTranslations(lang);
 ---
 
 <nav class="quick-action-bar" aria-label="Quick actions">
-  <a href="/book" class="action-btn btn-book">Book</a>
-  <a href="tel:+84989259626" class="action-btn btn-call">Call</a>
+  <a href={getLocalizedPath('/book', lang)} class="action-btn btn-book">{t('common.quickBook')}</a>
+  <a href="tel:+84989259626" class="action-btn btn-call">{t('common.call')}</a>
   <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="action-btn btn-whatsapp">WhatsApp</a>
 </nav>
 
@@ -50,22 +59,16 @@
       padding: 10px 2px;
     }
 
-    .btn-book:hover {
-      background: var(--color-lantern-amber-hover);
-      color: var(--color-ink);
-    }
-
-    .btn-call,
-    .btn-whatsapp {
+    .btn-call {
+      background: rgba(243, 231, 207, 0.15);
       color: var(--color-sand);
-      border: 1.5px solid var(--color-sand);
-      padding: 9px 2px;
+      border: 1px solid rgba(243, 231, 207, 0.25);
     }
 
-    .btn-call:hover,
-    .btn-whatsapp:hover {
-      background: rgba(243, 231, 207, 0.1);
-      color: #FFFFFF;
+    .btn-whatsapp {
+      background: rgba(243, 231, 207, 0.15);
+      color: var(--color-sand);
+      border: 1px solid rgba(243, 231, 207, 0.25);
     }
   }
 </style>

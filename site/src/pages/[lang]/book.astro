@@ -1,0 +1,13 @@
+---
+import BookView from '@/views/BookView.astro';
+import { LOCALES } from '@/i18n';
+
+export function getStaticPaths() {
+  return LOCALES.filter(l => l !== 'en').map(lang => ({
+    params: { lang }
+  }));
+}
+
+const { lang } = Astro.params;
+---
+<BookView lang={lang} />

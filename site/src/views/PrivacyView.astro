@@ -1,0 +1,242 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+---
+
+<BaseLayout
+  title={t('privacy.metaTitle')}
+  description={t('privacy.metaDescription')}
+  lang={currentLocale}
+  transparent={false}
+>
+  <main id="main-content" class="privacy-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">{t('privacy.pageTitle')}</h1>
+        <p class="page-subtitle">
+          {t('privacy.pageSubtitle')}
+        </p>
+      </div>
+    </header>
+
+    <div class="container privacy-content">
+      <article class="privacy-article">
+        <section class="privacy-section">
+          <h2 class="section-heading">{t('privacy.keepTitle')}</h2>
+          <p class="privacy-text">
+            {t('privacy.keepP')}
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2 class="section-heading">{t('privacy.whyTitle')}</h2>
+          <p class="privacy-text">
+            {t('privacy.whyP')}
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2 class="section-heading">{t('privacy.notSoldTitle')}</h2>
+          <p class="privacy-text">
+            {t('privacy.notSoldP')}
+          </p>
+        </section>
+
+        <section class="privacy-section">
+          <h2 class="section-heading">{t('privacy.deleteTitle')}</h2>
+          <p class="privacy-text">
+            {t('privacy.deleteP')}
+          </p>
+          <div class="privacy-contacts">
+            <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="contact-pill">
+              WhatsApp +84 989 259 626
+            </a>
+            <a href="mailto:bamboorestaurant.vn@gmail.com" class="contact-pill">
+              bamboorestaurant.vn@gmail.com
+            </a>
+          </div>
+        </section>
+      </article>
+
+      <div class="privacy-back">
+        <a href={getLocalizedPath('/', currentLocale)} class="btn btn-outline">{t('common.backToHome')}</a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .privacy-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+    min-height: 100vh;
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -1px;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .privacy-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+    max-width: 760px;
+  }
+
+  .privacy-article {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 40px;
+  }
+
+  .privacy-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .privacy-text {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    margin: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .privacy-contacts {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .contact-pill {
+    display: inline-flex;
+    align-items: center;
+    background: var(--color-sand-light);
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 10px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-palm-green);
+    text-decoration: none;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    transition: background 0.15s ease;
+  }
+
+  .contact-pill:hover,
+  .contact-pill:focus-visible {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink);
+    border-color: var(--color-lantern-amber);
+    outline: none;
+  }
+
+  .privacy-back {
+    margin-top: 32px;
+    text-align: center;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: var(--radius-btn);
+    text-decoration: none;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .privacy-content {
+      padding-top: 36px;
+    }
+
+    .privacy-article {
+      padding: 24px 18px;
+      gap: 28px;
+    }
+
+    .privacy-contacts {
+      flex-direction: column;
+    }
+
+    .contact-pill {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+</style>

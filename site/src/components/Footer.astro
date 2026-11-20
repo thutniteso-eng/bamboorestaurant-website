@@ -1,18 +1,30 @@
 ---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  currentLang?: string;
+}
+
+const { currentLang = DEFAULT_LOCALE } = Astro.props;
+const lang: Locale = isValidLocale(currentLang) ? currentLang : DEFAULT_LOCALE;
+const t = useTranslations(lang);
 ---
 
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
       <img src="/images/logo-light.png" alt="Bamboo Restaurant" width="168" height="44" class="footer-logo" />
-      <p class="footer-address">Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang (khu vực Dinh Bà – Bãi biển Ông Lang)</p>
+      <p class="footer-address">
+        {t('common.addressText')}<br />
+        <span class="footer-sub">({t('common.landmarkText')})</span>
+      </p>
     </div>
 
     <div class="footer-col">
       <p class="footer-heading">Hours</p>
       <p class="footer-text">
-        Every day, 9am to 11pm<br />
-        <span class="footer-sub">Closed for the rainy season, 1 June to 31 August</span>
+        {t('common.openDaily')}<br />
+        <span class="footer-sub">{t('common.closedSeasonNotice')}</span>
       </p>
     </div>
 
@@ -30,8 +42,8 @@
     <div class="footer-col">
       <p class="footer-heading">More</p>
       <p class="footer-text">
-        <a href="/questions" class="footer-link">Questions</a><br />
-        <a href="/privacy" class="footer-link">Privacy</a>
+        <a href={getLocalizedPath('/questions', lang)} class="footer-link">{t('nav.questions')}</a><br />
+        <a href={getLocalizedPath('/privacy', lang)} class="footer-link">{t('nav.privacy')}</a>
       </p>
     </div>
   </div>
@@ -100,12 +112,14 @@
     padding: 3px 0;
   }
 
-  .footer-link:hover {
-    color: #FFFFFF;
+  .footer-link:hover,
+  .footer-link:focus-visible {
+    color: var(--color-lantern-amber);
+    outline: none;
   }
 
   .footer-reviews {
-    margin-top: 12px;
+    margin-top: 8px;
     font-size: 14px;
     color: var(--color-muted-extra);
   }

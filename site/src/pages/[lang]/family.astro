@@ -1,0 +1,13 @@
+---
+import FamilyView from '@/views/FamilyView.astro';
+import { LOCALES } from '@/i18n';
+
+export function getStaticPaths() {
+  return LOCALES.filter(l => l !== 'en').map(lang => ({
+    params: { lang }
+  }));
+}
+
+const { lang } = Astro.params;
+---
+<FamilyView lang={lang} />
