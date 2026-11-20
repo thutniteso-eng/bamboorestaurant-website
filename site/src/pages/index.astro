@@ -2,8 +2,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import BookingForm from '@/components/BookingForm.astro';
-import { Picture, Image } from 'astro:assets';
-import { getMenu, formatPrice, type MenuItem } from '@/lib/api';
+import { Picture, Image, getImage } from 'astro:assets';
+import { getMenu, formatPrice, REAL_PHOTO_IDS, type MenuItem } from '@/lib/api';
 
 // Assets
 import heroImg from '@/assets/images/hero-sunset.jpg';
@@ -33,6 +33,16 @@ for (const id of featuredIds) {
     throw new Error(`CRITICAL BUILD ERROR: Featured menu item ID ${id} not found in API response!`);
   }
   featuredDishes.push(dish);
+}
+
+// Dialog photos for the featured dishes: local tuna photo, otherwise real remote photos only (optimised, no hotlinking).
+const dialogImg = new Map<number, string>();
+for (const dish of featuredDishes) {
+  if (dish.id === 17) {
+    dialogImg.set(17, (await getImage({ src: tunaImg, width: 720, format: 'webp' })).src);
+  } else if (REAL_PHOTO_IDS.includes(dish.id) && dish.image_url) {
+    dialogImg.set(dish.id, (await getImage({ src: dish.image_url, width: 720, height: 720, format: 'webp' })).src);
+  }
 }
 ---
 
@@ -95,7 +105,7 @@ for (const id of featuredIds) {
             name_vi: dish.name_vi,
             price: displayPrice,
             description: dish.description,
-            image_url: dish.image_url,
+            image_url: dialogImg.get(dish.id) ?? null,
             ingredients: dish.ingredients,
             serving_size: dish.serving_size
           });

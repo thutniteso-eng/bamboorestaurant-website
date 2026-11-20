@@ -1,11 +1,22 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS } from '@/lib/api';
 
 // Fetch all menu categories from API at build time (hidden categories like "Dịch vụ khác" are filtered out)
 const categories = await getMenu('en');
+
+// Dialog photos: optimised copies built into dist/ (no hotlinking), real photos only.
+const dialogImg = new Map<number, string>();
+for (const cat of categories) {
+  for (const it of cat.items) {
+    if (REAL_PHOTO_IDS.includes(it.id) && it.image_url) {
+      const img = await getImage({ src: it.image_url, width: 720, height: 720, format: 'webp' });
+      dialogImg.set(it.id, img.src);
+    }
+  }
+}
 ---
 
 <BaseLayout
@@ -53,7 +64,7 @@ const categories = await getMenu('en');
                 name_vi: item.name_vi,
                 price: displayPrice,
                 description: item.description,
-                image_url: hasRealPhoto ? item.image_url : null,
+                image_url: dialogImg.get(item.id) ?? null,
                 ingredients: item.ingredients,
                 serving_size: item.serving_size,
                 tags: item.tags

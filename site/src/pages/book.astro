@@ -43,10 +43,10 @@ import BookingForm from '@/components/BookingForm.astro';
                 <strong>Hours:</strong> Open daily 9:00 AM – 11:00 PM. Bookable slots available from 9:00 AM to 9:00 PM.
               </li>
               <li class="info-item">
-                <strong>Sunset dinner:</strong> For the best sunset view over the Gulf of Thailand, we recommend booking between 17:00 and 17:30.
+                <strong>Sunset:</strong> Ong Lang faces west. Come in the late afternoon if you want the sunset.
               </li>
               <li class="info-item">
-                <strong>Large groups (8+):</strong> Please mention in the notes if you would like custom whole fish or seafood barbecue arrangements.
+                <strong>Large groups:</strong> Book online for up to 30 guests. For more, message us on WhatsApp.
               </li>
               <li class="info-item">
                 <strong>Rainy season closure:</strong> Closed annually from June 1 to August 31. Reopens September 1.
@@ -233,13 +233,14 @@ import BookingForm from '@/components/BookingForm.astro';
     transition: background 0.15s ease, color 0.15s ease;
   }
 
+  /* Brand amber with ink text (white on WhatsApp green fails AA contrast). */
   .btn-whatsapp {
-    background: #25D366;
-    color: #FFFFFF;
+    background: #E9A23B;
+    color: #17221B;
   }
 
   .btn-whatsapp:hover {
-    background: #1EBE5D;
+    background: #D48F29;
   }
 
   .btn-call {

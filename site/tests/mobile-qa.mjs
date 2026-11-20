@@ -108,6 +108,8 @@ for (const vp of VIEWPORTS) {
       // 6. Bottom action bar must not hide the end of the page.
       const bar = [...document.querySelectorAll('body *')].find(el => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().bottom >= window.innerHeight - 1 && el.getBoundingClientRect().height < 140 && visible(el));
       if (bar) {
+        // Force instant scrolling: with `scroll-behavior: smooth` the measurement would run mid-animation.
+        document.documentElement.style.scrollBehavior = 'auto';
         window.scrollTo(0, document.documentElement.scrollHeight);
         const last = [...document.querySelectorAll('footer a, footer p')].filter(visible).pop();
         if (last) { const lb = last.getBoundingClientRect(), bb = bar.getBoundingClientRect(); if (lb.bottom > bb.top + 1) out.fixedCover = `action bar covers "${last.textContent.trim().slice(0, 30)}"`; }

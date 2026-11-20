@@ -67,7 +67,9 @@ export interface SiteFacts {
 export const HIDDEN_CATEGORY_IDS = [11];
 
 // Menu dish IDs that have confirmed real restaurant photos (empty by default per owner instruction: "some are real, some are from internet")
-export const REAL_PHOTO_IDS: number[] = [];
+// Owner-confirmed real photos (FACTS_REGISTER, 2026-11-20) + packaged drinks where the maker's
+// photo is acceptable. Any other dish shows the sand tile. Claude maintains this list.
+export const REAL_PHOTO_IDS: number[] = [1, 5, 16, 17, 50, 51, 53, 54, 55, 56, 57, 61, 65, 66, 67];
 
 // Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
 export const API_BASE = import.meta.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1';
