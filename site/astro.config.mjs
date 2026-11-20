@@ -36,6 +36,13 @@ export default defineConfig({
   build: {
     format: 'directory'
   },
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh'],
+    routing: {
+      prefixDefaultLocale: false
+    }
+  },
   image: {
     domains: ['bamboorestaurant.vn', 'staging.bamboorestaurant.vn']
   },

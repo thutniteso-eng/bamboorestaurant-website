@@ -1,6 +1,15 @@
 ---
 // DishDetailDialog.astro — Accessible dish detail dialog (Desktop modal & Phone bottom sheet)
 // Under 2.5 KB vanilla client JS, handles Esc, backdrop click, focus trap, and restores focus.
+import { useTranslations, getLocalizedPath, DEFAULT_LOCALE, isValidLocale, type Locale } from '@/i18n';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
 ---
 
 <dialog id="dishDialog" class="dish-dialog" aria-modal="true" aria-labelledby="dialogTitle">
@@ -33,16 +42,16 @@
       </div>
 
       <p class="dialog-allergy">
-        Allergies or dietary needs? Tell our staff before you order.
+        {t('menu.allergyNotice')}
       </p>
 
       <p id="dialogViName" class="dialog-vi-name" hidden></p>
     </div>
 
     <div class="dialog-actions">
-      <a href="/#book" class="dialog-btn dialog-btn-book">Book a table</a>
+      <a href={getLocalizedPath('/book', currentLocale)} class="dialog-btn dialog-btn-book">{t('nav.bookTable')}</a>
       <a id="dialogWaBtn" href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="dialog-btn dialog-btn-wa">
-        Ask on WhatsApp
+        {t('menu.askWhatsApp')}
       </a>
     </div>
   </div>

@@ -1,0 +1,13 @@
+---
+import MenuView from '@/views/MenuView.astro';
+import { LOCALES } from '@/i18n';
+
+export function getStaticPaths() {
+  return LOCALES.filter(l => l !== 'en').map(lang => ({
+    params: { lang }
+  }));
+}
+
+const { lang } = Astro.params;
+---
+<MenuView lang={lang} />
