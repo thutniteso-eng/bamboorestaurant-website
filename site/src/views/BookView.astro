@@ -107,12 +107,13 @@ const t = useTranslations(currentLocale);
 
   .book-page-title {
     font-family: var(--font-display);
-    font-size: clamp(36px, 5vw, 52px);
+    font-size: clamp(28px, 5vw, 52px);
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
     margin: 0;
     color: var(--color-sand);
-    letter-spacing: -1px;
+    letter-spacing: -0.5px;
+    overflow-wrap: break-word;
   }
 
   .book-page-subtitle {
@@ -247,7 +248,7 @@ const t = useTranslations(currentLocale);
 
   @media (max-width: 900px) {
     .book-layout-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 32px;
     }
 
@@ -255,10 +256,25 @@ const t = useTranslations(currentLocale);
       padding: 0;
       background: transparent;
       border: none;
+      min-width: 0;
+    }
+
+    .book-info-col {
+      min-width: 0;
     }
 
     .info-card {
       padding: 20px 16px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .info-card {
+      padding: 16px 12px;
+    }
+    .contact-btn {
+      padding: 10px 12px;
+      font-size: 14px;
     }
   }
 </style>

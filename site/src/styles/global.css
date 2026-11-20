@@ -58,6 +58,10 @@ html[lang="zh"] {
   box-sizing: border-box;
 }
 
+h1, h2, h3, h4, h5, h6, p, li, a, span, button, input, textarea, select {
+  overflow-wrap: break-word;
+}
+
 html {
   font-family: var(--font-body);
   font-size: 18px;
@@ -126,6 +130,16 @@ textarea:focus-visible {
   .container {
     padding-left: var(--gutter-mobile);
     padding-right: var(--gutter-mobile);
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --gutter-mobile: 12px;
+  }
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }
 
