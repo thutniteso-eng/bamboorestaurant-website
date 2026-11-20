@@ -178,7 +178,7 @@ if [ -z "$RESP" ]; then
     exit 1
 fi
 
-ARTIFACT_ID=$(echo "$RESP" | python3 -c '
+ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -187,11 +187,19 @@ try:
     for a in arts:
         name = a.get("name", "")
         if name == target and not a.get("expired", False):
-            print(a.get("id", ""))
+            wf = a.get("workflow_run") or {}
+            art_id = str(a.get("id", ""))
+            branch = str(wf.get("head_branch", ""))
+            sha = str(wf.get("head_sha", ""))
+            print(f"{art_id}\t{branch}\t{sha}")
             break
 except Exception:
     pass
 ' 2>/dev/null || true)
+
+ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
+WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
+WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
 
 if [ -z "$ARTIFACT_ID" ]; then
     echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
@@ -199,7 +207,24 @@ if [ -z "$ARTIFACT_ID" ]; then
     exit 1
 fi
 
-echo "Found artifact ID: ${ARTIFACT_ID} for ${ARTIFACT_NAME}"
+echo "Found artifact ID: ${ARTIFACT_ID} for ${ARTIFACT_NAME} (branch: ${WORKFLOW_BRANCH}, sha: ${WORKFLOW_SHA})"
+
+# Check: workflow_run commit sha match
+if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
+    echo "FATAL: Artifact workflow_run.head_sha '${WORKFLOW_SHA}' does not match target commit '${COMMIT_SHA}'."
+    exit 1
+fi
+
+# Check: only deploy artifacts built from staging (item 2)
+if [ "$WORKFLOW_BRANCH" != "staging" ]; then
+    if [ "$IS_DRY_RUN" -eq 1 ]; then
+        echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not 'staging'."
+        echo "                  Real deployment requires branch 'staging' (only artifacts built from staging may be deployed)."
+    else
+        echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected 'staging'. Only artifacts built from staging may be deployed."
+        exit 1
+    fi
+fi
 
 if [ "$IS_DRY_RUN" -eq 1 ]; then
     echo "Dry-run check: Artifact exists and can be fetched."
@@ -222,7 +247,8 @@ if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
     exit 1
 fi
 
-# Unpack to release dir
+# Clean release dir before unpack (item 4)
+rm -rf "$RELEASE_PATH"
 mkdir -p "$RELEASE_PATH"
 echo "Unpacking artifact to ${RELEASE_PATH}..."
 unzip -q -o "$TMP_ZIP" -d "$RELEASE_PATH"
@@ -230,6 +256,27 @@ unzip -q -o "$TMP_ZIP" -d "$RELEASE_PATH"
 # Verify required files in release
 if [ ! -f "${RELEASE_PATH}/index.html" ] || [ ! -f "${RELEASE_PATH}/robots.txt" ]; then
     echo "FATAL: Unpacked release is missing index.html or robots.txt."
+    rm -rf "$RELEASE_PATH"
+    exit 1
+fi
+
+# Refuse server-executable or config files in release (item 3)
+FORBIDDEN_FILES=$(find "$RELEASE_PATH" -type f \( \
+    -name '*.php' -o \
+    -name '*.phtml' -o \
+    -name '*.phar' -o \
+    -name '*.cgi' -o \
+    -name '*.pl' -o \
+    -name '*.py' -o \
+    -name '*.sh' -o \
+    -name '.htaccess' -o \
+    -name '.user.ini' \
+\) 2>/dev/null || true)
+
+if [ -n "$FORBIDDEN_FILES" ]; then
+    echo "FATAL: Release contains forbidden server-executable or configuration files:"
+    echo "$FORBIDDEN_FILES"
+    rm -rf "$RELEASE_PATH"
     exit 1
 fi
 
