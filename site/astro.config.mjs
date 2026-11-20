@@ -1,4 +1,33 @@
 import { defineConfig } from 'astro/config';
+import fs from 'node:fs';
+import path from 'node:path';
+
+function failOnOwnerMarkersInProduction() {
+  return {
+    name: 'fail-on-owner-markers',
+    hooks: {
+      'astro:build:start': async () => {
+        if (process.env.PUBLIC_SITE_ENV === 'production') {
+          const scanDir = (dir) => {
+            const entries = fs.readdirSync(dir, { withFileTypes: true });
+            for (const entry of entries) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                scanDir(fullPath);
+              } else if (/\.(astro|html|js|ts|md|json)$/.test(entry.name)) {
+                const content = fs.readFileSync(fullPath, 'utf8');
+                if (content.includes('{{OWNER:')) {
+                  throw new Error(`[CONTENT RULE] Unresolved {{OWNER: marker found in ${fullPath} during production build!`);
+                }
+              }
+            }
+          };
+          scanDir(path.resolve('./src'));
+        }
+      }
+    }
+  };
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -9,5 +38,6 @@ export default defineConfig({
   },
   image: {
     domains: ['bamboorestaurant.vn', 'staging.bamboorestaurant.vn']
-  }
+  },
+  integrations: [failOnOwnerMarkersInProduction()]
 });

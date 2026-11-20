@@ -1,0 +1,382 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { Picture } from 'astro:assets';
+
+import bambooHallImg from '@/assets/images/bamboo-hall.jpg';
+import signNightImg from '@/assets/images/sign-night.jpg';
+import heroImg from '@/assets/images/hero-sunset.jpg';
+---
+
+<BaseLayout
+  title="Our Family — Phương & Bamboo Restaurant | Ong Lang Beach, Phu Quoc"
+  description="Meet Phương (cô chủ) and her family who run Bamboo Restaurant on Ong Lang Beach, Phu Quoc. Cooking, serving, and welcoming guests every day."
+  isHome={false}
+>
+  <main id="main-content" class="family-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">Our Family</h1>
+        <p class="page-subtitle">
+          Phương (cô chủ) and her family welcoming you to Ong Lang Beach.
+        </p>
+      </div>
+    </header>
+
+    <div class="container family-content">
+      <!-- Section 1: Who we are -->
+      <section class="family-section">
+        <div class="section-grid">
+          <div class="section-text">
+            <span class="eyebrow">Family run</span>
+            <h2 class="section-heading">Welcome from Phương</h2>
+            <p>
+              Bamboo Restaurant is run directly by Phương (cô chủ) and her family. We take care of cooking in the kitchen, serving tables by the water, and welcoming guests from around the world.
+            </p>
+            <p>
+              Whether you need recommendations from the day's catch or help with your order, our family members and staff speak English and are always happy to help.
+            </p>
+            <div class="highlight-box">
+              <p class="highlight-text">
+                "We want every guest to feel comfortable having dinner with their feet in the sand."
+              </p>
+              <span class="highlight-author">— Phương, Bamboo Restaurant</span>
+            </div>
+          </div>
+          <div class="section-media">
+            <Picture
+              src={bambooHallImg}
+              formats={['avif', 'webp']}
+              widths={[360, 640, 960]}
+              sizes="(max-width: 768px) 100vw, 540px"
+              alt="Inside the open-air bamboo dining hall with natural bamboo pillars and tables"
+              class="rounded-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Morning catch & cooking -->
+      <section class="family-section alt-layout">
+        <div class="section-grid reverse">
+          <div class="section-text">
+            <span class="eyebrow">Every morning</span>
+            <h2 class="section-heading">Seafood from the morning market</h2>
+            <p>
+              Every morning, we buy our seafood directly from local fishermen or the island market. What we serve each evening depends on what came in fresh that day.
+            </p>
+            <p>
+              Our dishes are prepared simply in the traditional Vietnamese way — grilled over charcoal, steamed with ginger and lemongrass, or tossed in garlic and tamarind.
+            </p>
+            <div class="family-facts">
+              <div class="fact-card">
+                <span class="fact-title">30 Tables</span>
+                <span class="fact-desc">20 tables set on the sand and 10 inside the open bamboo hall.</span>
+              </div>
+              <div class="fact-card">
+                <span class="fact-title">Daily Hours</span>
+                <span class="fact-desc">9:00 AM – 11:00 PM daily. Rainy season closure June 1 to August 31.</span>
+              </div>
+            </div>
+          </div>
+          <div class="section-media">
+            <Picture
+              src={signNightImg}
+              formats={['avif', 'webp']}
+              widths={[360, 610]}
+              sizes="(max-width: 768px) 100vw, 540px"
+              alt="Bamboo Restaurant sign lit up at night along the beach path"
+              class="rounded-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Join us -->
+      <section class="invite-section">
+        <div class="invite-card">
+          <h2 class="invite-title">Come have dinner with your feet in the sand</h2>
+          <p class="invite-desc">
+            Table reservations are free and need no deposit. If you are walking down from the main road at night, send us a message and we will meet you at the road.
+          </p>
+          <div class="invite-actions">
+            <a href="/book" class="btn btn-primary">Book a table</a>
+            <a href="/menu" class="btn btn-outline">Explore the menu</a>
+            <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+              WhatsApp +84 989 259 626
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .family-page {
+    background: var(--color-sand-light);
+    color: var(--color-dark-bg);
+  }
+
+  /* Page Header */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 44px 0 36px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 44px);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--color-sand);
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 18px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .family-content {
+    padding-top: 48px;
+    padding-bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+
+  .family-section {
+    background: #FFFFFF;
+    border: 1px solid #E6D8C0;
+    border-radius: 12px;
+    padding: 36px;
+  }
+
+  .section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .section-text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-warm-wood);
+  }
+
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3.5vw, 32px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--color-palm-green);
+  }
+
+  .section-text p {
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0;
+    color: var(--color-dark-bg);
+  }
+
+  .highlight-box {
+    background: var(--color-sand-light);
+    border-left: 4px solid var(--color-warm-wood);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin-top: 8px;
+  }
+
+  .highlight-text {
+    font-style: italic;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    color: var(--color-palm-green) !important;
+    margin: 0 0 6px 0 !important;
+  }
+
+  .highlight-author {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6B7280;
+  }
+
+  .family-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .fact-card {
+    background: var(--color-sand-light);
+    border: 1px solid #E6D8C0;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .fact-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+  }
+
+  .fact-desc {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #4B5563;
+  }
+
+  .rounded-photo {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    display: block;
+  }
+
+  /* Invite card */
+  .invite-section {
+    background: var(--color-palm-green);
+    border-radius: 12px;
+    padding: 44px 36px;
+    color: var(--color-sand);
+    text-align: center;
+  }
+
+  .invite-card {
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .invite-title {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3.5vw, 32px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-sand);
+  }
+
+  .invite-desc {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-muted-dark-bg);
+    margin: 0;
+  }
+
+  .invite-actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 44px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-warm-wood);
+    color: #1A1A18;
+  }
+
+  .btn-primary:hover {
+    background: #B37D2F;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-sand);
+    border: 1.5px solid var(--color-sand);
+  }
+
+  .btn-outline:hover {
+    background: rgba(243, 231, 207, 0.15);
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 32px 0 24px;
+    }
+
+    .family-content {
+      padding-top: 32px;
+      gap: 40px;
+    }
+
+    .family-section {
+      padding: 24px 20px;
+    }
+
+    .section-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .section-grid.reverse {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+
+    .family-facts {
+      grid-template-columns: 1fr;
+    }
+
+    .invite-section {
+      padding: 32px 20px;
+    }
+
+    .invite-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .invite-actions .btn {
+      width: 100%;
+    }
+  }
+</style>
