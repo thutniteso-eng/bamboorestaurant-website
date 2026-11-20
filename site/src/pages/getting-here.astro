@@ -38,21 +38,21 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
               <div class="step-item">
                 <span class="step-num">1</span>
                 <div class="step-desc">
-                  <strong>Head towards Ong Lang Beach:</strong> Follow the road towards Dinh Bà temple at Ong Lang.
+                  <strong>Head for Ong Lang Beach:</strong> open our address in Google Maps.
                 </div>
               </div>
 
               <div class="step-item">
                 <span class="step-num">2</span>
                 <div class="step-desc">
-                  <strong>Walk ~200 m to the sand:</strong> From the road, a narrow lane leads about 200 meters down through the trees directly to the beach where our restaurant sits.
+                  <strong>Walk ~200 m to the sand:</strong> From the road, a narrow lane leads about 200 metres down to the beach where the restaurant is.
                 </div>
               </div>
 
               <div class="step-item">
                 <span class="step-num">3</span>
                 <div class="step-desc">
-                  <strong>Follow our sign:</strong> You will see our lighted bamboo sign welcoming you to the beach tables and bamboo hall.
+                  <strong>Follow our sign:</strong> Look for the Bamboo sign on the beach.
                 </div>
               </div>
             </div>
@@ -83,12 +83,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <div class="map-header">
               <h2 class="card-heading">Interactive Map</h2>
               <a
-                href="https://maps.google.com/?q=Bamboo+Restaurant+Phu+Quoc"
+                href="https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="maps-external-link"
               >
-                Open in Google Maps ↗
+                Open in Google Maps
               </a>
             </div>
 
@@ -96,7 +96,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             <div class="map-container" id="mapWrapper">
               <div class="map-placeholder" id="mapPlaceholder">
                 <div class="placeholder-content">
-                  <span class="map-icon" aria-hidden="true">📍</span>
+                  
                   <p class="placeholder-title">Bamboo Restaurant, Ong Lang Beach</p>
                   <p class="placeholder-note">
                     To protect your privacy and speed up the page, Google Maps only loads when you request it.
@@ -127,7 +127,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   loadBtn?.addEventListener('click', () => {
     if (!wrapper || !placeholder) return;
     const iframe = document.createElement('iframe');
-    iframe.src = 'https://maps.google.com/maps?q=Bamboo+Restaurant+Phu+Quoc&t=&z=16&ie=UTF8&iwloc=&output=embed';
+    iframe.src = 'https://maps.google.com/maps?q=10.2485472,103.9448954&z=16&output=embed';
     iframe.width = '100%';
     iframe.height = '100%';
     iframe.style.border = '0';
