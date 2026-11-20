@@ -4,3 +4,5 @@ dist/
 .env
 .env.*
 tests/qa-out/
+.lighthouseci/
+lhci-reports/

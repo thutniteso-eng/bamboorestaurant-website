@@ -1,0 +1,85 @@
+name: Build & Verify Static Site
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging
+    paths:
+      - 'site/**'
+      - '.github/workflows/site.yml'
+  pull_request:
+    branches:
+      - staging
+    paths:
+      - 'site/**'
+      - '.github/workflows/site.yml'
+
+jobs:
+  build-and-test:
+    name: Build, QA & Lighthouse Audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify i18n copy integrity
+        run: npm run i18n:check
+
+      - name: Build static site with Astro
+        env:
+          PUBLIC_API_BASE: https://staging.bamboorestaurant.vn/api/public/v1
+          PUBLIC_SITE_ENV: preview
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start preview server
+        run: |
+          npx astro preview --port 4321 &
+          for i in {1..30}; do
+            if curl -s -o /dev/null http://localhost:4321/; then
+              echo "Preview server is ready on port 4321"
+              break
+            fi
+            echo "Waiting for preview server... ($i)"
+            sleep 1
+          done
+
+      - name: Run Mobile QA suite
+        env:
+          QA_PAGES: '/,/menu/,/book/,/beach/,/family/,/getting-here/,/questions/,/privacy/,/404.html,/vi/,/vi/menu/,/vi/book/,/ru/,/ru/menu/,/ru/book/,/ja/,/ja/menu/,/ja/book/'
+        run: npm run qa
+
+      - name: Run Lighthouse CI Mobile Audit
+        run: npm run lhci
+
+      - name: Upload site dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist-${{ github.sha }}
+          path: site/dist
+          retention-days: 30
+
+      - name: Upload Lighthouse reports artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports-${{ github.sha }}
+          path: site/lhci-reports
+          retention-days: 30
