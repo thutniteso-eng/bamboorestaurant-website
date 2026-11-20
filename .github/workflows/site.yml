@@ -72,7 +72,7 @@ jobs:
       - name: Upload site dist artifact
         uses: actions/upload-artifact@v4
         with:
-          name: site-dist-${{ github.sha }}
+          name: site-dist-${{ github.event.pull_request.head.sha || github.sha }}
           path: site/dist
           retention-days: 30
 
@@ -80,6 +80,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lighthouse-reports-${{ github.sha }}
+          name: lighthouse-reports-${{ github.event.pull_request.head.sha || github.sha }}
           path: site/lhci-reports
           retention-days: 30

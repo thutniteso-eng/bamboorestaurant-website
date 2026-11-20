@@ -149,9 +149,9 @@ fi
 
 # Query GitHub API for artifact named site-dist-<sha>
 ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
-echo "Querying GitHub Actions API for artifact '${ARTIFACT_NAME}'..."
+echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
 
-API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=5"
+API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?per_page=30"
 RESP=$(curl -s -f -H "Authorization: Bearer ${TOKEN}" \
              -H "Accept: application/vnd.github+json" \
              -H "User-Agent: Bamboo-Deploy-Site" \
@@ -168,14 +168,18 @@ import sys, json
 try:
     d = json.load(sys.stdin)
     arts = d.get("artifacts", [])
-    if arts:
-        print(arts[0].get("id", ""))
+    target = "site-dist-'"${COMMIT_SHA}"'"
+    for a in arts:
+        name = a.get("name", "")
+        if name == target or name.startswith(target):
+            print(a.get("id", ""))
+            break
 except Exception:
     pass
 ' 2>/dev/null || true)
 
 if [ -z "$ARTIFACT_ID" ]; then
-    echo "FATAL: Artifact '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
+    echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
     echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
     exit 1
 fi
