@@ -37,7 +37,9 @@ export default defineConfig({
   site: 'https://preview.bamboorestaurant.vn',
   output: 'static',
   build: {
-    format: 'directory'
+    format: 'directory',
+    // Inline page CSS: Lighthouse on CI flagged 4 render-blocking stylesheets on Home (perf 0.83).
+    inlineStylesheets: 'always'
   },
   i18n: {
     defaultLocale: 'en',
