@@ -402,9 +402,44 @@
                             </a>
                         </div>
                     </div>
+
+                    <div class="cms-card p-4 mt-3" id="posPinUnlockCard">
+                        <h6 class="fw-bold mb-2"><i class="fa-solid fa-unlock-keyhole text-warning me-2"></i>Mở Khóa PIN Nhân Viên POS</h6>
+                        <p class="small text-muted mb-2">Nếu nhân viên nhập sai PIN 5 lần (khóa 15 phút), Quản lý có thể mở khóa ngay tại đây:</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach(($posStaffList ?? []) as $ps)
+                                <div class="d-flex align-items-center gap-2 border rounded px-2 py-1 bg-light">
+                                    <span class="small fw-semibold">{{ $ps['name'] }}</span>
+                                    @if($ps['pin_locked'])
+                                        <span class="badge bg-danger">Đang khóa PIN</span>
+                                    @endif
+                                    <button type="button" class="btn btn-sm {{ $ps['pin_locked'] ? 'btn-warning fw-bold' : 'btn-outline-secondary' }} py-0 px-2" onclick="unlockPosStaffPin({{ $ps['user_id'] }}, this)">Mở khóa PIN</button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
+        <script>
+            async function unlockPosStaffPin(userId, btn) {
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await fetch('/bamboo/api/cms/action', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ action: 'unlock_staff_pin', user_id: userId })
+                    });
+                    const data = await res.json();
+                    alert(data.message || (data.ok ? 'Đã mở khóa PIN!' : 'Không thể mở khóa PIN!'));
+                    if (data.ok) window.location.reload();
+                } catch (e) {
+                    alert('Lỗi kết nối: ' + e.message);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+        </script>
 
         <!-- TAB 2: WEBSITE CMS EDITOR -->
         <div class="tab-pane fade {{ $activeTab === 'cms' ? 'show active' : '' }}" id="tab-cms">

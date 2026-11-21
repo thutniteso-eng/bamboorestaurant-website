@@ -2102,15 +2102,7 @@ class BambooSystemController extends Controller
 
         $isStaff = AdminAuth::check() || session('bamboo_staff_authenticated') === true;
         if (!$isStaff) {
-            $staffToken = $request->bearerToken()
-                ?: $request->header('X-Bamboo-Token')
-                ?: $request->input('token')
-                ?: $request->cookie('bamboo_pos_token');
-            if ($staffToken === '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a') {
-                $isStaff = true;
-            } elseif (!empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
-                $isStaff = DB::table('admin_users')->where('api_token', $staffToken)->where('status', 1)->exists();
-            }
+            $isStaff = \App\Services\BambooStaffTokenService::resolveUserIdFromRequest($request) !== null;
         }
         $orderSource = $request->input('order_source', 'qr');
 
@@ -3327,28 +3319,25 @@ class BambooSystemController extends Controller
 
         $staffUser = AdminAuth::getUser();
         $staffToken = '';
-        if ($staffUser && Schema::hasColumn('admin_users', 'api_token')) {
-            $staffToken = (string) ($staffUser->api_token ?? '');
-            if (empty($staffToken)) {
-                $staffToken = bin2hex(random_bytes(32));
-                DB::table('admin_users')->where('user_id', $staffUser->user_id)->update(['api_token' => $staffToken]);
-            }
-        }
-        if (empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
-            $firstStaff = DB::table('admin_users')->where('status', 1)->first();
-            if ($firstStaff) {
-                $staffToken = (string) ($firstStaff->api_token ?? '');
-                if (empty($staffToken)) {
-                    $staffToken = bin2hex(random_bytes(32));
-                    DB::table('admin_users')->where('user_id', $firstStaff->user_id)->update(['api_token' => $staffToken]);
-                }
-            }
-        }
+        $posStaffList = DB::table('admin_users')
+            ->where('status', 1)
+            ->orderBy('user_id')
+            ->get(['user_id', 'name', 'pos_role', 'super_user'])
+            ->map(function ($u) {
+                return [
+                    'user_id' => (int) $u->user_id,
+                    'name' => $u->name,
+                    'pos_role' => $u->pos_role ?? ($u->super_user ? 'manager' : 'waiter'),
+                    'pin_locked' => \App\Services\BambooStaffTokenService::isUserLocked((int) $u->user_id),
+                ];
+            })
+            ->values();
 
         return view('bamboo.admin-cms', [
             'activeTab' => $request->query('tab', 'overview'),
             'staffUser' => $staffUser,
             'staffToken' => $staffToken,
+            'posStaffList' => $posStaffList,
             'cms' => $cms,
             'cmsGrouped' => $cmsGrouped,
             'cmsSupportedLanguages' => $cmsSupportedLanguages,
@@ -3399,6 +3388,23 @@ class BambooSystemController extends Controller
             $request->merge($rawJson);
         }
         $action = trim((string) ($request->input('action') ?: ($rawJson['action'] ?? '')));
+
+        // --- POS STAFF PIN LOCKOUT UNLOCK (Manager only) ---
+        if ($action === 'unlock_staff_pin') {
+            $targetUserId = (int) $request->input('user_id', 0);
+            if ($targetUserId <= 0) {
+                return response()->json(['ok' => false, 'message' => 'Thiếu user_id cần mở khóa!'], 422);
+            }
+            $target = DB::table('admin_users')->where('user_id', $targetUserId)->first();
+            if (!$target) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy nhân viên!'], 404);
+            }
+            \App\Services\BambooStaffTokenService::clearUserLock($targetUserId);
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã mở khóa giới hạn PIN cho nhân viên {$target->name}!",
+            ]);
+        }
 
         // --- WI-FI QR ACTIONS (Nhiều Modem Internet) ---
         if ($action === 'save_wifi_network') {
@@ -5642,8 +5648,7 @@ class BambooSystemController extends Controller
             }
             $jobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $lang);
 
-            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}&token={$tokenParam}");
+            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}");
 
             return response()->json([
                 'ok' => true,
@@ -6581,13 +6586,11 @@ class BambooSystemController extends Controller
 
             $receiptJobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang);
 
-            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-
             return response()->json([
                 'ok' => true,
                 'session_id' => $session->id,
                 'receipt_job_id' => $receiptJobId,
-                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}"),
                 'message' => 'Đã thanh toán thành công! Bàn chuyển sang trạng thái [Đang Dọn Dẹp].',
             ]);
         }
@@ -7103,8 +7106,7 @@ class BambooSystemController extends Controller
             if ($isReceipt && !empty($payload['session_id'])) {
                 $sessId = (int) $payload['session_id'];
                 $rLang = $request->query('lang', $payload['lang'] ?? 'vi');
-                $tokenParam = $request->query('token', $request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}&token={$tokenParam}");
+                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}");
             }
 
             return view('bamboo.thermal-print', [
@@ -7636,6 +7638,16 @@ class BambooSystemController extends Controller
      */
     public function handleBankWebhook(Request $request): JsonResponse
     {
+        $secret = trim((string) (config('services.bamboo.bank_webhook_secret') ?: env('BANK_WEBHOOK_SECRET', '')));
+        if ($secret === '') {
+            return response()->json(['ok' => false, 'message' => 'Not Found'], 404);
+        }
+
+        $provided = (string) ($request->header('X-Webhook-Secret') ?: $request->header('X-Bamboo-Webhook-Secret') ?: '');
+        if ($provided === '' || !hash_equals($secret, $provided)) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized webhook caller'], 401);
+        }
+
         $payload = $request->all();
         // Support nested Casso / SePay array format `{"data": [{...}]}`
         if (isset($payload['data']) && is_array($payload['data']) && isset($payload['data'][0]) && is_array($payload['data'][0])) {
@@ -7793,8 +7805,6 @@ class BambooSystemController extends Controller
             } catch (\Throwable $e) {}
         }
 
-        $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-
         return response()->json([
             'ok' => true,
             'webhook_matched' => true,
@@ -7808,7 +7818,7 @@ class BambooSystemController extends Controller
             'tts_text' => $ttsText,
             'tts_url' => url('/bamboo/api/tts?text=' . urlencode($ttsText)),
             'receipt_job_id' => $receiptJobId,
-            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}"),
             'message' => $alertMessage,
         ]);
     }
@@ -7820,6 +7830,26 @@ class BambooSystemController extends Controller
      */
     public function parseVoiceOrder(Request $request): JsonResponse
     {
+        $staffUserId = AdminAuth::check()
+            ? (int) (AdminAuth::getId() ?: 1)
+            : \App\Services\BambooStaffTokenService::resolveUserIdFromRequest($request);
+
+        if ($staffUserId === null) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Vui lòng đăng nhập nhân viên để sử dụng gọi món bằng giọng nói.',
+            ], 401);
+        }
+
+        $voiceKey = "voice_parse_user:{$staffUserId}";
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($voiceKey, 30)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Bạn đang gửi yêu cầu quá nhanh (tối đa 30 lần/phút). Vui lòng thử lại sau giây lát.',
+            ], 429);
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($voiceKey, 60);
+
         $transcript = trim((string) $request->input('transcript', ''));
         if ($transcript === '') {
             return response()->json([
