@@ -2,6 +2,9 @@ name: Build & Verify Static Site
 
 on:
   workflow_dispatch:
+  schedule:
+    # 03:15 Asia/Ho_Chi_Minh every day (20:15 UTC); runs on the default branch (main)
+    - cron: '15 20 * * *'
   push:
     branches:
       - staging
@@ -92,7 +95,7 @@ jobs:
 
   build-production:
     name: Build & Verify Production (Main)
-    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -121,6 +124,13 @@ jobs:
           PUBLIC_SITE_ENV: production
           PUBLIC_SITE_URL: https://bamboorestaurant.vn
         run: npm run build
+
+      - name: Record API ETags in build-meta.json (used by the server's change check)
+        run: |
+          menu=$(curl -sfI "https://bamboorestaurant.vn/api/public/v1/menu?lang=en" | awk -F': ' 'tolower($1)=="etag"{print $2}' | tr -d '\r"')
+          site=$(curl -sfI "https://bamboorestaurant.vn/api/public/v1/site" | awk -F': ' 'tolower($1)=="etag"{print $2}' | tr -d '\r"')
+          printf '{"commit":"%s","built_at":"%s","menu_etag":"%s","site_etag":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$menu" "$site" > dist/build-meta.json
+          cat dist/build-meta.json
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

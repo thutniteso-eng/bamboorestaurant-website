@@ -38,8 +38,8 @@ fi
 
 # 2. Check for content updates via ETags
 echo "Checking API content ETags..."
-CURRENT_MENU_ETAG=$(curl -s -k -I "https://bamboorestaurant.vn/api/public/v1/menu?lang=en" | awk -F': ' '/[eE][tT]ag/ {print $2}' | tr -d '\r\n"' || echo "")
-CURRENT_SITE_ETAG=$(curl -s -k -I "https://bamboorestaurant.vn/api/public/v1/site" | awk -F': ' '/[eE][tT]ag/ {print $2}' | tr -d '\r\n"' || echo "")
+CURRENT_MENU_ETAG=$(curl -s -I "https://bamboorestaurant.vn/api/public/v1/menu?lang=en" | awk -F': ' '/[eE][tT]ag/ {print $2}' | tr -d '\r\n"' || echo "")
+CURRENT_SITE_ETAG=$(curl -s -I "https://bamboorestaurant.vn/api/public/v1/site" | awk -F': ' '/[eE][tT]ag/ {print $2}' | tr -d '\r\n"' || echo "")
 
 if [ -z "$CURRENT_MENU_ETAG" ] || [ -z "$CURRENT_SITE_ETAG" ]; then
     echo "Warning: Could not fetch API ETags from production. Skipping ETag check."

@@ -391,7 +391,7 @@ if [ "$TARGET" = "production" ]; then
 
     # 1. Check direct /site/index.html (must return HTTP 200)
     direct_url="${SITE_URL}/site/index.html"
-    status=$(curl -s -k -o /dev/null -w "%{http_code}" "$direct_url" || true)
+    status=$(curl -s -o /dev/null -w "%{http_code}" "$direct_url" || true)
     if [ "$status" = "200" ]; then
         echo "  PASS: ${direct_url} -> HTTP 200"
     else
@@ -400,7 +400,7 @@ if [ "$TARGET" = "production" ]; then
     fi
 
     # 2. Check /site/robots.txt directly
-    robots_content=$(curl -s -k "${SITE_URL}/site/robots.txt" || true)
+    robots_content=$(curl -s "${SITE_URL}/site/robots.txt" || true)
     if echo "$robots_content" | grep -q "Allow: /"; then
         echo "  PASS: /site/robots.txt contains 'Allow: /'"
     else
@@ -415,7 +415,7 @@ if [ "$TARGET" = "production" ]; then
     fi
 
     # 3. Verify no noindex in /site/index.html HTML
-    site_html=$(curl -s -k "${direct_url}" || true)
+    site_html=$(curl -s "${direct_url}" || true)
     if echo "$site_html" | grep -i -q "noindex"; then
         echo "  FAIL: /site/index.html contains 'noindex'"
         SMOKE_FAILED=1

@@ -27,7 +27,7 @@ function failOnOwnerMarkersInProduction() {
           // Translations must come from the current en.json (see tests/i18n-check.mjs).
           execFileSync(process.execPath, ['tests/i18n-check.mjs'], { stdio: 'inherit' });
           // Verify real photo selection logic
-          execFileSync(process.execPath, ['--experimental-strip-types', 'tests/is-real-photo.test.mjs'], { stdio: 'inherit' });
+          execFileSync(process.execPath, ['tests/is-real-photo.test.mjs'], { stdio: 'inherit' });
         }
       }
     }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isRealPhoto, REAL_PHOTO_IDS } from '../src/lib/api.ts';
+import { isRealPhoto, REAL_PHOTO_IDS } from '../src/lib/real-photo.mjs';
 
 console.log('--- Running isRealPhoto unit tests ---');
 
