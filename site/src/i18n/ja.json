@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
+  "_source_en_sha": "6df85404c80661cb7ec8793370bbfe9f91cbf24d7b5e6b4702a6e7edd8d15669",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -29,7 +29,8 @@
     "close": "閉じる",
     "backToHome": "ホームに戻る",
     "call": "電話をかける",
-    "quickBook": "予約"
+    "quickBook": "予約",
+    "illustrativePhoto": "イメージ写真"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — フーコック島オンランビーチのシーフード",
@@ -71,7 +72,8 @@
     "askWhatsApp": "WhatsAppで問い合わせる",
     "ingredientsLabel": "原材料",
     "servingLabel": "分量",
-    "allergyNotice": "アレルギーやお食事のご要望がございましたら、ご予約時またはご注文時にお知らせください。"
+    "allergyNotice": "アレルギーやお食事のご要望がございましたら、ご予約時またはご注文時にお知らせください。",
+    "photoNote": "一部の料理写真はイメージです。当店の写真に近日差し替えます。"
   },
   "book": {
     "metaTitle": "テーブルを予約する | Bamboo Restaurant Phu Quoc",

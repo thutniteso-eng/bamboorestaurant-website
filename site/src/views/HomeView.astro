@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import { Picture, Image, getImage } from 'astro:assets';
-import { getMenu, formatPrice, REAL_PHOTO_IDS, isRealPhoto, type MenuItem } from '@/lib/api';
+import { getMenu, formatPrice, REAL_PHOTO_IDS, isRealPhoto, showPhoto, type MenuItem } from '@/lib/api';
 import { getRestaurantSchema } from '@/lib/schema';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
@@ -49,7 +49,7 @@ const dialogImg = new Map<number, string>();
 for (const dish of featuredDishes) {
   if (dish.id === 17) {
     dialogImg.set(17, (await getImage({ src: tunaImg, width: 720, format: 'webp' })).src);
-  } else if (isRealPhoto(dish) && dish.image_url) {
+  } else if (showPhoto(dish)) {
     dialogImg.set(dish.id, (await getImage({ src: dish.image_url, width: 720, height: 720, format: 'webp' })).src);
   }
 }
@@ -117,6 +117,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
             price: displayPrice,
             description: dish.description,
             image_url: dialogImg.get(dish.id) ?? null,
+            illustrative: dish.id !== 17 && showPhoto(dish) && !isRealPhoto(dish),
             ingredients: dish.ingredients,
             serving_size: dish.serving_size
           });
@@ -134,6 +135,15 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
                   {dish.id === 17 ? (
                     <Image
                       src={tunaImg}
+                      alt={dishName}
+                      width={192}
+                      height={192}
+                      class="menu-item-img"
+                      loading="lazy"
+                    />
+                  ) : showPhoto(dish) ? (
+                    <Image
+                      src={dish.image_url}
                       alt={dishName}
                       width={192}
                       height={192}
@@ -910,4 +920,5 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
     .book-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .strip-submit { grid-column: 1 / -1; width: 100%; }
   }
+
 </style>

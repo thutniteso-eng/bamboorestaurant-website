@@ -15,3 +15,12 @@ export function isRealPhoto(item) {
   const m = file.match(/-(\d{8})-\d{6}-[a-z0-9]+\.[a-z0-9]+$/i);
   return !!m && m[1] >= REAL_PHOTO_FROM;
 }
+
+// Owner decision 2026-11-21: until he has photographed every dish, show the old website's
+// photos too, marked as illustrative. Set to false to show real photos only.
+export const SHOW_ILLUSTRATIVE_PHOTOS = true;
+
+export function showPhoto(item) {
+  if (!item || !item.image_url) return false;
+  return isRealPhoto(item) || SHOW_ILLUSTRATIVE_PHOTOS;
+}
