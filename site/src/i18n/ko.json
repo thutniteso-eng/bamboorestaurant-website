@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
+  "_source_en_sha": "6df85404c80661cb7ec8793370bbfe9f91cbf24d7b5e6b4702a6e7edd8d15669",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -29,7 +29,8 @@
     "close": "닫기",
     "backToHome": "홈으로 돌아가기",
     "call": "전화 걸기",
-    "quickBook": "예약"
+    "quickBook": "예약",
+    "illustrativePhoto": "참고용 이미지"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 푸꾸옥 옹랑 해변의 해산물 레스토랑",
@@ -71,7 +72,8 @@
     "askWhatsApp": "WhatsApp으로 문의",
     "ingredientsLabel": "식재료",
     "servingLabel": "제공량",
-    "allergyNotice": "알레르기나 특별한 식이 요구사항이 있으신가요? 예약 또는 주문 시 말씀해 주세요."
+    "allergyNotice": "알레르기나 특별한 식이 요구사항이 있으신가요? 예약 또는 주문 시 말씀해 주세요.",
+    "photoNote": "일부 요리 사진은 참고용 이미지입니다. 곧 직접 촬영한 사진으로 교체됩니다."
   },
   "book": {
     "metaTitle": "테이블 예약 | Bamboo Restaurant Phu Quoc",

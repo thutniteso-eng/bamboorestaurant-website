@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
+  "_source_en_sha": "6df85404c80661cb7ec8793370bbfe9f91cbf24d7b5e6b4702a6e7edd8d15669",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -29,7 +29,8 @@
     "close": "Закрыть",
     "backToHome": "На главную",
     "call": "Позвонить",
-    "quickBook": "Забронировать"
+    "quickBook": "Забронировать",
+    "illustrativePhoto": "Фото для иллюстрации"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Морепродукты на пляже Ong Lang, Phu Quoc",
@@ -71,7 +72,8 @@
     "askWhatsApp": "Спросить в WhatsApp",
     "ingredientsLabel": "Ингредиенты",
     "servingLabel": "Порция",
-    "allergyNotice": "Аллергия или особые диетические пожелания? Сообщите нам при бронировании или заказе."
+    "allergyNotice": "Аллергия или особые диетические пожелания? Сообщите нам при бронировании или заказе.",
+    "photoNote": "Некоторые фото блюд — иллюстрации. Скоро появятся наши собственные фото."
   },
   "book": {
     "metaTitle": "Забронировать стол | Bamboo Restaurant Phu Quoc",

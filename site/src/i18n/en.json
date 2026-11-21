@@ -27,7 +27,8 @@
     "close": "Close",
     "backToHome": "Back to Home",
     "call": "Call",
-    "quickBook": "Book"
+    "quickBook": "Book",
+    "illustrativePhoto": "Illustrative photo"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Seafood on Ong Lang Beach, Phu Quoc",
@@ -69,7 +70,8 @@
     "askWhatsApp": "Ask on WhatsApp",
     "ingredientsLabel": "Ingredients",
     "servingLabel": "Serving",
-    "allergyNotice": "Allergies or dietary needs? Tell us when you book or order."
+    "allergyNotice": "Allergies or dietary needs? Tell us when you book or order.",
+    "photoNote": "Some dish photos are illustrative. Our own photos are coming soon."
   },
   "book": {
     "metaTitle": "Book a table | Bamboo Restaurant Phu Quoc",

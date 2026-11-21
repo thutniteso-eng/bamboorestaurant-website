@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "0a8e54b69446c9d168b89d29cca7e8d49ce234ff6838496595b9957cc7b0d4b3",
+  "_source_en_sha": "6df85404c80661cb7ec8793370bbfe9f91cbf24d7b5e6b4702a6e7edd8d15669",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -29,7 +29,8 @@
     "close": "关闭",
     "backToHome": "返回首页",
     "call": "拨打电话",
-    "quickBook": "预订"
+    "quickBook": "预订",
+    "illustrativePhoto": "示意图片"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 富国岛翁琅海滩海鲜餐厅",
@@ -71,7 +72,8 @@
     "askWhatsApp": "通过WhatsApp咨询",
     "ingredientsLabel": "原料食材",
     "servingLabel": "分量",
-    "allergyNotice": "有食物过敏或特殊饮食需求？请在预订或点餐时告知我们。"
+    "allergyNotice": "有食物过敏或特殊饮食需求？请在预订或点餐时告知我们。",
+    "photoNote": "部分菜品图片仅供参考，我们自己拍摄的照片即将更新。"
   },
   "book": {
     "metaTitle": "预订餐桌 | Bamboo Restaurant Phu Quoc",

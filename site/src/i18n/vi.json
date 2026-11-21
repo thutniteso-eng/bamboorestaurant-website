@@ -27,7 +27,8 @@
     "close": "Đóng",
     "backToHome": "Về trang chủ",
     "call": "Gọi điện",
-    "quickBook": "Đặt bàn"
+    "quickBook": "Đặt bàn",
+    "illustrativePhoto": "Ảnh minh hoạ"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Hải sản trên bãi biển Ông Lang, Phú Quốc",
@@ -69,7 +70,8 @@
     "askWhatsApp": "Hỏi qua WhatsApp",
     "ingredientsLabel": "Nguyên liệu",
     "servingLabel": "Khẩu phần",
-    "allergyNotice": "Bị dị ứng hoặc ăn kiêng? Hãy báo cho chúng tôi khi đặt bàn hoặc gọi món."
+    "allergyNotice": "Bị dị ứng hoặc ăn kiêng? Hãy báo cho chúng tôi khi đặt bàn hoặc gọi món.",
+    "photoNote": "Một số ảnh món chỉ mang tính minh hoạ. Ảnh chụp thật của quán sẽ sớm được cập nhật."
   },
   "book": {
     "metaTitle": "Đặt bàn | Bamboo Restaurant Phú Quốc",
