@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import { Image, getImage } from 'astro:assets';
-import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS } from '@/lib/api';
+import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS, isRealPhoto } from '@/lib/api';
 import { getMenuSchema } from '@/lib/schema';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
@@ -21,7 +21,7 @@ const categories = await getMenu(currentLocale);
 const dialogImg = new Map<number, string>();
 for (const cat of categories) {
   for (const it of cat.items) {
-    if (REAL_PHOTO_IDS.includes(it.id) && it.image_url) {
+    if (isRealPhoto(it) && it.image_url) {
       const img = await getImage({ src: it.image_url, width: 720, height: 720, format: 'webp' });
       dialogImg.set(it.id, img.src);
     }
@@ -76,7 +76,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
 
             <div class="cat-grid">
               {cat.items.map((item) => {
-                const hasRealPhoto = REAL_PHOTO_IDS.includes(item.id) && !!item.image_url;
+                const hasRealPhoto = isRealPhoto(item) && !!item.image_url;
                 const displayPrice = formatPrice(item.price_vnd, item.price_note);
                 const itemName = currentLocale === 'vi' && item.name_vi ? item.name_vi : item.name;
                 const dishData = JSON.stringify({

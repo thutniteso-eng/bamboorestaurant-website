@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import { Picture, Image, getImage } from 'astro:assets';
-import { getMenu, formatPrice, REAL_PHOTO_IDS, type MenuItem } from '@/lib/api';
+import { getMenu, formatPrice, REAL_PHOTO_IDS, isRealPhoto, type MenuItem } from '@/lib/api';
 import { getRestaurantSchema } from '@/lib/schema';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
@@ -49,7 +49,7 @@ const dialogImg = new Map<number, string>();
 for (const dish of featuredDishes) {
   if (dish.id === 17) {
     dialogImg.set(17, (await getImage({ src: tunaImg, width: 720, format: 'webp' })).src);
-  } else if (REAL_PHOTO_IDS.includes(dish.id) && dish.image_url) {
+  } else if (isRealPhoto(dish) && dish.image_url) {
     dialogImg.set(dish.id, (await getImage({ src: dish.image_url, width: 720, height: 720, format: 'webp' })).src);
   }
 }

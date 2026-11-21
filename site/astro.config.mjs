@@ -26,15 +26,19 @@ function failOnOwnerMarkersInProduction() {
           scanDir(path.resolve('./src'));
           // Translations must come from the current en.json (see tests/i18n-check.mjs).
           execFileSync(process.execPath, ['tests/i18n-check.mjs'], { stdio: 'inherit' });
+          // Verify real photo selection logic
+          execFileSync(process.execPath, ['tests/is-real-photo.test.mjs'], { stdio: 'inherit' });
         }
       }
     }
   };
 }
 
+const siteUrl = process.env.PUBLIC_SITE_URL || 'https://preview.bamboorestaurant.vn';
+
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://preview.bamboorestaurant.vn',
+  site: siteUrl,
   output: 'static',
   build: {
     format: 'directory',
@@ -49,7 +53,7 @@ export default defineConfig({
     }
   },
   image: {
-    domains: ['bamboorestaurant.vn', 'staging.bamboorestaurant.vn']
+    domains: ['bamboorestaurant.vn', 'preview.bamboorestaurant.vn', 'staging.bamboorestaurant.vn']
   },
   integrations: [failOnOwnerMarkersInProduction()]
 });
