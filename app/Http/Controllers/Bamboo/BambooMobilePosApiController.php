@@ -1753,7 +1753,7 @@ class BambooMobilePosApiController extends Controller
                         $paperWidth = $job->paper_width ?: '80mm';
                         $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
                         $langParam = $payload['lang'] ?? $request->input('lang', 'vi');
-                        $tokenParam = $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+                        $tokenParam = $request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
                         $resData['receipt_job'] = [
                             'id' => (int) $job->id,
                             'station' => 'cashier',
@@ -1906,7 +1906,7 @@ class BambooMobilePosApiController extends Controller
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             $payload = $job ? (json_decode((string) $job->payload, true) ?: []) : [];
             $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
-            $tokenParam = $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            $tokenParam = $request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
 
             return response()->json([
                 'ok' => true,

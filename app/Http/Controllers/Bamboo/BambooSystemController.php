@@ -7103,7 +7103,7 @@ class BambooSystemController extends Controller
             if ($isReceipt && !empty($payload['session_id'])) {
                 $sessId = (int) $payload['session_id'];
                 $rLang = $request->query('lang', $payload['lang'] ?? 'vi');
-                $tokenParam = $request->query('token', $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+                $tokenParam = $request->query('token', $request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
                 return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}&token={$tokenParam}");
             }
 

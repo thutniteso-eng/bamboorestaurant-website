@@ -1933,7 +1933,6 @@
                 'Pragma': 'no-cache'
             };
             if (appState.token) {
-                headers['Authorization'] = 'Bearer ' + appState.token;
                 headers['X-Bamboo-Token'] = appState.token;
             }
 
