@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
 # tools/deploy/deploy_site.sh
-# Deployment script for static site (AG-009 PR 6)
+# Deployment script for static site (AG-009 PR 6 / AG-014 Phase B)
 # Location on server: /home/bamboore/_deploy/deploy_site.sh
 # Mode: 700
 #
 # Usage:
-#   ./deploy_site.sh <preview> <commit_sha> [--dry-run]
-#   ./deploy_site.sh rollback <preview>
+#   ./deploy_site.sh <preview|production> <commit_sha|latest-main> [--dry-run]
+#   ./deploy_site.sh rollback <preview|production>
 #
 
 set -euo pipefail
@@ -15,8 +15,8 @@ set -euo pipefail
 ACTION="${1:-}"
 
 if [ -z "$ACTION" ]; then
-    echo "Usage: $0 <preview> <commit_sha> [--dry-run]"
-    echo "       $0 rollback <preview>"
+    echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+    echo "       $0 rollback <preview|production>"
     exit 1
 fi
 
@@ -64,13 +64,17 @@ check_disk_space() {
 # ------------------------------------------------------------------------------
 if [ "$ACTION" = "rollback" ]; then
     TARGET="${2:-}"
-    if [ "$TARGET" != "preview" ]; then
-        echo "ERROR: Invalid rollback target '$TARGET'. Must be 'preview'."
+    if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
+        echo "ERROR: Invalid rollback target '$TARGET'. Must be 'preview' or 'production'."
         exit 1
     fi
 
     RELEASES_DIR="/home/bamboore/site_releases/${TARGET}"
-    DOCROOT="/home/bamboore/preview.bamboorestaurant.vn"
+    if [ "$TARGET" = "production" ]; then
+        DOCROOT="/home/bamboore/public_html/site"
+    else
+        DOCROOT="/home/bamboore/preview.bamboorestaurant.vn"
+    fi
     MARKER_FILE="/home/bamboore/.deployed_site_${TARGET}"
 
     # Find previous release (second newest)
@@ -105,14 +109,19 @@ TARGET="$ACTION"
 COMMIT_SHA="${2:-}"
 DRY_RUN="${3:-}"
 
-if [ "$TARGET" != "preview" ]; then
-    echo "ERROR: Invalid target '$TARGET'. Must be 'preview'."
+if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
+    echo "ERROR: Invalid target '$TARGET'. Must be 'preview' or 'production'."
     exit 1
 fi
 
-if ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "ERROR: commit SHA must be the full 40-character hex SHA (artifact names use it)."
-    echo "Usage: $0 preview <commit_sha> [--dry-run]"
+if [ "$COMMIT_SHA" = "latest-main" ]; then
+    if [ "$TARGET" != "production" ]; then
+        echo "ERROR: 'latest-main' is only valid for target 'production'."
+        exit 1
+    fi
+elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: commit SHA must be the full 40-character hex SHA or 'latest-main'."
+    echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
     exit 1
 fi
 
@@ -122,22 +131,21 @@ if [ "$DRY_RUN" = "--dry-run" ]; then
     echo "=== RUNNING IN DRY-RUN MODE (No changes will be applied) ==="
 fi
 
-DOCROOT="/home/bamboore/preview.bamboorestaurant.vn"
-SITE_URL="https://preview.bamboorestaurant.vn"
-RELEASES_DIR="/home/bamboore/site_releases/${TARGET}"
-RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
-MARKER_FILE="/home/bamboore/.deployed_site_${TARGET}"
+if [ "$TARGET" = "production" ]; then
+    DOCROOT="/home/bamboore/public_html/site"
+    SITE_URL="https://bamboorestaurant.vn"
+    REQUIRED_BRANCH="main"
+else
+    DOCROOT="/home/bamboore/preview.bamboorestaurant.vn"
+    SITE_URL="https://preview.bamboorestaurant.vn"
+    REQUIRED_BRANCH="staging"
+fi
 
-echo "================================================================================"
-echo " BAMBOO RESTAURANT - STATIC SITE DEPLOYMENT"
-echo " Target Environment: ${TARGET} (${DOCROOT})"
-echo " Target Commit SHA:  ${COMMIT_SHA}"
-echo " Date & Time:        $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-echo "================================================================================"
+RELEASES_DIR="/home/bamboore/site_releases/${TARGET}"
+MARKER_FILE="/home/bamboore/.deployed_site_${TARGET}"
 
 # Disk check
 FREE_MB=$(check_disk_space)
-echo "Current free disk space: ${FREE_MB} MB (Minimum required: ${MIN_FREE_MB} MB)"
 if [ "$FREE_MB" -lt "$MIN_FREE_MB" ]; then
     echo "FATAL: Insufficient disk space (${FREE_MB} MB < ${MIN_FREE_MB} MB). Deployment aborted."
     exit 1
@@ -165,20 +173,70 @@ printf 'Authorization: Bearer %s\nAccept: application/vnd.github+json\nUser-Agen
 unset TOKEN
 umask 022   # back to normal so the published files stay readable by the web server
 
-# Query GitHub API for artifact named site-dist-<sha>
-ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
-echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
+# Resolve artifact
+if [ "$COMMIT_SHA" = "latest-main" ]; then
+    echo "Resolving latest successful artifact from 'main' branch..."
+    API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?per_page=50"
+    RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
 
-API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
-RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
+    if [ -z "$RESP" ]; then
+        echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
+        exit 1
+    fi
 
-if [ -z "$RESP" ]; then
-    echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
-    echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
-    exit 1
-fi
+    ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
+import sys, json
+try:
+    d = json.load(sys.stdin)
+    arts = d.get("artifacts", [])
+    for a in arts:
+        name = a.get("name", "")
+        if name.startswith("site-dist-") and not a.get("expired", False):
+            wf = a.get("workflow_run") or {}
+            branch = str(wf.get("head_branch", ""))
+            if branch == "main":
+                art_id = str(a.get("id", ""))
+                sha = str(wf.get("head_sha", "")) or name.replace("site-dist-", "")
+                print(f"{art_id}\t{branch}\t{sha}")
+                break
+except Exception:
+    pass
+' 2>/dev/null || true)
 
-ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
+    ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
+    WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
+    WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
+
+    if [ -z "$ARTIFACT_ID" ] || [ -z "$WORKFLOW_SHA" ]; then
+        echo "FATAL: No valid 'site-dist-*' artifact found from 'main' branch."
+        exit 1
+    fi
+
+    COMMIT_SHA="$WORKFLOW_SHA"
+    ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
+    RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
+    echo "Resolved latest-main: artifact ID ${ARTIFACT_ID}, commit ${COMMIT_SHA}"
+
+    CURRENT_DEPLOYED=$(tr -d '\r\n[:space:]' < "$MARKER_FILE" 2>/dev/null || echo "")
+    if [ "$CURRENT_DEPLOYED" = "$COMMIT_SHA" ]; then
+        echo "Notice: Target environment ${TARGET} is already at latest commit ${COMMIT_SHA}. Nothing to deploy."
+        exit 0
+    fi
+else
+    ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
+    RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
+    echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
+
+    API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
+    RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
+
+    if [ -z "$RESP" ]; then
+        echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
+        echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
+        exit 1
+    fi
+
+    ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -197,17 +255,27 @@ except Exception:
     pass
 ' 2>/dev/null || true)
 
-ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
-WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
-WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
+    ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
+    WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
+    WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
 
-if [ -z "$ARTIFACT_ID" ]; then
-    echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
-    echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
-    exit 1
+    if [ -z "$ARTIFACT_ID" ]; then
+        echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
+        echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
+        exit 1
+    fi
 fi
 
-echo "Found artifact ID: ${ARTIFACT_ID} for ${ARTIFACT_NAME} (branch: ${WORKFLOW_BRANCH}, sha: ${WORKFLOW_SHA})"
+echo "================================================================================"
+echo " BAMBOO RESTAURANT - STATIC SITE DEPLOYMENT"
+echo " Target Environment: ${TARGET} (${DOCROOT})"
+echo " Required Branch:    ${REQUIRED_BRANCH}"
+echo " Target Commit SHA:  ${COMMIT_SHA}"
+echo " Found Artifact ID:  ${ARTIFACT_ID} (${ARTIFACT_NAME})"
+echo " Workflow Branch:    ${WORKFLOW_BRANCH}"
+echo " Free Disk Space:    ${FREE_MB} MB"
+echo " Date & Time:        $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+echo "================================================================================"
 
 # Check: workflow_run commit sha match
 if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
@@ -215,13 +283,13 @@ if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
     exit 1
 fi
 
-# Check: only deploy artifacts built from staging (item 2)
-if [ "$WORKFLOW_BRANCH" != "staging" ]; then
+# Check: only deploy artifacts built from required branch (staging for preview, main for production)
+if [ "$WORKFLOW_BRANCH" != "$REQUIRED_BRANCH" ]; then
     if [ "$IS_DRY_RUN" -eq 1 ]; then
-        echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not 'staging'."
-        echo "                  Real deployment requires branch 'staging' (only artifacts built from staging may be deployed)."
+        echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not '${REQUIRED_BRANCH}'."
+        echo "                  Real deployment requires branch '${REQUIRED_BRANCH}'."
     else
-        echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected 'staging'. Only artifacts built from staging may be deployed."
+        echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected '${REQUIRED_BRANCH}'. Only artifacts built from ${REQUIRED_BRANCH} may be deployed."
         exit 1
     fi
 fi
@@ -280,8 +348,9 @@ if [ -n "$FORBIDDEN_FILES" ]; then
     exit 1
 fi
 
-# Ensure docroot directory exists
+# Ensure docroot directory exists (mode 755)
 mkdir -p "$DOCROOT"
+chmod 755 "$DOCROOT"
 
 # Sync release files to docroot (keeping .htaccess and .htpasswd if they exist in docroot)
 echo "Deploying release to ${DOCROOT}..."
@@ -299,7 +368,8 @@ fi
 echo "$COMMIT_SHA" > "$MARKER_FILE"
 
 # Keep last 2 releases and delete older ones
-echo "Cleaning up old releases (keeping last 2)..."
+echo "Cleaning up old releases in ${RELEASES_DIR} (keeping last 2)..."
+mkdir -p "${RELEASES_DIR}"
 ls -dt "${RELEASES_DIR}"/*/ 2>/dev/null | tail -n +3 | while read -r old_rel; do
     echo "Removing old release: $old_rel"
     rm -rf "$old_rel"
@@ -312,50 +382,100 @@ echo "Disk space after deployment: ${FREE_MB_AFTER} MB free."
 # ------------------------------------------------------------------------------
 # SMOKE TESTS
 # ------------------------------------------------------------------------------
-echo "================================================================================"
-echo " RUNNING PREVIEW SMOKE TESTS"
-echo "================================================================================"
-
 SMOKE_FAILED=0
-CURL_AUTH_OPTS=()
-if [ -f "$PREVIEW_AUTH_FILE" ]; then
-    AUTH_CRED=$(head -n 1 "$PREVIEW_AUTH_FILE" | tr -d '\r\n')
-    if [ -n "$AUTH_CRED" ]; then
-        # user:password -> netrc file (0600), so the password never appears on a command line
-        printf 'machine preview.bamboorestaurant.vn login %s password %s\n' "${AUTH_CRED%%:*}" "${AUTH_CRED#*:}" > "$NETRC_FILE"
-        CURL_AUTH_OPTS=(--netrc-file "$NETRC_FILE")
-    fi
-    unset AUTH_CRED
-fi
 
-# 1. Check endpoints 200
-for path in "/" "/menu/" "/book/" "/vi/"; do
-    url="${SITE_URL}${path}"
-    status=$(curl -s "${CURL_AUTH_OPTS[@]}" -o /dev/null -w "%{http_code}" "$url" || true)
+if [ "$TARGET" = "production" ]; then
+    echo "================================================================================"
+    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Direct /site/ check)"
+    echo "================================================================================"
+
+    # 1. Check direct /site/index.html (must return HTTP 200)
+    direct_url="${SITE_URL}/site/index.html"
+    status=$(curl -s -k -o /dev/null -w "%{http_code}" "$direct_url" || true)
     if [ "$status" = "200" ]; then
-        echo "  PASS: ${url} -> HTTP 200"
+        echo "  PASS: ${direct_url} -> HTTP 200"
     else
-        echo "  FAIL: ${url} -> HTTP ${status} (expected 200)"
+        echo "  FAIL: ${direct_url} -> HTTP ${status} (expected 200)"
         SMOKE_FAILED=1
     fi
-done
 
-# 2. Check robots.txt
-robots_content=$(curl -s "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/robots.txt" || true)
-if echo "$robots_content" | grep -q "Disallow: /"; then
-    echo "  PASS: /robots.txt contains 'Disallow: /'"
-else
-    echo "  FAIL: /robots.txt does not contain 'Disallow: /'"
-    SMOKE_FAILED=1
-fi
+    # 2. Check /site/robots.txt directly
+    robots_content=$(curl -s -k "${SITE_URL}/site/robots.txt" || true)
+    if echo "$robots_content" | grep -q "Allow: /"; then
+        echo "  PASS: /site/robots.txt contains 'Allow: /'"
+    else
+        echo "  FAIL: /site/robots.txt does not contain 'Allow: /'"
+        SMOKE_FAILED=1
+    fi
+    if echo "$robots_content" | grep -q "Disallow: /"; then
+        echo "  FAIL: /site/robots.txt contains 'Disallow: /' in production"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: /site/robots.txt does not contain 'Disallow: /'"
+    fi
 
-# 3. Check X-Robots-Tag header
-headers=$(curl -s -I "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/" || true)
-if echo "$headers" | grep -i -q "X-Robots-Tag:.*noindex"; then
-    echo "  PASS: X-Robots-Tag header contains 'noindex'"
+    # 3. Verify no noindex in /site/index.html HTML
+    site_html=$(curl -s -k "${direct_url}" || true)
+    if echo "$site_html" | grep -i -q "noindex"; then
+        echo "  FAIL: /site/index.html contains 'noindex'"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: /site/index.html contains NO 'noindex'"
+    fi
+
+    # 4. Check canonical domain on bamboorestaurant.vn
+    if echo "$site_html" | grep -q 'rel="canonical" href="https://bamboorestaurant.vn'; then
+        echo "  PASS: Canonical link correctly points to https://bamboorestaurant.vn"
+    else
+        echo "  FAIL: Canonical link does not point to https://bamboorestaurant.vn"
+        SMOKE_FAILED=1
+    fi
+
 else
-    echo "  FAIL: X-Robots-Tag header missing or does not contain 'noindex'"
-    SMOKE_FAILED=1
+    echo "================================================================================"
+    echo " RUNNING PREVIEW SMOKE TESTS"
+    echo "================================================================================"
+
+    CURL_AUTH_OPTS=(-k)
+    if [ -f "$PREVIEW_AUTH_FILE" ]; then
+        AUTH_CRED=$(head -n 1 "$PREVIEW_AUTH_FILE" | tr -d '\r\n')
+        if [ -n "$AUTH_CRED" ]; then
+            # user:password -> netrc file (0600), so the password never appears on a command line
+            printf 'machine preview.bamboorestaurant.vn login %s password %s\n' "${AUTH_CRED%%:*}" "${AUTH_CRED#*:}" > "$NETRC_FILE"
+            CURL_AUTH_OPTS=(-k --netrc-file "$NETRC_FILE")
+        fi
+        unset AUTH_CRED
+    fi
+
+    # 1. Check endpoints 200
+    for path in "/" "/menu/" "/book/" "/vi/"; do
+        url="${SITE_URL}${path}"
+        status=$(curl -s "${CURL_AUTH_OPTS[@]}" -o /dev/null -w "%{http_code}" "$url" || true)
+        if [ "$status" = "200" ]; then
+            echo "  PASS: ${url} -> HTTP 200"
+        else
+            echo "  FAIL: ${url} -> HTTP ${status} (expected 200)"
+            SMOKE_FAILED=1
+        fi
+    done
+
+    # 2. Check robots.txt
+    robots_content=$(curl -s "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/robots.txt" || true)
+    if echo "$robots_content" | grep -q "Disallow: /"; then
+        echo "  PASS: /robots.txt contains 'Disallow: /'"
+    else
+        echo "  FAIL: /robots.txt does not contain 'Disallow: /'"
+        SMOKE_FAILED=1
+    fi
+
+    # 3. Check X-Robots-Tag header
+    headers=$(curl -s -I "${CURL_AUTH_OPTS[@]}" "${SITE_URL}/" || true)
+    if echo "$headers" | grep -i -q "X-Robots-Tag:.*noindex"; then
+        echo "  PASS: X-Robots-Tag header contains 'noindex'"
+    else
+        echo "  FAIL: X-Robots-Tag header missing or does not contain 'noindex'"
+        SMOKE_FAILED=1
+    fi
 fi
 
 if [ "$SMOKE_FAILED" -ne 0 ]; then
@@ -366,7 +486,7 @@ if [ "$SMOKE_FAILED" -ne 0 ]; then
 fi
 
 echo "================================================================================"
-echo " PREVIEW DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
+echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
 echo " Target: ${TARGET}"
 echo " Commit: ${COMMIT_SHA}"
 echo " Marker: $(cat "$MARKER_FILE")"

@@ -71,8 +71,44 @@ export const HIDDEN_CATEGORY_IDS = [11];
 // photo is acceptable. Any other dish shows the sand tile. Claude maintains this list.
 export const REAL_PHOTO_IDS: number[] = [1, 5, 16, 17, 50, 51, 53, 54, 55, 56, 57, 61, 65, 66, 67];
 
+/**
+ * Determines whether a dish has a confirmed real photo.
+ * Returns true if:
+ * 1. The dish ID is explicitly in REAL_PHOTO_IDS; OR
+ * 2. The dish image URL filename carries an admin-upload date on or after 2026-11-20 (YYYYMMDD >= 20261120).
+ *    Admin uploads in Bamboo CMS follow the pattern: <slug>-YYYYMMDD-HHMMSS-xxxx.<ext>
+ * This allows the restaurant owner to upload new dish photos in CMS and have them appear automatically.
+ */
+export function isRealPhoto(item: MenuItem | { id: number; image_url?: string | null } | null | undefined): boolean {
+  if (!item || !item.image_url) {
+    return false;
+  }
+
+  if (REAL_PHOTO_IDS.includes(item.id)) {
+    return true;
+  }
+
+  // Extract filename from URL (stripping query string if present)
+  const cleanUrl = item.image_url.split('?')[0];
+  const filename = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1);
+
+  // Match pattern: -YYYYMMDD-HHMMSS-xxxx.ext
+  const match = filename.match(/-(\d{4})(\d{2})(\d{2})-\d{6}-[a-z0-9]+\.[a-z0-9]+$/i);
+  if (match) {
+    const [_, year, month, day] = match;
+    const ymd = `${year}${month}${day}`;
+    if (ymd >= '20261120') {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
-export const API_BASE = import.meta.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1';
+export const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PUBLIC_API_BASE)
+  ? import.meta.env.PUBLIC_API_BASE
+  : (process.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1');
 
 export async function getMenu(lang: string = 'en'): Promise<MenuCategory[]> {
   const url = `${API_BASE}/menu?lang=${lang}`;
