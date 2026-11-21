@@ -28,7 +28,8 @@ jobs:
           printf "APP_ENV=testing\nAPP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nCACHE_DRIVER=array\nCACHE_STORE=array\nSESSION_DRIVER=array\nDB_CONNECTION=sqlite\nDB_DATABASE=:memory:\n" > .env
 
       - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        run: |
+          composer install --no-interaction --no-progress --no-scripts || composer install --no-interaction --no-progress --no-scripts --prefer-source
 
       - name: Run PHPUnit tests
         env:
