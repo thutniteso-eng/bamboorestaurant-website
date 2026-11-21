@@ -6,6 +6,13 @@ export const GET: APIRoute = () => {
   const content = isProduction
     ? `User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /pos
+Disallow: /t/
+Disallow: /api/
+Disallow: /bamboo/
+Disallow: /kds
+Disallow: /site/
 
 Sitemap: https://bamboorestaurant.vn/sitemap.xml
 `
