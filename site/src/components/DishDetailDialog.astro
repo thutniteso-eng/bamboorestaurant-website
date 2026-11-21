@@ -18,6 +18,7 @@ const t = useTranslations(currentLocale);
     <div class="dialog-media">
       <img id="dialogImg" src="" alt="" class="dialog-img" />
       <div id="dialogPlaceholder" class="dialog-placeholder" aria-hidden="true" hidden></div>
+      <span id="dialogPhotoTag" class="dialog-photo-tag" hidden>{t('common.illustrativePhoto')}</span>
       <button type="button" id="dialogCloseBtn" class="dialog-close-btn" aria-label="Close dish details">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17221B" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -68,6 +69,7 @@ const t = useTranslations(currentLocale);
     const descEl = document.getElementById('dialogDesc');
     const imgEl = document.getElementById('dialogImg') as HTMLImageElement | null;
     const placeholderEl = document.getElementById('dialogPlaceholder');
+    const photoTagEl = document.getElementById('dialogPhotoTag');
     const tagsEl = document.getElementById('dialogTags');
     const ingredientsEl = document.getElementById('dialogIngredients');
     const servingEl = document.getElementById('dialogServing');
@@ -94,9 +96,11 @@ const t = useTranslations(currentLocale);
         imgEl.alt = data.name || 'Dish photo';
         imgEl.hidden = false;
         placeholderEl.hidden = true;
+        if (photoTagEl) photoTagEl.hidden = !data.illustrative;
       } else if (imgEl && placeholderEl) {
         imgEl.hidden = true;
         placeholderEl.hidden = false;
+        if (photoTagEl) photoTagEl.hidden = true;
       }
 
       // Render tags without leading emoji
@@ -464,4 +468,12 @@ const t = useTranslations(currentLocale);
       transform: translateY(0);
     }
   }
+
+  .dialog-media { position: relative; }
+  .dialog-photo-tag {
+    position: absolute; left: 10px; bottom: 10px;
+    font-size: 12px; line-height: 1.2; padding: 3px 7px; border-radius: 3px;
+    background: rgba(23, 34, 27, 0.78); color: #FFFFFF;
+  }
+  .dialog-photo-tag[hidden] { display: none; }
 </style>

@@ -70,7 +70,7 @@ export const HIDDEN_CATEGORY_IDS = [11];
 // Owner-confirmed real photos (FACTS_REGISTER, 2026-11-20) + packaged drinks where the maker's
 // photo is acceptable. Any other dish shows the sand tile. Claude maintains this list.
 // Photo rule lives in a plain JS module so tests/is-real-photo.test.mjs runs on Node 20.
-export { REAL_PHOTO_IDS, isRealPhoto } from './real-photo.mjs';
+export { REAL_PHOTO_IDS, isRealPhoto, showPhoto } from './real-photo.mjs';
 
 // Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
 export const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PUBLIC_API_BASE)
