@@ -1,0 +1,346 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { Image } from 'astro:assets';
+import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+import hallImg from '@/assets/images/bamboo-hall.jpg';
+import tunaImg from '@/assets/images/tuna-sunset.jpg';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+---
+
+<BaseLayout
+  title={t('family.metaTitle')}
+  description={t('family.metaDescription')}
+  lang={currentLocale}
+  transparent={false}
+>
+  <main id="main-content" class="family-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">{t('family.pageTitle')}</h1>
+        <p class="page-subtitle">
+          {t('family.pageSubtitle')}
+        </p>
+      </div>
+    </header>
+
+    <div class="container family-content">
+      <!-- Section 1: The Family Story -->
+      <section class="family-block" aria-label="Our family story">
+        <div class="family-grid">
+          <div class="family-text">
+            <h2 class="section-title">{t('family.ownerTitle')}</h2>
+            <p class="section-lead">
+              {t('family.ownerLead')}
+            </p>
+            <p class="body-p">
+              {t('family.ownerP1')}
+            </p>
+            <p class="body-p">
+              {t('family.ownerP2')}
+            </p>
+          </div>
+          <div class="family-media">
+            <Image
+              src={hallImg}
+              width={640}
+              height={440}
+              alt="Guests and family in the open-air bamboo dining hall overlooking Ong Lang Beach"
+              class="family-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Seafood Bought Every Morning -->
+      <section class="family-block" aria-label="Fresh daily seafood">
+        <div class="family-grid reverse">
+          <div class="family-text">
+            <h2 class="section-title">{t('family.seafoodTitle')}</h2>
+            <p class="section-lead">
+              {t('family.seafoodLead')}
+            </p>
+            <p class="body-p">
+              {t('family.seafoodP1')}
+            </p>
+            <div class="family-actions">
+              <a href={getLocalizedPath('/menu', currentLocale)} class="btn btn-outline">{t('common.viewMenu')}</a>
+            </div>
+          </div>
+          <div class="family-media">
+            <Image
+              src={tunaImg}
+              width={640}
+              height={440}
+              alt="Fresh tuna caught in Phu Quoc served fresh by the sea"
+              class="family-photo"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Come Meet Us -->
+      <section class="invite-section" aria-label="Visit us">
+        <div class="invite-inner">
+          <h2 class="invite-title">{t('family.bookTableBtn')}</h2>
+          <p class="invite-text">
+            {t('questions.aHours')}. {t('questions.aDeposit')}.
+          </p>
+          <div class="invite-actions">
+            <a href={getLocalizedPath('/book', currentLocale)} class="btn btn-primary">{t('common.bookTable')}</a>
+            <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">
+              WhatsApp +84 989 259 626
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .family-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -0.5px;
+    overflow-wrap: break-word;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .family-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+
+  .family-block {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .family-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .family-grid.reverse {
+    direction: rtl;
+  }
+
+  .family-grid.reverse > * {
+    direction: ltr;
+  }
+
+  .family-text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.5vw, 36px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .section-lead {
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .body-p {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    margin: 0;
+  }
+
+  .family-photo {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-img);
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    display: block;
+  }
+
+  .family-actions {
+    margin-top: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: var(--radius-btn);
+    text-decoration: none;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    background: var(--color-lantern-amber-hover);
+    outline: none;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  .btn-outline-light {
+    background: transparent;
+    color: var(--color-sand);
+    border: 1px solid var(--color-sand);
+  }
+
+  .btn-outline-light:hover,
+  .btn-outline-light:focus-visible {
+    background: rgba(243, 231, 207, 0.15);
+    outline: none;
+  }
+
+  /* Invite banner */
+  .invite-section {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    border-radius: var(--radius-btn);
+    padding: 48px 32px;
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  .invite-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .invite-title {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3.5vw, 36px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-sand);
+  }
+
+  .invite-text {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    margin: 0;
+  }
+
+  .invite-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .family-content {
+      padding-top: 36px;
+      gap: 48px;
+    }
+
+    .family-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .family-grid.reverse {
+      direction: ltr;
+    }
+
+    .invite-section {
+      padding: 36px 20px;
+    }
+
+    .invite-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .invite-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,126 @@
+---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  currentLang?: string;
+}
+
+const { currentLang = DEFAULT_LOCALE } = Astro.props;
+const lang: Locale = isValidLocale(currentLang) ? currentLang : DEFAULT_LOCALE;
+const t = useTranslations(lang);
+---
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <img src="/images/logo-light.png" alt="Bamboo Restaurant" width="168" height="44" class="footer-logo" />
+      <p class="footer-address">
+        {t('common.addressText')}<br />
+        <span class="footer-sub">({t('common.landmarkText')})</span>
+      </p>
+    </div>
+
+    <div class="footer-col">
+      <p class="footer-heading">Hours</p>
+      <p class="footer-text">
+        {t('common.openDaily')}<br />
+        <span class="footer-sub">{t('common.closedSeasonNotice')}</span>
+      </p>
+    </div>
+
+    <div class="footer-col">
+      <p class="footer-heading">Contact</p>
+      <p class="footer-text">
+        Phone, WhatsApp, Zalo<br />
+        <a href="tel:+84989259626" class="footer-link">+84 989 259 626</a>
+      </p>
+      <div class="footer-reviews">
+        Reviews on <a href="https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs" target="_blank" rel="noopener noreferrer" class="footer-link">Google Maps</a> and <a href="https://www.tripadvisor.com/Restaurant_Review-g297920-d12836262-Reviews-Bamboo_Restaurant-Phu_Quoc_Island_Kien_Giang_Province.html" target="_blank" rel="noopener noreferrer" class="footer-link">Tripadvisor</a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <p class="footer-heading">More</p>
+      <p class="footer-text">
+        <a href={getLocalizedPath('/questions', lang)} class="footer-link">{t('nav.questions')}</a><br />
+        <a href={getLocalizedPath('/privacy', lang)} class="footer-link">{t('nav.privacy')}</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--color-palm-green);
+    color: var(--color-muted-dark-bg);
+    margin-top: 56px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+    font-size: 15px;
+  }
+
+  @media (max-width: 768px) {
+    .site-footer {
+      padding-bottom: 140px; /* Safe clearance for fixed bottom quick action bar */
+    }
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 32px;
+  }
+
+  .footer-logo {
+    height: 44px;
+    width: auto;
+    margin-bottom: 16px;
+  }
+
+  .footer-address {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-muted-extra);
+    max-width: 280px;
+  }
+
+  .footer-heading {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: var(--color-sand);
+    font-size: 16px;
+  }
+
+  .footer-text {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .footer-sub {
+    font-size: 14px;
+    color: var(--color-muted-extra);
+  }
+
+  .footer-link {
+    color: var(--color-muted-dark-bg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 0;
+  }
+
+  .footer-link:hover,
+  .footer-link:focus-visible {
+    color: var(--color-lantern-amber);
+    outline: none;
+  }
+
+  .footer-reviews {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--color-muted-extra);
+  }
+</style>

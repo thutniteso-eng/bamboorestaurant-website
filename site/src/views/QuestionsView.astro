@@ -1,0 +1,325 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+
+const faqs = [
+  {
+    q: t('questions.qHours'),
+    a: t('questions.aHours')
+  },
+  {
+    q: t('questions.qRainy'),
+    a: t('questions.aRainy')
+  },
+  {
+    q: t('questions.qDeposit'),
+    a: t('questions.aDeposit')
+  },
+  {
+    q: t('questions.qTakeaway'),
+    a: t('questions.aTakeaway')
+  },
+  {
+    q: t('questions.qChildren'),
+    a: t('questions.aChildren')
+  },
+  {
+    q: t('questions.qGroups'),
+    a: t('questions.aGroups')
+  },
+  {
+    q: t('questions.qPayment'),
+    a: t('questions.aPayment')
+  },
+  {
+    q: t('questions.qVegetarian'),
+    a: t('questions.aVegetarian')
+  }
+];
+---
+
+<BaseLayout
+  title={t('questions.metaTitle')}
+  description={t('questions.metaDescription')}
+  lang={currentLocale}
+  transparent={false}
+>
+  <main id="main-content" class="questions-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">{t('questions.pageTitle')}</h1>
+        <p class="page-subtitle">
+          {t('questions.pageSubtitle')}
+        </p>
+      </div>
+    </header>
+
+    <div class="container questions-content">
+      <div class="faq-list">
+        {faqs.map((item, index) => (
+          <details class="faq-item" open={index === 0}>
+            <summary class="faq-summary">
+              <span class="faq-question">{item.q}</span>
+              <span class="faq-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </span>
+            </summary>
+            <div class="faq-answer">
+              <p>{item.a}</p>
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <div class="questions-cta">
+        <h2 class="cta-title">{t('common.bookTable')}</h2>
+        <p class="cta-text">
+          {t('questions.aDeposit')}
+        </p>
+        <div class="cta-actions">
+          <a href={getLocalizedPath('/book', currentLocale)} class="btn btn-primary">{t('common.bookTable')}</a>
+          <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+            WhatsApp +84 989 259 626
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .questions-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+    min-height: 100vh;
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -0.5px;
+    overflow-wrap: break-word;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .questions-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+    max-width: 800px;
+  }
+
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .faq-item {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .faq-item[open] {
+    border-color: var(--color-bamboo-green);
+  }
+
+  .faq-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--color-palm-green);
+    list-style: none;
+    min-height: 44px;
+    gap: 16px;
+    user-select: none;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-summary:hover,
+  .faq-summary:focus-visible {
+    background: var(--color-sand-light);
+    outline: none;
+  }
+
+  .faq-question {
+    line-height: 1.4;
+  }
+
+  .faq-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-palm-green);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .faq-item[open] .faq-icon {
+    transform: rotate(180deg);
+  }
+
+  .faq-answer {
+    padding: 0 24px 20px;
+    border-top: 1px solid var(--color-rule-sand);
+    margin-top: 4px;
+    padding-top: 16px;
+  }
+
+  .faq-answer p {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    margin: 0;
+  }
+
+  /* CTA */
+  .questions-cta {
+    margin-top: 56px;
+    background: var(--color-sand-light);
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 36px 32px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cta-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .cta-text {
+    font-size: 16px;
+    color: var(--color-muted);
+    max-width: 520px;
+    margin: 0;
+  }
+
+  .cta-actions {
+    display: flex;
+    gap: 14px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: var(--radius-btn);
+    text-decoration: none;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    background: var(--color-lantern-amber-hover);
+    outline: none;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .questions-content {
+      padding-top: 36px;
+    }
+
+    .faq-summary {
+      padding: 16px;
+    }
+
+    .faq-answer {
+      padding: 14px 16px 16px;
+    }
+
+    .questions-cta {
+      padding: 28px 18px;
+    }
+
+    .cta-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .cta-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

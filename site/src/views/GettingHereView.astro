@@ -1,0 +1,463 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+---
+
+<BaseLayout
+  title={t('gettingHere.metaTitle')}
+  description={t('gettingHere.metaDescription')}
+  lang={currentLocale}
+  transparent={false}
+>
+  <main id="main-content" class="getting-here-page">
+    <!-- Header Banner -->
+    <header class="page-header">
+      <div class="container page-header-inner">
+        <h1 class="page-title">{t('gettingHere.pageTitle')}</h1>
+        <p class="page-subtitle">
+          {t('gettingHere.pageSubtitle')}
+        </p>
+      </div>
+    </header>
+
+    <div class="container getting-here-content">
+      <div class="directions-grid">
+        <!-- Directions Column -->
+        <div class="directions-col">
+          <section class="directions-section" aria-label={t('gettingHere.findingTitle')}>
+            <h2 class="card-heading">{t('gettingHere.findingTitle')}</h2>
+            
+            <div class="address-section">
+              <p class="address-title">{t('common.officialAddress')}</p>
+              <p class="address-text">
+                {t('common.addressText')}<br />
+                <span class="landmark">({t('common.landmarkText')})</span>
+              </p>
+            </div>
+
+            <div class="step-guide">
+              <div class="step-item">
+                <span class="step-num">1</span>
+                <div class="step-desc">
+                  <strong>{t('gettingHere.step1Title')}</strong> {t('gettingHere.step1Desc')}
+                </div>
+              </div>
+
+              <div class="step-item">
+                <span class="step-num">2</span>
+                <div class="step-desc">
+                  <strong>{t('gettingHere.step2Title')}</strong> {t('gettingHere.step2Desc')}
+                </div>
+              </div>
+
+              <div class="step-item">
+                <span class="step-num">3</span>
+                <div class="step-desc">
+                  <strong>{t('gettingHere.step3Title')}</strong> {t('gettingHere.step3Desc')}
+                </div>
+              </div>
+            </div>
+
+            <div class="road-pickup-section">
+              <h3 class="pickup-heading">{t('gettingHere.pickupTitle')}</h3>
+              <p class="pickup-text">
+                {t('gettingHere.pickupText')}
+              </p>
+              <div class="pickup-actions">
+                <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                  WhatsApp: +84 989 259 626
+                </a>
+                <a href="tel:+84989259626" class="btn btn-phone">
+                  Call: 0989 259 626
+                </a>
+              </div>
+              <p class="pickup-sub">
+                {t('gettingHere.pickupSub')}
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Map Column -->
+        <div class="map-col">
+          <section class="map-section" aria-label={t('gettingHere.mapTitle')}>
+            <div class="map-header">
+              <h2 class="card-heading">{t('gettingHere.mapTitle')}</h2>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="maps-external-link"
+              >
+                {t('gettingHere.openInMaps')}
+              </a>
+            </div>
+
+            <!-- Click to load map embed container -->
+            <div class="map-container" id="mapWrapper">
+              <div class="map-placeholder" id="mapPlaceholder">
+                <div class="placeholder-content">
+                  <p class="placeholder-title">Bamboo Restaurant, Ong Lang Beach</p>
+                  <p class="placeholder-note">
+                    {t('gettingHere.loadMapNotice')}
+                  </p>
+                  <button type="button" class="btn btn-primary" id="btnLoadMap" aria-label="Load interactive Google Map">
+                    {t('gettingHere.loadMapBtn')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="map-footer-links">
+              <a href={getLocalizedPath('/book', currentLocale)} class="btn btn-primary full-btn">{t('common.bookTable')}</a>
+              <a href={getLocalizedPath('/menu', currentLocale)} class="btn btn-outline full-btn">{t('common.viewMenu')}</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const loadBtn = document.getElementById('btnLoadMap');
+  const wrapper = document.getElementById('mapWrapper');
+  const placeholder = document.getElementById('mapPlaceholder');
+
+  loadBtn?.addEventListener('click', () => {
+    if (!wrapper || !placeholder) return;
+    const iframe = document.createElement('iframe');
+    iframe.src = 'https://maps.google.com/maps?q=10.2485472,103.9448954&z=16&output=embed';
+    iframe.width = '100%';
+    iframe.height = '100%';
+    iframe.style.border = '0';
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    iframe.title = 'Google Maps location of Bamboo Restaurant';
+    
+    placeholder.remove();
+    wrapper.appendChild(iframe);
+  });
+</script>
+
+<style>
+  .getting-here-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  /* Header Banner */
+  .page-header {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    padding: 48px 0 40px;
+  }
+
+  .page-header-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--color-sand);
+    letter-spacing: -0.5px;
+    overflow-wrap: break-word;
+  }
+
+  .page-subtitle {
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.5;
+    color: var(--color-muted-dark-bg);
+    max-width: 680px;
+    margin: 0;
+  }
+
+  /* Content */
+  .getting-here-content {
+    padding-top: 56px;
+    padding-bottom: 80px;
+  }
+
+  .directions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+
+  .directions-section,
+  .map-section {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .card-heading {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+    letter-spacing: -0.5px;
+  }
+
+  .address-section {
+    border-top: 1px solid var(--color-rule-sand);
+    border-bottom: 1px solid var(--color-rule-sand);
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .address-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-palm-green);
+    margin: 0;
+  }
+
+  .address-text {
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .landmark {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .step-guide {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-desc {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+
+  .road-pickup-section {
+    border-top: 1px solid var(--color-rule-sand);
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pickup-heading {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+  }
+
+  .pickup-text {
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .pickup-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .pickup-sub {
+    font-size: 14px;
+    color: var(--color-muted);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  /* Map column */
+  .map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .maps-external-link {
+    color: var(--color-palm-green);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
+  }
+
+  .map-container {
+    width: 100%;
+    height: 380px;
+    background: var(--color-sand-light);
+    border-radius: var(--radius-img);
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--color-rule-sand);
+  }
+
+  .map-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: radial-gradient(circle at center, #FFFFFF 0%, var(--color-sand-light) 100%);
+  }
+
+  .placeholder-content {
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .placeholder-title {
+    font-weight: 700;
+    color: var(--color-palm-green);
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .placeholder-note {
+    font-size: 13px;
+    color: var(--color-muted);
+    line-height: 1.4;
+    margin: 0 0 4px;
+  }
+
+  .map-footer-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .full-btn {
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: var(--radius-btn);
+    text-decoration: none;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    background: var(--color-lantern-amber-hover);
+    outline: none;
+  }
+
+  .btn-phone {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-phone:hover,
+  .btn-phone:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  @media (max-width: 840px) {
+    .page-header {
+      padding: 36px 0 28px;
+    }
+
+    .getting-here-content {
+      padding-top: 36px;
+    }
+
+    .directions-grid {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+
+    .map-container {
+      height: 320px;
+    }
+  }
+</style>

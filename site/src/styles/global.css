@@ -1,0 +1,218 @@
+/* Self-hosted fonts via Fontsource (AG-009 PR 2) */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+
+/* Design v2 Design Tokens & Global CSS for Bamboo Restaurant */
+:root {
+  --color-palm-green: #0F3D2A;
+  --color-bamboo-green: #005B2F;
+  --color-bamboo-green-hover: #003D1F;
+  --color-lantern-amber: #E9A23B;
+  --color-lantern-amber-hover: #D48F29;
+  --color-sand: #F3E7CF;
+  --color-sand-light: #FBF3E2;
+  --color-ink: #17221B;
+  --color-rule: #DCCFB4;
+  --color-rule-sand: #CDBB94;
+  --color-border-input: #B9AE95;
+  --color-muted: #4A564D;
+  --color-muted-subtle: #5A665C;
+  --color-muted-dark-bg: #CFDCCF;
+  --color-muted-extra: #A9C0AF;
+
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  --radius-btn: 6px;
+  --radius-img: 4px;
+
+  --max-width: 1280px;
+  --gutter-desktop: 40px;
+  --gutter-mobile: 18px;
+}
+
+/* Non-Latin language font fallbacks (RU Cyrillic & CJK system fonts, zero webfont bloat) */
+html[lang="ru"] {
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html[lang="ko"] {
+  --font-display: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", sans-serif;
+}
+
+html[lang="ja"] {
+  --font-display: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+}
+
+html[lang="zh"] {
+  --font-display: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6, p, li, a, span, button, input, textarea, select {
+  overflow-wrap: break-word;
+}
+
+html {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--color-ink);
+  background-color: #FFFFFF;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #FFFFFF;
+  color: var(--color-ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+img, picture, video, canvas, svg {
+  display: block;
+  max-width: 100%;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+a {
+  color: var(--color-bamboo-green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--color-bamboo-green-hover);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--color-lantern-amber);
+  outline-offset: 3px;
+}
+
+.container {
+  max-width: var(--max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--gutter-desktop);
+  padding-right: var(--gutter-desktop);
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: var(--gutter-mobile);
+    padding-right: var(--gutter-mobile);
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --gutter-mobile: 12px;
+  }
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* Ensure hidden attribute works consistently even if display is set on the element */
+[hidden] {
+  display: none !important;
+}
+
+
+/* Global Button Styles & Accessibility Tokens */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-btn);
+  min-height: 48px;
+  box-sizing: border-box;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--color-lantern-amber) !important;
+  color: var(--color-ink) !important;
+  padding: 12px 24px;
+  border: none;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background: var(--color-lantern-amber-hover) !important;
+  color: var(--color-ink) !important;
+  outline: none;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--color-palm-green) !important;
+  border: 1px solid var(--color-palm-green);
+  padding: 12px 22px;
+}
+
+.btn-outline:hover,
+.btn-outline:focus-visible {
+  background: var(--color-palm-green);
+  color: var(--color-sand) !important;
+  outline: none;
+}
+
+.btn-outline-light {
+  color: var(--color-sand-light) !important;
+  padding: 12px 24px;
+  border: 1.5px solid var(--color-sand-light);
+  background: rgba(15, 61, 42, 0.45);
+}
+
+.btn-outline-light:hover,
+.btn-outline-light:focus-visible {
+  background: rgba(15, 61, 42, 0.7);
+  color: #FFFFFF !important;
+  border-color: #FFFFFF;
+  outline: none;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

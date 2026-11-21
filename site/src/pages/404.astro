@@ -1,0 +1,148 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { useTranslations, getLocalizedPath, DEFAULT_LOCALE } from '@/i18n';
+
+const t = useTranslations(DEFAULT_LOCALE);
+---
+
+<BaseLayout
+  title={t('notFound.metaTitle')}
+  description={t('notFound.metaDescription')}
+  lang={DEFAULT_LOCALE}
+  transparent={false}
+>
+  <main id="main-content" class="not-found-page">
+    <div class="container not-found-container">
+      <div class="not-found-card">
+        <span class="error-badge">404</span>
+        <h1 class="page-title">{t('notFound.pageTitle')}</h1>
+        <p class="page-desc">
+          {t('notFound.pageSubtitle')}
+        </p>
+
+        <div class="nav-actions">
+          <a href={getLocalizedPath('/', DEFAULT_LOCALE)} class="btn btn-primary">{t('notFound.backHome')}</a>
+          <a href={getLocalizedPath('/menu', DEFAULT_LOCALE)} class="btn btn-outline">{t('notFound.viewMenu')}</a>
+          <a href={getLocalizedPath('/book', DEFAULT_LOCALE)} class="btn btn-outline">{t('notFound.bookTable')}</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .not-found-page {
+    background: var(--color-sand);
+    color: var(--color-ink);
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 72px 0;
+  }
+
+  .not-found-container {
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .not-found-card {
+    background: #FFFFFF;
+    border: 1px solid var(--color-rule-sand);
+    border-radius: var(--radius-btn);
+    padding: 48px 36px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .error-badge {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-palm-green);
+    background: var(--color-sand-light);
+    border: 1px solid var(--color-rule-sand);
+    padding: 4px 14px;
+    border-radius: 9999px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 4vw, 44px);
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-palm-green);
+  }
+
+  .page-desc {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-muted);
+    max-width: 440px;
+    margin: 0;
+  }
+
+  .nav-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: var(--radius-btn);
+    text-decoration: none;
+    min-height: 44px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-lantern-amber);
+    color: var(--color-ink) !important;
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    background: var(--color-lantern-amber-hover);
+    outline: none;
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--color-palm-green);
+    border: 1px solid var(--color-palm-green);
+  }
+
+  .btn-outline:hover,
+  .btn-outline:focus-visible {
+    background: var(--color-palm-green);
+    color: var(--color-sand);
+    outline: none;
+  }
+
+  @media (max-width: 600px) {
+    .not-found-card {
+      padding: 32px 20px;
+    }
+
+    .nav-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .nav-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

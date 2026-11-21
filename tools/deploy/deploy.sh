@@ -310,7 +310,7 @@ echo "Deny-list check passed: 0 forbidden files touched."
 is_excluded_file() {
     local f="$1"
     case "$f" in
-        .github/*|tools/*|.gitattributes|.gitignore|README.md|.htaccess)
+        .github/*|tools/*|site/*|.gitattributes|.gitignore|README.md|.htaccess)
             return 0
             ;;
         *)

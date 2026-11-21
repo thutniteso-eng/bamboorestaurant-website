@@ -1,0 +1,28 @@
+{
+  "name": "bamboo-restaurant-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "qa": "node tests/mobile-qa.mjs",
+    "test": "node --experimental-strip-types tests/is-real-photo.test.mjs",
+    "i18n:check": "node tests/i18n-check.mjs",
+    "lhci": "lhci autorun --config=./lighthouserc.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "astro": "^5.0.0",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@lhci/cli": "^0.16.1",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.1"
+  }
+}
