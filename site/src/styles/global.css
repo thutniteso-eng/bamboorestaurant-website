@@ -38,9 +38,10 @@
   --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 
+  --radius-pill: 999px;
   --radius-card: 16px;
+  --radius-input: 12px;
   --radius-booking: 22px;
-  --radius-btn: 999px;
   --radius-img: 8px;
 
   --max-width: 1200px;
@@ -212,7 +213,7 @@ textarea:focus-visible {
   font-size: 16px;
   font-weight: 600;
   text-decoration: none;
-  border-radius: var(--radius-btn);
+  border-radius: var(--radius-pill);
   min-height: 48px;
   padding: 0 22px;
   box-sizing: border-box;

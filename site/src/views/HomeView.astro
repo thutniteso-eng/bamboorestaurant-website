@@ -368,6 +368,51 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     const defVal = iso(defDate);
     if (stripEl) { stripEl.min = minVal; stripEl.max = maxVal; stripEl.value = defVal; }
     if (heroEl) { heroEl.min = minVal; heroEl.max = maxVal; heroEl.value = defVal; }
+
+    function updateHeroTime(dateStr: string, timeSelect: HTMLSelectElement | null) {
+      if (!timeSelect) return;
+      const isToday = dateStr === iso(vnNow);
+      const currentHour = vnNow.getHours();
+      const currentMinute = vnNow.getMinutes();
+
+      let firstValidSlot: string | null = null;
+      let has18Valid = false;
+
+      Array.from(timeSelect.options).forEach((opt) => {
+        const [sh, sm] = opt.value.split(':').map(Number);
+        let disabled = false;
+        if (isToday) {
+          if (sh < currentHour || (sh === currentHour && sm <= currentMinute)) {
+            disabled = true;
+          }
+        }
+        opt.disabled = disabled;
+        if (!disabled && !firstValidSlot) firstValidSlot = opt.value;
+        if (!disabled && opt.value === '18:00') has18Valid = true;
+      });
+
+      if (isToday) {
+        if (has18Valid && currentHour < 18) {
+          timeSelect.value = '18:00';
+        } else if (firstValidSlot) {
+          timeSelect.value = firstValidSlot;
+        }
+      } else {
+        timeSelect.value = '18:00';
+      }
+    }
+
+    const heroTime = document.getElementById('hero-bbar-time') as HTMLSelectElement | null;
+    const stripTime = document.querySelector('.book-strip select[name="time"]') as HTMLSelectElement | null;
+
+    if (heroEl && heroTime) {
+      updateHeroTime(heroEl.value, heroTime);
+      heroEl.addEventListener('change', () => updateHeroTime(heroEl.value, heroTime));
+    }
+    if (stripEl && stripTime) {
+      updateHeroTime(stripEl.value, stripTime);
+      stripEl.addEventListener('change', () => updateHeroTime(stripEl.value, stripTime));
+    }
   </script>
 
   <!-- Dish Detail Dialog Modal -->
@@ -382,7 +427,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     justify-content: center;
     text-decoration: none;
     font-weight: 600;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-pill);
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     cursor: pointer;
     font-family: inherit;
@@ -480,7 +525,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .hero-title {
     margin: 0;
-    max-width: 15ch;
+    max-width: 860px;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 72px;
@@ -749,6 +794,11 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     flex: none;
   }
 
+  .menu-item-info {
+    min-width: 0;
+    flex: 1;
+  }
+
   .menu-item-img {
     width: 100%;
     height: 100%;
@@ -769,6 +819,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     font-weight: 600;
     color: var(--color-ink);
     transition: color 0.15s ease;
+    overflow-wrap: break-word;
   }
 
   .menu-item-desc {
@@ -1080,7 +1131,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   .strip-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--color-ink); min-width: 0; }
   .strip-field input, .strip-field select {
     font: inherit; font-size: 16px; font-weight: 400; color: var(--color-ink);
-    min-height: 48px; padding: 10px 12px; border: 1px solid #B9AE95; border-radius: var(--radius-btn);
+    min-height: 48px; padding: 10px 12px; border: 1px solid #B9AE95; border-radius: var(--radius-input);
     background: #FFFFFF; width: 100%; box-sizing: border-box;
   }
   .strip-submit { width: auto; min-height: 48px; white-space: nowrap; }
