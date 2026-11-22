@@ -340,17 +340,32 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   </section>
 
   <script>
-    // Default the date to tomorrow (local), min today, max +60 days; skip the rainy-season closure.
+    // Default to today in Vietnam time (UTC+7). Use tomorrow only after the last booking slot (21:00).
     const stripEl = document.querySelector<HTMLInputElement>('[data-strip-date]');
     const heroEl = document.querySelector<HTMLInputElement>('[data-hero-bbar-date]');
-    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
     const now = new Date();
-    const max = new Date(now); max.setDate(max.getDate() + 60);
-    const def = new Date(now); def.setDate(def.getDate() + 1);
-    while (def.getMonth() >= 5 && def.getMonth() <= 7) def.setDate(def.getDate() + 1);
-    const minVal = iso(now);
-    const maxVal = iso(max);
-    const defVal = iso(def);
+    const vnNow = new Date(now.getTime() + (now.getTimezoneOffset() + 7 * 60) * 60 * 1000);
+    const isAfterLastSlot = vnNow.getHours() > 21 || (vnNow.getHours() === 21 && vnNow.getMinutes() > 0);
+
+    const minDate = new Date(vnNow);
+    const maxDate = new Date(vnNow);
+    maxDate.setDate(maxDate.getDate() + 60);
+
+    const defDate = new Date(vnNow);
+    if (isAfterLastSlot) {
+      defDate.setDate(defDate.getDate() + 1);
+    }
+    // Skip rainy-season closure (June 1 - August 31, months 5..7 0-indexed)
+    while (defDate.getMonth() >= 5 && defDate.getMonth() <= 7) {
+      defDate.setDate(defDate.getDate() + 1);
+    }
+
+    const minVal = iso(minDate);
+    const maxVal = iso(maxDate);
+    const defVal = iso(defDate);
     if (stripEl) { stripEl.min = minVal; stripEl.max = maxVal; stripEl.value = defVal; }
     if (heroEl) { heroEl.min = minVal; heroEl.max = maxVal; heroEl.value = defVal; }
   </script>
@@ -460,12 +475,12 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 800px;
+    max-width: 860px;
   }
 
   .hero-title {
     margin: 0;
-    max-width: 780px;
+    max-width: 15ch;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 72px;
@@ -643,6 +658,14 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     .hero-bbar {
       display: none;
     }
+  }
+
+  /* Section scroll margins for in-page anchors */
+  .menu-section,
+  .beach-section,
+  .book-section,
+  .find-section {
+    scroll-margin-top: 88px;
   }
 
   /* 2. MENU HIGHLIGHTS SECTION */

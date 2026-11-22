@@ -30,6 +30,14 @@ const PAGES = (process.env.QA_PAGES || '/,/menu/').split(',');
 
 const failures = [];
 const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);
+const urlCache = new Map();
+async function checkUrl(request, url) {
+  if (urlCache.has(url)) return urlCache.get(url);
+  const res = await request.get(url, { maxRedirects: 0 });
+  const data = { status: res.status(), text: await res.text() };
+  urlCache.set(url, data);
+  return data;
+}
 
 const browser = await chromium.launch(process.env.QA_CHROME ? { executablePath: process.env.QA_CHROME, args: ['--no-sandbox'] } : {});
 for (const vp of VIEWPORTS) {
@@ -57,14 +65,55 @@ for (const vp of VIEWPORTS) {
     if (path === '/') {
       const fontCheck = await page.evaluate(async () => {
         await document.fonts.ready;
-        return document.fonts.check('600 72px "Bricolage Grotesque Variable"');
+        return [...document.fonts].some(f => f.family.includes('Bricolage') && f.status === 'loaded');
       });
-      if (!fontCheck) fail(vp.name, path, 'heading font "Bricolage Grotesque Variable" failed to load');
+      if (!fontCheck) fail(vp.name, path, 'heading font "Bricolage" failed to load');
 
       const anchorsCheck = await page.evaluate(() => {
         return Boolean(document.querySelector('#seafood') && document.querySelector('#sunset'));
       });
       if (!anchorsCheck) fail(vp.name, path, 'nav anchors #seafood or #sunset missing');
+    }
+
+    // Regression check: On every QA page, every internal <a href> in the header, drawer and footer
+    // must return 200 without a redirect, and every #hash must exist on the target page.
+    const navLinks = await page.evaluate(() => {
+      const containers = document.querySelectorAll('header, #mobileMenu, footer, .site-header, .mobile-menu, .site-footer');
+      const found = [];
+      containers.forEach(c => {
+        c.querySelectorAll('a[href]').forEach(a => {
+          const h = a.getAttribute('href');
+          if (h && !h.startsWith('http://') && !h.startsWith('https://') && !h.startsWith('mailto:') && !h.startsWith('tel:') && !h.startsWith('javascript:')) {
+            found.push(h);
+          }
+        });
+      });
+      return [...new Set(found)];
+    });
+
+    for (const href of navLinks) {
+      if (href.startsWith('#')) {
+        const exists = await page.evaluate(h => Boolean(document.querySelector(h)), href);
+        if (!exists) fail(vp.name, path, `anchor target "${href}" missing on ${path}`);
+      } else {
+        const [targetPath, hash] = href.split('#');
+        if (!targetPath.endsWith('/') && !targetPath.includes('.')) {
+          fail(vp.name, path, `internal link "${href}" missing trailing slash`);
+        }
+        try {
+          const res = await checkUrl(ctx.request, BASE + targetPath);
+          if (res.status !== 200) {
+            fail(vp.name, path, `internal link "${href}" returned HTTP ${res.status}`);
+          } else if (hash) {
+            const idPattern = new RegExp(`id=["']${hash}["']`, 'i');
+            if (!idPattern.test(res.text)) {
+              fail(vp.name, path, `target anchor "#${hash}" not found on ${targetPath} (from link "${href}")`);
+            }
+          }
+        } catch (err) {
+          fail(vp.name, path, `internal link "${href}" request error: ${err.message}`);
+        }
+      }
     }
 
     const r = await page.evaluate(() => {

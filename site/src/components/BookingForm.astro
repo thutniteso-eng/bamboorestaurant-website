@@ -249,14 +249,17 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
       const apiBase = (widget as HTMLElement).dataset.apiBase || 'https://staging.bamboorestaurant.vn/api/public/v1';
 
-      // Set min / max date bounds (today ... +60 days)
+      // Set min / max date bounds (today ... +60 days in Vietnam time UTC+7)
       const now = new Date();
-      // Format YYYY-MM-DD in local time
+      const vnNow = new Date(now.getTime() + (now.getTimezoneOffset() + 7 * 60) * 60 * 1000);
+      const isAfterLastSlot = vnNow.getHours() > 21 || (vnNow.getHours() === 21 && vnNow.getMinutes() > 0);
+
+      // Format YYYY-MM-DD
       const pad = (n: number) => String(n).padStart(2, '0');
       const toYMD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-      const todayStr = toYMD(now);
-      const maxDateObj = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
+      const todayStr = toYMD(vnNow);
+      const maxDateObj = new Date(vnNow.getTime() + 60 * 24 * 60 * 60 * 1000);
       const maxStr = toYMD(maxDateObj);
 
       // Prefill from the home-page booking strip (?date=&time=&guests=&area=)
@@ -279,11 +282,14 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         dateInput.min = todayStr;
         dateInput.max = maxStr;
         if (!dateInput.value) {
-          // Default to today if before 19:30, else tomorrow
-          if (now.getHours() < 19) {
+          // Default to today in Vietnam time (UTC+7). Use tomorrow only after 21:00.
+          if (!isAfterLastSlot) {
             dateInput.value = todayStr;
           } else {
-            const tmr = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            const tmr = new Date(vnNow.getTime() + 24 * 60 * 60 * 1000);
+            while (isRainySeason(toYMD(tmr))) {
+              tmr.setDate(tmr.getDate() + 1);
+            }
             dateInput.value = toYMD(tmr);
           }
         }
@@ -299,8 +305,8 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         if (!dateInput || !timeSelect) return;
         const selectedDate = dateInput.value;
         const isToday = selectedDate === todayStr;
-        const currentHour = now.getHours();
-        const currentMinute = now.getMinutes();
+        const currentHour = vnNow.getHours();
+        const currentMinute = vnNow.getMinutes();
 
         let firstValidSlot: string | null = null;
         let selectedOptionDisabled = false;

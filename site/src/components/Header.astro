@@ -11,7 +11,7 @@ const lang: Locale = isValidLocale(currentLang) ? currentLang : DEFAULT_LOCALE;
 const t = useTranslations(lang);
 const currentPath = Astro.url.pathname;
 const isHome = currentPath === '/' || currentPath === `/${lang}/` || currentPath === `/${lang}`;
-const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
+const homePrefix = lang === DEFAULT_LOCALE ? '/' : `/${lang}/`;
 ---
 
 <header class={`site-header ${transparent ? 'header-overlay' : 'header-solid'}`} id="siteHeader">
@@ -23,10 +23,10 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
 
     <!-- Desktop Nav -->
     <nav class="desktop-nav" aria-label="Main">
-      <a href={getLocalizedPath('/menu', lang)} class="nav-link">{t('nav.menu')}</a>
+      <a href={getLocalizedPath('/menu/', lang)} class="nav-link">{t('nav.menu')}</a>
       <a href={`${homePrefix}#seafood`} class="nav-link">{t('nav.seafood')}</a>
       <a href={`${homePrefix}#sunset`} class="nav-link">{t('nav.sunset')}</a>
-      <a href={getLocalizedPath('/getting-here', lang)} class="nav-link">{t('nav.gettingHere')}</a>
+      <a href={getLocalizedPath('/getting-here/', lang)} class="nav-link">{t('nav.gettingHere')}</a>
       
       <!-- Language Switcher -->
       <div class="lang-switch-wrap" id="langSwitchWrap">
@@ -61,7 +61,7 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
         </ul>
       </div>
 
-      <a href={getLocalizedPath('/book', lang)} class="btn btn-primary btn-book-header">{t('nav.bookTable')}</a>
+      <a href={getLocalizedPath('/book/', lang)} class="btn btn-primary btn-book-header">{t('nav.bookTable')}</a>
     </nav>
 
     <!-- Mobile Header Actions -->
@@ -99,10 +99,10 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
       </div>
 
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        <a href={getLocalizedPath('/menu', lang)} class="mobile-nav-link">{t('nav.menu')}</a>
+        <a href={getLocalizedPath('/menu/', lang)} class="mobile-nav-link">{t('nav.menu')}</a>
         <a href={`${homePrefix}#seafood`} class="mobile-nav-link">{t('nav.seafood')}</a>
         <a href={`${homePrefix}#sunset`} class="mobile-nav-link">{t('nav.sunset')}</a>
-        <a href={getLocalizedPath('/getting-here', lang)} class="mobile-nav-link">{t('nav.gettingHere')}</a>
+        <a href={getLocalizedPath('/getting-here/', lang)} class="mobile-nav-link">{t('nav.gettingHere')}</a>
       </nav>
 
       <!-- Mobile Language Options -->
@@ -133,13 +133,17 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
   const backdrop = document.getElementById('drawerBackdrop');
   const mobileLangBtn = document.getElementById('mobileLangBtn');
 
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
+  let openRaf: number | null = null;
+
   function openMenu() {
     if (!menu || !toggleBtn) return;
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
     menu.hidden = false;
     if (backdrop) backdrop.hidden = false;
     toggleBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => {
+    openRaf = requestAnimationFrame(() => {
       menu.classList.add('is-open');
       if (backdrop) backdrop.classList.add('is-open');
     });
@@ -147,13 +151,17 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
 
   function closeMenu() {
     if (!menu || !toggleBtn) return;
+    if (openRaf) { cancelAnimationFrame(openRaf); openRaf = null; }
     menu.classList.remove('is-open');
     if (backdrop) backdrop.classList.remove('is-open');
     toggleBtn.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
-    setTimeout(() => {
+    closeTimer = setTimeout(() => {
       menu.hidden = true;
-      if (backdrop) backdrop.hidden = true;
+      if (backdrop) {
+        backdrop.hidden = true;
+        backdrop.classList.remove('is-open');
+      }
     }, 250);
   }
 
@@ -471,11 +479,13 @@ const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
     background: rgba(0, 0, 0, 0.5);
     z-index: 99;
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.25s ease;
   }
 
   .drawer-backdrop.is-open {
     opacity: 1;
+    pointer-events: auto;
   }
 
   /* Mobile Drawer */
