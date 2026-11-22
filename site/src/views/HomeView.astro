@@ -118,7 +118,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
         <label for="hero-bbar-time"><small>{t('book.timeLabel')}</small></label>
         <select id="hero-bbar-time" name="time">
           {TIME_SLOTS.map((s) => (
-            <option value={s} selected={s === '17:30'}>{s}{s === '17:30' ? ' · sunset' : ''}</option>
+            <option value={s} selected={s === '18:00'}>{s}</option>
           ))}
         </select>
       </div>
@@ -135,7 +135,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   </section>
 
   <!-- 2. MENU HIGHLIGHTS SECTION -->
-  <section id="menu" class="menu-section">
+  <section id="seafood" class="menu-section">
     <div class="container menu-container">
       <div class="menu-intro">
         <h2 class="section-title">{t('home.menuTitle')}</h2>
@@ -225,7 +225,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   </section>
 
   <!-- 4. BEACH & RELAX (MASSAGE & SUNBEDS) SECTION -->
-  <section id="beach" class="beach-section">
+  <section id="sunset" class="beach-section">
     <div class="container beach-grid">
       <div class="beach-left">
         <h2 class="section-title">{t('home.beachTitle')}</h2>
@@ -417,7 +417,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   /* 1. HERO SECTION */
   .hero-section {
     position: relative;
-    height: 820px;
+    height: min(820px, 100svh);
+    min-height: 600px;
     padding: 0;
     color: #FFFFFF;
     background: #082828;
@@ -459,11 +460,12 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 760px;
+    max-width: 800px;
   }
 
   .hero-title {
     margin: 0;
+    max-width: 780px;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 72px;
@@ -586,6 +588,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   @media (max-width: 768px) {
     .hero-section {
       height: 640px;
+      min-height: 0;
       display: block;
     }
 
