@@ -109,12 +109,15 @@ export function getLocalizedPath(currentPath: string, targetLang: Locale): strin
     segments.shift(); // remove existing locale segment
   }
 
-  const cleanPath = '/' + segments.join('/');
-  const finalClean = cleanPath === '/' ? '' : cleanPath;
+  // Check if the last segment is a file (e.g. 404.html)
+  const lastSegment = segments[segments.length - 1] || '';
+  const isFile = lastSegment.includes('.');
+
+  const subPath = segments.length > 0 ? segments.join('/') + (isFile ? '' : '/') : '';
 
   if (targetLang === DEFAULT_LOCALE) {
-    return finalClean || '/';
+    return subPath ? `/${subPath}` : '/';
   }
 
-  return `/${targetLang}${finalClean}`;
+  return subPath ? `/${targetLang}/${subPath}` : `/${targetLang}/`;
 }

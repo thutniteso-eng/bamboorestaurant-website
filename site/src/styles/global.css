@@ -291,3 +291,15 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* In-page anchor scroll margin to account for sticky header */
+#seafood,
+#sunset,
+#book,
+#find,
+#top,
+#menu,
+#beach,
+:target {
+  scroll-margin-top: 88px;
+}
