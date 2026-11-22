@@ -118,7 +118,20 @@ for (const vp of VIEWPORTS) {
 
     const r = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth;
-      const out = { overflow: [], tap: [], smallText: [], inputFont: [], brokenImg: [], overlapHeader: null, fixedCover: null, scrollW: document.documentElement.scrollWidth, vw };
+      const out = {
+        overflow: [],
+        tap: [],
+        smallText: [],
+        inputFont: [],
+        brokenImg: [],
+        overlapHeader: null,
+        fixedCover: null,
+        largeRadius: [],
+        selectCutText: [],
+        textOverflow: [],
+        scrollW: document.documentElement.scrollWidth,
+        vw
+      };
       const visible = el => { const s = getComputedStyle(el); const b = el.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0; };
       const label = el => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' "' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30) + '"');
       // 1. Nothing sticks out to the right (horizontal scroll on phones).
@@ -179,6 +192,58 @@ for (const vp of VIEWPORTS) {
         if (last) { const lb = last.getBoundingClientRect(), bb = bar.getBoundingClientRect(); if (lb.bottom > bb.top + 1) out.fixedCover = `action bar covers "${last.textContent.trim().slice(0, 30)}"`; }
         window.scrollTo(0, 0);
       }
+
+      // 7. (a) Any element inside main or dialog with radius >= 32px and height > 64px, except .hero-*
+      for (const el of document.querySelectorAll('main *, dialog *, [role=dialog] *')) {
+        if (!visible(el)) continue;
+        const b = el.getBoundingClientRect();
+        if (b.height <= 64) continue;
+        const cls = typeof el.className === 'string' ? el.className : '';
+        if (el.closest('[class*="hero-"]') || /hero/i.test(cls)) continue;
+        const s = getComputedStyle(el);
+        const rTL = parseFloat(s.borderTopLeftRadius) || 0;
+        const rTR = parseFloat(s.borderTopRightRadius) || 0;
+        const rBL = parseFloat(s.borderBottomLeftRadius) || 0;
+        const rBR = parseFloat(s.borderBottomRightRadius) || 0;
+        const maxR = Math.max(rTL, rTR, rBL, rBR);
+        if (maxR >= 32) {
+          out.largeRadius.push(label(el) + ` radius=${Math.round(maxR)}px height=${Math.round(b.height)}px`);
+        }
+      }
+
+      // 8. (b) Any select whose selected option text is wider than its content box.
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      for (const el of document.querySelectorAll('select')) {
+        if (!visible(el) || el.selectedIndex < 0) continue;
+        const opt = el.options[el.selectedIndex];
+        if (!opt || !opt.text.trim()) continue;
+        const s = getComputedStyle(el);
+        ctx.font = `${s.fontWeight || '400'} ${s.fontSize} ${s.fontFamily}`;
+        const textWidth = ctx.measureText(opt.text).width;
+        const padL = parseFloat(s.paddingLeft) || 0;
+        const padR = parseFloat(s.paddingRight) || 0;
+        const contentWidth = el.clientWidth - padL - padR;
+        if (textWidth > contentWidth + 1) {
+          out.selectCutText.push(label(el) + ` text "${opt.text}" (${Math.round(textWidth)}px) > content box (${Math.round(contentWidth)}px)`);
+        }
+      }
+
+      // 9. (c) Any element whose text overflows its box on cards, FAQ items and form fields.
+      const cardSelectors = '.menu-card, .info-card, .not-found-card, .faq-item, .questions-cta, .privacy-article, .invite-section, .book-form-col, .field-input, .field-select, .field-textarea, .form-field, .strip-field';
+      for (const el of document.querySelectorAll(cardSelectors)) {
+        if (!visible(el) || el.clientHeight === 0 || el.clientWidth === 0) continue;
+        if (el.tagName === 'DETAILS' && !el.open) continue; // Closed details naturally report greater scrollHeight
+        if (el.scrollWidth > el.clientWidth + 1) {
+          out.textOverflow.push(label(el) + ` scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`);
+        } else if (el.scrollHeight > el.clientHeight + 1) {
+          const s = getComputedStyle(el);
+          if (s.overflowY === 'hidden' || s.overflow === 'hidden') {
+            out.textOverflow.push(label(el) + ` scrollHeight ${el.scrollHeight} > clientHeight ${el.clientHeight} (clipped)`);
+          }
+        }
+      }
+
       return out;
     });
 
@@ -198,6 +263,14 @@ for (const vp of VIEWPORTS) {
     r.brokenImg.forEach(x => fail(vp.name, path, 'broken image: ' + x));
     if (r.overlapHeader) fail(vp.name, path, 'header covers the page title: ' + r.overlapHeader);
     if (r.fixedCover) fail(vp.name, path, r.fixedCover);
+    // New QA rules (a), (b), (c): must fail the build at 1440 and 390 px on every QA page.
+    if (vp.width === 1440 || vp.width === 390) {
+      r.largeRadius.forEach(x => fail(vp.name, path, 'large radius on non-hero element: ' + x));
+    } else {
+      r.largeRadius.filter(x => !/btn|button|pill/i.test(x)).forEach(x => fail(vp.name, path, 'large radius on non-hero element: ' + x));
+    }
+    r.selectCutText.forEach(x => fail(vp.name, path, 'select cuts off option text: ' + x));
+    r.textOverflow.forEach(x => fail(vp.name, path, 'text overflows box: ' + x));
     errors.slice(0, 3).forEach(e => fail(vp.name, path, 'console: ' + e));
 
     const slug = path === '/' ? 'home' : path.replace(/\W+/g, '-').replace(/^-|-$/g, '');
