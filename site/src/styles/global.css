@@ -35,7 +35,7 @@
   --color-muted-dark-bg: #CFE7E4;
   --color-muted-extra: #CFE7E4;
 
-  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 
   --radius-card: 16px;

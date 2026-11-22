@@ -54,6 +54,19 @@ for (const vp of VIEWPORTS) {
     await page.waitForTimeout(400);
     await page.evaluate(() => window.scrollTo(0, 0));
 
+    if (path === '/') {
+      const fontCheck = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return document.fonts.check('600 72px "Bricolage Grotesque Variable"');
+      });
+      if (!fontCheck) fail(vp.name, path, 'heading font "Bricolage Grotesque Variable" failed to load');
+
+      const anchorsCheck = await page.evaluate(() => {
+        return Boolean(document.querySelector('#seafood') && document.querySelector('#sunset'));
+      });
+      if (!anchorsCheck) fail(vp.name, path, 'nav anchors #seafood or #sunset missing');
+    }
+
     const r = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth;
       const out = { overflow: [], tap: [], smallText: [], inputFont: [], brokenImg: [], overlapHeader: null, fixedCover: null, scrollW: document.documentElement.scrollWidth, vw };
