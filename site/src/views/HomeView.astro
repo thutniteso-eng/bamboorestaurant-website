@@ -7,7 +7,8 @@ import { getRestaurantSchema } from '@/lib/schema';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
 // Assets
-import heroImg from '@/assets/images/hero-sunset.jpg';
+import heroDesktopImg from '@/assets/images/sunset-string-lights-swing.jpg';
+import heroMobileImg from '@/assets/images/hero_m.jpg';
 import hallImg from '@/assets/images/bamboo-hall.jpg';
 import swingImg from '@/assets/images/swing-sea.jpg';
 import signImg from '@/assets/images/sign-night.jpg';
@@ -58,6 +59,12 @@ for (const dish of featuredDishes) {
 const TIME_SLOTS = Array.from({ length: 25 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 const restaurantSchema = getRestaurantSchema(currentLocale);
+
+// Hero responsive images for desktop and mobile crops
+const heroMobAvif = await getImage({ src: heroMobileImg, widths: [400, 640, 800], format: 'avif' });
+const heroMobWebp = await getImage({ src: heroMobileImg, widths: [400, 640, 800], format: 'webp' });
+const heroDeskAvif = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 1920], format: 'avif' });
+const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 1920], format: 'webp' });
 ---
 
 <BaseLayout
@@ -70,16 +77,21 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   <!-- 1. HERO SECTION -->
   <section class="hero-section" aria-label="Welcome" data-hero>
     <div class="hero-bg-wrap">
-      <Picture
-        src={heroImg}
-        formats={['avif', 'webp']}
-        widths={[640, 1024, 1600]}
-        sizes="100vw"
-        alt="Sunset over Ong Lang Beach seen from our tables, with string lights in the trees, a swing and a small beach fire"
-        class="hero-bg-img"
-        loading="eager"
-        fetchpriority="high"
-      />
+      <picture class="hero-bg-pic">
+        <source media="(max-width: 768px)" type="image/avif" srcset={heroMobAvif.srcSet.attribute} sizes="100vw" />
+        <source media="(max-width: 768px)" type="image/webp" srcset={heroMobWebp.srcSet.attribute} sizes="100vw" />
+        <source media="(min-width: 769px)" type="image/avif" srcset={heroDeskAvif.srcSet.attribute} sizes="100vw" />
+        <source media="(min-width: 769px)" type="image/webp" srcset={heroDeskWebp.srcSet.attribute} sizes="100vw" />
+        <img
+          src={heroDeskWebp.src}
+          alt="Sunset over Ong Lang Beach seen from Bamboo Restaurant with string lights in the trees and a swing"
+          class="hero-bg-img"
+          loading="eager"
+          fetchpriority="high"
+          width="1600"
+          height="1067"
+        />
+      </picture>
       <div class="hero-tint"></div>
     </div>
 
@@ -88,18 +100,42 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
         <h1 class="hero-title">{t('home.heroTitle')}</h1>
         <p class="hero-subtext">{t('home.heroSubtitle')}</p>
         <div class="hero-actions">
-          <a href="#book" class="btn btn-primary">{t('common.bookTable')}</a>
-          <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">
-            {t('home.waButton')}
+          <a href="#book" class="btn btn-primary hero-btn-book">{t('common.bookTable')}</a>
+          <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-ghost hero-btn-wa">
+            {t('home.heroWhatsApp')}
           </a>
         </div>
-        <p class="hero-info">{t('common.openDaily')}. {t('home.heroNote')}</p>
       </div>
     </div>
+
+    <!-- Desktop booking bar docked to bottom edge -->
+    <form class="hero-bbar" action={getLocalizedPath('/book/', currentLocale)} method="get" aria-label="Book a table">
+      <div class="bbar-field">
+        <label for="hero-bbar-date"><small>{t('book.dateLabel')}</small></label>
+        <input type="date" id="hero-bbar-date" name="date" data-hero-bbar-date required />
+      </div>
+      <div class="bbar-field">
+        <label for="hero-bbar-time"><small>{t('book.timeLabel')}</small></label>
+        <select id="hero-bbar-time" name="time">
+          {TIME_SLOTS.map((s) => (
+            <option value={s} selected={s === '18:00'}>{s}</option>
+          ))}
+        </select>
+      </div>
+      <div class="bbar-field">
+        <label for="hero-bbar-guests"><small>{t('home.guestsShort')}</small></label>
+        <select id="hero-bbar-guests" name="guests">
+          {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+            <option value={n} selected={n === 2}>{n} {n === 1 ? 'person' : 'people'}</option>
+          ))}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary bbar-submit">{t('home.barFind')}</button>
+    </form>
   </section>
 
   <!-- 2. MENU HIGHLIGHTS SECTION -->
-  <section id="menu" class="menu-section">
+  <section id="seafood" class="menu-section">
     <div class="container menu-container">
       <div class="menu-intro">
         <h2 class="section-title">{t('home.menuTitle')}</h2>
@@ -189,7 +225,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   </section>
 
   <!-- 4. BEACH & RELAX (MASSAGE & SUNBEDS) SECTION -->
-  <section id="beach" class="beach-section">
+  <section id="sunset" class="beach-section">
     <div class="container beach-grid">
       <div class="beach-left">
         <h2 class="section-title">{t('home.beachTitle')}</h2>
@@ -241,7 +277,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
         />
       </div>
       <div class="find-text-col">
-        <h2 class="section-title-light">{t('gettingHere.pickupTitle')}</h2>
+        <h2 class="find-title">{t('gettingHere.pickupTitle')}</h2>
         <p class="find-desc">{t('gettingHere.pickupText')}</p>
         <p class="find-address">{t('common.addressText')}</p>
         <div class="find-actions">
@@ -257,7 +293,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
             href="https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs"
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-outline-light"
+            class="btn btn-line"
           >
             {t('gettingHere.openInMaps')}
           </a>
@@ -304,15 +340,78 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   </section>
 
   <script>
-    // Default the date to tomorrow (local), min today, max +60 days; skip the rainy-season closure.
-    const el = document.querySelector<HTMLInputElement>('[data-strip-date]');
-    if (el) {
-      const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const now = new Date();
-      const max = new Date(now); max.setDate(max.getDate() + 60);
-      const def = new Date(now); def.setDate(def.getDate() + 1);
-      while (def.getMonth() >= 5 && def.getMonth() <= 7) def.setDate(def.getDate() + 1);
-      el.min = iso(now); el.max = iso(max); el.value = iso(def);
+    // Default to today in Vietnam time (UTC+7). Use tomorrow only after the last booking slot (21:00).
+    const stripEl = document.querySelector<HTMLInputElement>('[data-strip-date]');
+    const heroEl = document.querySelector<HTMLInputElement>('[data-hero-bbar-date]');
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    const now = new Date();
+    const vnNow = new Date(now.getTime() + (now.getTimezoneOffset() + 7 * 60) * 60 * 1000);
+    const isAfterLastSlot = vnNow.getHours() > 21 || (vnNow.getHours() === 21 && vnNow.getMinutes() > 0);
+
+    const minDate = new Date(vnNow);
+    const maxDate = new Date(vnNow);
+    maxDate.setDate(maxDate.getDate() + 60);
+
+    const defDate = new Date(vnNow);
+    if (isAfterLastSlot) {
+      defDate.setDate(defDate.getDate() + 1);
+    }
+    // Skip rainy-season closure (June 1 - August 31, months 5..7 0-indexed)
+    while (defDate.getMonth() >= 5 && defDate.getMonth() <= 7) {
+      defDate.setDate(defDate.getDate() + 1);
+    }
+
+    const minVal = iso(minDate);
+    const maxVal = iso(maxDate);
+    const defVal = iso(defDate);
+    if (stripEl) { stripEl.min = minVal; stripEl.max = maxVal; stripEl.value = defVal; }
+    if (heroEl) { heroEl.min = minVal; heroEl.max = maxVal; heroEl.value = defVal; }
+
+    function updateHeroTime(dateStr: string, timeSelect: HTMLSelectElement | null) {
+      if (!timeSelect) return;
+      const isToday = dateStr === iso(vnNow);
+      const currentHour = vnNow.getHours();
+      const currentMinute = vnNow.getMinutes();
+
+      let firstValidSlot: string | null = null;
+      let has18Valid = false;
+
+      Array.from(timeSelect.options).forEach((opt) => {
+        const [sh, sm] = opt.value.split(':').map(Number);
+        let disabled = false;
+        if (isToday) {
+          if (sh < currentHour || (sh === currentHour && sm <= currentMinute)) {
+            disabled = true;
+          }
+        }
+        opt.disabled = disabled;
+        if (!disabled && !firstValidSlot) firstValidSlot = opt.value;
+        if (!disabled && opt.value === '18:00') has18Valid = true;
+      });
+
+      if (isToday) {
+        if (has18Valid && currentHour < 18) {
+          timeSelect.value = '18:00';
+        } else if (firstValidSlot) {
+          timeSelect.value = firstValidSlot;
+        }
+      } else {
+        timeSelect.value = '18:00';
+      }
+    }
+
+    const heroTime = document.getElementById('hero-bbar-time') as HTMLSelectElement | null;
+    const stripTime = document.querySelector('.book-strip select[name="time"]') as HTMLSelectElement | null;
+
+    if (heroEl && heroTime) {
+      updateHeroTime(heroEl.value, heroTime);
+      heroEl.addEventListener('change', () => updateHeroTime(heroEl.value, heroTime));
+    }
+    if (stripEl && stripTime) {
+      updateHeroTime(stripEl.value, stripTime);
+      stripEl.addEventListener('change', () => updateHeroTime(stripEl.value, stripTime));
     }
   </script>
 
@@ -328,38 +427,14 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
     justify-content: center;
     text-decoration: none;
     font-weight: 600;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-input);
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     cursor: pointer;
     font-family: inherit;
   }
 
-  .btn-primary {
-    background: var(--color-lantern-amber);
-    color: var(--color-ink) !important;
-    padding: 16px 30px;
-    border: none;
-  }
-
-  .btn-primary:hover {
-    background: var(--color-lantern-amber-hover);
-  }
-
-  .btn-outline-light {
-    color: var(--color-sand-light) !important;
-    padding: 15px 28px;
-    border: 1.5px solid var(--color-sand-light);
-    background: rgba(15, 61, 42, 0.35);
-  }
-
-  .btn-outline-light:hover {
-    background: rgba(15, 61, 42, 0.6);
-    color: #FFFFFF !important;
-    border-color: #FFFFFF;
-  }
-
   .btn-submit {
-    background: var(--color-bamboo-green);
+    background: var(--teal);
     color: #FFFFFF !important;
     border: none;
     padding: 16px 22px;
@@ -368,28 +443,28 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   }
 
   .btn-submit:hover {
-    background: var(--color-bamboo-green-hover);
+    background: var(--teal-dk);
   }
 
   /* Typography helpers */
   .section-title {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 52px;
-    line-height: 1.02;
-    letter-spacing: -1px;
-    color: var(--color-palm-green);
+    font-weight: 600;
+    font-size: 44px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
 
   .section-title-light {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 52px;
-    line-height: 1.02;
-    letter-spacing: -1px;
-    color: var(--color-sand);
+    font-weight: 600;
+    font-size: 44px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
   }
 
   @media (max-width: 768px) {
@@ -402,120 +477,240 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   /* 1. HERO SECTION */
   .hero-section {
     position: relative;
-    min-height: 760px;
-    color: var(--color-sand);
-    background: var(--color-palm-green);
+    height: min(820px, 100svh);
+    min-height: 600px;
+    padding: 0;
+    color: #FFFFFF;
+    background: #082828;
     overflow: hidden;
-    display: flex;
-    align-items: center;
   }
 
   .hero-bg-wrap {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  .hero-bg-wrap :global(picture),
-  .hero-bg-wrap :global(img) {
+  .hero-bg-pic,
+  .hero-bg-img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 60%;
   }
 
   .hero-tint {
     position: absolute;
     inset: 0;
-    background: rgba(10, 32, 24, 0.28);
+    background: linear-gradient(180deg, rgba(8, 40, 40, 0.45) 0%, rgba(8, 40, 40, 0) 30%, rgba(8, 40, 40, 0) 50%, rgba(8, 40, 40, 0.7) 100%);
     pointer-events: none;
   }
 
   .hero-content-container {
-    position: relative;
-    z-index: 10;
-    padding-top: 100px;
-    padding-bottom: 96px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 150px;
+    z-index: 2;
   }
 
   .hero-content {
     display: flex;
     flex-direction: column;
-    gap: 26px;
-    max-width: 1280px;
+    gap: 16px;
+    max-width: 860px;
   }
 
   .hero-title {
     margin: 0;
-    max-width: 9.5em;
+    max-width: 860px;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 112px;
-    line-height: 0.9;
-    letter-spacing: -2.8px;
-    color: var(--color-sand-light);
+    font-weight: 600;
+    font-size: 72px;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    animation: heroFadeUp 400ms ease-out both;
   }
 
   .hero-subtext {
     margin: 0;
-    max-width: 30em;
-    font-size: 20px;
-    color: var(--color-sand);
-    line-height: 1.5;
+    max-width: 560px;
+    font-size: 19px;
+    line-height: 1.6;
+    color: #FFFFFF;
+    opacity: 0.95;
   }
 
   .hero-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
+    gap: 12px;
+    margin-top: 10px;
   }
 
-  .hero-info {
-    margin: 0;
-    font-size: 15px;
-    color: #E6DCC6;
+  .hero-actions .btn {
+    height: 48px;
+    padding: 0 24px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 999px;
   }
 
-  @media (max-width: 860px) {
-    /* Phone (MobileV2): headline block on palm green first, photo below it */
+  /* Desktop booking bar docked to bottom edge */
+  .hero-bbar {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: -1px;
+    width: min(1120px, calc(100% - 80px));
+    background: #FFFFFF;
+    color: var(--ink);
+    border-radius: 18px 18px 0 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 0;
+    padding: 18px 18px 18px 28px;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.12);
+    animation: heroFadeUp 400ms ease-out both;
+    align-items: center;
+    box-sizing: border-box;
+  }
+
+  .bbar-field {
+    border-right: 1px solid var(--line);
+    padding: 2px 20px 2px 0;
+    margin-right: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bbar-field small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .bbar-field input,
+  .bbar-field select {
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    border: none;
+    background: transparent;
+    padding: 0;
+    width: 100%;
+    min-height: 44px;
+    height: 44px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .bbar-field input:focus-visible,
+  .bbar-field select:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .bbar-submit {
+    height: 56px;
+    padding: 0 32px;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 999px;
+  }
+
+  @keyframes heroFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-title,
+    .hero-bbar {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 768px) {
     .hero-section {
-      min-height: auto;
-      display: flex;
-      flex-direction: column;
+      height: 640px;
+      min-height: 0;
+      display: block;
     }
 
     .hero-bg-wrap {
-      position: relative;
-      height: 340px;
-      order: 2;
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      order: unset;
     }
 
     .hero-bg-wrap .hero-tint {
-      display: none;
+      display: block;
     }
 
     .hero-content-container {
-      order: 1;
-    }
-
-    .hero-content-container {
-      padding-top: 80px;
-      padding-bottom: 28px;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 36px;
+      order: unset;
+      padding-top: 0;
+      padding-bottom: 0;
     }
 
     .hero-title {
-      font-size: 54px;
-      line-height: 0.95;
-      letter-spacing: -1.2px;
+      font-size: 40px;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      max-width: 100%;
     }
 
     .hero-subtext {
       font-size: 16px;
+      line-height: 1.5;
+      max-width: 100%;
     }
 
-    /* MobileV2 has no hero buttons: the fixed Book · Call · WhatsApp bar does that job */
     .hero-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hero-actions .btn {
+      flex: 1;
+      height: 50px;
+      padding: 0 14px;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .hero-bbar {
       display: none;
     }
+  }
+
+  /* Section scroll margins for in-page anchors */
+  .menu-section,
+  .beach-section,
+  .book-section,
+  .find-section {
+    scroll-margin-top: 88px;
   }
 
   /* 2. MENU HIGHLIGHTS SECTION */
@@ -599,6 +794,11 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
     flex: none;
   }
 
+  .menu-item-info {
+    min-width: 0;
+    flex: 1;
+  }
+
   .menu-item-img {
     width: 100%;
     height: 100%;
@@ -619,6 +819,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
     font-weight: 600;
     color: var(--color-ink);
     transition: color 0.15s ease;
+    overflow-wrap: break-word;
   }
 
   .menu-item-desc {
@@ -802,77 +1003,95 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
 
   /* 5. GETTING HERE / ROAD PICKUP */
   .find-section {
-    background: var(--color-palm-green);
-    color: var(--color-sand);
+    background: var(--foam);
+    color: var(--ink);
+    padding: 96px 0;
   }
 
   .find-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 64px;
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
     align-items: center;
   }
 
   .find-image-col {
-    max-width: 610px;
+    width: 100%;
   }
 
   .find-img {
     width: 100%;
-    height: 600px;
+    height: auto;
+    aspect-ratio: 4/3;
     object-fit: cover;
-    border-radius: var(--radius-img);
-  }
-
-  @media (max-width: 768px) {
-    .find-grid {
-      grid-template-columns: 1fr;
-      gap: 0;
-    }
-
-    .find-image-col {
-      max-width: 100%;
-    }
-
-    .find-img {
-      height: 320px;
-      border-radius: 0;
-    }
+    border-radius: 18px;
+    display: block;
   }
 
   .find-text-col {
-    padding-top: 72px;
-    padding-bottom: 72px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
+    padding: 0;
   }
 
-  @media (max-width: 768px) {
-    .find-text-col {
-      padding-top: 28px;
-      padding-bottom: 36px;
-    }
+  .find-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: var(--ink);
   }
 
   .find-desc {
     margin: 0;
-    color: var(--color-muted-dark-bg);
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--muted);
   }
 
   .find-address {
     margin: 0;
-    color: var(--color-muted-extra);
-    font-size: 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
   }
 
   .find-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
+    margin-top: 8px;
+  }
+
+  .find-actions .btn {
+    height: 48px;
+    padding: 0 24px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: var(--radius-input);
   }
 
   @media (max-width: 768px) {
+    .find-section {
+      padding: 60px 0;
+    }
+
+    .find-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .find-title {
+      font-size: 32px;
+    }
+
+    .find-desc {
+      font-size: 16px;
+    }
+
     .find-actions .btn {
       width: 100%;
     }
@@ -912,7 +1131,7 @@ const restaurantSchema = getRestaurantSchema(currentLocale);
   .strip-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--color-ink); min-width: 0; }
   .strip-field input, .strip-field select {
     font: inherit; font-size: 16px; font-weight: 400; color: var(--color-ink);
-    min-height: 48px; padding: 10px 12px; border: 1px solid #B9AE95; border-radius: var(--radius-btn);
+    min-height: 48px; padding: 10px 12px; border: 1px solid #B9AE95; border-radius: var(--radius-input);
     background: #FFFFFF; width: 100%; box-sizing: border-box;
   }
   .strip-submit { width: auto; min-height: 48px; white-space: nowrap; }

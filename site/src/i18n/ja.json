@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "384acda14aba36801ad05071e04831b8a4e683235cde405c7f879d7ec6e2deee",
+  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -9,7 +9,9 @@
     "gettingHere": "アクセス",
     "bookTable": "予約する",
     "questions": "よくある質問",
-    "privacy": "プライバシー"
+    "privacy": "プライバシー",
+    "seafood": "シーフード",
+    "sunset": "夕日＆リラックス"
   },
   "common": {
     "restaurantName": "Bamboo Restaurant",
@@ -61,7 +63,9 @@
     "reviewsPrefix": "お客様のレビュー:",
     "and": "と",
     "sunbed1": "サンベッド、1時間未満",
-    "sunbed2": "サンベッド、1時間以上、閉店まで"
+    "sunbed2": "サンベッド、1時間以上、閉店まで",
+    "heroWhatsApp": "WhatsAppでお問い合わせ",
+    "barFind": "席を探す"
   },
   "menu": {
     "metaTitle": "メニューと料金 | Bamboo Restaurant Phu Quoc",

@@ -50,7 +50,7 @@ const t = useTranslations(currentLocale);
     </div>
 
     <div class="dialog-actions">
-      <a href={getLocalizedPath('/book', currentLocale)} class="dialog-btn dialog-btn-book">{t('nav.bookTable')}</a>
+      <a href={getLocalizedPath('/book/', currentLocale)} class="dialog-btn dialog-btn-book">{t('nav.bookTable')}</a>
       <a id="dialogWaBtn" href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="dialog-btn dialog-btn-wa">
         {t('menu.askWhatsApp')}
       </a>
@@ -402,7 +402,7 @@ const t = useTranslations(currentLocale);
     font-weight: 600;
     text-align: center;
     padding: 13px 8px;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-input);
     font-size: 15px;
     display: flex;
     align-items: center;
@@ -411,12 +411,12 @@ const t = useTranslations(currentLocale);
   }
 
   .dialog-btn-book {
-    background: var(--color-lantern-amber);
-    color: var(--color-ink) !important;
+    background: var(--teal);
+    color: #FFFFFF !important;
   }
 
   .dialog-btn-book:hover {
-    background: var(--color-lantern-amber-hover);
+    background: var(--teal-dk);
   }
 
   .dialog-btn-wa {

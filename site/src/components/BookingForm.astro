@@ -103,8 +103,8 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       <input type="text" name="website" tabindex="-1" autocomplete="off" />
     </div>
 
-    <!-- Grid row 1: Date, Time, Guests, Area -->
-    <div class="form-row-grid">
+    <!-- Grid row 1: Date, Time, Guests, Area (2 columns: Date+Time row 1, Guests+Area row 2) -->
+    <div class="form-row-grid schedule-grid">
       <div class="form-field">
         <label for="booking-date" class="field-label">{t('book.dateLabel')} *</label>
         <input
@@ -249,14 +249,17 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
       const apiBase = (widget as HTMLElement).dataset.apiBase || 'https://staging.bamboorestaurant.vn/api/public/v1';
 
-      // Set min / max date bounds (today ... +60 days)
+      // Set min / max date bounds (today ... +60 days in Vietnam time UTC+7)
       const now = new Date();
-      // Format YYYY-MM-DD in local time
+      const vnNow = new Date(now.getTime() + (now.getTimezoneOffset() + 7 * 60) * 60 * 1000);
+      const isAfterLastSlot = vnNow.getHours() > 21 || (vnNow.getHours() === 21 && vnNow.getMinutes() > 0);
+
+      // Format YYYY-MM-DD
       const pad = (n: number) => String(n).padStart(2, '0');
       const toYMD = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-      const todayStr = toYMD(now);
-      const maxDateObj = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
+      const todayStr = toYMD(vnNow);
+      const maxDateObj = new Date(vnNow.getTime() + 60 * 24 * 60 * 60 * 1000);
       const maxStr = toYMD(maxDateObj);
 
       // Prefill from the home-page booking strip (?date=&time=&guests=&area=)
@@ -279,11 +282,14 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         dateInput.min = todayStr;
         dateInput.max = maxStr;
         if (!dateInput.value) {
-          // Default to today if before 19:30, else tomorrow
-          if (now.getHours() < 19) {
+          // Default to today in Vietnam time (UTC+7). Use tomorrow only after 21:00.
+          if (!isAfterLastSlot) {
             dateInput.value = todayStr;
           } else {
-            const tmr = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            const tmr = new Date(vnNow.getTime() + 24 * 60 * 60 * 1000);
+            while (isRainySeason(toYMD(tmr))) {
+              tmr.setDate(tmr.getDate() + 1);
+            }
             dateInput.value = toYMD(tmr);
           }
         }
@@ -299,8 +305,8 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         if (!dateInput || !timeSelect) return;
         const selectedDate = dateInput.value;
         const isToday = selectedDate === todayStr;
-        const currentHour = now.getHours();
-        const currentMinute = now.getMinutes();
+        const currentHour = vnNow.getHours();
+        const currentMinute = vnNow.getMinutes();
 
         let firstValidSlot: string | null = null;
         let selectedOptionDisabled = false;
@@ -507,11 +513,22 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     .booking-widget {
       padding: 24px 16px;
     }
+    .btn-submit {
+      padding: 10px 18px;
+      font-size: 15px;
+      line-height: 1.25;
+    }
   }
 
   @media (max-width: 360px) {
     .booking-widget {
       padding: 20px 12px;
+    }
+    .btn-submit {
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.25;
+      width: 100%;
     }
   }
 
@@ -524,8 +541,12 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
   .form-row-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 16px;
+  }
+
+  .schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .contact-grid {
@@ -533,7 +554,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   }
 
   @media (max-width: 900px) {
-    .form-row-grid {
+    .schedule-grid {
       grid-template-columns: repeat(2, 1fr);
     }
     .contact-grid {
@@ -542,6 +563,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   }
 
   @media (max-width: 560px) {
+    .schedule-grid,
     .form-row-grid {
       grid-template-columns: 1fr;
     }
@@ -574,7 +596,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     color: var(--color-ink);
     background: #FFFFFF;
     border: 1.5px solid #C9D6CC;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-input);
     padding: 11px 14px;
     min-height: 44px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -605,7 +627,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   .booking-error-banner {
     background: #FEF2F2;
     border: 1.5px solid #F87171;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-card);
     padding: 14px 16px;
     color: #991B1B;
     display: flex;
@@ -650,12 +672,12 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   }
 
   .btn-submit {
-    background: var(--color-lantern-amber);
-    color: var(--color-ink);
+    background: var(--teal);
+    color: #FFFFFF;
     font-weight: 600;
     font-size: 16px;
     padding: 14px 32px;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-input);
     border: none;
     cursor: pointer;
     transition: background 0.15s ease, transform 0.1s ease;
@@ -666,7 +688,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   }
 
   .btn-submit:hover:not(:disabled) {
-    background: var(--color-lantern-amber-hover);
+    background: var(--teal-dk);
   }
 
   .btn-submit:disabled {
@@ -735,7 +757,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   .success-code-box {
     background: var(--color-sand-card);
     border: 1.5px dashed var(--color-palm-green);
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-card);
     padding: 16px 28px;
     margin-bottom: 28px;
     display: flex;
@@ -765,7 +787,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     max-width: 460px;
     background: #FAFAFA;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-card);
     padding: 16px 20px;
     margin-bottom: 24px;
     text-align: left;
@@ -812,7 +834,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     background: transparent;
     border: 1.5px solid var(--color-palm-green);
     padding: 8px 16px;
-    border-radius: var(--radius-btn);
+    border-radius: var(--radius-input);
     text-decoration: none;
     transition: background 0.15s ease, color 0.15s ease;
   }

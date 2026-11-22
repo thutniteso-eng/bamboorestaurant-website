@@ -7,7 +7,9 @@
     "gettingHere": "Chỉ đường đến quán",
     "bookTable": "Đặt bàn",
     "questions": "Hỏi đáp",
-    "privacy": "Chính sách bảo mật"
+    "privacy": "Chính sách bảo mật",
+    "seafood": "Hải sản",
+    "sunset": "Hoàng hôn & thư giãn"
   },
   "common": {
     "restaurantName": "Bamboo Restaurant",
@@ -59,7 +61,9 @@
     "reviewsPrefix": "Đánh giá của khách:",
     "and": "và",
     "sunbed1": "Ghế tắm nắng, dưới 1 giờ",
-    "sunbed2": "Ghế tắm nắng, từ 1 giờ trở lên, đến khi quán đóng cửa"
+    "sunbed2": "Ghế tắm nắng, từ 1 giờ trở lên, đến khi quán đóng cửa",
+    "heroWhatsApp": "Nhắn WhatsApp",
+    "barFind": "Tìm bàn"
   },
   "menu": {
     "metaTitle": "Thực đơn và giá | Bamboo Restaurant Phú Quốc",

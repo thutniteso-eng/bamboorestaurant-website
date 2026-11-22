@@ -109,12 +109,20 @@ export function getLocalizedPath(currentPath: string, targetLang: Locale): strin
     segments.shift(); // remove existing locale segment
   }
 
-  const cleanPath = '/' + segments.join('/');
-  const finalClean = cleanPath === '/' ? '' : cleanPath;
-
-  if (targetLang === DEFAULT_LOCALE) {
-    return finalClean || '/';
+  // 404 pages don't exist per-locale; language switcher on 404 should take user to locale root
+  if (segments.length === 1 && (segments[0] === '404' || segments[0] === '404.html')) {
+    return targetLang === DEFAULT_LOCALE ? '/' : `/${targetLang}/`;
   }
 
-  return `/${targetLang}${finalClean}`;
+  // Check if the last segment is a file (e.g. 404.html)
+  const lastSegment = segments[segments.length - 1] || '';
+  const isFile = lastSegment.includes('.');
+
+  const subPath = segments.length > 0 ? segments.join('/') + (isFile ? '' : '/') : '';
+
+  if (targetLang === DEFAULT_LOCALE) {
+    return subPath ? `/${subPath}` : '/';
+  }
+
+  return subPath ? `/${targetLang}/${subPath}` : `/${targetLang}/`;
 }
