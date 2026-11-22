@@ -7,7 +7,9 @@
     "gettingHere": "Getting here",
     "bookTable": "Book a table",
     "questions": "Questions",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "seafood": "Seafood",
+    "sunset": "Sunset & relax"
   },
   "common": {
     "restaurantName": "Bamboo Restaurant",
@@ -59,7 +61,9 @@
     "reviewsPrefix": "Guest reviews:",
     "and": "and",
     "sunbed1": "Sunbed, under 1 hour",
-    "sunbed2": "Sunbed, 1 hour or longer, until we close"
+    "sunbed2": "Sunbed, 1 hour or longer, until we close",
+    "heroWhatsApp": "WhatsApp us",
+    "barFind": "Find a table"
   },
   "menu": {
     "metaTitle": "Menu and prices | Bamboo Restaurant Phu Quoc",
