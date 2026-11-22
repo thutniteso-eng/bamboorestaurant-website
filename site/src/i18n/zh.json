@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "384acda14aba36801ad05071e04831b8a4e683235cde405c7f879d7ec6e2deee",
+  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -9,7 +9,9 @@
     "gettingHere": "交通指引",
     "bookTable": "预订座位",
     "questions": "常见问题",
-    "privacy": "隐私政策"
+    "privacy": "隐私政策",
+    "seafood": "海鲜",
+    "sunset": "日落与放松"
   },
   "common": {
     "restaurantName": "Bamboo Restaurant",
@@ -61,7 +63,9 @@
     "reviewsPrefix": "顾客评价：",
     "and": "和",
     "sunbed1": "沙滩椅，1小时以内",
-    "sunbed2": "沙滩椅，1小时及以上，至打烊"
+    "sunbed2": "沙滩椅，1小时及以上，至打烊",
+    "heroWhatsApp": "WhatsApp 联系我们",
+    "barFind": "寻找桌位"
   },
   "menu": {
     "metaTitle": "菜单与价格 | Bamboo Restaurant Phu Quoc",
