@@ -109,6 +109,11 @@ export function getLocalizedPath(currentPath: string, targetLang: Locale): strin
     segments.shift(); // remove existing locale segment
   }
 
+  // 404 pages don't exist per-locale; language switcher on 404 should take user to locale root
+  if (segments.length === 1 && (segments[0] === '404' || segments[0] === '404.html')) {
+    return targetLang === DEFAULT_LOCALE ? '/' : `/${targetLang}/`;
+  }
+
   // Check if the last segment is a file (e.g. 404.html)
   const lastSegment = segments[segments.length - 1] || '';
   const isFile = lastSegment.includes('.');
