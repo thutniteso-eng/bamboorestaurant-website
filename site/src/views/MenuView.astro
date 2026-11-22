@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import { Image, getImage } from 'astro:assets';
-import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS, isRealPhoto } from '@/lib/api';
+import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS, isRealPhoto, showPhoto } from '@/lib/api';
 import { getMenuSchema } from '@/lib/schema';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
@@ -17,11 +17,12 @@ const t = useTranslations(currentLocale);
 // Fetch all menu categories from API at build time
 const categories = await getMenu(currentLocale);
 
-// Dialog photos: optimised copies built into dist/ (no hotlinking), real photos only.
+// Dialog photos: optimised copies built into dist/ (no hotlinking). Real photos, plus the old
+// website's photos marked as illustrative (owner decision 2026-11-21).
 const dialogImg = new Map<number, string>();
 for (const cat of categories) {
   for (const it of cat.items) {
-    if (isRealPhoto(it) && it.image_url) {
+    if (showPhoto(it)) {
       const img = await getImage({ src: it.image_url, width: 720, height: 720, format: 'webp' });
       dialogImg.set(it.id, img.src);
     }
@@ -46,6 +47,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
         <p class="menu-page-intro">
           {t('menu.pageSubtitle')}
         </p>
+        <p class="menu-photo-note">{t('menu.photoNote')}</p>
       </div>
     </header>
 
@@ -76,7 +78,8 @@ const menuSchema = getMenuSchema(categories, currentLocale);
 
             <div class="cat-grid">
               {cat.items.map((item) => {
-                const hasRealPhoto = isRealPhoto(item) && !!item.image_url;
+                const hasPhoto = showPhoto(item);
+                const illustrative = hasPhoto && !isRealPhoto(item);
                 const displayPrice = formatPrice(item.price_vnd, item.price_note);
                 const itemName = currentLocale === 'vi' && item.name_vi ? item.name_vi : item.name;
                 const dishData = JSON.stringify({
@@ -85,6 +88,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
                   price: displayPrice,
                   description: item.description,
                   image_url: dialogImg.get(item.id) ?? null,
+                  illustrative,
                   ingredients: item.ingredients,
                   serving_size: item.serving_size,
                   tags: item.tags
@@ -100,7 +104,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
                       aria-label={`View details for ${itemName}, ${displayPrice}`}
                     >
                       <div class="card-thumb-wrap">
-                        {hasRealPhoto ? (
+                        {hasPhoto ? (
                           <Image
                             src={item.image_url}
                             alt={itemName}
@@ -466,4 +470,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
       font-size: 14px;
     }
   }
+
+
+  .menu-photo-note { margin-top: 10px; font-size: 14px; color: #F3E7CF; opacity: 0.9; }
 </style>
