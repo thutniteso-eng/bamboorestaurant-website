@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "384acda14aba36801ad05071e04831b8a4e683235cde405c7f879d7ec6e2deee",
+  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -9,7 +9,9 @@
     "gettingHere": "Comment venir",
     "bookTable": "Réserver une table",
     "questions": "Questions",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "seafood": "Fruits de mer",
+    "sunset": "Coucher de soleil & détente"
   },
   "common": {
     "restaurantName": "Bamboo Restaurant",
@@ -61,7 +63,9 @@
     "reviewsPrefix": "Avis des clients :",
     "and": "et",
     "sunbed1": "Transat, moins d'une heure",
-    "sunbed2": "Transat, 1 heure ou plus, jusqu'à la fermeture"
+    "sunbed2": "Transat, 1 heure ou plus, jusqu'à la fermeture",
+    "heroWhatsApp": "Nous écrire sur WhatsApp",
+    "barFind": "Trouver une table"
   },
   "menu": {
     "metaTitle": "Menu et prix | Bamboo Restaurant Phu Quoc",

@@ -10,19 +10,22 @@ const { currentLang = DEFAULT_LOCALE, transparent = true } = Astro.props;
 const lang: Locale = isValidLocale(currentLang) ? currentLang : DEFAULT_LOCALE;
 const t = useTranslations(lang);
 const currentPath = Astro.url.pathname;
+const isHome = currentPath === '/' || currentPath === `/${lang}/` || currentPath === `/${lang}`;
+const homePrefix = lang === DEFAULT_LOCALE ? '' : `/${lang}`;
 ---
 
-<header class={`site-header ${transparent ? 'header-overlay' : 'header-solid'}`}>
+<header class={`site-header ${transparent ? 'header-overlay' : 'header-solid'}`} id="siteHeader">
   <div class="container header-inner">
     <a href={getLocalizedPath('/', lang)} class="logo-link" aria-label="Bamboo Restaurant home">
-      <img src="/brand/logo-light.png" alt="Bamboo Restaurant" width="168" height="48" class="logo-img" />
+      <img src="/brand/logo-light.png" alt="Bamboo Restaurant" width="168" height="44" class="logo-img logo-light" />
+      <img src="/brand/logo.png" alt="Bamboo Restaurant" width="168" height="44" class="logo-img logo-dark" />
     </a>
 
     <!-- Desktop Nav -->
     <nav class="desktop-nav" aria-label="Main">
       <a href={getLocalizedPath('/menu', lang)} class="nav-link">{t('nav.menu')}</a>
-      <a href={getLocalizedPath('/family', lang)} class="nav-link">{t('nav.family')}</a>
-      <a href={getLocalizedPath('/beach', lang)} class="nav-link">{t('nav.beach')}</a>
+      <a href={`${homePrefix}#seafood`} class="nav-link">{t('nav.seafood')}</a>
+      <a href={`${homePrefix}#sunset`} class="nav-link">{t('nav.sunset')}</a>
       <a href={getLocalizedPath('/getting-here', lang)} class="nav-link">{t('nav.gettingHere')}</a>
       
       <!-- Language Switcher -->
@@ -58,7 +61,7 @@ const currentPath = Astro.url.pathname;
         </ul>
       </div>
 
-      <a href={getLocalizedPath('/book', lang)} class="btn-book-header">{t('nav.bookTable')}</a>
+      <a href={getLocalizedPath('/book', lang)} class="btn btn-primary btn-book-header">{t('nav.bookTable')}</a>
     </nav>
 
     <!-- Mobile Header Actions -->
@@ -72,12 +75,15 @@ const currentPath = Astro.url.pathname;
         {lang.toUpperCase()}
       </button>
       <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3E7CF" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16"></path>
         </svg>
       </button>
     </div>
   </div>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
   <!-- Mobile Drawer -->
   <div class="mobile-menu" id="mobileMenu" hidden>
@@ -85,7 +91,7 @@ const currentPath = Astro.url.pathname;
       <div class="mobile-menu-top">
         <span class="mobile-menu-title">Bamboo Restaurant</span>
         <button type="button" class="mobile-menu-close" id="mobileMenuClose" aria-label="Close menu">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3E7CF" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -94,10 +100,9 @@ const currentPath = Astro.url.pathname;
 
       <nav class="mobile-nav" aria-label="Mobile navigation">
         <a href={getLocalizedPath('/menu', lang)} class="mobile-nav-link">{t('nav.menu')}</a>
-        <a href={getLocalizedPath('/family', lang)} class="mobile-nav-link">{t('nav.family')}</a>
-        <a href={getLocalizedPath('/beach', lang)} class="mobile-nav-link">{t('nav.beach')}</a>
+        <a href={`${homePrefix}#seafood`} class="mobile-nav-link">{t('nav.seafood')}</a>
+        <a href={`${homePrefix}#sunset`} class="mobile-nav-link">{t('nav.sunset')}</a>
         <a href={getLocalizedPath('/getting-here', lang)} class="mobile-nav-link">{t('nav.gettingHere')}</a>
-        <a href={getLocalizedPath('/book', lang)} class="mobile-nav-link btn-book-mobile">{t('nav.bookTable')}</a>
       </nav>
 
       <!-- Mobile Language Options -->
@@ -125,24 +130,36 @@ const currentPath = Astro.url.pathname;
   const toggleBtn = document.getElementById('mobileMenuToggle');
   const closeBtn = document.getElementById('mobileMenuClose');
   const menu = document.getElementById('mobileMenu');
+  const backdrop = document.getElementById('drawerBackdrop');
   const mobileLangBtn = document.getElementById('mobileLangBtn');
 
   function openMenu() {
     if (!menu || !toggleBtn) return;
     menu.hidden = false;
+    if (backdrop) backdrop.hidden = false;
     toggleBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => {
+      menu.classList.add('is-open');
+      if (backdrop) backdrop.classList.add('is-open');
+    });
   }
 
   function closeMenu() {
     if (!menu || !toggleBtn) return;
-    menu.hidden = true;
+    menu.classList.remove('is-open');
+    if (backdrop) backdrop.classList.remove('is-open');
     toggleBtn.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
+    setTimeout(() => {
+      menu.hidden = true;
+      if (backdrop) backdrop.hidden = true;
+    }, 250);
   }
 
   toggleBtn?.addEventListener('click', openMenu);
   closeBtn?.addEventListener('click', closeMenu);
+  backdrop?.addEventListener('click', closeMenu);
   mobileLangBtn?.addEventListener('click', openMenu);
 
   menu?.querySelectorAll('a').forEach(link => {
@@ -184,12 +201,26 @@ const currentPath = Astro.url.pathname;
       closeMenu();
     }
   });
+
+  // Scroll transition: after 80px scroll -> --bg background, ink text, hairline bottom
+  const header = document.getElementById('siteHeader');
+  function handleScroll() {
+    if (!header) return;
+    if (window.scrollY > 80) {
+      header.classList.add('is-scrolled');
+    } else {
+      header.classList.remove('is-scrolled');
+    }
+  }
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  handleScroll();
 </script>
 
 <style>
   .site-header {
     width: 100%;
-    z-index: 30;
+    z-index: 50;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .header-overlay {
@@ -197,61 +228,115 @@ const currentPath = Astro.url.pathname;
     top: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(180deg, rgba(15, 61, 42, 0.85) 0%, rgba(15, 61, 42, 0.4) 60%, transparent 100%);
+    background-color: transparent;
+    color: #FFFFFF;
+    border-bottom: 1px solid transparent;
   }
 
   .header-solid {
-    position: relative;
-    background: var(--color-palm-green);
-    border-bottom: 1px solid rgba(243, 231, 207, 0.15);
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .header-overlay.is-scrolled {
+    position: fixed;
+    background-color: var(--bg);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
   }
 
   .header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: 14px;
-    padding-bottom: 14px;
-    min-height: 72px;
+    height: 84px;
+    gap: 28px;
+  }
+
+  @media (max-width: 768px) {
+    .header-inner {
+      height: 64px;
+    }
   }
 
   .logo-link {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    text-decoration: none;
     min-height: 44px;
-    padding: 2px 0;
+    min-width: 44px;
+    text-decoration: none;
+    flex-shrink: 0;
   }
 
   .logo-img {
-    height: 40px;
+    height: 44px;
     width: auto;
-    object-fit: contain;
   }
 
-  /* Desktop Nav */
+  @media (max-width: 768px) {
+    .logo-img {
+      height: 36px;
+    }
+  }
+
+  .logo-dark {
+    display: none;
+  }
+  .logo-light {
+    display: block;
+  }
+
+  .header-solid .logo-light,
+  .site-header.is-scrolled .logo-light {
+    display: none;
+  }
+  .header-solid .logo-dark,
+  .site-header.is-scrolled .logo-dark {
+    display: block;
+  }
+
   .desktop-nav {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 26px;
+    margin-left: auto;
+    font-weight: 500;
+    font-size: 15px;
+  }
+
+  @media (max-width: 900px) {
+    .desktop-nav {
+      display: none;
+    }
   }
 
   .nav-link {
-    color: var(--color-sand);
+    color: inherit;
     text-decoration: none;
-    font-size: 16px;
-    font-weight: 500;
-    padding: 10px 4px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
     transition: color 0.15s ease;
   }
 
-  .nav-link:hover,
-  .nav-link:focus-visible {
-    color: var(--color-lantern-amber);
-    outline: none;
+  .header-overlay:not(.is-scrolled) .nav-link:hover {
+    color: #FFFFFF;
+    text-decoration: underline;
+  }
+
+  .header-solid .nav-link:hover,
+  .site-header.is-scrolled .nav-link:hover {
+    color: var(--teal);
+    text-decoration: underline;
+  }
+
+  .btn-book-header {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 20px !important;
+    font-size: 15px !important;
   }
 
   /* Language Switcher */
@@ -260,27 +345,32 @@ const currentPath = Astro.url.pathname;
   }
 
   .lang-btn {
-    background: rgba(243, 231, 207, 0.12);
-    border: 1px solid rgba(243, 231, 207, 0.25);
-    color: var(--color-sand);
-    padding: 8px 14px;
-    border-radius: var(--radius-btn);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: inherit;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
   }
 
-  .lang-btn:hover,
-  .lang-btn:focus-visible {
-    background: rgba(243, 231, 207, 0.22);
-    border-color: var(--color-lantern-amber);
-    color: #FFFFFF;
-    outline: none;
+  .header-solid .lang-btn,
+  .site-header.is-scrolled .lang-btn {
+    border-color: var(--line);
+  }
+
+  .lang-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .header-solid .lang-btn:hover,
+  .site-header.is-scrolled .lang-btn:hover {
+    background: var(--foam);
   }
 
   .lang-dropdown {
@@ -288,237 +378,215 @@ const currentPath = Astro.url.pathname;
     top: calc(100% + 8px);
     right: 0;
     background: #FFFFFF;
-    border: 1px solid var(--color-rule-sand);
-    border-radius: var(--radius-btn);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-    padding: 6px 0;
-    min-width: 160px;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 0;
+    min-width: 150px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
     list-style: none;
     margin: 0;
-    z-index: 50;
+    z-index: 60;
   }
 
   .lang-menu-link {
-    display: flex;
-    align-items: center;
-    padding: 0 18px;
-    min-height: 44px;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--color-ink);
+    display: block;
+    padding: 8px 16px;
+    color: var(--ink);
     text-decoration: none;
-    transition: background 0.15s ease, color 0.15s ease;
+    font-size: 14px;
+    transition: background 0.12s ease;
   }
 
-  .lang-menu-link:hover,
-  .lang-menu-link:focus-visible {
-    background: var(--color-sand-light);
-    color: var(--color-palm-green);
-    outline: none;
+  .lang-menu-link:hover {
+    background: var(--foam);
+    color: var(--teal);
   }
 
   .lang-menu-link.is-active {
-    font-weight: 700;
-    color: var(--color-palm-green);
-    background: rgba(15, 61, 42, 0.06);
-  }
-
-  /* Header CTA */
-  .btn-book-header {
-    background: var(--color-lantern-amber);
-    color: var(--color-ink);
-    padding: 10px 18px;
-    border-radius: var(--radius-btn);
-    font-size: 15px;
     font-weight: 600;
-    text-decoration: none;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    transition: background 0.15s ease, transform 0.15s ease;
-  }
-
-  .btn-book-header:hover,
-  .btn-book-header:focus-visible {
-    background: var(--color-lantern-amber-hover);
-    transform: translateY(-1px);
-    outline: none;
+    color: var(--teal);
   }
 
   /* Mobile Actions */
   .mobile-actions {
     display: none;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .mobile-actions {
+      display: flex;
+    }
   }
 
   .mobile-lang-btn {
-    background: rgba(243, 231, 207, 0.15);
-    border: 1px solid rgba(243, 231, 207, 0.25);
-    color: var(--color-sand);
-    min-width: 44px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: inherit;
+    padding: 0 14px;
     min-height: 44px;
-    padding: 0 8px;
-    border-radius: var(--radius-btn);
-    font-size: 13px;
-    font-weight: 700;
+    min-width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
+  .header-solid .mobile-lang-btn,
+  .site-header.is-scrolled .mobile-lang-btn {
+    border-color: var(--line);
+  }
+
   .mobile-menu-toggle {
-    background: none;
-    border: none;
-    color: var(--color-sand);
-    min-width: 44px;
-    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    color: inherit;
     cursor: pointer;
-    padding: 10px;
-    border-radius: var(--radius-btn);
+  }
+
+  .header-solid .mobile-menu-toggle,
+  .site-header.is-scrolled .mobile-menu-toggle {
+    background: var(--foam);
+    color: var(--ink);
+  }
+
+  /* Drawer Backdrop */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 99;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .drawer-backdrop.is-open {
+    opacity: 1;
   }
 
   /* Mobile Drawer */
   .mobile-menu {
     position: fixed;
     top: 0;
-    left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 61, 42, 0.98);
-    backdrop-filter: blur(8px);
+    width: min(340px, 85vw);
+    background: #FFFFFF;
+    color: var(--ink);
     z-index: 100;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.2);
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
     overflow-y: auto;
-    padding: 20px 24px 60px;
+  }
+
+  .mobile-menu.is-open {
+    transform: translateX(0);
   }
 
   .mobile-menu-inner {
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 32px;
-    max-width: 440px;
-    margin: 0 auto;
+    gap: 28px;
   }
 
   .mobile-menu-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    border-bottom: 1px solid var(--line);
     padding-bottom: 16px;
-    border-bottom: 1px solid rgba(243, 231, 207, 0.15);
   }
 
   .mobile-menu-title {
     font-family: var(--font-display);
     font-size: 20px;
-    font-weight: 700;
-    color: var(--color-sand);
+    font-weight: 600;
+    color: var(--teal-dk);
   }
 
   .mobile-menu-close {
-    background: none;
-    border: none;
-    color: var(--color-sand);
+    width: 44px;
+    height: 44px;
     min-width: 44px;
     min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: 50%;
+    border: none;
+    background: var(--foam);
+    color: var(--ink);
     cursor: pointer;
-    border-radius: var(--radius-btn);
   }
 
   .mobile-nav {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
   }
 
   .mobile-nav-link {
-    color: var(--color-sand);
     font-size: 18px;
     font-weight: 500;
+    color: var(--ink);
     text-decoration: none;
-    padding: 12px 14px;
-    min-height: 44px;
-    border-radius: var(--radius-btn);
-    display: flex;
-    align-items: center;
-    transition: background 0.15s ease;
+    padding: 6px 0;
   }
 
-  .mobile-nav-link:hover,
-  .mobile-nav-link:focus-visible {
-    background: rgba(243, 231, 207, 0.1);
-    color: var(--color-lantern-amber);
-    outline: none;
+  .mobile-nav-link:hover {
+    color: var(--teal);
   }
 
-  .btn-book-mobile {
-    background: var(--color-lantern-amber) !important;
-    color: var(--color-ink) !important;
-    font-weight: 700;
-    justify-content: center;
-    margin-top: 8px;
-  }
-
-  /* Mobile Language Options */
   .mobile-lang-section {
+    border-top: 1px solid var(--line);
     padding-top: 20px;
-    border-top: 1px solid rgba(243, 231, 207, 0.15);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
   }
 
   .mobile-lang-title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--color-sand);
-    margin: 0;
+    color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    margin-bottom: 12px;
   }
 
   .mobile-lang-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
   }
 
   .mobile-lang-chip {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 12px;
-    border-radius: var(--radius-btn);
-    border: 1px solid rgba(243, 231, 207, 0.2);
-    color: var(--color-sand);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    text-align: center;
     text-decoration: none;
     font-size: 14px;
-    font-weight: 500;
-    transition: background 0.15s ease;
+    color: var(--ink);
   }
 
   .mobile-lang-chip.is-active {
-    background: var(--color-sand);
-    color: var(--color-palm-green);
-    font-weight: 700;
-    border-color: var(--color-sand);
-  }
-
-  @media (max-width: 900px) {
-    .desktop-nav {
-      display: none;
-    }
-
-    .mobile-actions {
-      display: flex;
-    }
+    background: var(--teal);
+    color: #FFFFFF;
+    border-color: var(--teal);
+    font-weight: 600;
   }
 </style>
