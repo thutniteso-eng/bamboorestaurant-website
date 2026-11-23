@@ -286,17 +286,14 @@ except Exception:
     echo "Verified build-meta.json inside zip: commit ${META_COMMIT}, builder ${META_BUILDER}."
 
     # 4. GitHub API provenance check: verify commit is on required branch
+    # One call only: base = COMMIT_SHA, head = REQUIRED_BRANCH
+    # REQUIRED_BRANCH contains COMMIT_SHA if and only if status is "identical" or ("ahead" and behind_by == 0).
     echo "Checking GitHub API provenance: verifying commit ${COMMIT_SHA} is on '${REQUIRED_BRANCH}'..."
-    COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${REQUIRED_BRANCH}...${COMMIT_SHA}"
+    COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${COMMIT_SHA}...${REQUIRED_BRANCH}"
     COMPARE_RESP=$(curl -s -f -H @"$HDR_FILE" "$COMPARE_URL" || true)
 
     if [ -z "$COMPARE_RESP" ]; then
-        COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${COMMIT_SHA}...${REQUIRED_BRANCH}"
-        COMPARE_RESP=$(curl -s -f -H @"$HDR_FILE" "$COMPARE_URL" || true)
-    fi
-
-    if [ -z "$COMPARE_RESP" ]; then
-        echo "FATAL: Failed to query GitHub compare API. Ensure GitHub token on '${REPO}' has read permissions."
+        echo "FATAL: Failed to query GitHub compare API at '${COMPARE_URL}'. Ensure GitHub token on '${REPO}' has read permissions and commit '${COMMIT_SHA}' exists."
         exit 1
     fi
 
@@ -307,13 +304,11 @@ try:
     status = data.get("status", "")
     ahead = data.get("ahead_by", -1)
     behind = data.get("behind_by", -1)
-    is_valid = False
-    if status == "identical":
-        is_valid = True
-    elif status == "behind" and ahead == 0:
-        is_valid = True
-    elif status == "ahead" and behind == 0:
-        is_valid = True
+    # base = COMMIT_SHA, head = REQUIRED_BRANCH
+    # REQUIRED_BRANCH contains COMMIT_SHA if and only if:
+    # 1) status is "identical" (branch head is exactly at this commit)
+    # 2) status is "ahead" and behind_by == 0 (branch is ahead of this commit, commit is ancestor)
+    is_valid = (status == "identical") or (status == "ahead" and behind == 0)
     print(f"{status}\t{ahead}\t{behind}\t{1 if is_valid else 0}")
 except Exception:
     pass
@@ -326,11 +321,11 @@ except Exception:
 
     if [ "$IS_VALID_BRANCH" != "1" ]; then
         echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
-        echo "  GitHub compare status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
+        echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
         echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
         exit 1
     fi
-    echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS})."
+    echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS}, ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND})."
 
     ARTIFACT_ID="local-tlb"
     ARTIFACT_NAME="local-zip"
