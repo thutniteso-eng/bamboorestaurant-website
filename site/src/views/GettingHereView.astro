@@ -1,6 +1,9 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { Image } from 'astro:assets';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+import pathToBeachImg from '@/assets/images/path-to-beach.jpg';
+import signImg from '@/assets/images/sign-night.jpg';
 
 interface Props {
   lang?: string;
@@ -82,6 +85,29 @@ const t = useTranslations(currentLocale);
               <p class="pickup-sub">
                 {t('gettingHere.pickupSub')}
               </p>
+            </div>
+
+            <div class="getting-here-photos">
+              <div class="photo-card">
+                <Image
+                  src={pathToBeachImg}
+                  alt={t('gettingHere.pathToBeachPhotoAlt')}
+                  class="getting-here-img img-path"
+                  width={576}
+                  height={768}
+                  loading="lazy"
+                />
+              </div>
+              <div class="photo-card">
+                <Image
+                  src={signImg}
+                  alt={t('gettingHere.nightSignPhotoAlt')}
+                  class="getting-here-img img-sign"
+                  width={610}
+                  height={458}
+                  loading="lazy"
+                />
+              </div>
             </div>
           </section>
         </div>
@@ -399,7 +425,7 @@ const t = useTranslations(currentLocale);
     padding: 12px 20px;
     font-size: 15px;
     font-weight: 600;
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-pill);
     text-decoration: none;
     min-height: 44px;
     transition: background 0.15s ease, color 0.15s ease;
@@ -464,5 +490,39 @@ const t = useTranslations(currentLocale);
       padding: 10px 14px;
       font-size: 14px;
     }
+
+    .getting-here-photos {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+
+  .getting-here-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 28px;
+  }
+
+  .photo-card {
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--color-sand-light);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  }
+
+  .getting-here-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .img-path {
+    aspect-ratio: 3 / 4;
+  }
+
+  .img-sign {
+    aspect-ratio: 4 / 3;
   }
 </style>

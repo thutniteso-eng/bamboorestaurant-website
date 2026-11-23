@@ -103,20 +103,18 @@ const menuSchema = getMenuSchema(categories, currentLocale);
                       aria-haspopup="dialog"
                       aria-label={`View details for ${itemName}, ${displayPrice}`}
                     >
-                      <div class="card-thumb-wrap">
-                        {hasPhoto ? (
+                      {hasPhoto && (
+                        <div class="card-thumb-wrap">
                           <Image
                             src={item.image_url}
                             alt={itemName}
-                            width={192}
-                            height={192}
+                            width={176}
+                            height={176}
                             class="card-img"
                             loading="lazy"
                           />
-                        ) : (
-                          <div class="card-placeholder" aria-hidden="true"></div>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       <div class="card-info">
                         <div class="card-name-row">
@@ -325,9 +323,9 @@ const menuSchema = getMenuSchema(categories, currentLocale);
   }
 
   .card-thumb-wrap {
-    width: 68px;
-    height: 68px;
-    border-radius: var(--radius-img);
+    width: 88px;
+    height: 88px;
+    border-radius: 12px;
     overflow: hidden;
     flex-shrink: 0;
     background: var(--color-sand-light);
@@ -338,12 +336,6 @@ const menuSchema = getMenuSchema(categories, currentLocale);
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-
-  .card-placeholder {
-    width: 100%;
-    height: 100%;
-    background: var(--color-sand-light);
   }
 
   .card-info {
@@ -442,8 +434,9 @@ const menuSchema = getMenuSchema(categories, currentLocale);
     }
 
     .card-thumb-wrap {
-      width: 60px;
-      height: 60px;
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
     }
   }
 
@@ -458,8 +451,9 @@ const menuSchema = getMenuSchema(categories, currentLocale);
     }
 
     .card-thumb-wrap {
-      width: 52px;
-      height: 52px;
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
     }
 
     .card-name {

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -32,7 +32,8 @@
     "backToHome": "На главную",
     "call": "Позвонить",
     "quickBook": "Забронировать",
-    "illustrativePhoto": "Фото для иллюстрации"
+    "illustrativePhoto": "Фото для иллюстрации",
+    "free": "Бесплатно"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Морепродукты на пляже Ong Lang, Phu Quoc",
@@ -65,7 +66,49 @@
     "sunbed1": "Шезлонг, меньше часа",
     "sunbed2": "Шезлонг, от часа и дольше, до закрытия",
     "heroWhatsApp": "Написать в WhatsApp",
-    "barFind": "Найти стол"
+    "barFind": "Найти стол",
+    "fact1Title": "Столики на песке",
+    "fact1Sub": "Пляж Онг Ланг",
+    "fact2Title": "Утренние морепродукты",
+    "fact2Sub": "свежий улов каждый день",
+    "fact3Title": "Открыто каждый день",
+    "fact3Sub": "с 9:00 до 23:00",
+    "fact4Title": "Бесплатная бронь",
+    "fact4Sub": "без депозита",
+    "seafoodTitle": "То, за чем к нам возвращаются",
+    "seafoodLead": "Простая вьетнамская кухня, на углях или на пару, с ценами в меню. Морепродукты зависят от утреннего улова.",
+    "viewFullMenu": "Посмотреть полное меню",
+    "marketPrice": "По цене дня",
+    "askToday": "Узнать цену сегодня",
+    "askLobsterWa": "Здравствуйте, Bamboo! Какая сегодня цена на лобстера?",
+    "afternoonTitle": "Останьтесь на вторую половину дня",
+    "afternoonLead": "Возьмите шезлонг после обеда, насладитесь массажем и займите лучшее место к закату.",
+    "sunsetToday": "Закат сегодня в {time}",
+    "bookSunsetTable": "Забронировать столик на закат",
+    "beachRelaxHeading": "Отдых на пляже",
+    "massageHeading": "Массаж",
+    "sunbedItem1": "Шезлонг с матрасом",
+    "sunbedItem1Duration": "до 1 часа",
+    "sunbedItem2": "Шезлонг с матрасом",
+    "sunbedItem2Duration": "от 1 часа, до закрытия",
+    "swingItem": "Качели на пляже",
+    "swingItemDuration": "на пляже",
+    "bodyMassageItem": "Массаж всего тела",
+    "bodyMassageDuration": "60 мин",
+    "footMassageItem": "Массаж ног",
+    "footMassageDuration": "60 мин",
+    "storySectionTitle": "Семейный ресторан на пляже Онг Ланг",
+    "familyIntro": "Bamboo управляют Фыонг и ее семья. Они сами готовят, сами обслуживают и с радостью помогут с выбором на английском.",
+    "hallHighlightTitle": "Бамбуковый зал",
+    "hallHighlightDesc": "10 столиков, фонари, тень и свежий бриз",
+    "beachHighlightTitle": "Столики на песке",
+    "beachHighlightDesc": "20 столиков в нескольких шагах от волн",
+    "meetFamily": "Познакомьтесь с нашей семьей",
+    "continueBooking": "Продолжить бронирование",
+    "sunbedsPhotoAlt": "Деревянные шезлонги с подушками под зонтом и деревьями на пляже Онг Ланг",
+    "hallPhotoAlt": "Открытый бамбуковый зал с накрытыми столами и видом на море",
+    "beachTablesPhotoAlt": "Деревянные столы и стулья на песке у самого моря на пляже Онг Ланг",
+    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг"
   },
   "menu": {
     "metaTitle": "Меню и цены | Bamboo Restaurant Phu Quoc",
@@ -103,7 +146,8 @@
     "successTitle": "Бронирование получено",
     "successText": "Спасибо. Мы подтвердим ваш столик по электронной почте или в WhatsApp.",
     "codeLabel": "Ваш код бронирования:",
-    "fallbackNotice": "Нужна помощь? Позвоните по телефону 0989 259 626 или напишите нам в WhatsApp."
+    "fallbackNotice": "Нужна помощь? Позвоните по телефону 0989 259 626 или напишите нам в WhatsApp.",
+    "freeNoDeposit": "Бронирование бесплатное и не требует депозита."
   },
   "beach": {
     "metaTitle": "Пляж и отдых: шезлонги и массаж | Bamboo Restaurant Phu Quoc",
@@ -136,7 +180,8 @@
     "seafoodTitle": "Морепродукты закупаются каждое утро",
     "seafoodLead": "Мы покупаем морепродукты каждое утро, поэтому наше меню зависит от свежего улова этого дня.",
     "seafoodP1": "Мы готовим простые вьетнамские блюда, в основном на углях или на пару.",
-    "bookTableBtn": "Забронировать стол"
+    "bookTableBtn": "Забронировать стол",
+    "hallSignPhotoAlt": "Вывеска Bamboo Restaurant под соломенной крышей"
   },
   "gettingHere": {
     "metaTitle": "Как добраться и встреча у дороги | Bamboo Restaurant Phu Quoc",
@@ -156,7 +201,9 @@
     "mapTitle": "Карта проезда",
     "openInMaps": "Открыть в Google Maps",
     "loadMapBtn": "Нажмите, чтобы загрузить Google Maps",
-    "loadMapNotice": "Для защиты вашей конфиденциальности и ускорения страницы Google Maps загружаются только по вашему клику."
+    "loadMapNotice": "Для защиты вашей конфиденциальности и ускорения страницы Google Maps загружаются только по вашему клику.",
+    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг",
+    "nightSignPhotoAlt": "Вывеска Bamboo на пляже ночью, освещенная гирляндами"
   },
   "questions": {
     "metaTitle": "Часто задаваемые вопросы | Bamboo Restaurant Phu Quoc",

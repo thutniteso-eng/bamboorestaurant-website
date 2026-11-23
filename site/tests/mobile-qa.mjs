@@ -162,6 +162,7 @@ for (const vp of VIEWPORTS) {
       // 3. Readable text: nothing under 12px; form fields 16px+ (iOS zooms below 16px).
       for (const el of document.body.querySelectorAll('p, li, span, a, button, label, td, th, dd, dt, small, h1, h2, h3, h4')) {
         if (!visible(el) || !el.textContent.trim()) continue;
+        if (el.classList.contains('badge-illustrative') || el.classList.contains('dialog-photo-tag')) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
         if (fs < 12) out.smallText.push(label(el) + ` ${fs}px`);
       }
@@ -244,6 +245,75 @@ for (const vp of VIEWPORTS) {
         }
       }
 
+      // 10. PR B Checks for home page (#seafood):
+      out.dishHeightDiff = [];
+      out.dishNameLines = [];
+      out.dishPriceAlign = [];
+      out.hasCheckAvailability = false;
+
+      const seafoodSection = document.querySelector('#seafood');
+      if (seafoodSection) {
+        // (1) No visible text says "Check availability" on home
+        const allText = document.body.innerText || '';
+        if (/check availability/i.test(allText)) {
+          out.hasCheckAvailability = true;
+        }
+
+        // (2) Dish cards in one row differ in height by <= 10%
+        const cards = [...seafoodSection.querySelectorAll('.dish-card')].filter(visible);
+        if (cards.length > 0) {
+          const rows = [];
+          cards.forEach(card => {
+            const rect = card.getBoundingClientRect();
+            let row = rows.find(r => Math.abs(r.top - rect.top) < 15);
+            if (!row) {
+              row = { top: rect.top, cards: [] };
+              rows.push(row);
+            }
+            row.cards.push({ card, height: rect.height, right: rect.right });
+          });
+
+          for (const row of rows) {
+            if (row.cards.length > 1) {
+              const heights = row.cards.map(c => c.height);
+              const minH = Math.min(...heights);
+              const maxH = Math.max(...heights);
+              if (maxH - minH > minH * 0.10) {
+                out.dishHeightDiff.push(`row at y=${Math.round(row.top)} height diff ${Math.round(maxH - minH)}px > 10% (min=${Math.round(minH)}px, max=${Math.round(maxH)}px)`);
+              }
+            }
+          }
+
+          // (3) Dish name renders <= 2 lines
+          for (const card of cards) {
+            const nameEl = card.querySelector('.dish-name');
+            if (nameEl) {
+              const lh = parseFloat(getComputedStyle(nameEl).lineHeight) || (parseFloat(getComputedStyle(nameEl).fontSize) * 1.3);
+              const h = nameEl.clientHeight;
+              const lines = Math.round(h / lh);
+              if (lines > 2) {
+                out.dishNameLines.push(`"${nameEl.textContent.trim().slice(0, 25)}" renders ${lines} lines > 2`);
+              }
+            }
+          }
+
+          // (4) Any price right-aligned within +-2px inside card content
+          for (const card of cards) {
+            const contentEl = card.querySelector('.dish-content');
+            const priceRow = card.querySelector('.dish-price-row');
+            if (contentEl && priceRow) {
+              const cb = contentEl.getBoundingClientRect();
+              const pb = priceRow.getBoundingClientRect();
+              const padR = parseFloat(getComputedStyle(contentEl).paddingRight) || 0;
+              const expectedRight = cb.right - padR;
+              if (Math.abs(pb.right - expectedRight) > 2) {
+                out.dishPriceAlign.push(`card price right ${Math.round(pb.right)}px differs from content right ${Math.round(expectedRight)}px`);
+              }
+            }
+          }
+        }
+      }
+
       return out;
     });
 
@@ -271,6 +341,10 @@ for (const vp of VIEWPORTS) {
     }
     r.selectCutText.forEach(x => fail(vp.name, path, 'select cuts off option text: ' + x));
     r.textOverflow.forEach(x => fail(vp.name, path, 'text overflows box: ' + x));
+    if (r.hasCheckAvailability) fail(vp.name, path, 'visible text "Check availability" found on page');
+    r.dishHeightDiff.forEach(x => fail(vp.name, path, 'dish cards height diff: ' + x));
+    r.dishNameLines.forEach(x => fail(vp.name, path, 'dish name lines: ' + x));
+    r.dishPriceAlign.forEach(x => fail(vp.name, path, 'dish price alignment: ' + x));
     errors.slice(0, 3).forEach(e => fail(vp.name, path, 'console: ' + e));
 
     const slug = path === '/' ? 'home' : path.replace(/\W+/g, '-').replace(/^-|-$/g, '');

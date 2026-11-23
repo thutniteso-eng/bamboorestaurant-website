@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -32,7 +32,8 @@
     "backToHome": "Zurück zur Startseite",
     "call": "Anrufen",
     "quickBook": "Reservieren",
-    "illustrativePhoto": "Beispielfoto"
+    "illustrativePhoto": "Beispielfoto",
+    "free": "Kostenlos"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Meeresfrüchte am Ong Lang Strand, Phu Quoc",
@@ -65,7 +66,49 @@
     "sunbed1": "Sonnenliege, unter 1 Stunde",
     "sunbed2": "Sonnenliege, ab 1 Stunde, bis zur Schließung",
     "heroWhatsApp": "WhatsApp",
-    "barFind": "Tisch finden"
+    "barFind": "Tisch finden",
+    "fact1Title": "Tische im Sand",
+    "fact1Sub": "Ong Lang Strand",
+    "fact2Title": "Meeresfrüchte vom Morgen",
+    "fact2Sub": "jeden Tag frisch gekauft",
+    "fact3Title": "Täglich geöffnet",
+    "fact3Sub": "9 bis 23 Uhr",
+    "fact4Title": "Kostenlose Reservierung",
+    "fact4Sub": "keine Anzahlung",
+    "seafoodTitle": "Wofür unsere Gäste wiederkommen",
+    "seafoodLead": "Einfache vietnamesische Küche, über Holzkohle gegrillt oder gedämpft, mit Preisen auf der Speisekarte. Meeresfrüchte hängen vom morgendlichen Fang ab.",
+    "viewFullMenu": "Vollständige Speisekarte ansehen",
+    "marketPrice": "Tagespreis",
+    "askToday": "Heute anfragen",
+    "askLobsterWa": "Hallo Bamboo, wie ist der heutige Preis für Hummer?",
+    "afternoonTitle": "Bleiben Sie für den Nachmittag",
+    "afternoonLead": "Nehmen Sie sich nach dem Mittagessen eine Sonnenliege, genießen Sie eine Massage und sichern Sie sich Ihren Platz für die goldene Stunde.",
+    "sunsetToday": "Sonnenuntergang heute {time}",
+    "bookSunsetTable": "Tisch zum Sonnenuntergang reservieren",
+    "beachRelaxHeading": "Entspannung am Strand",
+    "massageHeading": "Massage",
+    "sunbedItem1": "Sonnenliege mit Auflage",
+    "sunbedItem1Duration": "unter 1 Stunde",
+    "sunbedItem2": "Sonnenliege mit Auflage",
+    "sunbedItem2Duration": "ab 1 Stunde, bis wir schließen",
+    "swingItem": "Strandschaukel",
+    "swingItemDuration": "am Strand",
+    "bodyMassageItem": "Ganzkörpermassage",
+    "bodyMassageDuration": "60 Min.",
+    "footMassageItem": "Fußmassage",
+    "footMassageDuration": "60 Min.",
+    "storySectionTitle": "Ein Familientisch am Strand von Ong Lang",
+    "familyIntro": "Bamboo wird von Phương und ihrer Familie geführt. Sie kochen, sie servieren und beraten Sie gerne auf Englisch.",
+    "hallHighlightTitle": "Bambushalle",
+    "hallHighlightDesc": "10 Tische, Laternen, Schatten und eine sanfte Brise",
+    "beachHighlightTitle": "Plätze am Strand",
+    "beachHighlightDesc": "20 Tische, nur wenige Schritte von den Wellen entfernt",
+    "meetFamily": "Lernen Sie unsere Familie kennen",
+    "continueBooking": "Buchung fortsetzen",
+    "sunbedsPhotoAlt": "Gepolsterte Holz-Sonnenliegen unter einem Sonnenschirm und Bäumen am Strand von Ong Lang",
+    "hallPhotoAlt": "Der luftige Bambussaal mit eingedeckten Tischen und Blick auf das Meer",
+    "beachTablesPhotoAlt": "Holztische und -stühle im Sand direkt am Meer am Strand von Ong Lang",
+    "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang"
   },
   "menu": {
     "metaTitle": "Speisekarte und Preise | Bamboo Restaurant Phu Quoc",
@@ -103,7 +146,8 @@
     "successTitle": "Reservierung eingegangen",
     "successText": "Vielen Dank. Wir werden Ihren Tisch per E-Mail oder WhatsApp bestätigen.",
     "codeLabel": "Ihr Reservierungscode:",
-    "fallbackNotice": "Brauchen Sie Hilfe? Rufen Sie 0989 259 626 an oder schreiben Sie uns auf WhatsApp."
+    "fallbackNotice": "Brauchen Sie Hilfe? Rufen Sie 0989 259 626 an oder schreiben Sie uns auf WhatsApp.",
+    "freeNoDeposit": "Die Reservierung ist kostenlos und erfordert keine Anzahlung."
   },
   "beach": {
     "metaTitle": "Strand und Entspannung: Sonnenliegen und Massage | Bamboo Restaurant Phu Quoc",
@@ -136,7 +180,8 @@
     "seafoodTitle": "Jeden Morgen frisch gekaufte Meeresfrüchte",
     "seafoodLead": "Wir kaufen unsere Meeresfrüchte jeden Morgen frisch ein, daher hängt unser Angebot vom jeweiligen Tagesfang ab.",
     "seafoodP1": "Wir kochen einfache vietnamesische Gerichte, überwiegend über Holzkohle gegrillt oder gedämpft.",
-    "bookTableBtn": "Tisch reservieren"
+    "bookTableBtn": "Tisch reservieren",
+    "hallSignPhotoAlt": "Bamboo Restaurant Schild unter dem Reetdach"
   },
   "gettingHere": {
     "metaTitle": "Anfahrt und Abholung an der Straße | Bamboo Restaurant Phu Quoc",
@@ -156,7 +201,9 @@
     "mapTitle": "Standortkarte",
     "openInMaps": "In Google Maps öffnen",
     "loadMapBtn": "Klicken, um Google Maps zu laden",
-    "loadMapNotice": "Um Ihre Privatsphäre zu schützen und die Ladezeit zu verkürzen, wird Google Maps erst nach Ihrem Klick geladen."
+    "loadMapNotice": "Um Ihre Privatsphäre zu schützen und die Ladezeit zu verkürzen, wird Google Maps erst nach Ihrem Klick geladen.",
+    "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang",
+    "nightSignPhotoAlt": "Das Bamboo-Schild am Strand bei Nacht, beleuchtet von Lichterketten"
   },
   "questions": {
     "metaTitle": "Häufig gestellte Fragen | Bamboo Restaurant Phu Quoc",
