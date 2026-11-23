@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9f59119db370332ca22ffac872c0b4953b98f904da18632f34b861f0d660e209",
+  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -32,7 +32,8 @@
     "backToHome": "Retour à l'accueil",
     "call": "Appeler",
     "quickBook": "Réserver",
-    "illustrativePhoto": "Photo d'illustration"
+    "illustrativePhoto": "Photo d'illustration",
+    "free": "Gratuit"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Fruits de mer sur la plage d'Ong Lang, Phu Quoc",
@@ -91,7 +92,7 @@
     "sunbedItem2": "Transat avec coussin",
     "sunbedItem2Duration": "1 heure ou plus, jusqu'à la fermeture",
     "swingItem": "Balançoire de plage",
-    "swingItemDuration": "pour enfants",
+    "swingItemDuration": "sur la plage",
     "bodyMassageItem": "Massage du corps",
     "bodyMassageDuration": "60 min",
     "footMassageItem": "Massage des pieds",

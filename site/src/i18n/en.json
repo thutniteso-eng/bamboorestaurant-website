@@ -30,7 +30,8 @@
     "backToHome": "Back to Home",
     "call": "Call",
     "quickBook": "Book",
-    "illustrativePhoto": "Illustrative photo"
+    "illustrativePhoto": "Illustrative photo",
+    "free": "Free"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Seafood on Ong Lang Beach, Phu Quoc",
@@ -89,7 +90,7 @@
     "sunbedItem2": "Sunbed with cushion",
     "sunbedItem2Duration": "1 hour or more, until we close",
     "swingItem": "Beach swing",
-    "swingItemDuration": "for children",
+    "swingItemDuration": "on the beach",
     "bodyMassageItem": "Body massage",
     "bodyMassageDuration": "60 min",
     "footMassageItem": "Foot massage",

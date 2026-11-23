@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9f59119db370332ca22ffac872c0b4953b98f904da18632f34b861f0d660e209",
+  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -32,7 +32,8 @@
     "backToHome": "홈으로 돌아가기",
     "call": "전화 걸기",
     "quickBook": "예약",
-    "illustrativePhoto": "참고용 이미지"
+    "illustrativePhoto": "참고용 이미지",
+    "free": "무료"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 푸꾸옥 옹랑 해변의 해산물 레스토랑",
@@ -91,7 +92,7 @@
     "sunbedItem2": "쿠션 선베드",
     "sunbedItem2Duration": "1시간 이상, 마감 시까지",
     "swingItem": "해변 그네",
-    "swingItemDuration": "어린이용",
+    "swingItemDuration": "해변에서",
     "bodyMassageItem": "바디 마사지",
     "bodyMassageDuration": "60분",
     "footMassageItem": "풋 마사지",

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9f59119db370332ca22ffac872c0b4953b98f904da18632f34b861f0d660e209",
+  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -32,7 +32,8 @@
     "backToHome": "返回首页",
     "call": "拨打电话",
     "quickBook": "预订",
-    "illustrativePhoto": "示意图片"
+    "illustrativePhoto": "示意图片",
+    "free": "免费"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 富国岛翁琅海滩海鲜餐厅",
@@ -91,7 +92,7 @@
     "sunbedItem2": "带垫日光躺椅",
     "sunbedItem2Duration": "1小时以上，直至打烊",
     "swingItem": "沙滩秋千",
-    "swingItemDuration": "儿童专用",
+    "swingItemDuration": "在海滩上",
     "bodyMassageItem": "全身按摩",
     "bodyMassageDuration": "60分钟",
     "footMassageItem": "足底按摩",
