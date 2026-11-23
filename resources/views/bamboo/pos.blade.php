@@ -1509,14 +1509,25 @@
 
                 <!-- PIN Mode -->
                 <div id="posLockPinMode">
+                    <div class="mb-3 text-start">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-white-50 fw-bold">CHỌN NHÂN VIÊN:</small>
+                            <small id="posLockSelectedLabel" class="text-warning fw-bold"></small>
+                        </div>
+                        <div id="posLockStaffList" class="d-flex flex-wrap gap-1 justify-content-center">
+                            <small class="text-white-50">Đang tải danh sách nhân viên...</small>
+                        </div>
+                    </div>
+
+                    <div id="posLockAlert" class="alert alert-danger py-1 px-2 small d-none mb-2"></div>
+
+                    <div id="posLockNumpadWrap" class="d-none">
                     <div class="d-flex justify-content-center gap-3 mb-3">
                         <div class="rounded-circle border border-warning" id="pinDot1" style="width: 18px; height: 18px; background: transparent;"></div>
                         <div class="rounded-circle border border-warning" id="pinDot2" style="width: 18px; height: 18px; background: transparent;"></div>
                         <div class="rounded-circle border border-warning" id="pinDot3" style="width: 18px; height: 18px; background: transparent;"></div>
                         <div class="rounded-circle border border-warning" id="pinDot4" style="width: 18px; height: 18px; background: transparent;"></div>
                     </div>
-
-                    <div id="posLockAlert" class="alert alert-danger py-1 px-2 small d-none mb-2"></div>
 
                     <!-- Numpad -->
                     <div class="row g-2 mb-3">
@@ -1532,6 +1543,7 @@
                         <div class="col-4"><button type="button" class="btn btn-secondary w-100 fs-6 fw-bold py-2" onclick="posPinClear()">Xóa</button></div>
                         <div class="col-4"><button type="button" class="btn btn-outline-light w-100 fs-4 fw-bold py-2" onclick="posPinPress('0')">0</button></div>
                         <div class="col-4"><button type="button" class="btn btn-danger w-100 fs-6 fw-bold py-2" onclick="posPinBackspace()"><i class="fa-solid fa-delete-left"></i></button></div>
+                    </div>
                     </div>
 
                     <div class="text-white-50 small my-3">
@@ -1583,9 +1595,8 @@
         };
         if (token) {
             headers['X-Bamboo-Token'] = token;
-            headers['Authorization'] = 'Bearer ' + token;
         }
-        const endpoint = token ? `/bamboo/api/pos/action?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/action';
+        const endpoint = '/bamboo/api/pos/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: headers,
@@ -1618,12 +1629,55 @@
         window.addEventListener(evt, resetInactivityTimer, { passive: true });
     });
 
+    let posSelectedStaffId = 0;
+
+    async function loadPosLockStaffDirectory() {
+        const box = document.getElementById('posLockStaffList');
+        if (!box) return;
+        try {
+            const res = await fetch('/bamboo/api/v1/mobile/auth/staff-directory', { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            if (data.ok && Array.isArray(data.staffs) && data.staffs.length > 0) {
+                box.innerHTML = '';
+                data.staffs.forEach(s => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-sm btn-outline-light pos-staff-chip';
+                    btn.textContent = s.name + ' (' + (s.role_label || '') + ')';
+                    btn.onclick = () => {
+                        posSelectedStaffId = Number(s.user_id) || 0;
+                        const lbl = document.getElementById('posLockSelectedLabel');
+                        if (lbl) lbl.textContent = s.name;
+                        document.querySelectorAll('#posLockStaffList .pos-staff-chip').forEach(el => {
+                            el.classList.remove('btn-warning', 'text-dark', 'fw-bold');
+                            el.classList.add('btn-outline-light');
+                        });
+                        btn.classList.remove('btn-outline-light');
+                        btn.classList.add('btn-warning', 'text-dark', 'fw-bold');
+                        document.getElementById('posLockNumpadWrap')?.classList.remove('d-none');
+                        posPinClear();
+                    };
+                    box.appendChild(btn);
+                });
+            } else {
+                box.innerHTML = '<small class="text-danger">Không tải được danh sách nhân viên.</small>';
+            }
+        } catch (e) {
+            box.innerHTML = '<small class="text-danger">Lỗi kết nối máy chủ.</small>';
+        }
+    }
+
     function checkPosLockState() {
         const isUnlocked = sessionStorage.getItem('bamboo_pos_pin_unlocked') === 'true';
         const overlay = document.getElementById('posSecurityLockOverlay');
         if (!isUnlocked) {
+            posSelectedStaffId = 0;
+            const lbl = document.getElementById('posLockSelectedLabel');
+            if (lbl) lbl.textContent = '';
+            document.getElementById('posLockNumpadWrap')?.classList.add('d-none');
             overlay.classList.remove('d-none');
             posPinClear();
+            loadPosLockStaffDirectory();
         } else {
             overlay.classList.add('d-none');
             const savedStaff = JSON.parse(sessionStorage.getItem('bamboo_pos_staff_info') || '{}');
@@ -1686,18 +1740,23 @@
     async function submitPosPinLogin(pin) {
         const alertBox = document.getElementById('posLockAlert');
         alertBox.classList.add('d-none');
+        if (!posSelectedStaffId || posSelectedStaffId <= 0) {
+            alertBox.innerText = 'Vui lòng chọn nhân viên trước khi nhập mã PIN!';
+            alertBox.classList.remove('d-none');
+            posPinClear();
+            return;
+        }
         try {
             const res = await fetch('/bamboo/api/v1/mobile/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ mode: 'pin', pin_code: pin })
+                body: JSON.stringify({ mode: 'pin', user_id: posSelectedStaffId, pin_code: pin })
             });
             const data = await res.json();
             if (data.ok && data.token) {
                 sessionStorage.setItem('bamboo_pos_pin_unlocked', 'true');
                 sessionStorage.setItem('bamboo_pos_staff_info', JSON.stringify(data.staff || {}));
                 localStorage.setItem('bamboo_pos_token', data.token);
-                document.cookie = 'bamboo_pos_token=' + data.token + '; path=/; max-age=86400';
                 checkPosLockState();
                 fetchPosState();
             } else {
@@ -1731,7 +1790,6 @@
                 sessionStorage.setItem('bamboo_pos_pin_unlocked', 'true');
                 sessionStorage.setItem('bamboo_pos_staff_info', JSON.stringify(data.staff || {}));
                 localStorage.setItem('bamboo_pos_token', data.token);
-                document.cookie = 'bamboo_pos_token=' + data.token + '; path=/; max-age=86400';
                 checkPosLockState();
                 fetchPosState();
             } else {
@@ -2294,7 +2352,6 @@
                 'Pragma': 'no-cache'
             };
             if (token) {
-                headers['Authorization'] = 'Bearer ' + token;
                 headers['X-Bamboo-Token'] = token;
             }
 
@@ -2487,7 +2544,7 @@
         }
 
         const paper = localStorage.getItem('bamboo_paper_width') || '80mm';
-        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
 
         list.innerHTML = bills.map(b => {
             const isTest = parseInt(b.is_test) === 1;
@@ -2516,21 +2573,21 @@
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint('/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&token=${token}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
+                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint('/pos/print/receipt/${b.id}?lang=vi&paper=${paper}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
                                 <i class="fa-solid fa-print me-1"></i> In Ngay
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split py-0 px-1" data-bs-toggle="dropdown" title="In lại với ngôn ngữ khác">
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
                                 <li><h6 class="dropdown-header small fw-bold">CHỌN NGÔN NGỮ IN</h6></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇻🇳 Tiếng Việt</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇬🇧 English</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇷🇺 Русский (Nga)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇨🇳 中文 (Trung)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1&token=${token}" target="_blank">🇫🇷 Français (Pháp)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1" target="_blank">🇻🇳 Tiếng Việt</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1" target="_blank">🇬🇧 English</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1" target="_blank">🇷🇺 Русский (Nga)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1" target="_blank">🇨🇳 中文 (Trung)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1" target="_blank">🇫🇷 Français (Pháp)</a></li>
                             </ul>
                         </div>
                     </td>
@@ -2548,8 +2605,7 @@
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                    'X-Bamboo-Token': token,
-                    'Authorization': 'Bearer ' + token
+                    'X-Bamboo-Token': token
                 },
                 body: JSON.stringify({
                     action: 'toggle_session_test_mode',
@@ -3101,7 +3157,7 @@
         }
         const paper = document.getElementById('posPaperWidth')?.value || '80mm';
         const targetPrinter = document.getElementById('posDraftTargetPrinter')?.value || 'all';
-        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
         const payload = {
             order_type: 'dinein',
             order_source: 'pos',
@@ -3119,8 +3175,7 @@
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': POS_CSRF,
-                    'X-Bamboo-Token': token,
-                    'Authorization': 'Bearer ' + token
+                    'X-Bamboo-Token': token
                 },
                 body: JSON.stringify(payload)
             });
@@ -3492,13 +3547,12 @@
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang hủy bàn...';
 
         try {
-            const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
             const res = await fetch('/bamboo/api/pos/action', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'Authorization': 'Bearer ' + token,
                     'X-CSRF-TOKEN': getPosCsrfToken(),
                     'X-Bamboo-Token': token
                 },
@@ -3907,13 +3961,10 @@
     // Universal Print Engine for Web POS (Laptop / Desktop / Chrome / Edge)
     function executeBambooPrint(rawUrl, title = 'Phiếu In') {
         if (!rawUrl) return;
-        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
         let url = rawUrl;
         if (!url.includes('autoprint=')) {
             url += (url.includes('?') ? '&' : '?') + 'autoprint=1';
-        }
-        if (!url.includes('token=') && token) {
-            url += '&token=' + encodeURIComponent(token);
         }
 
         // Method 1: Dedicated print popup window (guarantees browser print dialog fires synchronously and reliably)
@@ -3978,13 +4029,12 @@
         }
 
         try {
-            const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
             const res = await fetch('/bamboo/api/pos/action', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'Authorization': 'Bearer ' + token,
                     'X-CSRF-TOKEN': getPosCsrfToken(),
                     'X-Bamboo-Token': token
                 },
@@ -3997,7 +4047,7 @@
             });
             const data = await res.json();
             if (data.ok) {
-                const printUrl = data.receipt_url || `/pos/print/receipt/${t.session.id}?paper=${paper}&lang=${curLang}&token=${token}`;
+                const printUrl = data.receipt_url || `/pos/print/receipt/${t.session.id}?paper=${paper}&lang=${curLang}`;
                 if (printWin && !printWin.closed) {
                     printWin.location.href = printUrl + (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
                 } else {
@@ -4079,13 +4129,12 @@
 
         const isEinvoice = document.getElementById('chkPosEInvoice')?.checked || false;
         const posCsrfToken = typeof getPosCsrfToken === 'function' ? getPosCsrfToken() : (typeof POS_CSRF !== 'undefined' ? POS_CSRF : '');
-        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+        const token = localStorage.getItem('bamboo_pos_token') || localStorage.getItem('bamboo_staff_token') || '';
         const res = await fetch('/bamboo/api/pos/action', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                'Authorization': 'Bearer ' + token,
                 'X-CSRF-TOKEN': posCsrfToken,
                 'X-Bamboo-Token': token
             },
@@ -4107,7 +4156,7 @@
         if (data.ok) {
             bootstrap.Modal.getInstance(document.getElementById('posCheckoutModal'))?.hide();
             const curLang = lang || document.getElementById('posReceiptLang')?.value || localStorage.getItem('bamboo_receipt_lang') || 'vi';
-            const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}&token=${token}`;
+            const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}`;
             executeBambooPrint(printUrl, 'Hóa Đơn Thanh Toán');
             fetchPosState(true);
         }
@@ -4121,7 +4170,7 @@
     function handleAutoPrintJobs(jobs) {
         if (!autoPrintRelay || !Array.isArray(jobs) || jobs.length === 0) return;
         const paper = document.getElementById('posPaperWidth')?.value || '80mm';
-        const token = localStorage.getItem('bamboo_pos_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+        const token = localStorage.getItem('bamboo_pos_token') || '';
         const now = Date.now();
 
         jobs.forEach(job => {
@@ -4133,7 +4182,7 @@
             printedJobIds.push(jId);
             sessionStorage.setItem('bamboo_printed_jobs', JSON.stringify(printedJobIds));
 
-            const jobUrl = `/pos/print/job/${jId}?paper=${paper}&autoprint=1&token=${token}`;
+            const jobUrl = job.print_url_80 || `/pos/print/job/${jId}?paper=${paper}&autoprint=1`;
             executeBambooPrint(jobUrl, `Phiếu ${job.station || 'Bếp/Bar'} (#${jId}) — in dự phòng`);
 
             // Mark job as printed via API so other stations don't re-print
@@ -4707,7 +4756,7 @@
         try {
             const paper = document.getElementById('posPaperWidth')?.value || '80mm';
             const lang = document.getElementById('posCheckoutReceiptLang')?.value || 'vi';
-            const token = localStorage.getItem('bamboo_pos_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            const token = localStorage.getItem('bamboo_pos_token') || '';
 
             const res = await fetch('/bamboo/api/webhook/bank-transfer', {
                 method: 'POST',

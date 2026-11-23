@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { Image } from 'astro:assets';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
-import hallImg from '@/assets/images/bamboo-hall.jpg';
+import hallSignImg from '@/assets/images/hall-sign.jpg';
 import tunaImg from '@/assets/images/tuna-sunset.jpg';
 
 interface Props {
@@ -50,10 +50,10 @@ const t = useTranslations(currentLocale);
           </div>
           <div class="family-media">
             <Image
-              src={hallImg}
+              src={hallSignImg}
               width={640}
-              height={440}
-              alt="Guests and family in the open-air bamboo dining hall overlooking Ong Lang Beach"
+              height={480}
+              alt={t('family.hallSignPhotoAlt')}
               class="family-photo"
               loading="lazy"
             />

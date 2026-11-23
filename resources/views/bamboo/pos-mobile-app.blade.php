@@ -264,44 +264,41 @@
                 <small class="text-muted fw-semibold">Ứng Dụng Bán Hàng & Quản Trị Nội Bộ</small>
             </div>
 
-            <!-- Staff Role Selector (No prefilled PINs, password-free display) -->
+            <!-- Dynamic Staff Picker (Built from /auth/staff-directory; PIN pad appears after tapping a name) -->
             <div class="mb-3 text-start">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <small class="text-muted fw-bold" style="font-size: 11px;">TÀI KHOẢN / VỊ TRÍ:</small>
+                    <small class="text-muted fw-bold" style="font-size: 11px;">CHỌN NHÂN VIÊN:</small>
                     <small id="loginSelectedStaffLabel" class="text-success fw-bold" style="font-size: 11px;"></small>
                 </div>
-                <div class="d-flex gap-1 overflow-x-auto pb-1" id="loginStaffChips">
-                    <button type="button" class="btn btn-sm btn-outline-success fw-semibold text-nowrap login-role-chip active" onclick="selectLoginStaffRole(0, 'Tự động theo mã PIN', this)">Tự Động</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip" onclick="selectLoginStaffRole(1, 'Quản lý', this)">👑 Quản lý</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip" onclick="selectLoginStaffRole(2, 'Thu ngân', this)">💵 Thu ngân</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip" onclick="selectLoginStaffRole(3, 'Phục vụ 1', this)">🍽️ Phục vụ 1</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip" onclick="selectLoginStaffRole(4, 'Phục vụ 2', this)">🏖️ Phục vụ 2</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip" onclick="selectLoginStaffRole(5, 'Bếp & Bar', this)">🍳 Bếp & Bar</button>
+                <div class="d-flex flex-wrap gap-1 pb-1" id="loginStaffChips">
+                    <small class="text-muted">Đang tải danh sách nhân viên...</small>
                 </div>
-            </div>
-
-            <div class="d-flex justify-content-center align-items-center mb-3">
-                <div class="pin-dot" id="gateDot0"></div>
-                <div class="pin-dot" id="gateDot1"></div>
-                <div class="pin-dot" id="gateDot2"></div>
-                <div class="pin-dot" id="gateDot3"></div>
             </div>
 
             <div id="loginGateError" class="alert alert-danger py-1 px-2 small mb-3 d-none"></div>
 
-            <div class="row g-2 mb-2">
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('1')">1</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('2')">2</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('3')">3</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('4')">4</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('5')">5</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('6')">6</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('7')">7</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('8')">8</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('9')">9</button></div>
-                <div class="col-4"><button class="btn btn-outline-danger w-100 pin-key" onclick="clearGatePin()">C</button></div>
-                <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('0')">0</button></div>
-                <div class="col-4"><button class="btn btn-outline-secondary w-100 pin-key" onclick="backspaceGatePin()">⌫</button></div>
+            <div id="gatePinPadWrap" class="d-none">
+                <div class="d-flex justify-content-center align-items-center mb-3">
+                    <div class="pin-dot" id="gateDot0"></div>
+                    <div class="pin-dot" id="gateDot1"></div>
+                    <div class="pin-dot" id="gateDot2"></div>
+                    <div class="pin-dot" id="gateDot3"></div>
+                </div>
+
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('1')">1</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('2')">2</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('3')">3</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('4')">4</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('5')">5</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('6')">6</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('7')">7</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('8')">8</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('9')">9</button></div>
+                    <div class="col-4"><button class="btn btn-outline-danger w-100 pin-key" onclick="clearGatePin()">C</button></div>
+                    <div class="col-4"><button class="btn btn-light w-100 pin-key border" onclick="tapGatePin('0')">0</button></div>
+                    <div class="col-4"><button class="btn btn-outline-secondary w-100 pin-key" onclick="backspaceGatePin()">⌫</button></div>
+                </div>
             </div>
 
             <div class="text-center mt-2">
@@ -899,7 +896,7 @@
                             <div class="small text-success fw-bold mb-1" style="font-size: 11px;">
                                 <i class="fa-solid fa-bolt me-1"></i> Tự động xác nhận chuyển khoản VietQR + Loa đọc tiền về
                             </div>
-                            <button type="button" class="btn btn-sm btn-primary fw-bold w-100 shadow-sm" id="btnMobSimulateWebhook" onclick="simulateMobileBankWebhook()">
+                            <button type="button" class="btn btn-sm btn-primary fw-bold w-100 shadow-sm d-none" id="btnMobSimulateWebhook" onclick="simulateMobileBankWebhook()">
                                 <i class="fa-solid fa-money-bill-transfer me-1"></i> ⚡ GIẢ LẬP KHÁCH CHUYỂN KHOẢN VIETQR (DEMO)
                             </button>
                         </div>
@@ -940,6 +937,11 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body text-center p-3">
+                    <div class="mb-2 text-start">
+                        <small class="text-muted fw-bold d-block mb-1" style="font-size: 11px;">CHỌN NHÂN VIÊN:</small>
+                        <div class="d-flex flex-wrap gap-1" id="modalStaffChips"></div>
+                    </div>
+                    <div id="modalPinPadWrap" class="d-none">
                     <div class="d-flex justify-content-center mb-3">
                         <div class="pin-dot" id="dot0"></div>
                         <div class="pin-dot" id="dot1"></div>
@@ -959,6 +961,7 @@
                         <div class="col-4"><button class="btn btn-outline-danger w-100 pin-key" onclick="clearPin()">C</button></div>
                         <div class="col-4"><button class="btn btn-light w-100 pin-key" onclick="tapPin('0')">0</button></div>
                         <div class="col-4"><button class="btn btn-outline-secondary w-100 pin-key" onclick="backspacePin()">⌫</button></div>
+                    </div>
                     </div>
                     <div class="small text-muted mt-3 pt-2 border-top" style="font-size: 11px;">
                         <i class="fa-solid fa-shield-halved text-success me-1"></i>Vui lòng nhập mã PIN bảo mật cá nhân được cấp.
@@ -1993,13 +1996,61 @@
             }
         }
 
+        let loginStaffDirectoryCache = [];
+        let gateSelectedStaffId = 0;
+        let modalSelectedStaffId = 0;
+
+        async function loadLoginStaffDirectory() {
+            const container = document.getElementById('loginStaffChips');
+            if (!container) return;
+            try {
+                const res = await apiCall('/auth/staff-directory');
+                if (res.ok && Array.isArray(res.staffs) && res.staffs.length > 0) {
+                    loginStaffDirectoryCache = res.staffs;
+                    renderStaffDirectoryChips(container, 'gate');
+                } else {
+                    container.innerHTML = '<small class="text-danger">Không tải được danh sách nhân viên.</small>';
+                }
+            } catch (e) {
+                container.innerHTML = '<small class="text-danger">Lỗi kết nối khi tải danh sách nhân viên.</small>';
+            }
+        }
+
+        function renderStaffDirectoryChips(container, target) {
+            container.innerHTML = '';
+            loginStaffDirectoryCache.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-outline-secondary fw-semibold text-nowrap login-role-chip';
+                btn.dataset.userId = String(s.user_id);
+                const dot = document.createElement('span');
+                dot.style.cssText = 'display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:' + (s.avatar_color || '#2D6A3E') + ';';
+                btn.appendChild(dot);
+                btn.appendChild(document.createTextNode(s.name + ' (' + (s.role_label || '') + ')'));
+                btn.onclick = () => {
+                    if (target === 'gate') {
+                        selectLoginStaffRole(s.user_id, s.name, btn);
+                    } else {
+                        selectModalStaffRole(s.user_id, btn);
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
         // Fullscreen Security Gate Logic
         function showLoginGate() {
             gatePin = '';
+            gateSelectedStaffId = 0;
             updateGatePinDots();
+            const labelEl = document.getElementById('loginSelectedStaffLabel');
+            if (labelEl) labelEl.innerText = '';
+            const padWrap = document.getElementById('gatePinPadWrap');
+            if (padWrap) padWrap.classList.add('d-none');
             document.getElementById('loginGateError').classList.add('d-none');
             document.getElementById('loginGate').classList.remove('d-none');
             document.getElementById('appShell').classList.add('d-none');
+            loadLoginStaffDirectory();
         }
 
         function hideLoginGate() {
@@ -2038,13 +2089,12 @@
             }
         }
 
-        let gateSelectedStaffId = 0;
         function selectLoginStaffRole(staffId, roleLabel, btn) {
             getAudioContext();
-            gateSelectedStaffId = staffId;
+            gateSelectedStaffId = Number(staffId) || 0;
             const labelEl = document.getElementById('loginSelectedStaffLabel');
-            if (labelEl) labelEl.innerText = staffId > 0 ? roleLabel : '';
-            document.querySelectorAll('.login-role-chip').forEach(el => {
+            if (labelEl) labelEl.innerText = gateSelectedStaffId > 0 ? roleLabel : '';
+            document.querySelectorAll('#loginStaffChips .login-role-chip').forEach(el => {
                 el.classList.remove('active', 'btn-outline-success');
                 el.classList.add('btn-outline-secondary');
             });
@@ -2052,8 +2102,25 @@
                 btn.classList.add('active', 'btn-outline-success');
                 btn.classList.remove('btn-outline-secondary');
             }
+            const padWrap = document.getElementById('gatePinPadWrap');
+            if (padWrap) padWrap.classList.toggle('d-none', gateSelectedStaffId <= 0);
+            document.getElementById('loginGateError')?.classList.add('d-none');
             gatePin = '';
             updateGatePinDots();
+        }
+
+        function selectModalStaffRole(staffId, btn) {
+            modalSelectedStaffId = Number(staffId) || 0;
+            document.querySelectorAll('#modalStaffChips .login-role-chip').forEach(el => {
+                el.classList.remove('active', 'btn-outline-success');
+                el.classList.add('btn-outline-secondary');
+            });
+            if (btn) {
+                btn.classList.add('active', 'btn-outline-success');
+                btn.classList.remove('btn-outline-secondary');
+            }
+            document.getElementById('modalPinPadWrap')?.classList.toggle('d-none', modalSelectedStaffId <= 0);
+            clearPin();
         }
 
         async function submitGatePinLogin() {
@@ -2061,11 +2128,15 @@
             const errEl = document.getElementById('loginGateError');
             errEl.classList.add('d-none');
 
+            if (gateSelectedStaffId <= 0) {
+                errEl.innerText = 'Vui lòng chọn nhân viên trước khi nhập mã PIN!';
+                errEl.classList.remove('d-none');
+                clearGatePin();
+                return;
+            }
+
             try {
-                const payload = { mode: 'pin', pin_code: gatePin };
-                if (gateSelectedStaffId > 0) {
-                    payload.user_id = gateSelectedStaffId;
-                }
+                const payload = { mode: 'pin', user_id: gateSelectedStaffId, pin_code: gatePin };
                 const res = await apiCall('/auth/login', 'POST', payload);
                 if (res.ok && res.token) {
                     localStorage.setItem('bamboo_pos_token', res.token);
@@ -2125,6 +2196,11 @@
             [navTables, navKds, navReservations, navReports, navStaff, navSettings].forEach(b => {
                 if (b) b.classList.remove('d-none');
             });
+
+            const btnSimWebhook = document.getElementById('btnMobSimulateWebhook');
+            if (btnSimWebhook) {
+                btnSimWebhook.classList.toggle('d-none', role !== 'manager');
+            }
 
             if (role === 'kitchen') {
                 // Kitchen staff only works with KDS order tickets
@@ -3682,19 +3758,42 @@
                         <div class="card p-2 d-flex flex-row justify-content-between align-items-center">
                             <div>
                                 <h6 class="fw-bold mb-0">${s.name}</h6>
-                                <small class="text-muted">${s.role_label} • PIN: ${s.pin_code || '---'}</small>
+                                <small class="text-muted">${s.role_label} • PIN: ${s.has_pin ? 'Đã cài đặt' : 'Chưa có'}</small>
                             </div>
-                            <span class="badge ${s.status === 1 ? 'bg-success' : 'bg-danger'}">${s.status === 1 ? 'Hoạt động' : 'Đã khóa'}</span>
+                            <div class="d-flex align-items-center gap-1">
+                                ${s.pin_locked ? `<button type="button" class="btn btn-xs btn-warning py-0 px-2 fw-bold" onclick="unlockStaffPin(${s.user_id})">Mở khóa PIN</button>` : ''}
+                                <span class="badge ${s.status === 1 ? 'bg-success' : 'bg-danger'}">${s.status === 1 ? 'Hoạt động' : 'Đã khóa'}</span>
+                            </div>
                         </div>
                     </div>
                 `).join('');
             }
         }
 
+        async function unlockStaffPin(userId) {
+            const res = await apiCall('/staff/unlock-pin', 'POST', { user_id: userId });
+            if (res.ok) {
+                alert(res.message || 'Đã mở khóa PIN!');
+                loadStaffData();
+            } else {
+                alert(res.message || 'Không thể mở khóa PIN!');
+            }
+        }
+
         // PIN Login Pad
-        function openPinLoginModal() {
+        async function openPinLoginModal() {
             currentPin = '';
+            modalSelectedStaffId = 0;
             updatePinDots();
+            document.getElementById('modalPinPadWrap')?.classList.add('d-none');
+            const chips = document.getElementById('modalStaffChips');
+            if (chips) {
+                if (loginStaffDirectoryCache.length === 0) {
+                    const res = await apiCall('/auth/staff-directory');
+                    if (res.ok && Array.isArray(res.staffs)) loginStaffDirectoryCache = res.staffs;
+                }
+                renderStaffDirectoryChips(chips, 'modal');
+            }
             new bootstrap.Modal(document.getElementById('pinModal')).show();
         }
 
@@ -3727,8 +3826,12 @@
         }
 
         async function submitPinLogin() {
-            if (!currentPin) return;
-            const res = await apiCall('/auth/login', 'POST', { mode: 'pin', pin_code: currentPin });
+            if (!currentPin || modalSelectedStaffId <= 0) {
+                alert('Vui lòng chọn nhân viên trước khi nhập mã PIN!');
+                clearPin();
+                return;
+            }
+            const res = await apiCall('/auth/login', 'POST', { mode: 'pin', user_id: modalSelectedStaffId, pin_code: currentPin });
             if (res.ok && res.token) {
                 localStorage.setItem('bamboo_pos_token', res.token);
                 appState.token = res.token;
@@ -3749,8 +3852,11 @@
             }
         }
 
-        function logout() {
+        async function logout() {
             dismissUrgentAlert();
+            if (appState.token) {
+                try { await apiCall('/auth/logout', 'POST'); } catch (e) {}
+            }
             localStorage.removeItem('bamboo_pos_token');
             appState.token = '';
             appState.staff = null;
@@ -3783,11 +3889,9 @@
         // và "cướp" lệnh in của LAN Relay). Lệnh in đã nằm trong hàng đợi máy chủ -> Relay đẩy thẳng tới máy in LAN.
         // Điện thoại chỉ theo dõi xác nhận; chỉ khi máy in không phản hồi mới hiện phương án in dự phòng.
         async function executeMobilePrint(rawUrl, rawbtUrl, escposBase64, title = 'Phiếu In', multipleJobs = [], jobIds = null) {
-            const token = localStorage.getItem('bamboo_pos_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
             let printUrl = rawUrl || '';
-            if (printUrl) {
-                if (!printUrl.includes('autoprint=')) printUrl += (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
-                if (!printUrl.includes('token=') && token) printUrl += '&token=' + encodeURIComponent(token);
+            if (printUrl && !printUrl.includes('autoprint=')) {
+                printUrl += (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
             }
 
             let ids = Array.isArray(jobIds) ? jobIds.filter(Boolean) : [];
@@ -3840,7 +3944,6 @@
                 listEl.innerHTML = multipleJobs.map((j) => {
                     let jUrl = j.print_url || `/pos/print/job/${j.id}?paper=${j.paper_width || '80mm'}`;
                     if (!jUrl.includes('autoprint=')) jUrl += (jUrl.includes('?') ? '&' : '?') + 'autoprint=1';
-                    if (!jUrl.includes('token=') && token) jUrl += '&token=' + encodeURIComponent(token);
                     const isBar = j.station === 'bar';
                     const icon = isBar ? '🍹' : '🍳';
                     const stName = isBar ? 'QUẦY BAR' : 'BẾP NÓNG';
@@ -4289,7 +4392,11 @@
             try {
                 const res = await fetch('/bamboo/api/pos/voice-parse', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Bamboo-Token': appState.token || ''
+                    },
                     body: JSON.stringify({ transcript: transcript })
                 });
                 const data = await res.json();

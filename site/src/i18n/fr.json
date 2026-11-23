@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
+  "_source_en_sha": "55c76e6e802b77c96af1a2254061838949f6fbaa4dd2a5f851edd05b63d09650",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -76,7 +76,7 @@
     "fact4Title": "Réservation gratuite",
     "fact4Sub": "sans acompte",
     "seafoodTitle": "Ce pour quoi nos clients reviennent",
-    "seafoodLead": "Cuisiné frais à la commande. Poissons des bateaux du matin, légumes et herbes du marché local.",
+    "seafoodLead": "Cuisine vietnamienne simple, grillée au charbon de bois ou à la vapeur, avec des prix affichés sur le menu. Les fruits de mer dépendent de la pêche du matin.",
     "viewFullMenu": "Voir tout le menu",
     "marketPrice": "Prix du marché",
     "askToday": "Demander aujourd'hui",
@@ -104,7 +104,11 @@
     "beachHighlightTitle": "Tables sur la plage",
     "beachHighlightDesc": "20 tables à quelques pas des vagues",
     "meetFamily": "Rencontrer notre famille",
-    "continueBooking": "Continuer la réservation"
+    "continueBooking": "Continuer la réservation",
+    "sunbedsPhotoAlt": "Transats en bois matelassés sous un parasol et des arbres sur la plage d'Ong Lang",
+    "hallPhotoAlt": "La salle en bambou ouverte avec des tables dressées, donnant sur la mer",
+    "beachTablesPhotoAlt": "Tables et chaises en bois sur le sable tout près de la mer sur la plage d'Ong Lang",
+    "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang"
   },
   "menu": {
     "metaTitle": "Menu et prix | Bamboo Restaurant Phu Quoc",
@@ -176,7 +180,8 @@
     "seafoodTitle": "Fruits de mer achetés chaque matin",
     "seafoodLead": "Nous achetons nos fruits de mer chaque matin, donc ce que nous servons dépend des arrivages du jour.",
     "seafoodP1": "Nous cuisinons des plats vietnamiens simples, principalement grillés au charbon de bois ou cuits à la vapeur.",
-    "bookTableBtn": "Réserver une table"
+    "bookTableBtn": "Réserver une table",
+    "hallSignPhotoAlt": "Enseigne du Bamboo Restaurant sous le toit de chaume"
   },
   "gettingHere": {
     "metaTitle": "Comment venir et accueil sur la route | Bamboo Restaurant Phu Quoc",
@@ -196,7 +201,9 @@
     "mapTitle": "Plan d'accès",
     "openInMaps": "Ouvrir dans Google Maps",
     "loadMapBtn": "Cliquer pour charger Google Maps",
-    "loadMapNotice": "Pour protéger votre vie privée et accélérer le chargement de la page, Google Maps ne se charge que sur votre demande."
+    "loadMapNotice": "Pour protéger votre vie privée et accélérer le chargement de la page, Google Maps ne se charge que sur votre demande.",
+    "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang",
+    "nightSignPhotoAlt": "L'enseigne Bamboo sur la plage la nuit, éclairée par des guirlandes"
   },
   "questions": {
     "metaTitle": "Foire Aux Questions | Bamboo Restaurant Phu Quoc",
