@@ -750,7 +750,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .hero-title {
     margin: 0;
-    max-width: 680px;
+    max-width: 860px;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 72px;
@@ -1057,7 +1057,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .dish-img {
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
     display: block;
   }
@@ -1263,7 +1264,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .afternoon-img {
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
     object-fit: cover;
     display: block;
   }
@@ -1404,6 +1406,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .hall-photo {
     width: 100%;
+    height: auto;
     max-width: 610px;
     aspect-ratio: 4 / 3;
     object-fit: cover;
@@ -1431,7 +1434,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .beach-pano-photo {
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
     object-fit: cover;
     display: block;
   }
