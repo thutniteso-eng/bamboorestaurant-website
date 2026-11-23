@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
+  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -76,7 +76,7 @@
     "fact4Title": "무료 예약",
     "fact4Sub": "예약금 없음",
     "seafoodTitle": "손님들이 다시 찾는 대표 요리",
-    "seafoodLead": "주문 즉시 신선하게 조리합니다. 아침 배에서 갓 잡은 생선과 시장에서 공수한 신선한 채소와 허브.",
+    "seafoodLead": "숯불에 굽거나 쪄낸 소박한 베트남 요리, 메뉴판에 정찰제 가격 표시. 해산물은 아침 어획량에 따라 달라집니다.",
     "viewFullMenu": "전체 메뉴 보기",
     "marketPrice": "싯가",
     "askToday": "오늘의 가격 문의",
@@ -104,7 +104,11 @@
     "beachHighlightTitle": "해변 좌석",
     "beachHighlightDesc": "파도 바로 앞 20개 테이블",
     "meetFamily": "저희 가족을 소개합니다",
-    "continueBooking": "예약 계속하기"
+    "continueBooking": "예약 계속하기",
+    "sunbedsPhotoAlt": "Bamboo Restaurant의 야자수 그늘 아래 모래사장 선베드",
+    "hallPhotoAlt": "옹랑 해변과 바다가 내려다보이는 시원한 대나무 홀 좌석",
+    "beachTablesPhotoAlt": "옹랑 해변의 백사장 위에 마련된 식사 테이블과 파라솔",
+    "pathToBeachPhotoAlt": "옹랑 해변의 Bamboo로 내려가는 나무 사이 돌계단"
   },
   "menu": {
     "metaTitle": "메뉴 및 가격 | Bamboo Restaurant Phu Quoc",
@@ -176,7 +180,8 @@
     "seafoodTitle": "매일 아침 구매하는 신선한 해산물",
     "seafoodLead": "저희는 매일 아침 해산물을 직접 구매하므로, 그날 들어온 수산물에 따라 제공되는 메뉴가 결정됩니다.",
     "seafoodP1": "주로 숯불에 굽거나 담백하게 쪄낸 정통 베트남 가정식 요리를 만듭니다.",
-    "bookTableBtn": "예약하기"
+    "bookTableBtn": "예약하기",
+    "hallSignPhotoAlt": "초가지붕 아래의 Bamboo Restaurant 간판"
   },
   "gettingHere": {
     "metaTitle": "오시는 길 및 도로 픽업 안내 | Bamboo Restaurant Phu Quoc",
@@ -196,7 +201,9 @@
     "mapTitle": "위치 지도",
     "openInMaps": "Google Maps에서 보기",
     "loadMapBtn": "클릭하여 Google Maps 불러오기",
-    "loadMapNotice": "개인정보를 보호하고 페이지 로딩 속도를 최적화하기 위해, Google Maps는 요청 시에만 로드됩니다."
+    "loadMapNotice": "개인정보를 보호하고 페이지 로딩 속도를 최적화하기 위해, Google Maps는 요청 시에만 로드됩니다.",
+    "pathToBeachPhotoAlt": "옹랑 해변의 Bamboo로 내려가는 나무 사이 돌계단",
+    "nightSignPhotoAlt": "스트링 조명으로 불을 밝힌 밤의 해변 Bamboo 간판"
   },
   "questions": {
     "metaTitle": "자주 묻는 질문 | Bamboo Restaurant Phu Quoc",

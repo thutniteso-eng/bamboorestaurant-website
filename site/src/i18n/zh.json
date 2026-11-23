@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
+  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -76,7 +76,7 @@
     "fact4Title": "免费预订",
     "fact4Sub": "无需定金",
     "seafoodTitle": "食客念念不忘的招牌",
-    "seafoodLead": "现点现做。清晨渔船捕捞的鲜鱼，以及本地市场采购的新鲜蔬菜与香草。",
+    "seafoodLead": "地道的越南家常风味，炭火慢烤或清蒸，菜单明码实价。海鲜品种取决于清晨的捕获情况。",
     "viewFullMenu": "查看完整菜单",
     "marketPrice": "时价",
     "askToday": "咨询今日价格",
@@ -104,7 +104,11 @@
     "beachHighlightTitle": "海滩坐席",
     "beachHighlightDesc": "距海浪仅几步之遥的20张餐桌",
     "meetFamily": "认识我们的家庭",
-    "continueBooking": "继续预订"
+    "continueBooking": "继续预订",
+    "sunbedsPhotoAlt": "Bamboo餐厅椰树树荫下沙滩上的日光躺椅",
+    "hallPhotoAlt": "竹楼通透就餐区，远眺翁朗海滩与蔚蓝海景",
+    "beachTablesPhotoAlt": "翁朗海滩白沙滩上整齐摆放的就餐桌椅与遮阳伞",
+    "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶"
   },
   "menu": {
     "metaTitle": "菜单与价格 | Bamboo Restaurant Phu Quoc",
@@ -176,7 +180,8 @@
     "seafoodTitle": "每日清晨直采新鲜海鲜",
     "seafoodLead": "我们每天清晨采购海鲜，因此供应的菜品取决于当天清晨的新鲜渔获。",
     "seafoodP1": "我们烹制地道的越南家常风味，主要是炭火烤制或原汁蒸煮。",
-    "bookTableBtn": "预订餐桌"
+    "bookTableBtn": "预订餐桌",
+    "hallSignPhotoAlt": "茅草屋顶下的Bamboo Restaurant招牌"
   },
   "gettingHere": {
     "metaTitle": "交通指引与路口接引 | Bamboo Restaurant Phu Quoc",
@@ -196,7 +201,9 @@
     "mapTitle": "位置地图",
     "openInMaps": "在Google Maps中打开",
     "loadMapBtn": "点击加载Google Maps",
-    "loadMapNotice": "为了保护您的隐私并加快页面加载速度，Google Maps仅在您主动点击后加载。"
+    "loadMapNotice": "为了保护您的隐私并加快页面加载速度，Google Maps仅在您主动点击后加载。",
+    "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶",
+    "nightSignPhotoAlt": "夜色中被串灯照亮的沙滩Bamboo招牌"
   },
   "questions": {
     "metaTitle": "常见问题解答 | Bamboo Restaurant Phu Quoc",

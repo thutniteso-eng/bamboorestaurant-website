@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
+  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -76,7 +76,7 @@
     "fact4Title": "Бесплатная бронь",
     "fact4Sub": "без депозита",
     "seafoodTitle": "То, за чем к нам возвращаются",
-    "seafoodLead": "Готовим свежим на заказ. Рыба с утренних лодок, овощи и травы с местного рынка.",
+    "seafoodLead": "Простая вьетнамская кухня, на углях или на пару, с ценами в меню. Морепродукты зависят от утреннего улова.",
     "viewFullMenu": "Посмотреть полное меню",
     "marketPrice": "По цене дня",
     "askToday": "Узнать цену сегодня",
@@ -104,7 +104,11 @@
     "beachHighlightTitle": "Столики на песке",
     "beachHighlightDesc": "20 столиков в нескольких шагах от волн",
     "meetFamily": "Познакомьтесь с нашей семьей",
-    "continueBooking": "Продолжить бронирование"
+    "continueBooking": "Продолжить бронирование",
+    "sunbedsPhotoAlt": "Шезлонги на песчаном пляже под пальмами у Bamboo Restaurant",
+    "hallPhotoAlt": "Гости в бамбуковом зале с видом на пляж Онг Ланг и море",
+    "beachTablesPhotoAlt": "Столы и зонтики прямо на белом песке пляжа Онг Ланг",
+    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг"
   },
   "menu": {
     "metaTitle": "Меню и цены | Bamboo Restaurant Phu Quoc",
@@ -176,7 +180,8 @@
     "seafoodTitle": "Морепродукты закупаются каждое утро",
     "seafoodLead": "Мы покупаем морепродукты каждое утро, поэтому наше меню зависит от свежего улова этого дня.",
     "seafoodP1": "Мы готовим простые вьетнамские блюда, в основном на углях или на пару.",
-    "bookTableBtn": "Забронировать стол"
+    "bookTableBtn": "Забронировать стол",
+    "hallSignPhotoAlt": "Вывеска Bamboo Restaurant под соломенной крышей"
   },
   "gettingHere": {
     "metaTitle": "Как добраться и встреча у дороги | Bamboo Restaurant Phu Quoc",
@@ -196,7 +201,9 @@
     "mapTitle": "Карта проезда",
     "openInMaps": "Открыть в Google Maps",
     "loadMapBtn": "Нажмите, чтобы загрузить Google Maps",
-    "loadMapNotice": "Для защиты вашей конфиденциальности и ускорения страницы Google Maps загружаются только по вашему клику."
+    "loadMapNotice": "Для защиты вашей конфиденциальности и ускорения страницы Google Maps загружаются только по вашему клику.",
+    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг",
+    "nightSignPhotoAlt": "Вывеска Bamboo на пляже ночью, освещенная гирляндами"
   },
   "questions": {
     "metaTitle": "Часто задаваемые вопросы | Bamboo Restaurant Phu Quoc",

@@ -225,26 +225,18 @@ except Exception:
 else
     ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
     RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
-    LOCAL_ZIP="${DEPLOY_DIR}/${ARTIFACT_NAME}.zip"
+    echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
 
-    if [ -f "$LOCAL_ZIP" ]; then
-        echo "Found pre-staged local artifact: ${LOCAL_ZIP}"
-        ARTIFACT_ID="local"
-        WORKFLOW_BRANCH="${REQUIRED_BRANCH}"
-        WORKFLOW_SHA="${COMMIT_SHA}"
-    else
-        echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
+    API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
+    RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
 
-        API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
-        RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
+    if [ -z "$RESP" ]; then
+        echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
+        echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
+        exit 1
+    fi
 
-        if [ -z "$RESP" ]; then
-            echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
-            echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
-            exit 1
-        fi
-
-        ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
+    ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -263,15 +255,14 @@ except Exception:
     pass
 ' 2>/dev/null || true)
 
-        ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
-        WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
-        WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
+    ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
+    WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
+    WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
 
-        if [ -z "$ARTIFACT_ID" ]; then
-            echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
-            echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
-            exit 1
-        fi
+    if [ -z "$ARTIFACT_ID" ]; then
+        echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
+        echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
+        exit 1
     fi
 fi
 
@@ -312,15 +303,11 @@ if [ "$IS_DRY_RUN" -eq 1 ]; then
 fi
 
 # Download artifact
-if [ -f "${DEPLOY_DIR}/${ARTIFACT_NAME}.zip" ]; then
-    TMP_ZIP="${DEPLOY_DIR}/${ARTIFACT_NAME}.zip"
-    echo "Using pre-staged local artifact: ${TMP_ZIP}"
-else
-    TMP_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
-    echo "Downloading artifact from GitHub Actions..."
-    DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
-    curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
-fi
+TMP_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
+
+echo "Downloading artifact from GitHub Actions..."
+DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
+curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
 
 # Verify zip
 if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
