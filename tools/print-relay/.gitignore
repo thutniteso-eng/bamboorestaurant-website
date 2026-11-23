@@ -1,0 +1,6 @@
+# Local runtime secrets & state (never commit)
+config.php
+*.log
+*.log.old
+*.pid
+*.lock
