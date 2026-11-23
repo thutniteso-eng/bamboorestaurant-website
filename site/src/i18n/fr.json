@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
+  "_source_en_sha": "55c76e6e802b77c96af1a2254061838949f6fbaa4dd2a5f851edd05b63d09650",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -105,9 +105,9 @@
     "beachHighlightDesc": "20 tables à quelques pas des vagues",
     "meetFamily": "Rencontrer notre famille",
     "continueBooking": "Continuer la réservation",
-    "sunbedsPhotoAlt": "Transats sur la plage de sable sous les palmiers au Bamboo Restaurant",
-    "hallPhotoAlt": "Dîner dans la salle en bambou ouverte donnant sur la plage d'Ong Lang et la mer",
-    "beachTablesPhotoAlt": "Tables et parasols installés directement sur le sable d'Ong Lang",
+    "sunbedsPhotoAlt": "Transats en bois matelassés sous un parasol et des arbres sur la plage d'Ong Lang",
+    "hallPhotoAlt": "La salle en bambou ouverte avec des tables dressées, donnant sur la mer",
+    "beachTablesPhotoAlt": "Tables et chaises en bois sur le sable tout près de la mer sur la plage d'Ong Lang",
     "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang"
   },
   "menu": {

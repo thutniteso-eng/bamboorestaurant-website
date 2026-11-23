@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
+  "_source_en_sha": "55c76e6e802b77c96af1a2254061838949f6fbaa4dd2a5f851edd05b63d09650",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -105,9 +105,9 @@
     "beachHighlightDesc": "距海浪仅几步之遥的20张餐桌",
     "meetFamily": "认识我们的家庭",
     "continueBooking": "继续预订",
-    "sunbedsPhotoAlt": "Bamboo餐厅椰树树荫下沙滩上的日光躺椅",
-    "hallPhotoAlt": "竹楼通透就餐区，远眺翁朗海滩与蔚蓝海景",
-    "beachTablesPhotoAlt": "翁朗海滩白沙滩上整齐摆放的就餐桌椅与遮阳伞",
+    "sunbedsPhotoAlt": "翁朗海滩遮阳伞与树荫下的软垫木质日光躺椅",
+    "hallPhotoAlt": "摆设整齐的通透竹楼大厅，凭栏远眺大海",
+    "beachTablesPhotoAlt": "翁朗海滩海边沙滩上的木质桌椅",
     "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶"
   },
   "menu": {
