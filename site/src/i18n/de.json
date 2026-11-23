@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
+  "_source_en_sha": "55c76e6e802b77c96af1a2254061838949f6fbaa4dd2a5f851edd05b63d09650",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -105,9 +105,9 @@
     "beachHighlightDesc": "20 Tische, nur wenige Schritte von den Wellen entfernt",
     "meetFamily": "Lernen Sie unsere Familie kennen",
     "continueBooking": "Buchung fortsetzen",
-    "sunbedsPhotoAlt": "Sonnenliegen am Sandstrand unter Palmen im Bamboo Restaurant",
-    "hallPhotoAlt": "Gäste im luftigen Bambussaal mit Blick auf den Strand und das Meer",
-    "beachTablesPhotoAlt": "Tische und Sonnenschirme direkt auf dem weißen Sandstrand von Ong Lang",
+    "sunbedsPhotoAlt": "Gepolsterte Holz-Sonnenliegen unter einem Sonnenschirm und Bäumen am Strand von Ong Lang",
+    "hallPhotoAlt": "Der luftige Bambussaal mit eingedeckten Tischen und Blick auf das Meer",
+    "beachTablesPhotoAlt": "Holztische und -stühle im Sand direkt am Meer am Strand von Ong Lang",
     "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang"
   },
   "menu": {
