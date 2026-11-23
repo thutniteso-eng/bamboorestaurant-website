@@ -101,7 +101,8 @@
     "successTitle": "Booking received",
     "successText": "Thank you. We will confirm your table by email or WhatsApp.",
     "codeLabel": "Your booking code:",
-    "fallbackNotice": "Need help? Call 0989 259 626 or message us on WhatsApp."
+    "fallbackNotice": "Need help? Call 0989 259 626 or message us on WhatsApp.",
+    "freeNoDeposit": "Booking is free and needs no deposit."
   },
   "beach": {
     "metaTitle": "Beach and relax: sunbeds and massage | Bamboo Restaurant Phu Quoc",

@@ -392,10 +392,10 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       });
 
       if (isToday) {
-        if (has18Valid && currentHour < 18) {
-          timeSelect.value = '18:00';
-        } else if (firstValidSlot) {
+        if (firstValidSlot) {
           timeSelect.value = firstValidSlot;
+        } else {
+          timeSelect.value = '18:00';
         }
       } else {
         timeSelect.value = '18:00';
@@ -427,7 +427,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     justify-content: center;
     text-decoration: none;
     font-weight: 600;
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-pill);
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     cursor: pointer;
     font-family: inherit;
@@ -1071,7 +1071,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     padding: 0 24px;
     font-size: 16px;
     font-weight: 600;
-    border-radius: var(--radius-input);
+    border-radius: var(--radius-pill);
   }
 
   @media (max-width: 768px) {

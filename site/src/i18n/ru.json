@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "2130e6000bdf3002904f02d542a33a5b5fcee88c16da9114b7df4651c76d5b7d",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -103,7 +103,8 @@
     "successTitle": "Бронирование получено",
     "successText": "Спасибо. Мы подтвердим ваш столик по электронной почте или в WhatsApp.",
     "codeLabel": "Ваш код бронирования:",
-    "fallbackNotice": "Нужна помощь? Позвоните по телефону 0989 259 626 или напишите нам в WhatsApp."
+    "fallbackNotice": "Нужна помощь? Позвоните по телефону 0989 259 626 или напишите нам в WhatsApp.",
+    "freeNoDeposit": "Бронирование бесплатное и не требует депозита."
   },
   "beach": {
     "metaTitle": "Пляж и отдых: шезлонги и массаж | Bamboo Restaurant Phu Quoc",

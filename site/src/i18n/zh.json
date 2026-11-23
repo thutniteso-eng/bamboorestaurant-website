@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "2130e6000bdf3002904f02d542a33a5b5fcee88c16da9114b7df4651c76d5b7d",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -103,7 +103,8 @@
     "successTitle": "已收到您的预订",
     "successText": "非常感谢。我们将通过电子邮件或WhatsApp向您确认桌位。",
     "codeLabel": "您的预订代码：",
-    "fallbackNotice": "需要帮助？请致电 0989 259 626 或在WhatsApp上联系我们。"
+    "fallbackNotice": "需要帮助？请致电 0989 259 626 或在WhatsApp上联系我们。",
+    "freeNoDeposit": "预订免费，无需定金。"
   },
   "beach": {
     "metaTitle": "海滩与休闲：躺椅与按摩 | Bamboo Restaurant Phu Quoc",

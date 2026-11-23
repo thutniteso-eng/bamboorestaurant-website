@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "2130e6000bdf3002904f02d542a33a5b5fcee88c16da9114b7df4651c76d5b7d",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -103,7 +103,8 @@
     "successTitle": "Reservierung eingegangen",
     "successText": "Vielen Dank. Wir werden Ihren Tisch per E-Mail oder WhatsApp bestätigen.",
     "codeLabel": "Ihr Reservierungscode:",
-    "fallbackNotice": "Brauchen Sie Hilfe? Rufen Sie 0989 259 626 an oder schreiben Sie uns auf WhatsApp."
+    "fallbackNotice": "Brauchen Sie Hilfe? Rufen Sie 0989 259 626 an oder schreiben Sie uns auf WhatsApp.",
+    "freeNoDeposit": "Die Reservierung ist kostenlos und erfordert keine Anzahlung."
   },
   "beach": {
     "metaTitle": "Strand und Entspannung: Sonnenliegen und Massage | Bamboo Restaurant Phu Quoc",
