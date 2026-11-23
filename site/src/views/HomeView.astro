@@ -10,10 +10,10 @@ import { getSunsetTime, getSunsetSlot } from '@/lib/sunset.mjs';
 // Assets
 import heroDesktopImg from '@/assets/images/sunset-string-lights-swing.jpg';
 import heroMobileImg from '@/assets/images/hero_m.jpg';
-import hallImg from '@/assets/images/bamboo-hall.jpg';
-import beachPano1Img from '@/assets/images/beach-panorama-1.jpg';
-import swingImg from '@/assets/images/swing-sea.jpg';
-import signImg from '@/assets/images/sign-night.jpg';
+import hallSeaViewImg from '@/assets/images/hall-sea-view.jpg';
+import beachTablesImg from '@/assets/images/beach-tables.jpg';
+import sunbedsImg from '@/assets/images/sunbeds.jpg';
+import pathToBeachImg from '@/assets/images/path-to-beach.jpg';
 import tunaImg from '@/assets/images/tuna-sunset.jpg';
 
 interface Props {
@@ -124,7 +124,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
         <label for="hero-bbar-time">{t('book.timeLabel')}</label>
         <select id="hero-bbar-time" name="time">
           {TIME_SLOTS.map((s) => (
-            <option value={s} selected={s === '18:00'}>{s}</option>
+            <option value={s} selected={s === TIME_SLOTS[0]}>{s}</option>
           ))}
         </select>
       </div>
@@ -253,7 +253,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
                     />
                   )}
                   {isIllustrative && (
-                    <span class="badge-illustrative">{t('menu.illustrativePhoto')}</span>
+                    <span class="badge-illustrative">{t('common.illustrativePhoto')}</span>
                   )}
                 </div>
 
@@ -299,11 +299,11 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       <div class="afternoon-left">
         <div class="afternoon-photo-wrap">
           <Image
-            src={swingImg}
-            alt="Beach swing over the calm blue sea at Bamboo Restaurant"
+            src={sunbedsImg}
+            alt={t('home.sunbedsPhotoAlt')}
             class="afternoon-img"
-            width={640}
-            height={427}
+            width={720}
+            height={480}
             loading="lazy"
           />
         </div>
@@ -391,11 +391,11 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     <div class="container family-story-grid">
       <div class="family-photo-col">
         <Image
-          src={hallImg}
-          alt="Guests eating in the bamboo hall, with the beach and sea beyond"
+          src={hallSeaViewImg}
+          alt={t('home.hallPhotoAlt')}
           class="hall-photo"
-          width={610}
-          height={458}
+          width={768}
+          height={576}
           loading="lazy"
         />
       </div>
@@ -403,11 +403,11 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       <div class="family-content-col">
         <div class="family-side-photo">
           <Image
-            src={beachPano1Img}
-            alt="Beach seating right on the sand near the water"
+            src={beachTablesImg}
+            alt={t('home.beachTablesPhotoAlt')}
             class="beach-pano-photo"
-            width={480}
-            height={320}
+            width={576}
+            height={384}
             loading="lazy"
           />
         </div>
@@ -464,7 +464,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
         <label class="strip-field">
           <span>{t('book.timeLabel')}</span>
           <select name="time">
-            {TIME_SLOTS.map((s) => <option value={s} selected={s === '18:00'}>{s}</option>)}
+            {TIME_SLOTS.map((s) => <option value={s} selected={s === TIME_SLOTS[0]}>{s}</option>)}
           </select>
         </label>
         <label class="strip-field">
@@ -493,11 +493,11 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     <div class="container find-grid">
       <div class="find-image-col">
         <Image
-          src={signImg}
-          alt="The Bamboo sign on the beach at night, lit by string lights"
+          src={pathToBeachImg}
+          alt={t('home.pathToBeachPhotoAlt')}
           class="find-img"
-          width={610}
-          height={600}
+          width={576}
+          height={768}
           loading="lazy"
         />
       </div>
@@ -527,12 +527,12 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     </div>
   </section>
 
-  <script>
+  <script is:inline>
     // Default to today in Vietnam time (UTC+7). Use tomorrow only after the last booking slot (21:00).
-    const stripEl = document.querySelector<HTMLInputElement>('[data-strip-date]');
-    const heroEl = document.querySelector<HTMLInputElement>('[data-hero-bbar-date]');
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const stripEl = document.querySelector('[data-strip-date]');
+    const heroEl = document.querySelector('[data-hero-bbar-date]');
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
     const now = new Date();
     const vnNow = new Date(now.getTime() + (now.getTimezoneOffset() + 7 * 60) * 60 * 1000);
@@ -557,17 +557,18 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     if (stripEl) { stripEl.min = minVal; stripEl.max = maxVal; stripEl.value = defVal; }
     if (heroEl) { heroEl.min = minVal; heroEl.max = maxVal; heroEl.value = defVal; }
 
-    function updateHeroTime(dateStr: string, timeSelect: HTMLSelectElement | null) {
+    function updateHeroTime(dateStr, timeSelect) {
       if (!timeSelect) return;
       const isToday = dateStr === iso(vnNow);
       const currentHour = vnNow.getHours();
       const currentMinute = vnNow.getMinutes();
 
-      let firstValidSlot: string | null = null;
-      let has18Valid = false;
+      let firstValidSlot = null;
 
       Array.from(timeSelect.options).forEach((opt) => {
-        const [sh, sm] = opt.value.split(':').map(Number);
+        const parts = opt.value.split(':');
+        const sh = parseInt(parts[0], 10);
+        const sm = parseInt(parts[1], 10);
         let disabled = false;
         if (isToday) {
           if (sh < currentHour || (sh === currentHour && sm <= currentMinute)) {
@@ -576,22 +577,17 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
         }
         opt.disabled = disabled;
         if (!disabled && !firstValidSlot) firstValidSlot = opt.value;
-        if (!disabled && opt.value === '18:00') has18Valid = true;
       });
 
-      if (isToday) {
-        if (firstValidSlot) {
-          timeSelect.value = firstValidSlot;
-        } else {
-          timeSelect.value = '18:00';
-        }
-      } else {
-        timeSelect.value = '18:00';
-      }
+      const chosen = firstValidSlot || (timeSelect.options[0] ? timeSelect.options[0].value : '09:00');
+      timeSelect.value = chosen;
+      Array.from(timeSelect.options).forEach((opt) => {
+        opt.selected = (opt.value === chosen);
+      });
     }
 
-    const heroTime = document.getElementById('hero-bbar-time') as HTMLSelectElement | null;
-    const stripTime = document.querySelector('.book-strip select[name="time"]') as HTMLSelectElement | null;
+    const heroTime = document.getElementById('hero-bbar-time');
+    const stripTime = document.querySelector('.book-strip select[name="time"]');
 
     if (heroEl && heroTime) {
       updateHeroTime(heroEl.value, heroTime);
@@ -754,7 +750,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   .hero-title {
     margin: 0;
-    max-width: 860px;
+    max-width: 680px;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 72px;
@@ -1223,6 +1219,17 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     .ask-today-link {
       font-size: 12px;
     }
+
+    .badge-illustrative {
+      font-size: 11px;
+      padding: 2px 6px;
+      bottom: 4px;
+      left: 4px;
+      max-width: calc(100% - 8px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 
   /* 4. STAY FOR THE AFTERNOON */
@@ -1618,7 +1625,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
   .find-img {
     width: 100%;
     height: auto;
-    aspect-ratio: 610 / 600;
+    aspect-ratio: 3 / 4;
     object-fit: cover;
     border-radius: var(--radius-card);
     display: block;

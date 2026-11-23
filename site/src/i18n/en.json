@@ -74,7 +74,7 @@
     "fact4Title": "Free booking",
     "fact4Sub": "no deposit",
     "seafoodTitle": "What guests come back for",
-    "seafoodLead": "Cooked fresh to order. Fish from morning boats, vegetables and herbs from the local market.",
+    "seafoodLead": "Simple Vietnamese cooking, grilled on charcoal or steamed, with prices on the menu. Seafood depends on the morning catch.",
     "viewFullMenu": "View full menu",
     "marketPrice": "Market price",
     "askToday": "Ask today",
@@ -102,7 +102,11 @@
     "beachHighlightTitle": "Beach seating",
     "beachHighlightDesc": "20 tables a few steps from the waves",
     "meetFamily": "Meet our family",
-    "continueBooking": "Continue booking"
+    "continueBooking": "Continue booking",
+    "sunbedsPhotoAlt": "Cushioned wooden sunbeds under a parasol and trees on Ong Lang Beach",
+    "hallPhotoAlt": "The open-air bamboo hall with set tables, looking out to the sea",
+    "beachTablesPhotoAlt": "Wooden tables and chairs on the sand right by the sea at Ong Lang Beach",
+    "pathToBeachPhotoAlt": "Stone steps through the trees down to Bamboo on Ong Lang Beach"
   },
   "menu": {
     "metaTitle": "Menu and prices | Bamboo Restaurant Phu Quoc",
@@ -174,7 +178,8 @@
     "seafoodTitle": "Seafood bought every morning",
     "seafoodLead": "We buy our seafood every morning, so what we serve depends on what came in that day.",
     "seafoodP1": "We cook simple Vietnamese food, mostly grilled over charcoal or steamed.",
-    "bookTableBtn": "Book a table"
+    "bookTableBtn": "Book a table",
+    "hallSignPhotoAlt": "Bamboo Restaurant sign under the thatched roof"
   },
   "gettingHere": {
     "metaTitle": "Getting here and road pick-up | Bamboo Restaurant Phu Quoc",
@@ -194,7 +199,9 @@
     "mapTitle": "Location map",
     "openInMaps": "Open in Google Maps",
     "loadMapBtn": "Click to load Google Maps",
-    "loadMapNotice": "To protect your privacy and speed up the page, Google Maps only loads when you request it."
+    "loadMapNotice": "To protect your privacy and speed up the page, Google Maps only loads when you request it.",
+    "pathToBeachPhotoAlt": "Stone steps through the trees down to Bamboo on Ong Lang Beach",
+    "nightSignPhotoAlt": "The Bamboo sign on the beach at night, lit by string lights"
   },
   "questions": {
     "metaTitle": "Frequently Asked Questions | Bamboo Restaurant Phu Quoc",
