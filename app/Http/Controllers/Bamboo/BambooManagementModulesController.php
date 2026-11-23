@@ -42,17 +42,10 @@ class BambooManagementModulesController extends Controller
             }
         }
 
-        $token = $request->bearerToken()
-            ?: $request->header('X-Bamboo-Token')
-            ?: $request->input('token')
-            ?: $request->query('token')
-            ?: $request->input('staff_token')
-            ?: $request->query('staff_token')
-            ?: $request->cookie('bamboo_pos_token');
-
-        if (!empty($token) && Schema::hasColumn('admin_users', 'api_token')) {
+        $staffUserId = \App\Services\BambooStaffTokenService::resolveUserIdFromRequest($request);
+        if ($staffUserId !== null) {
             $user = DB::table('admin_users')
-                ->where('api_token', $token)
+                ->where('user_id', $staffUserId)
                 ->where('status', 1)
                 ->first();
             if ($user) {
@@ -65,8 +58,9 @@ class BambooManagementModulesController extends Controller
 
     protected function hydrateStaffPermissions(object $user): object
     {
-        $role = $user->pos_role ?? ($user->super_user ? 'manager' : 'waiter');
-        $isManager = ((int) ($user->super_user ?? 0) === 1) || $role === 'manager';
+        $isSuper = (int) ($user->super_user ?? 0) === 1;
+        $role = $isSuper ? 'manager' : ($user->pos_role ?? 'waiter');
+        $isManager = $isSuper || $role === 'manager';
 
         $customPerms = !empty($user->permissions_json)
             ? (json_decode((string) $user->permissions_json, true) ?: [])
