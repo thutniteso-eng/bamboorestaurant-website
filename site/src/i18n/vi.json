@@ -101,7 +101,8 @@
     "successTitle": "Đã nhận yêu cầu đặt bàn",
     "successText": "Cảm ơn quý khách. Chúng tôi sẽ xác nhận bàn qua email hoặc WhatsApp.",
     "codeLabel": "Mã đặt bàn của bạn:",
-    "fallbackNotice": "Cần hỗ trợ? Gọi 0989 259 626 hoặc nhắn qua WhatsApp / Zalo."
+    "fallbackNotice": "Cần hỗ trợ? Gọi 0989 259 626 hoặc nhắn qua WhatsApp / Zalo.",
+    "freeNoDeposit": "Đặt bàn miễn phí và không cần đặt cọc."
   },
   "beach": {
     "metaTitle": "Bãi biển và thư giãn: ghế tắm nắng, massage | Bamboo Restaurant Phú Quốc",

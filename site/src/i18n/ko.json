@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "bca3040bc345a386753eb6a0d61dcbd48ed78f364fe0ef09e59859d3567ae39b",
+  "_source_en_sha": "2130e6000bdf3002904f02d542a33a5b5fcee88c16da9114b7df4651c76d5b7d",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -103,7 +103,8 @@
     "successTitle": "예약 접수 완료",
     "successText": "감사합니다. 이메일 또는 WhatsApp으로 테이블 확정 안내를 드리겠습니다.",
     "codeLabel": "예약 코드:",
-    "fallbackNotice": "도움이 필요하신가요? 0989 259 626 번으로 전화하시거나 WhatsApp으로 문의해 주세요."
+    "fallbackNotice": "도움이 필요하신가요? 0989 259 626 번으로 전화하시거나 WhatsApp으로 문의해 주세요.",
+    "freeNoDeposit": "예약은 무료이며 예약금이 필요하지 않습니다."
   },
   "beach": {
     "metaTitle": "해변 & 휴식: 선베드 및 마사지 | Bamboo Restaurant Phu Quoc",
