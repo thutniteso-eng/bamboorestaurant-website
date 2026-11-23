@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 class BambooMobilePosApiController extends Controller
@@ -22,6 +23,26 @@ class BambooMobilePosApiController extends Controller
         protected BambooPrintService $printService,
         protected BambooSystemController $systemController
     ) {}
+
+    /**
+     * R1: Generate a 15-minute temporary signed URL for GET /pos/print/{type}/{id}.
+     */
+    protected function signedPrintUrl(string $type, int $id, array $params = []): string
+    {
+        return URL::temporarySignedRoute(
+            'bamboo.print',
+            now()->addMinutes(15),
+            array_merge(['type' => $type, 'id' => $id], $params)
+        );
+    }
+
+    /**
+     * R9: Super admin (super_user = 1) has unrestricted rights everywhere.
+     */
+    protected function isSuperUser(?object $staff): bool
+    {
+        return $staff !== null && (int) ($staff->super_user ?? 0) === 1;
+    }
 
     /**
      * Resolve authenticated staff user strictly from X-Bamboo-Token header or Web AdminAuth session.
@@ -58,14 +79,15 @@ class BambooMobilePosApiController extends Controller
      */
     protected function hydrateStaffUser(object $user, bool $exposeSensitive = false): object
     {
-        $role = $user->pos_role ?? ($user->super_user ? 'manager' : 'waiter');
+        $isSuper = (int) ($user->super_user ?? 0) === 1;
+        $role = $isSuper ? 'manager' : ($user->pos_role ?? 'waiter');
         $defaultPermissions = $this->getDefaultPermissionsForRole($role);
         $customPermissions = !empty($user->permissions_json)
             ? (json_decode((string) $user->permissions_json, true) ?: [])
             : [];
 
         $permissions = array_merge($defaultPermissions, $customPermissions);
-        if ((int) ($user->super_user ?? 0) === 1 || $role === 'manager') {
+        if ($isSuper || $role === 'manager') {
             foreach ($permissions as $k => $_) {
                 $permissions[$k] = true;
             }
@@ -213,14 +235,6 @@ class BambooMobilePosApiController extends Controller
         $userId = (int) $request->input('user_id', 0);
         $ip = (string) ($request->ip() ?: '0.0.0.0');
 
-        if (BambooStaffTokenService::isIpLocked($ip)) {
-            $waitMin = BambooStaffTokenService::ipLockRemainingMinutes($ip);
-            return response()->json([
-                'ok' => false,
-                'message' => "Quá nhiều lần đăng nhập sai từ thiết bị này. Vui lòng thử lại sau {$waitMin} phút.",
-            ], 429);
-        }
-
         $user = null;
 
         if ($loginMode === 'pin' || (!empty($pinCode) && empty($password))) {
@@ -231,7 +245,11 @@ class BambooMobilePosApiController extends Controller
                 ], 422);
             }
 
-            if (BambooStaffTokenService::isUserLocked($userId)) {
+            $user = DB::table('admin_users')->where('user_id', $userId)->first();
+            $isSuperUser = $user && (int) ($user->super_user ?? 0) === 1;
+
+            // R4 & R9: Per-user 5-min PIN lock (5 wrong PINs). Super admin is never locked.
+            if (!$isSuperUser && BambooStaffTokenService::isUserLocked($userId)) {
                 $waitMin = BambooStaffTokenService::userLockRemainingMinutes($userId);
                 return response()->json([
                     'ok' => false,
@@ -239,11 +257,10 @@ class BambooMobilePosApiController extends Controller
                 ], 429);
             }
 
-            $user = DB::table('admin_users')->where('user_id', $userId)->first();
             $pinHash = $user ? (string) ($user->pos_pin_hash ?? '') : '';
 
             if (!$user || $pinCode === '' || $pinHash === '' || !Hash::check($pinCode, $pinHash)) {
-                BambooStaffTokenService::recordFailedAttempt($userId, $ip, 'pin', 'invalid_pin');
+                BambooStaffTokenService::recordFailedAttempt($userId, $ip, 'pin', 'invalid_pin', !$isSuperUser);
                 Log::warning('POS PIN login failed', ['user_id' => $userId, 'ip' => $ip]);
 
                 return response()->json([
@@ -252,6 +269,7 @@ class BambooMobilePosApiController extends Controller
                 ], 401);
             }
         } else {
+            // R4 (Owner decision 2026-11-22): Admin-password logins are NEVER blocked by POS PIN locks.
             $user = DB::table('admin_users')
                 ->where(function ($q) use ($username) {
                     $q->where('username', $username)->orWhere('email', $username);
@@ -259,16 +277,9 @@ class BambooMobilePosApiController extends Controller
                 ->first();
 
             $targetUid = $user ? (int) $user->user_id : null;
-            if ($targetUid && BambooStaffTokenService::isUserLocked($targetUid)) {
-                $waitMin = BambooStaffTokenService::userLockRemainingMinutes($targetUid);
-                return response()->json([
-                    'ok' => false,
-                    'message' => "Tài khoản tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau {$waitMin} phút hoặc nhờ Quản lý mở khóa.",
-                ], 429);
-            }
 
             if (!$user || !Hash::check($password, (string) $user->password)) {
-                BambooStaffTokenService::recordFailedAttempt($targetUid, $ip, 'password', 'invalid_password');
+                BambooStaffTokenService::recordFailedAttempt($targetUid, $ip, 'password', 'invalid_password', false);
                 Log::warning('POS password login failed', ['user_id' => $targetUid, 'ip' => $ip]);
 
                 return response()->json([
@@ -300,7 +311,7 @@ class BambooMobilePosApiController extends Controller
             'message' => 'Đăng nhập thành công! Xin chào ' . $hydrated->name,
             'token' => $plainToken,
             'staff' => $hydrated,
-        ]);
+        ])->withCookie(BambooStaffTokenService::makePageCookie($plainToken));
     }
 
     /**
@@ -309,11 +320,12 @@ class BambooMobilePosApiController extends Controller
     public function logout(Request $request): JsonResponse
     {
         BambooStaffTokenService::revokeToken($request->header('X-Bamboo-Token'));
+        BambooStaffTokenService::revokeToken($request->cookie(BambooStaffTokenService::PAGE_COOKIE_NAME));
 
         return response()->json([
             'ok' => true,
             'message' => 'Đã đăng xuất thành công!',
-        ]);
+        ])->withCookie(BambooStaffTokenService::forgetPageCookie());
     }
 
     /**
@@ -323,6 +335,9 @@ class BambooMobilePosApiController extends Controller
     {
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
+            if (BambooStaffTokenService::hasActiveDeviceToken($request)) {
+                return response()->json(['ok' => false, 'message' => 'Token thiết bị chỉ được phép dùng cho luồng in (print_relay).'], 403);
+            }
             return response()->json(['ok' => false, 'message' => 'Chưa đăng nhập hoặc phiên đã hết hạn'], 401);
         }
 
@@ -675,7 +690,8 @@ class BambooMobilePosApiController extends Controller
     public function syncDelta(Request $request): JsonResponse
     {
         $staff = $this->resolveStaffUser($request);
-        if (!$staff) {
+        $deviceToken = $staff ? null : BambooStaffTokenService::resolveDeviceToken($request, 'print_relay');
+        if (!$staff && !$deviceToken) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
 
@@ -1018,7 +1034,7 @@ class BambooMobilePosApiController extends Controller
                 'payload' => $payload,
                 'escpos_base64' => base64_encode($escPosBinary),
                 'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                'print_url' => $this->signedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
                 'created_at' => $job->created_at,
             ];
         });
@@ -1342,7 +1358,7 @@ class BambooMobilePosApiController extends Controller
                     'payload' => $payload,
                     'escpos_base64' => base64_encode($escPosBinary),
                     'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                    'print_url' => $this->signedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
                 ];
             });
 
@@ -1805,7 +1821,7 @@ class BambooMobilePosApiController extends Controller
                             'payload' => $payload,
                             'escpos_base64' => base64_encode($escPosBinary),
                             'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                            'print_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$langParam}"),
+                            'print_url' => $this->signedPrintUrl('receipt', (int) $session->id, ['paper' => $paperWidth, 'lang' => $langParam]),
                         ];
                     }
                 }
@@ -1837,6 +1853,13 @@ class BambooMobilePosApiController extends Controller
      */
     public function claimPrintJob(Request $request): JsonResponse
     {
+        $hasBearer = !empty($request->bearerToken());
+        $hasXBamboo = trim((string) $request->header('X-Bamboo-Token', '')) !== '';
+        if ($hasBearer || $hasXBamboo) {
+            BambooStaffTokenService::resolveDeviceToken($request, 'print_relay');
+        }
+        Log::info('POS print-jobs/claim', ['has_bearer' => $hasBearer, 'has_x_bamboo_token' => $hasXBamboo, 'ip' => $request->ip()]);
+
         $jobId = (int) $request->input('job_id', 0);
         $deviceId = substr(trim((string) $request->input('device_id', 'POS')), 0, 110);
 
@@ -1865,6 +1888,13 @@ class BambooMobilePosApiController extends Controller
      */
     public function acknowledgePrintJobs(Request $request): JsonResponse
     {
+        $hasBearer = !empty($request->bearerToken());
+        $hasXBamboo = trim((string) $request->header('X-Bamboo-Token', '')) !== '';
+        if ($hasBearer || $hasXBamboo) {
+            BambooStaffTokenService::resolveDeviceToken($request, 'print_relay');
+        }
+        Log::info('POS print-jobs/ack', ['has_bearer' => $hasBearer, 'has_x_bamboo_token' => $hasXBamboo, 'ip' => $request->ip()]);
+
         $jobIds = (array) $request->input('job_ids', []);
         if ($request->has('job_id')) {
             $jobIds[] = (int) $request->input('job_id');
@@ -1961,7 +1991,7 @@ class BambooMobilePosApiController extends Controller
                     'payload' => $payload,
                     'escpos_base64' => base64_encode($escPosBinary),
                     'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => url("/pos/print/receipt/{$sessionId}?paper={$paperWidth}&lang={$lang}"),
+                    'print_url' => $this->signedPrintUrl('receipt', (int) $sessionId, ['paper' => $paperWidth, 'lang' => $lang]),
                 ],
             ]);
         }
@@ -2022,7 +2052,7 @@ class BambooMobilePosApiController extends Controller
                 'payload' => $payload,
                 'escpos_base64' => base64_encode($escPosBinary),
                 'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                'print_url' => $this->signedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
             ];
         });
 

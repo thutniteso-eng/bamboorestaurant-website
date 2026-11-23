@@ -3319,6 +3319,7 @@ class BambooSystemController extends Controller
 
         $staffUser = AdminAuth::getUser();
         $staffToken = '';
+        $isSuperAdmin = $staffUser && (int) ($staffUser->super_user ?? 0) === 1;
         $posStaffList = DB::table('admin_users')
             ->where('status', 1)
             ->orderBy('user_id')
@@ -3333,11 +3334,21 @@ class BambooSystemController extends Controller
             })
             ->values();
 
+        $deviceTokens = collect();
+        if ($isSuperAdmin && Schema::hasTable('bamboo_device_tokens')) {
+            $deviceTokens = DB::table('bamboo_device_tokens')
+                ->orderByDesc('last_used_at')
+                ->orderBy('id')
+                ->get(['id', 'label', 'scope', 'last_used_at', 'last_ip', 'last_user_agent', 'revoked_at', 'created_at']);
+        }
+
         return view('bamboo.admin-cms', [
             'activeTab' => $request->query('tab', 'overview'),
             'staffUser' => $staffUser,
+            'isSuperAdmin' => $isSuperAdmin,
             'staffToken' => $staffToken,
             'posStaffList' => $posStaffList,
+            'deviceTokens' => $deviceTokens,
             'cms' => $cms,
             'cmsGrouped' => $cmsGrouped,
             'cmsSupportedLanguages' => $cmsSupportedLanguages,
@@ -3403,6 +3414,41 @@ class BambooSystemController extends Controller
             return response()->json([
                 'ok' => true,
                 'message' => "Đã mở khóa giới hạn PIN cho nhân viên {$target->name}!",
+            ]);
+        }
+
+        // --- R3c: DEVICE TOKENS FOR LAN PRINT RELAY (Super Admin only) ---
+        if ($action === 'create_device_token') {
+            $adminUser = AdminAuth::getUser();
+            $staffId = $adminUser ? (int) $adminUser->user_id : \App\Services\BambooStaffTokenService::resolveUserIdFromRequest($request);
+            $actor = $staffId ? DB::table('admin_users')->where('user_id', $staffId)->first() : null;
+            if (!$actor || (int) ($actor->super_user ?? 0) !== 1) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ Quản trị viên cấp cao (Super Admin) mới được tạo token thiết bị!'], 403);
+            }
+            $label = trim((string) $request->input('label', 'LAN-Relay'));
+            $issued = \App\Services\BambooStaffTokenService::issueDeviceToken($label, 'print_relay');
+            return response()->json([
+                'ok' => true,
+                'device_token' => $issued,
+                'message' => 'Đã tạo token mới cho relay in LAN. Lưu lại ngay — token chỉ hiển thị một lần duy nhất!',
+            ]);
+        }
+
+        if ($action === 'revoke_device_token') {
+            $adminUser = AdminAuth::getUser();
+            $staffId = $adminUser ? (int) $adminUser->user_id : \App\Services\BambooStaffTokenService::resolveUserIdFromRequest($request);
+            $actor = $staffId ? DB::table('admin_users')->where('user_id', $staffId)->first() : null;
+            if (!$actor || (int) ($actor->super_user ?? 0) !== 1) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ Quản trị viên cấp cao (Super Admin) mới được thu hồi token thiết bị!'], 403);
+            }
+            $tokenId = (int) $request->input('id', 0);
+            if ($tokenId <= 0) {
+                return response()->json(['ok' => false, 'message' => 'Thiếu id token cần thu hồi!'], 422);
+            }
+            $ok = \App\Services\BambooStaffTokenService::revokeDeviceToken($tokenId);
+            return response()->json([
+                'ok' => $ok,
+                'message' => $ok ? 'Đã thu hồi token thiết bị thành công!' : 'Token không tồn tại hoặc đã bị thu hồi trước đó.',
             ]);
         }
 
@@ -4691,13 +4737,13 @@ class BambooSystemController extends Controller
                 'ok' => true,
                 'session' => $session,
                 'items' => array_values($merged),
-                'reprint_url_vi' => url("/pos/print/receipt/{$sessionId}?lang=vi"),
-                'reprint_url_en' => url("/pos/print/receipt/{$sessionId}?lang=en"),
-                'reprint_url_ru' => url("/pos/print/receipt/{$sessionId}?lang=ru"),
-                'reprint_url_de' => url("/pos/print/receipt/{$sessionId}?lang=de"),
-                'reprint_url_fr' => url("/pos/print/receipt/{$sessionId}?lang=fr"),
-                'reprint_url_ja' => url("/pos/print/receipt/{$sessionId}?lang=ja"),
-                'reprint_url_ko' => url("/pos/print/receipt/{$sessionId}?lang=ko"),
+                'reprint_url_vi' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'vi']),
+                'reprint_url_en' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'en']),
+                'reprint_url_ru' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'ru']),
+                'reprint_url_de' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'de']),
+                'reprint_url_fr' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'fr']),
+                'reprint_url_ja' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'ja']),
+                'reprint_url_ko' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessionId, 'lang' => 'ko']),
             ]);
         }
 
@@ -5141,8 +5187,8 @@ class BambooSystemController extends Controller
                 'payload' => $payload,
                 'waiting_minutes' => $waitingMins,
                 'wait_level' => $wLevel,
-                'print_url_80' => url("/pos/print/job/{$job->id}?paper=80mm"),
-                'print_url_58' => url("/pos/print/job/{$job->id}?paper=58mm"),
+                'print_url_80' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'job', 'id' => (int) $job->id, 'paper' => '80mm']),
+                'print_url_58' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'job', 'id' => (int) $job->id, 'paper' => '58mm']),
                 'rawbt_url_80' => $this->printService->buildRawBtIntentUrl($payload, '80mm'),
                 'rawbt_url_58' => $this->printService->buildRawBtIntentUrl($payload, '58mm'),
                 'created_at' => $job->created_at,
@@ -5298,7 +5344,7 @@ class BambooSystemController extends Controller
                 'is_test' => (int) ($s->is_test ?? 0),
                 'notes' => $s->notes,
                 'closed_at' => $s->closed_at ? date('H:i d/m', strtotime((string)$s->closed_at)) : '',
-                'print_receipt_url' => url("/pos/print/receipt/{$s->id}"),
+                'print_receipt_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $s->id]),
             ];
         });
 
@@ -5621,7 +5667,7 @@ class BambooSystemController extends Controller
             ]);
 
             $paper = $request->input('paper', $job->paper_width ?: '80mm');
-            $printUrl = "/pos/print/ticket/{$jobId}?paper={$paper}&autoprint=1";
+            $printUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'ticket', 'id' => (int) $jobId, 'paper' => $paper, 'autoprint' => 1]);
 
             return response()->json([
                 'ok' => true,
@@ -5648,7 +5694,7 @@ class BambooSystemController extends Controller
             }
             $jobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $lang);
 
-            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}");
+            $receiptUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $session->id, 'paper' => $paperWidth, 'lang' => $lang]);
 
             return response()->json([
                 'ok' => true,
@@ -6378,7 +6424,7 @@ class BambooSystemController extends Controller
             return response()->json([
                 'ok' => true,
                 'void_job_id' => $voidJobId,
-                'print_url' => url("/pos/print/job/{$voidJobId}?paper=80mm&autoprint=1"),
+                'print_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'job', 'id' => (int) $voidJobId, 'paper' => '80mm', 'autoprint' => 1]),
                 'item_name' => $item->name,
                 'qty_cancelled' => $qtyCancelled,
                 'station' => $station,
@@ -6590,7 +6636,7 @@ class BambooSystemController extends Controller
                 'ok' => true,
                 'session_id' => $session->id,
                 'receipt_job_id' => $receiptJobId,
-                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}"),
+                'receipt_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $session->id, 'paper' => $paperWidth, 'lang' => $receiptLang]),
                 'message' => 'Đã thanh toán thành công! Bàn chuyển sang trạng thái [Đang Dọn Dẹp].',
             ]);
         }
@@ -7069,7 +7115,7 @@ class BambooSystemController extends Controller
                     'message' => "Đã thanh toán tách thành công số tiền " . number_format($splitTotal, 0, ',', '.') . " ₫!",
                     'paid_session_id' => $newSessId,
                     'paid_session_code' => $splitSessCode,
-                    'receipt_url' => "/pos/print/receipt/{$newSessId}",
+                    'receipt_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $newSessId]),
                     'remaining_total' => $newSrcTotal,
                 ]);
             });
@@ -7106,7 +7152,7 @@ class BambooSystemController extends Controller
             if ($isReceipt && !empty($payload['session_id'])) {
                 $sessId = (int) $payload['session_id'];
                 $rLang = $request->query('lang', $payload['lang'] ?? 'vi');
-                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}");
+                return redirect()->to(\Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $sessId, 'paper' => $paperWidth, 'lang' => $rLang]));
             }
 
             return view('bamboo.thermal-print', [
@@ -7818,7 +7864,7 @@ class BambooSystemController extends Controller
             'tts_text' => $ttsText,
             'tts_url' => url('/bamboo/api/tts?text=' . urlencode($ttsText)),
             'receipt_job_id' => $receiptJobId,
-            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}"),
+            'receipt_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'receipt', 'id' => (int) $session->id, 'paper' => $paperWidth, 'lang' => $receiptLang]),
             'message' => $alertMessage,
         ]);
     }

@@ -745,7 +745,7 @@ class BambooPrintService
             'ok' => true,
             'job_id' => $jobId,
             'lan_sent' => $lanSent,
-            'print_url' => url("/pos/print/job/{$jobId}?paper={$printer->paper_width}&autoprint=1"),
+            'print_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), ['type' => 'job', 'id' => (int) $jobId, 'paper' => $printer->paper_width, 'autoprint' => 1]),
             'rawbt_url' => 'rawbt:base64,' . base64_encode($escBinary),
             'escpos_base64' => base64_encode($escBinary),
             'message' => $statusText,

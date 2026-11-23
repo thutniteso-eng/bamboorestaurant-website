@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PosLoginSecurityTest extends TestCase
@@ -27,9 +28,8 @@ class PosLoginSecurityTest extends TestCase
         // Clear any rate limits from previous tests.
         RateLimiter::clear(BambooStaffTokenService::userLockKey(1));
         RateLimiter::clear(BambooStaffTokenService::userLockKey(2));
-        RateLimiter::clear(BambooStaffTokenService::ipLockKey('127.0.0.1'));
-        RateLimiter::clear(BambooStaffTokenService::ipLockKey('10.0.0.99'));
 
+        Schema::dropIfExists('bamboo_device_tokens');
         Schema::dropIfExists('bamboo_login_attempts');
         Schema::dropIfExists('bamboo_staff_tokens');
         Schema::dropIfExists('admin_users');
@@ -92,11 +92,19 @@ class PosLoginSecurityTest extends TestCase
         $this->assertNotEmpty($mgr->pos_pin_hash);
         $this->assertTrue(Hash::check('1111', $mgr->pos_pin_hash));
 
-        // Legacy api_token must no longer authenticate.
+        // Legacy api_token must be migrated into bamboo_device_tokens (SHA-256 hash, print_relay scope)
+        // and must NOT authenticate as a staff user on auth/me (403 because active device token is print_relay-only).
+        $deviceRow = DB::table('bamboo_device_tokens')
+            ->where('token_hash', hash('sha256', 'legacy-plain-token-1'))
+            ->first();
+        $this->assertNotNull($deviceRow);
+        $this->assertSame('legacy-user-1', $deviceRow->label);
+        $this->assertSame('print_relay', $deviceRow->scope);
+
         $this->withHeaders([
             'X-Bamboo-Token' => 'legacy-plain-token-1',
             'Accept' => 'application/json',
-        ])->get('/bamboo/api/v1/mobile/auth/me')->assertStatus(401);
+        ])->get('/bamboo/api/v1/mobile/auth/me')->assertStatus(403);
 
         // Plain pin_code alone (without pos_pin_hash) must NOT allow login.
         DB::table('admin_users')->where('user_id', 2)->update([
@@ -178,24 +186,245 @@ class PosLoginSecurityTest extends TestCase
         ])->assertStatus(200);
     }
 
-    public function test_ip_rate_limit_blocks_after_20_failed_logins(): void
+    public function test_admin_password_login_and_super_user_are_never_locked_and_super_user_has_full_manager_rights(): void
     {
-        for ($i = 1; $i <= 20; $i++) {
-            // Use non-existent user_ids so per-user lock doesn't trigger before IP lock
-            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
-                ->postJson('/bamboo/api/v1/mobile/auth/login', [
-                    'mode' => 'pin',
-                    'user_id' => 1000 + $i,
-                    'pin_code' => '0000',
-                ])->assertStatus(401);
+        // Admin-password login is NEVER locked even after 6 wrong passwords
+        for ($i = 1; $i <= 6; $i++) {
+            $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+                'mode' => 'admin',
+                'username' => 'waiter_test',
+                'password' => 'wrong-password-' . $i,
+            ])->assertStatus(401);
         }
+        $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+            'mode' => 'admin',
+            'username' => 'waiter_test',
+            'password' => 'secret-pass-654321',
+        ])->assertStatus(200)->assertJson(['ok' => true]);
 
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
-            ->postJson('/bamboo/api/v1/mobile/auth/login', [
+        // super_user = 1 is NEVER locked even after 6 wrong PINs
+        for ($i = 1; $i <= 6; $i++) {
+            $this->postJson('/bamboo/api/v1/mobile/auth/login', [
                 'mode' => 'pin',
                 'user_id' => 1,
-                'pin_code' => '1111',
-            ])->assertStatus(429);
+                'pin_code' => '9999',
+            ])->assertStatus(401);
+        }
+
+        // Even if super_user's pos_role is 'waiter', hydrateStaffUser forces manager + all permissions true (R9)
+        DB::table('admin_users')->where('user_id', 1)->update(['pos_role' => 'waiter']);
+        $superLogin = $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+            'mode' => 'pin',
+            'user_id' => 1,
+            'pin_code' => '1111',
+        ])->assertStatus(200);
+        $this->assertSame('manager', $superLogin->json('staff.pos_role'));
+        $this->assertSame(1, (int) $superLogin->json('staff.super_user'));
+        $this->assertTrue((bool) $superLogin->json('staff.permissions.can_manage_staff'));
+        $this->assertTrue((bool) $superLogin->json('staff.permissions.can_manage_printers'));
+
+        // Super user can still unlock PINs even with pos_role='waiter' in DB
+        $superToken = (string) $superLogin->json('token');
+        $this->withHeaders(['X-Bamboo-Token' => $superToken])
+            ->postJson('/bamboo/api/v1/mobile/staff/unlock-pin', ['user_id' => 2])
+            ->assertStatus(200);
+    }
+
+    public function test_signed_print_url_and_httponly_page_cookie(): void
+    {
+        // Valid signed print URL passes BambooStaffAuth (not 401/302; returns 404/500/200 from controller)
+        Schema::dropIfExists('orders');
+        Schema::create('orders', function (Blueprint $table): void {
+            $table->increments('order_id');
+            $table->unsignedInteger('table_session_id')->nullable();
+            $table->string('payment')->nullable();
+            $table->unsignedInteger('status_id')->default(1);
+            $table->timestamp('updated_at')->nullable();
+        });
+
+        $validSignedUrl = URL::temporarySignedRoute('bamboo.print', now()->addMinutes(15), [
+            'type' => 'bill',
+            'id' => 999999,
+            'paper' => '80mm',
+        ]) . '&autoprint=1';
+        $validRes = $this->get($validSignedUrl);
+        $this->assertNotContains($validRes->getStatusCode(), [302, 401, 403]);
+
+        // Expired signed URL -> rejected (redirect to login or 401)
+        $expiredSignedUrl = URL::temporarySignedRoute('bamboo.print', now()->subMinute(), [
+            'type' => 'bill',
+            'id' => 999999,
+            'paper' => '80mm',
+        ]);
+        $expiredRes = $this->get($expiredSignedUrl);
+        $this->assertContains($expiredRes->getStatusCode(), [302, 401]);
+
+        // Tampered signed URL -> rejected
+        $tamperedUrl = str_replace('/999999', '/1', $validSignedUrl);
+        $tamperedRes = $this->get($tamperedUrl);
+        $this->assertContains($tamperedRes->getStatusCode(), [302, 401]);
+
+        // Signature from print route cannot open /pos
+        $parsedQuery = parse_url($validSignedUrl, PHP_URL_QUERY);
+        $otherRouteRes = $this->get('/pos?' . $parsedQuery);
+        $this->assertContains($otherRouteRes->getStatusCode(), [302, 401]);
+
+        // Login sets HttpOnly SameSite=Strict bamboo_pos_token cookie
+        $login = $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+            'mode' => 'pin',
+            'user_id' => 2,
+            'pin_code' => '2222',
+        ])->assertStatus(200);
+        $token = (string) $login->json('token');
+
+        $cookie = null;
+        foreach ($login->headers->getCookies() as $c) {
+            if ($c->getName() === BambooStaffTokenService::PAGE_COOKIE_NAME) {
+                $cookie = $c;
+                break;
+            }
+        }
+        $this->assertNotNull($cookie, 'Login must set HttpOnly bamboo_pos_token cookie');
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('strict', strtolower((string) $cookie->getSameSite()));
+
+        // Page cookie must NOT authenticate API POST requests (CSRF protection)
+        $this->flushHeaders()
+            ->withCookie(BambooStaffTokenService::PAGE_COOKIE_NAME, $token)
+            ->postJson('/bamboo/api/pos/action', ['action' => 'ping'])
+            ->assertStatus(401);
+
+        // Logout clears cookie
+        $logout = $this->withHeaders(['X-Bamboo-Token' => $token])
+            ->postJson('/bamboo/api/v1/mobile/auth/logout')
+            ->assertStatus(200);
+        $cleared = false;
+        foreach ($logout->headers->getCookies() as $c) {
+            if ($c->getName() === BambooStaffTokenService::PAGE_COOKIE_NAME && $c->getExpiresTime() < time()) {
+                $cleared = true;
+                break;
+            }
+        }
+        $this->assertTrue($cleared, 'Logout must expire bamboo_pos_token cookie');
+    }
+
+    public function test_print_relay_device_token_scope_and_revocation(): void
+    {
+        // Minimal tables needed by sync-delta
+        Schema::dropIfExists('bamboo_print_jobs');
+        Schema::create('bamboo_print_jobs', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->unsignedInteger('order_id')->nullable();
+            $table->unsignedInteger('dining_table_id')->nullable();
+            $table->unsignedInteger('printer_id')->nullable();
+            $table->string('printer_name')->nullable();
+            $table->string('printer_target')->nullable();
+            $table->string('connection_type')->nullable();
+            $table->string('station')->nullable();
+            $table->string('job_type')->nullable();
+            $table->string('paper_width')->nullable();
+            $table->integer('copies')->default(1);
+            $table->integer('attempts')->default(0);
+            $table->text('payload')->nullable();
+            $table->string('status')->default('pending');
+            $table->timestamps();
+        });
+        Schema::dropIfExists('bamboo_table_sessions');
+        Schema::create('bamboo_table_sessions', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->unsignedInteger('dining_table_id')->nullable();
+            $table->string('status')->default('open');
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::dropIfExists('bamboo_orders');
+        Schema::create('bamboo_orders', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->unsignedInteger('table_session_id')->nullable();
+            $table->string('status')->default('confirmed');
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::dropIfExists('bamboo_service_calls');
+        Schema::create('bamboo_service_calls', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->unsignedInteger('dining_table_id')->nullable();
+            $table->string('status')->default('pending');
+            $table->timestamp('updated_at')->nullable();
+        });
+        Schema::dropIfExists('bamboo_cms_settings');
+        Schema::create('bamboo_cms_settings', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('key')->unique();
+            $table->text('value')->nullable();
+            $table->string('group')->nullable();
+            $table->timestamps();
+        });
+        Schema::dropIfExists('dining_tables');
+        Schema::create('dining_tables', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('name')->nullable();
+            $table->string('table_code')->nullable();
+            $table->string('zone_name')->nullable();
+            $table->string('zone_code')->nullable();
+            $table->string('status')->default('available');
+            $table->tinyInteger('is_enabled')->default(1);
+            $table->integer('priority')->default(0);
+            $table->timestamps();
+        });
+        Schema::dropIfExists('orders');
+        Schema::create('orders', function (Blueprint $table): void {
+            $table->increments('order_id');
+            $table->unsignedInteger('dining_table_id')->nullable();
+            $table->unsignedInteger('table_session_id')->nullable();
+            $table->date('order_date')->nullable();
+            $table->unsignedInteger('status_id')->default(1);
+            $table->timestamp('updated_at')->nullable();
+        });
+
+        // 1. Migrated legacy token works on sync-delta with Authorization: Bearer AND updates metadata
+        $this->withHeaders([
+            'Authorization' => 'Bearer legacy-plain-token-1',
+            'User-Agent' => 'BambooLanPrintRelay/2.0',
+            'Accept' => 'application/json',
+        ])->get('/bamboo/api/v1/mobile/sync-delta?paper_width=80mm')
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+
+        $deviceRow = DB::table('bamboo_device_tokens')
+            ->where('token_hash', hash('sha256', 'legacy-plain-token-1'))
+            ->first();
+        $this->assertNotNull($deviceRow->last_used_at);
+        $this->assertSame('BambooLanPrintRelay/2.0', $deviceRow->last_user_agent);
+
+        // 2. Also works with X-Bamboo-Token
+        $this->flushHeaders()->withHeaders([
+            'X-Bamboo-Token' => 'legacy-plain-token-1',
+            'Accept' => 'application/json',
+        ])->get('/bamboo/api/v1/mobile/sync-delta?paper_width=80mm')
+            ->assertStatus(200)
+            ->assertJson(['ok' => true]);
+
+        // 3. Same device token on non-relay route (/bamboo/api/pos/action) -> 403
+        $this->flushHeaders()->withHeaders([
+            'X-Bamboo-Token' => 'legacy-plain-token-1',
+            'Accept' => 'application/json',
+        ])->postJson('/bamboo/api/pos/action', ['action' => 'ping'])
+            ->assertStatus(403);
+
+        // 4. Revoking the device token makes sync-delta return 401
+        BambooStaffTokenService::revokeDeviceToken((int) $deviceRow->id);
+        $this->flushHeaders()->withHeaders([
+            'Authorization' => 'Bearer legacy-plain-token-1',
+            'Accept' => 'application/json',
+        ])->get('/bamboo/api/v1/mobile/sync-delta?paper_width=80mm')
+            ->assertStatus(401);
+
+        // 5. Staff token sent via Authorization: Bearer (not X-Bamboo-Token) is still rejected (401)
+        $staffToken = BambooStaffTokenService::issueToken(2, '127.0.0.1');
+        $this->flushHeaders()->withHeaders([
+            'Authorization' => 'Bearer ' . $staffToken,
+            'Accept' => 'application/json',
+        ])->get('/bamboo/api/v1/mobile/auth/me')
+            ->assertStatus(401);
     }
 
     public function test_token_header_expiry_logout_and_query_param_rejection(): void

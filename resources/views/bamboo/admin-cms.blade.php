@@ -405,7 +405,7 @@
 
                     <div class="cms-card p-4 mt-3" id="posPinUnlockCard">
                         <h6 class="fw-bold mb-2"><i class="fa-solid fa-unlock-keyhole text-warning me-2"></i>Mở Khóa PIN Nhân Viên POS</h6>
-                        <p class="small text-muted mb-2">Nếu nhân viên nhập sai PIN 5 lần (khóa 15 phút), Quản lý có thể mở khóa ngay tại đây:</p>
+                        <p class="small text-muted mb-2">Nếu nhân viên nhập sai PIN 5 lần (khóa 5 phút), Quản lý có thể mở khóa ngay tại đây:</p>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach(($posStaffList ?? []) as $ps)
                                 <div class="d-flex align-items-center gap-2 border rounded px-2 py-1 bg-light">
@@ -418,6 +418,57 @@
                             @endforeach
                         </div>
                     </div>
+
+                    @if(!empty($isSuperAdmin))
+                    <div class="cms-card p-4 mt-3" id="posDeviceTokensCard">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <h6 class="fw-bold mb-0"><i class="fa-solid fa-print text-primary me-2"></i>Token Thiết Bị In LAN (Print Relay)</h6>
+                            <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="createRelayDeviceToken()">+ Tạo Relay Token</button>
+                        </div>
+                        <p class="small text-muted mb-2">Chỉ dùng cho luồng in LAN (`sync-delta` / `print-jobs/*`). Sau 7 ngày chạy production, thu hồi các token legacy không còn hoạt động.</p>
+                        <div id="newDeviceTokenBox" class="alert alert-warning small d-none"></div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Nhãn</th>
+                                        <th>Lần dùng cuối</th>
+                                        <th>IP</th>
+                                        <th>User-Agent</th>
+                                        <th>Trạng thái</th>
+                                        <th>Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse(($deviceTokens ?? []) as $dt)
+                                        <tr>
+                                            <td class="fw-semibold">{{ $dt->label }}</td>
+                                            <td>{{ $dt->last_used_at ?? 'Chưa dùng' }}</td>
+                                            <td><code>{{ $dt->last_ip ?? '-' }}</code></td>
+                                            <td class="text-truncate" style="max-width: 220px;" title="{{ $dt->last_user_agent ?? '' }}">{{ $dt->last_user_agent ?? '-' }}</td>
+                                            <td>
+                                                @if($dt->revoked_at)
+                                                    <span class="badge bg-secondary">Đã thu hồi</span>
+                                                @else
+                                                    <span class="badge bg-success">Hoạt động</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if(!$dt->revoked_at)
+                                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="revokeRelayDeviceToken({{ $dt->id }}, this)">Thu hồi</button>
+                                                @else
+                                                    <span class="text-muted">—</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="6" class="text-center text-muted">Chưa có token thiết bị nào.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -432,6 +483,49 @@
                     });
                     const data = await res.json();
                     alert(data.message || (data.ok ? 'Đã mở khóa PIN!' : 'Không thể mở khóa PIN!'));
+                    if (data.ok) window.location.reload();
+                } catch (e) {
+                    alert('Lỗi kết nối: ' + e.message);
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            async function createRelayDeviceToken() {
+                const label = prompt('Nhập nhãn cho relay token mới (VD: LAN-Relay-Cashier):', 'LAN-Relay-Main');
+                if (!label) return;
+                try {
+                    const res = await fetch('/bamboo/api/cms/action', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ action: 'create_device_token', label: label })
+                    });
+                    const data = await res.json();
+                    if (data.ok && data.device_token) {
+                        const box = document.getElementById('newDeviceTokenBox');
+                        if (box) {
+                            box.innerHTML = '<strong>Token mới (chỉ hiển thị 1 lần, hãy sao chép ngay):</strong><br><code style="word-break:break-all;">' + data.device_token.plain_token + '</code>';
+                            box.classList.remove('d-none');
+                        }
+                    } else {
+                        alert(data.message || 'Không thể tạo token thiết bị!');
+                    }
+                } catch (e) {
+                    alert('Lỗi kết nối: ' + e.message);
+                }
+            }
+
+            async function revokeRelayDeviceToken(id, btn) {
+                if (!confirm('Thu hồi token thiết bị này? Thiết bị đang dùng token này sẽ ngừng kết nối ngay lập tức.')) return;
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await fetch('/bamboo/api/cms/action', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ action: 'revoke_device_token', id: id })
+                    });
+                    const data = await res.json();
+                    alert(data.message || (data.ok ? 'Đã thu hồi!' : 'Lỗi thu hồi!'));
                     if (data.ok) window.location.reload();
                 } catch (e) {
                     alert('Lỗi kết nối: ' + e.message);
@@ -3762,12 +3856,8 @@
         };
         if (token) {
             headers['X-Bamboo-Token'] = token;
-            headers['Authorization'] = 'Bearer ' + token;
-            if (typeof payload === 'object' && payload !== null && !payload.token) {
-                payload.token = token;
-            }
         }
-        const endpoint = token ? `/bamboo/api/cms/action?token=${encodeURIComponent(token)}` : '/bamboo/api/cms/action';
+        const endpoint = '/bamboo/api/cms/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',

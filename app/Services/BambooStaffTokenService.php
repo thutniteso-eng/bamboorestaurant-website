@@ -5,25 +5,21 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
 
 class BambooStaffTokenService
 {
     public const TOKEN_TTL_HOURS = 16;
     public const USER_MAX_ATTEMPTS = 5;
-    public const IP_MAX_ATTEMPTS = 20;
-    public const DECAY_SECONDS = 900; // 15 minutes
+    public const DECAY_SECONDS = 300; // 5 minutes (Owner decision 2026-11-22)
+    public const PAGE_COOKIE_NAME = 'bamboo_pos_token';
 
     public static function userLockKey(int $userId): string
     {
         return "pos_login_user:{$userId}";
-    }
-
-    public static function ipLockKey(string $ip): string
-    {
-        return "pos_login_ip:{$ip}";
     }
 
     public static function clearUserLock(int $userId): void
@@ -42,25 +38,13 @@ class BambooStaffTokenService
         return (int) max(1, ceil($seconds / 60));
     }
 
-    public static function isIpLocked(string $ip): bool
+    public static function recordFailedAttempt(?int $userId, string $ip, string $mode, string $reason, bool $applyUserLock = true): void
     {
-        return RateLimiter::tooManyAttempts(self::ipLockKey($ip), self::IP_MAX_ATTEMPTS);
-    }
-
-    public static function ipLockRemainingMinutes(string $ip): int
-    {
-        $seconds = RateLimiter::availableIn(self::ipLockKey($ip));
-        return (int) max(1, ceil($seconds / 60));
-    }
-
-    public static function recordFailedAttempt(?int $userId, string $ip, string $mode, string $reason): void
-    {
-        if ($userId !== null && $userId > 0) {
+        if ($applyUserLock && $userId !== null && $userId > 0) {
             RateLimiter::hit(self::userLockKey($userId), self::DECAY_SECONDS);
         }
-        RateLimiter::hit(self::ipLockKey($ip), self::DECAY_SECONDS);
 
-        if (Schema::hasTable('bamboo_login_attempts')) {
+        try {
             DB::table('bamboo_login_attempts')->insert([
                 'user_id' => ($userId !== null && $userId > 0) ? $userId : null,
                 'ip_address' => substr($ip, 0, 45),
@@ -68,6 +52,8 @@ class BambooStaffTokenService
                 'reason' => substr($reason, 0, 64),
                 'attempted_at' => now(),
             ]);
+        } catch (\Throwable $e) {
+            // Do not fail login response if audit table is unavailable in a minimal test.
         }
     }
 
@@ -95,21 +81,37 @@ class BambooStaffTokenService
         return $plainToken;
     }
 
-    /**
-     * Resolve active staff user_id strictly from X-Bamboo-Token header (never from URL ?token=).
-     */
-    public static function resolveUserIdFromRequest(Request $request): ?int
+    public static function makePageCookie(string $plainToken): SymfonyCookie
     {
-        $plainToken = trim((string) $request->header('X-Bamboo-Token', ''));
-        if ($plainToken === '') {
+        return Cookie::make(
+            self::PAGE_COOKIE_NAME,
+            $plainToken,
+            self::TOKEN_TTL_HOURS * 60,
+            '/',
+            null,
+            true,   // Secure
+            true,   // HttpOnly
+            false,
+            'strict' // SameSite=Strict
+        );
+    }
+
+    public static function forgetPageCookie(): SymfonyCookie
+    {
+        return Cookie::forget(self::PAGE_COOKIE_NAME, '/');
+    }
+
+    /**
+     * Resolve active staff user_id from a plaintext token (hash + expiry + status=1).
+     */
+    public static function resolveUserIdFromPlainToken(string $plainToken): ?int
+    {
+        $token = trim($plainToken);
+        if ($token === '') {
             return null;
         }
 
-        if (!Schema::hasTable('bamboo_staff_tokens')) {
-            return null;
-        }
-
-        $hash = self::hashToken($plainToken);
+        $hash = self::hashToken($token);
         $record = DB::table('bamboo_staff_tokens')
             ->where('token_hash', $hash)
             ->first();
@@ -139,10 +141,28 @@ class BambooStaffTokenService
         return (int) $record->user_id;
     }
 
+    /**
+     * Resolve active staff user_id strictly from X-Bamboo-Token header (never URL ?token= or Bearer).
+     */
+    public static function resolveUserIdFromRequest(Request $request): ?int
+    {
+        $plainToken = trim((string) $request->header('X-Bamboo-Token', ''));
+        return self::resolveUserIdFromPlainToken($plainToken);
+    }
+
+    /**
+     * R1: Resolve active staff user_id from the HttpOnly page cookie (GET page routes ONLY).
+     */
+    public static function resolveUserIdFromPageCookie(Request $request): ?int
+    {
+        $plainToken = trim((string) $request->cookie(self::PAGE_COOKIE_NAME, ''));
+        return self::resolveUserIdFromPlainToken($plainToken);
+    }
+
     public static function revokeToken(?string $plainToken): bool
     {
         $token = trim((string) $plainToken);
-        if ($token === '' || !Schema::hasTable('bamboo_staff_tokens')) {
+        if ($token === '') {
             return false;
         }
 
@@ -153,8 +173,110 @@ class BambooStaffTokenService
 
     public static function revokeAllForUser(int $userId): void
     {
-        if (Schema::hasTable('bamboo_staff_tokens')) {
-            DB::table('bamboo_staff_tokens')->where('user_id', $userId)->delete();
+        DB::table('bamboo_staff_tokens')->where('user_id', $userId)->delete();
+    }
+
+    /**
+     * R3b: Extract a candidate device token from either Authorization: Bearer or X-Bamboo-Token.
+     */
+    public static function extractDeviceTokenFromRequest(Request $request): string
+    {
+        $bearer = trim((string) ($request->bearerToken() ?? ''));
+        if ($bearer !== '') {
+            return $bearer;
         }
+        return trim((string) $request->header('X-Bamboo-Token', ''));
+    }
+
+    /**
+     * R3b/R3c: Resolve an active, non-revoked device token matching the required scope
+     * and update last_used_at, last_ip, last_user_agent.
+     */
+    public static function resolveDeviceToken(Request $request, string $requiredScope = 'print_relay'): ?object
+    {
+        $plain = self::extractDeviceTokenFromRequest($request);
+        if ($plain === '') {
+            return null;
+        }
+
+        try {
+            $row = DB::table('bamboo_device_tokens')
+                ->where('token_hash', self::hashToken($plain))
+                ->where('scope', $requiredScope)
+                ->whereNull('revoked_at')
+                ->first();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if (!$row) {
+            return null;
+        }
+
+        DB::table('bamboo_device_tokens')
+            ->where('id', $row->id)
+            ->update([
+                'last_used_at' => now(),
+                'last_ip' => substr((string) ($request->ip() ?: ''), 0, 45),
+                'last_user_agent' => substr((string) ($request->userAgent() ?: ''), 0, 255),
+                'updated_at' => now(),
+            ]);
+
+        return $row;
+    }
+
+    /**
+     * R3b: Check whether the request presents a valid (non-revoked) device token of any scope.
+     * Used to return HTTP 403 when a valid device token is used on a non-relay endpoint.
+     */
+    public static function hasActiveDeviceToken(Request $request): bool
+    {
+        $plain = self::extractDeviceTokenFromRequest($request);
+        if ($plain === '') {
+            return false;
+        }
+
+        try {
+            return DB::table('bamboo_device_tokens')
+                ->where('token_hash', self::hashToken($plain))
+                ->whereNull('revoked_at')
+                ->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * R3c: Issue a new device token (stores SHA-256 hash only; returns plaintext once).
+     */
+    public static function issueDeviceToken(string $label, string $scope = 'print_relay'): array
+    {
+        $plain = bin2hex(random_bytes(32));
+        $now = now();
+        $id = DB::table('bamboo_device_tokens')->insertGetId([
+            'label' => substr(trim($label) ?: 'relay-device', 0, 120),
+            'token_hash' => self::hashToken($plain),
+            'scope' => substr($scope, 0, 40),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return [
+            'id' => (int) $id,
+            'label' => trim($label) ?: 'relay-device',
+            'scope' => $scope,
+            'plain_token' => $plain,
+        ];
+    }
+
+    public static function revokeDeviceToken(int $id): bool
+    {
+        return DB::table('bamboo_device_tokens')
+            ->where('id', $id)
+            ->whereNull('revoked_at')
+            ->update([
+                'revoked_at' => now(),
+                'updated_at' => now(),
+            ]) > 0;
     }
 }

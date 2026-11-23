@@ -58,8 +58,9 @@ class BambooManagementModulesController extends Controller
 
     protected function hydrateStaffPermissions(object $user): object
     {
-        $role = $user->pos_role ?? ($user->super_user ? 'manager' : 'waiter');
-        $isManager = ((int) ($user->super_user ?? 0) === 1) || $role === 'manager';
+        $isSuper = (int) ($user->super_user ?? 0) === 1;
+        $role = $isSuper ? 'manager' : ($user->pos_role ?? 'waiter');
+        $isManager = $isSuper || $role === 'manager';
 
         $customPerms = !empty($user->permissions_json)
             ? (json_decode((string) $user->permissions_json, true) ?: [])

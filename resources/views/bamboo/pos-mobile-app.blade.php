@@ -3944,7 +3944,6 @@
                 listEl.innerHTML = multipleJobs.map((j) => {
                     let jUrl = j.print_url || `/pos/print/job/${j.id}?paper=${j.paper_width || '80mm'}`;
                     if (!jUrl.includes('autoprint=')) jUrl += (jUrl.includes('?') ? '&' : '?') + 'autoprint=1';
-                    if (!jUrl.includes('token=') && token) jUrl += '&token=' + encodeURIComponent(token);
                     const isBar = j.station === 'bar';
                     const icon = isBar ? '🍹' : '🍳';
                     const stName = isBar ? 'QUẦY BAR' : 'BẾP NÓNG';

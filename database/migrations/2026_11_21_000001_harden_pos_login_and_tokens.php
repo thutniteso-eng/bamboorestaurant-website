@@ -23,7 +23,7 @@ return new class extends Migration
             $usersWithPin = DB::table('admin_users')
                 ->whereNotNull('pin_code')
                 ->where('pin_code', '!=', '')
-                ->select('user_id', 'pin_code', 'pos_pin_hash')
+                ->select('user_id', 'pin_code')
                 ->get();
 
             foreach ($usersWithPin as $u) {
@@ -39,14 +39,60 @@ return new class extends Migration
             }
         }
 
-        // Invalidate all legacy non-expiring api_token values.
+        // R3a: Create scoped device tokens table for LAN print relay (no expiry, revocable).
+        if (!Schema::hasTable('bamboo_device_tokens')) {
+            Schema::create('bamboo_device_tokens', function (Blueprint $table): void {
+                $table->bigIncrements('id');
+                $table->string('label', 120);
+                $table->string('token_hash', 64)->unique();
+                $table->string('scope', 40)->default('print_relay')->index();
+                $table->timestamp('last_used_at')->nullable();
+                $table->string('last_ip', 45)->nullable();
+                $table->string('last_user_agent', 255)->nullable();
+                $table->timestamp('revoked_at')->nullable()->index();
+                $table->timestamps();
+            });
+        }
+
+        // R3a: BEFORE nulling admin_users.api_token, migrate every non-empty legacy api_token
+        // into bamboo_device_tokens (hash only, scope='print_relay') so BambooLanPrintRelay/2.0 keeps printing.
         if (Schema::hasTable('admin_users') && Schema::hasColumn('admin_users', 'api_token')) {
+            $legacyUsers = DB::table('admin_users')
+                ->whereNotNull('api_token')
+                ->where('api_token', '!=', '')
+                ->select('user_id', 'api_token')
+                ->get();
+
+            $now = now();
+            foreach ($legacyUsers as $u) {
+                $plain = trim((string) $u->api_token);
+                if ($plain === '') {
+                    continue;
+                }
+                $tokenHash = hash('sha256', $plain);
+                $exists = DB::table('bamboo_device_tokens')->where('token_hash', $tokenHash)->exists();
+                if (!$exists) {
+                    DB::table('bamboo_device_tokens')->insert([
+                        'label' => 'legacy-user-' . (int) $u->user_id,
+                        'token_hash' => $tokenHash,
+                        'scope' => 'print_relay',
+                        'last_used_at' => null,
+                        'last_ip' => null,
+                        'last_user_agent' => null,
+                        'revoked_at' => null,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+
+            // Invalidate all legacy non-expiring staff api_token values.
             DB::table('admin_users')
                 ->whereNotNull('api_token')
                 ->update(['api_token' => null]);
         }
 
-        // Create hashed, expiring staff session tokens table.
+        // Create hashed, expiring staff session tokens table (16h TTL).
         if (!Schema::hasTable('bamboo_staff_tokens')) {
             Schema::create('bamboo_staff_tokens', function (Blueprint $table): void {
                 $table->bigIncrements('id');
@@ -76,6 +122,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('bamboo_login_attempts');
         Schema::dropIfExists('bamboo_staff_tokens');
+        Schema::dropIfExists('bamboo_device_tokens');
 
         if (Schema::hasTable('admin_users') && Schema::hasColumn('admin_users', 'pos_pin_hash')) {
             Schema::table('admin_users', function (Blueprint $table): void {

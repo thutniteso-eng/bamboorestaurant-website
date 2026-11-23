@@ -24,6 +24,7 @@ class PosMobileTokenHeaderTest extends TestCase
         Config::set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
 
+        Schema::dropIfExists('bamboo_device_tokens');
         Schema::dropIfExists('bamboo_staff_tokens');
         Schema::dropIfExists('admin_users');
 
@@ -51,6 +52,18 @@ class PosMobileTokenHeaderTest extends TestCase
             $table->timestamp('expires_at')->index();
             $table->timestamp('last_used_at')->nullable();
             $table->string('ip_address', 45)->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('bamboo_device_tokens', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('label', 120);
+            $table->string('token_hash', 64)->unique();
+            $table->string('scope', 50)->default('print_relay')->index();
+            $table->timestamp('last_used_at')->nullable();
+            $table->string('last_ip', 45)->nullable();
+            $table->string('last_user_agent', 255)->nullable();
+            $table->timestamp('revoked_at')->nullable()->index();
             $table->timestamps();
         });
 

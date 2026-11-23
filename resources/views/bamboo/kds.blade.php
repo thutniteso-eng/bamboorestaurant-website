@@ -234,8 +234,7 @@
     }
 
     async function callPosApi(payload) {
-        const urlParams = new URLSearchParams(window.location.search);
-        const token = urlParams.get('token') || localStorage.getItem('bamboo_pos_token') || '';
+        const token = localStorage.getItem('bamboo_pos_token') || '';
         const headers = {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -243,10 +242,8 @@
         };
         if (token) {
             headers['X-Bamboo-Token'] = token;
-            headers['Authorization'] = 'Bearer ' + token;
         }
-        const endpoint = token ? `/bamboo/api/pos/action?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/action';
-        const res = await fetch(endpoint, {
+        const res = await fetch('/bamboo/api/pos/action', {
             method: 'POST',
             headers: headers,
             body: JSON.stringify(payload)
@@ -258,13 +255,11 @@
         const icon = document.getElementById('refreshIcon');
         if (icon) icon.classList.add('fa-spin');
         try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const token = urlParams.get('token') || localStorage.getItem('bamboo_pos_token') || '';
-            const endpoint = token ? `/bamboo/api/pos/poll?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/poll';
+            const token = localStorage.getItem('bamboo_pos_token') || '';
             const headers = { 'Accept': 'application/json' };
             if (token) headers['X-Bamboo-Token'] = token;
 
-            const res = await fetch(endpoint, { headers });
+            const res = await fetch('/bamboo/api/pos/poll', { headers });
             const data = await res.json();
             if (!data.ok) return;
 
