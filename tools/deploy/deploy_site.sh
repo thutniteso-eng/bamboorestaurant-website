@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
 # tools/deploy/deploy_site.sh
-# Deployment script for static site (AG-009 PR 6 / AG-014 Phase B)
+# Deployment script for static site (AG-009 PR 6 / AG-014 Phase B / TLB mode AG-018)
 # Location on server: /home/bamboore/_deploy/deploy_site.sh
 # Mode: 700
 #
 # Usage:
 #   ./deploy_site.sh <preview|production> <commit_sha|latest-main> [--dry-run]
+#   ./deploy_site.sh <preview|production> <commit_sha> --local-zip <path> [--dry-run]
 #   ./deploy_site.sh rollback <preview|production>
 #
 
@@ -16,6 +17,7 @@ ACTION="${1:-}"
 
 if [ -z "$ACTION" ]; then
     echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+    echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
     echo "       $0 rollback <preview|production>"
     exit 1
 fi
@@ -103,31 +105,67 @@ if [ "$ACTION" = "rollback" ]; then
 fi
 
 # ------------------------------------------------------------------------------
-# DEPLOYMENT
+# DEPLOYMENT ARGUMENT PARSING
 # ------------------------------------------------------------------------------
 TARGET="$ACTION"
 COMMIT_SHA="${2:-}"
-DRY_RUN="${3:-}"
 
 if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
     echo "ERROR: Invalid target '$TARGET'. Must be 'preview' or 'production'."
     exit 1
 fi
 
-if [ "$COMMIT_SHA" = "latest-main" ]; then
-    if [ "$TARGET" != "production" ]; then
-        echo "ERROR: 'latest-main' is only valid for target 'production'."
+LOCAL_ZIP_PATH=""
+IS_DRY_RUN=0
+
+# Parse optional arguments starting from argument 3
+shift 2 || true
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --local-zip)
+            if [ -z "${2:-}" ]; then
+                echo "FATAL: --local-zip requires a file path argument."
+                exit 1
+            fi
+            LOCAL_ZIP_PATH="$2"
+            shift 2
+            ;;
+        --dry-run)
+            IS_DRY_RUN=1
+            shift
+            ;;
+        *)
+            echo "FATAL: Unknown option '$1'."
+            echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+            echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
+            exit 1
+            ;;
+    esac
+done
+
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    if [ "$COMMIT_SHA" = "latest-main" ]; then
+        echo "FATAL: --local-zip requires an explicit commit SHA, not 'latest-main'."
+        exit 1
+    elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "FATAL: In --local-zip mode, commit SHA must be the full 40-character hex SHA."
         exit 1
     fi
-elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "ERROR: commit SHA must be the full 40-character hex SHA or 'latest-main'."
-    echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
-    exit 1
+else
+    if [ "$COMMIT_SHA" = "latest-main" ]; then
+        if [ "$TARGET" != "production" ]; then
+            echo "ERROR: 'latest-main' is only valid for target 'production'."
+            exit 1
+        fi
+    elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "ERROR: commit SHA must be the full 40-character hex SHA or 'latest-main'."
+        echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+        echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
+        exit 1
+    fi
 fi
 
-IS_DRY_RUN=0
-if [ "$DRY_RUN" = "--dry-run" ]; then
-    IS_DRY_RUN=1
+if [ "$IS_DRY_RUN" -eq 1 ]; then
     echo "=== RUNNING IN DRY-RUN MODE (No changes will be applied) ==="
 fi
 
@@ -162,19 +200,150 @@ if [ -z "$TOKEN" ]; then
     echo "FATAL: GitHub token file is empty."
     exit 1
 fi
+
 # Keep secrets out of the process list: curl reads headers / credentials from 0600 temp files.
 umask 077
 HDR_FILE=$(mktemp "${DEPLOY_DIR}/.gh_hdr_XXXXXX")
 NETRC_FILE=$(mktemp "${DEPLOY_DIR}/.netrc_XXXXXX")
-TMP_ZIP=""
-cleanup() { rm -f "$HDR_FILE" "$NETRC_FILE" ${TMP_ZIP:+"$TMP_ZIP"}; }
+TMP_DOWNLOAD_ZIP=""
+cleanup() { rm -f "$HDR_FILE" "$NETRC_FILE" ${TMP_DOWNLOAD_ZIP:+"$TMP_DOWNLOAD_ZIP"}; }
 trap cleanup EXIT
 printf 'Authorization: Bearer %s\nAccept: application/vnd.github+json\nUser-Agent: Bamboo-Deploy-Site\n' "$TOKEN" > "$HDR_FILE"
 unset TOKEN
 umask 022   # back to normal so the published files stay readable by the web server
 
-# Resolve artifact
-if [ "$COMMIT_SHA" = "latest-main" ]; then
+# ------------------------------------------------------------------------------
+# RESOLVE ARTIFACT / VERIFY LOCAL ZIP
+# ------------------------------------------------------------------------------
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo "================================================================================"
+    echo " VERIFYING LOCAL BUILD (TLB)"
+    echo "================================================================================"
+
+    # 1. Verify local zip file exists
+    if [ ! -f "$LOCAL_ZIP_PATH" ]; then
+        echo "FATAL: Local zip file not found at '${LOCAL_ZIP_PATH}'."
+        exit 1
+    fi
+
+    # 2. Checksum verification (<path>.sha256)
+    SHA_FILE="${LOCAL_ZIP_PATH}.sha256"
+    if [ ! -f "$SHA_FILE" ]; then
+        echo "FATAL: Checksum file '${SHA_FILE}' not found next to local zip."
+        exit 1
+    fi
+
+    EXPECTED_HASH=$(awk '{print $1}' "$SHA_FILE" | tr -d '\r\n[:space:]')
+    if [ -z "$EXPECTED_HASH" ]; then
+        echo "FATAL: Checksum file '${SHA_FILE}' is empty."
+        exit 1
+    fi
+
+    ACTUAL_HASH=$(sha256sum "$LOCAL_ZIP_PATH" | awk '{print $1}' | tr -d '\r\n[:space:]')
+    if [ "$EXPECTED_HASH" != "$ACTUAL_HASH" ]; then
+        echo "FATAL: Checksum mismatch for local zip '${LOCAL_ZIP_PATH}'."
+        echo "  Expected: ${EXPECTED_HASH}"
+        echo "  Actual:   ${ACTUAL_HASH}"
+        exit 1
+    fi
+    echo "Verified checksum of local zip matches ${SHA_FILE} (${ACTUAL_HASH})."
+
+    # 3. Verify zip integrity and build-meta.json
+    if ! unzip -tq "$LOCAL_ZIP_PATH" >/dev/null 2>&1; then
+        echo "FATAL: Local zip file '${LOCAL_ZIP_PATH}' is corrupted or invalid."
+        exit 1
+    fi
+
+    META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" build-meta.json 2>/dev/null || true)
+    if [ -z "$META_JSON" ]; then
+        echo "FATAL: build-meta.json not found inside '${LOCAL_ZIP_PATH}'."
+        exit 1
+    fi
+
+    META_INFO=$(echo "$META_JSON" | python3 -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    commit = str(data.get("commit", "")).strip()
+    builder = str(data.get("builder", "")).strip()
+    print(f"{commit}\t{builder}")
+except Exception:
+    pass
+' 2>/dev/null || true)
+
+    META_COMMIT=$(echo "$META_INFO" | cut -f1)
+    META_BUILDER=$(echo "$META_INFO" | cut -f2)
+
+    if [ "$META_BUILDER" != "local-tlb" ]; then
+        echo "FATAL: build-meta.json 'builder' must be 'local-tlb', got '${META_BUILDER}'."
+        exit 1
+    fi
+
+    if [ "$META_COMMIT" != "$COMMIT_SHA" ]; then
+        echo "FATAL: build-meta.json commit (${META_COMMIT}) differs from target argument (${COMMIT_SHA})."
+        exit 1
+    fi
+    echo "Verified build-meta.json inside zip: commit ${META_COMMIT}, builder ${META_BUILDER}."
+
+    # 4. GitHub API provenance check: verify commit is on required branch
+    echo "Checking GitHub API provenance: verifying commit ${COMMIT_SHA} is on '${REQUIRED_BRANCH}'..."
+    COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${REQUIRED_BRANCH}...${COMMIT_SHA}"
+    COMPARE_RESP=$(curl -s -f -H @"$HDR_FILE" "$COMPARE_URL" || true)
+
+    if [ -z "$COMPARE_RESP" ]; then
+        COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${COMMIT_SHA}...${REQUIRED_BRANCH}"
+        COMPARE_RESP=$(curl -s -f -H @"$HDR_FILE" "$COMPARE_URL" || true)
+    fi
+
+    if [ -z "$COMPARE_RESP" ]; then
+        echo "FATAL: Failed to query GitHub compare API. Ensure GitHub token on '${REPO}' has read permissions."
+        exit 1
+    fi
+
+    BRANCH_CHECK=$(echo "$COMPARE_RESP" | python3 -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    status = data.get("status", "")
+    ahead = data.get("ahead_by", -1)
+    behind = data.get("behind_by", -1)
+    is_valid = False
+    if status == "identical":
+        is_valid = True
+    elif status == "behind" and ahead == 0:
+        is_valid = True
+    elif status == "ahead" and behind == 0:
+        is_valid = True
+    print(f"{status}\t{ahead}\t{behind}\t{1 if is_valid else 0}")
+except Exception:
+    pass
+' 2>/dev/null || true)
+
+    COMPARE_STATUS=$(echo "$BRANCH_CHECK" | cut -f1)
+    COMPARE_AHEAD=$(echo "$BRANCH_CHECK" | cut -f2)
+    COMPARE_BEHIND=$(echo "$BRANCH_CHECK" | cut -f3)
+    IS_VALID_BRANCH=$(echo "$BRANCH_CHECK" | cut -f4)
+
+    if [ "$IS_VALID_BRANCH" != "1" ]; then
+        echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
+        echo "  GitHub compare status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
+        echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
+        exit 1
+    fi
+    echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS})."
+
+    ARTIFACT_ID="local-tlb"
+    ARTIFACT_NAME="local-zip"
+    WORKFLOW_BRANCH="${REQUIRED_BRANCH}"
+    WORKFLOW_SHA="${COMMIT_SHA}"
+    RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
+
+    CURRENT_DEPLOYED=$(tr -d '\r\n[:space:]' < "$MARKER_FILE" 2>/dev/null || echo "")
+    if [ "$CURRENT_DEPLOYED" = "$COMMIT_SHA" ]; then
+        echo "Notice: Target environment ${TARGET} is already at commit ${COMMIT_SHA}. Re-deploying release."
+    fi
+
+elif [ "$COMMIT_SHA" = "latest-main" ]; then
     echo "Resolving latest successful artifact from 'main' branch..."
     API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?per_page=50"
     RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
@@ -225,26 +394,18 @@ except Exception:
 else
     ARTIFACT_NAME="site-dist-${COMMIT_SHA}"
     RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
-    LOCAL_ZIP="${DEPLOY_DIR}/${ARTIFACT_NAME}.zip"
+    echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
 
-    if [ -f "$LOCAL_ZIP" ]; then
-        echo "Found pre-staged local artifact: ${LOCAL_ZIP}"
-        ARTIFACT_ID="local"
-        WORKFLOW_BRANCH="${REQUIRED_BRANCH}"
-        WORKFLOW_SHA="${COMMIT_SHA}"
-    else
-        echo "Querying GitHub Actions API for artifact matching '${ARTIFACT_NAME}'..."
+    API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
+    RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
 
-        API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?name=${ARTIFACT_NAME}&per_page=10"
-        RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
+    if [ -z "$RESP" ]; then
+        echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
+        echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
+        exit 1
+    fi
 
-        if [ -z "$RESP" ]; then
-            echo "FATAL: Failed to query GitHub Actions API or token lacks 'Actions: read' permission."
-            echo "Please ensure the token on '${REPO}' has 'Actions: Read-only' repository permission."
-            exit 1
-        fi
-
-        ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
+    ARTIFACT_INFO=$(echo "$RESP" | python3 -c '
 import sys, json
 try:
     d = json.load(sys.stdin)
@@ -263,69 +424,83 @@ except Exception:
     pass
 ' 2>/dev/null || true)
 
-        ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
-        WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
-        WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
+    ARTIFACT_ID=$(echo "$ARTIFACT_INFO" | cut -f1)
+    WORKFLOW_BRANCH=$(echo "$ARTIFACT_INFO" | cut -f2)
+    WORKFLOW_SHA=$(echo "$ARTIFACT_INFO" | cut -f3)
 
-        if [ -z "$ARTIFACT_ID" ]; then
-            echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
-            echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
-            exit 1
-        fi
+    if [ -z "$ARTIFACT_ID" ]; then
+        echo "FATAL: Artifact matching '${ARTIFACT_NAME}' not found in GitHub Actions for repository '${REPO}'."
+        echo "Verify that the GitHub Actions workflow for commit ${COMMIT_SHA} has completed successfully."
+        exit 1
     fi
 fi
 
 echo "================================================================================"
 echo " BAMBOO RESTAURANT - STATIC SITE DEPLOYMENT"
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo " Mode:               LOCAL BUILD (TLB)"
+    echo " Local Zip:          ${LOCAL_ZIP_PATH}"
+    echo " Checksum SHA256:    ${ACTUAL_HASH}"
+    echo " Builder:            ${META_BUILDER}"
+else
+    echo " Mode:               CI ARTIFACT"
+    echo " Found Artifact ID:  ${ARTIFACT_ID} (${ARTIFACT_NAME})"
+    echo " Workflow Branch:    ${WORKFLOW_BRANCH}"
+fi
 echo " Target Environment: ${TARGET} (${DOCROOT})"
 echo " Required Branch:    ${REQUIRED_BRANCH}"
 echo " Target Commit SHA:  ${COMMIT_SHA}"
-echo " Found Artifact ID:  ${ARTIFACT_ID} (${ARTIFACT_NAME})"
-echo " Workflow Branch:    ${WORKFLOW_BRANCH}"
 echo " Free Disk Space:    ${FREE_MB} MB"
 echo " Date & Time:        $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "================================================================================"
 
-# Check: workflow_run commit sha match
-if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
-    echo "FATAL: Artifact workflow_run.head_sha '${WORKFLOW_SHA}' does not match target commit '${COMMIT_SHA}'."
-    exit 1
-fi
-
-# Check: only deploy artifacts built from required branch (staging for preview, main for production)
-if [ "$WORKFLOW_BRANCH" != "$REQUIRED_BRANCH" ]; then
-    if [ "$IS_DRY_RUN" -eq 1 ]; then
-        echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not '${REQUIRED_BRANCH}'."
-        echo "                  Real deployment requires branch '${REQUIRED_BRANCH}'."
-    else
-        echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected '${REQUIRED_BRANCH}'. Only artifacts built from ${REQUIRED_BRANCH} may be deployed."
+# Check: workflow_run commit sha match (for CI mode)
+if [ -z "$LOCAL_ZIP_PATH" ]; then
+    if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
+        echo "FATAL: Artifact workflow_run.head_sha '${WORKFLOW_SHA}' does not match target commit '${COMMIT_SHA}'."
         exit 1
+    fi
+
+    # Check: only deploy artifacts built from required branch (staging for preview, main for production)
+    if [ "$WORKFLOW_BRANCH" != "$REQUIRED_BRANCH" ]; then
+        if [ "$IS_DRY_RUN" -eq 1 ]; then
+            echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not '${REQUIRED_BRANCH}'."
+            echo "                  Real deployment requires branch '${REQUIRED_BRANCH}'."
+        else
+            echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected '${REQUIRED_BRANCH}'. Only artifacts built from ${REQUIRED_BRANCH} may be deployed."
+            exit 1
+        fi
     fi
 fi
 
 if [ "$IS_DRY_RUN" -eq 1 ]; then
-    echo "Dry-run check: Artifact exists and can be fetched."
+    if [ -n "$LOCAL_ZIP_PATH" ]; then
+        echo "Dry-run check: Local zip verified (checksum, build-meta.json and GitHub provenance match)."
+    else
+        echo "Dry-run check: Artifact exists and can be fetched."
+    fi
     echo "Dry-run check: Free space is ${FREE_MB} MB (>= ${MIN_FREE_MB} MB)."
     echo "Dry-run check: Target docroot is ${DOCROOT}."
     echo "=== DRY-RUN COMPLETED SUCCESSFULLY (No changes applied) ==="
     exit 0
 fi
 
-# Download artifact
-if [ -f "${DEPLOY_DIR}/${ARTIFACT_NAME}.zip" ]; then
-    TMP_ZIP="${DEPLOY_DIR}/${ARTIFACT_NAME}.zip"
-    echo "Using pre-staged local artifact: ${TMP_ZIP}"
+# Obtain zip for release unpack
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    TMP_ZIP="$LOCAL_ZIP_PATH"
+    echo "Using verified local artifact: ${TMP_ZIP}"
 else
-    TMP_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
+    TMP_DOWNLOAD_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
+    TMP_ZIP="$TMP_DOWNLOAD_ZIP"
     echo "Downloading artifact from GitHub Actions..."
     DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
     curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
-fi
 
-# Verify zip
-if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
-    echo "FATAL: Downloaded artifact zip is corrupted or invalid."
-    exit 1
+    # Verify zip
+    if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
+        echo "FATAL: Downloaded artifact zip is corrupted or invalid."
+        exit 1
+    fi
 fi
 
 # Clean release dir before unpack (item 4)
@@ -499,7 +674,11 @@ if [ "$SMOKE_FAILED" -ne 0 ]; then
 fi
 
 echo "================================================================================"
-echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY [LOCAL BUILD (TLB)]"
+else
+    echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
+fi
 echo " Target: ${TARGET}"
 echo " Commit: ${COMMIT_SHA}"
 echo " Marker: $(cat "$MARKER_FILE")"
