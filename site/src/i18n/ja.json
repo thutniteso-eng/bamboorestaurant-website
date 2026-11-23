@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
+  "_source_en_sha": "2c491554062d5ff9d36daf71d646bffb2d126223a2a0ed7f8644a8f644175102",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -76,7 +76,7 @@
     "fact4Title": "予約無料",
     "fact4Sub": "デポジットなし",
     "seafoodTitle": "お客様が何度も訪れる味",
-    "seafoodLead": "ご注文を受けてから調理します。朝獲れの魚と、市場の新鮮な野菜やハーブを使用。",
+    "seafoodLead": "炭火焼きや蒸し料理を中心とした素朴なベトナム料理。メニューに明記された安心の価格。魚介は朝の獲れ具合によります。",
     "viewFullMenu": "全メニューを見る",
     "marketPrice": "時価",
     "askToday": "本日の価格を聞く",
@@ -104,7 +104,11 @@
     "beachHighlightTitle": "ビーチ席",
     "beachHighlightDesc": "波打ち際すぐのテーブル20席",
     "meetFamily": "私たちの家族をご紹介します",
-    "continueBooking": "予約を続ける"
+    "continueBooking": "予約を続ける",
+    "sunbedsPhotoAlt": "Bamboo Restaurantのヤシの木陰が広がる砂浜のサンベッド",
+    "hallPhotoAlt": "オンランビーチと海を望む開放的な竹造りのホールでの食事",
+    "beachTablesPhotoAlt": "オンランビーチの白い砂浜に並ぶテーブルとパラソル",
+    "pathToBeachPhotoAlt": "木々の間を通ってオンランビーチのBambooへと下る石段"
   },
   "menu": {
     "metaTitle": "メニューと料金 | Bamboo Restaurant Phu Quoc",
@@ -176,7 +180,8 @@
     "seafoodTitle": "毎朝仕入れる新鮮な魚介",
     "seafoodLead": "魚介は毎朝仕入れているため、お出しする料理はその日に入ったものによって変わります。",
     "seafoodP1": "炭火焼きや蒸し料理を中心とした素朴なベトナム家庭料理をご提供しています。",
-    "bookTableBtn": "テーブルを予約する"
+    "bookTableBtn": "テーブルを予約する",
+    "hallSignPhotoAlt": "茅葺き屋根の下にあるBamboo Restaurantの看板"
   },
   "gettingHere": {
     "metaTitle": "アクセス・道路でのお出迎え | Bamboo Restaurant Phu Quoc",
@@ -196,7 +201,9 @@
     "mapTitle": "アクセスマップ",
     "openInMaps": "Google Mapsで開く",
     "loadMapBtn": "クリックしてGoogle Mapsを読み込む",
-    "loadMapNotice": "プライバシー保護と表示速度向上のため、Google Mapsはお客様が要求された場合にのみ読み込まれます。"
+    "loadMapNotice": "プライバシー保護と表示速度向上のため、Google Mapsはお客様が要求された場合にのみ読み込まれます。",
+    "pathToBeachPhotoAlt": "木々の間を通ってオンランビーチのBambooへと下る石段",
+    "nightSignPhotoAlt": "ストリングライトに照らされた夜のビーチのBamboo看板"
   },
   "questions": {
     "metaTitle": "よくある質問 | Bamboo Restaurant Phu Quoc",

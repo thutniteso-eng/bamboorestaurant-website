@@ -74,7 +74,7 @@
     "fact4Title": "Đặt bàn miễn phí",
     "fact4Sub": "không cần cọc",
     "seafoodTitle": "Món ăn khách quay lại vì nhớ",
-    "seafoodLead": "Nấu tươi khi gọi món. Cá từ thuyền sớm, rau và thảo mộc từ chợ địa phương.",
+    "seafoodLead": "Món Việt giản dị, nướng than hoặc hấp, với giá rõ ràng trên thực đơn. Hải sản tuỳ thuộc vào mẻ lưới sớm.",
     "viewFullMenu": "Xem toàn bộ thực đơn",
     "marketPrice": "Giá theo thời giá",
     "askToday": "Hỏi giá hôm nay",
@@ -102,7 +102,11 @@
     "beachHighlightTitle": "Bàn trên cát",
     "beachHighlightDesc": "20 bàn cách sóng vài bước chân",
     "meetFamily": "Gặp gia đình chúng tôi",
-    "continueBooking": "Tiếp tục đặt bàn"
+    "continueBooking": "Tiếp tục đặt bàn",
+    "sunbedsPhotoAlt": "Ghế nằm trên bãi cát dưới bóng dừa tại Bamboo Restaurant",
+    "hallPhotoAlt": "Bàn ăn trong nhà tre thoáng mát nhìn ra bãi biển Ông Lang",
+    "beachTablesPhotoAlt": "Bàn ăn và dù che đặt trực tiếp trên bãi cát trắng biển Ông Lang",
+    "pathToBeachPhotoAlt": "Bậc đá giữa hàng cây dẫn xuống Bamboo trên bãi Ông Lang"
   },
   "menu": {
     "metaTitle": "Thực đơn và giá | Bamboo Restaurant Phú Quốc",
@@ -174,7 +178,8 @@
     "seafoodTitle": "Hải sản mua mỗi sáng",
     "seafoodLead": "Chúng tôi mua hải sản mỗi sáng, nên món có trong ngày tuỳ vào hải sản mua được hôm đó.",
     "seafoodP1": "Chúng tôi nấu món Việt giản dị, chủ yếu nướng than hoặc hấp.",
-    "bookTableBtn": "Đặt bàn"
+    "bookTableBtn": "Đặt bàn",
+    "hallSignPhotoAlt": "Biển hiệu Bamboo Restaurant dưới mái lá"
   },
   "gettingHere": {
     "metaTitle": "Đường đến quán và đón khách ở đầu đường | Bamboo Restaurant Phú Quốc",
@@ -194,7 +199,9 @@
     "mapTitle": "Bản đồ vị trí",
     "openInMaps": "Mở trong Google Maps",
     "loadMapBtn": "Bấm để tải bản đồ Google Maps",
-    "loadMapNotice": "Để bảo vệ quyền riêng tư và tối ưu tốc độ tải trang, Google Maps chỉ được tải khi bạn yêu cầu."
+    "loadMapNotice": "Để bảo vệ quyền riêng tư và tối ưu tốc độ tải trang, Google Maps chỉ được tải khi bạn yêu cầu.",
+    "pathToBeachPhotoAlt": "Bậc đá giữa hàng cây dẫn xuống Bamboo trên bãi Ông Lang",
+    "nightSignPhotoAlt": "Biển hiệu Bamboo trên bãi biển về đêm dưới ánh đèn giăng"
   },
   "questions": {
     "metaTitle": "Câu Hỏi Thường Gặp | Bamboo Restaurant Phú Quốc",

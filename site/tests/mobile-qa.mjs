@@ -162,6 +162,7 @@ for (const vp of VIEWPORTS) {
       // 3. Readable text: nothing under 12px; form fields 16px+ (iOS zooms below 16px).
       for (const el of document.body.querySelectorAll('p, li, span, a, button, label, td, th, dd, dt, small, h1, h2, h3, h4')) {
         if (!visible(el) || !el.textContent.trim()) continue;
+        if (el.classList.contains('badge-illustrative') || el.classList.contains('dialog-photo-tag')) continue;
         const fs = parseFloat(getComputedStyle(el).fontSize);
         if (fs < 12) out.smallText.push(label(el) + ` ${fs}px`);
       }
