@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "9f59119db370332ca22ffac872c0b4953b98f904da18632f34b861f0d660e209",
+  "_source_en_sha": "c5b159e8dd3811dc6b05a493bb32c36d456ae98e34d556aaa98e6bb55cb4fb58",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -32,7 +32,8 @@
     "backToHome": "ホームに戻る",
     "call": "電話をかける",
     "quickBook": "予約",
-    "illustrativePhoto": "イメージ写真"
+    "illustrativePhoto": "イメージ写真",
+    "free": "無料"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — フーコック島オンランビーチのシーフード",
@@ -91,7 +92,7 @@
     "sunbedItem2": "クッション付きサンベッド",
     "sunbedItem2Duration": "1時間以上〜閉店まで",
     "swingItem": "ビーチのブランコ",
-    "swingItemDuration": "お子様向け",
+    "swingItemDuration": "ビーチで",
     "bodyMassageItem": "ボディマッサージ",
     "bodyMassageDuration": "60分",
     "footMassageItem": "フットマッサージ",

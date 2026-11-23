@@ -357,7 +357,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
                 <span class="price-name">{t('home.swingItem')}</span>
                 <span class="price-duration">{t('home.swingItemDuration')}</span>
               </div>
-              <span class="price-value price-empty"></span>
+              <strong class="price-value">{t('common.free')}</strong>
             </div>
           </div>
         </div>
@@ -1356,9 +1356,6 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     text-align: right;
   }
 
-  .price-empty {
-    width: 24px;
-  }
 
   @media (max-width: 768px) {
     .afternoon-section {
