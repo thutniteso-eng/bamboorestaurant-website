@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "Tables et chaises en bois sur le sable tout près de la mer sur la plage d'Ong Lang",
     "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang",
     "reviewsTitle": "Ce que disent nos clients",
-    "reviewsRating": "4,7 sur Google",
-    "reviewsAsOf": "en date de novembre 2026",
-    "reviewsCount": "700+ avis sur Google",
+    "reviewsRating": "sur Google",
+    "reviewsAsOf": "au mois de novembre 2026",
+    "reviewsCount": "700+ avis",
     "readGoogleMaps": "Lire les avis sur Google Maps",
     "readTripadvisor": "Lire les avis sur Tripadvisor"
   },
