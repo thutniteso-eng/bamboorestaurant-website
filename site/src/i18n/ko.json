@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -33,7 +33,12 @@
     "call": "전화 걸기",
     "quickBook": "예약",
     "illustrativePhoto": "참고용 이미지",
-    "free": "무료"
+    "free": "무료",
+    "footerHours": "영업 시간",
+    "footerContact": "연락처",
+    "footerLinks": "둘러보기",
+    "footerLanguages": "언어",
+    "goodToKnow": "알아두면 유용한 정보"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 푸꾸옥 옹랑 해변의 해산물 레스토랑",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "옹랑 해변의 파라솔과 나무 그늘 아래 놓인 쿠션 있는 원목 선베드",
     "hallPhotoAlt": "바다를 바라보며 정갈하게 세팅된 테이블이 있는 시원한 대나무 홀",
     "beachTablesPhotoAlt": "옹랑 해변 바닷가 모래사장 바로 위에 놓인 원목 테이블과 의자",
-    "pathToBeachPhotoAlt": "옹랑 해변의 Bamboo로 내려가는 나무 사이 돌계단"
+    "pathToBeachPhotoAlt": "옹랑 해변의 Bamboo로 내려가는 나무 사이 돌계단",
+    "reviewsTitle": "고객 후기",
+    "reviewsRating": "Google에서",
+    "reviewsAsOf": "2026년 11월 기준",
+    "reviewsCount": "700개 이상의 리뷰",
+    "readGoogleMaps": "Google 지도에서 리뷰 보기",
+    "readTripadvisor": "트립어드바이저에서 리뷰 보기"
   },
   "menu": {
     "metaTitle": "메뉴 및 가격 | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "알레르기, 유아용 의자, 기념일 등…",
     "submitBtn": "예약 확정하기",
     "submitting": "예약 요청 중...",
-    "successTitle": "예약 접수 완료",
+    "successTitle": "요청이 전송되었습니다",
     "successText": "감사합니다. 이메일 또는 WhatsApp으로 테이블 확정 안내를 드리겠습니다.",
     "codeLabel": "예약 코드:",
     "fallbackNotice": "도움이 필요하신가요? 0989 259 626 번으로 전화하시거나 WhatsApp으로 문의해 주세요.",
-    "freeNoDeposit": "예약은 무료이며 예약금이 필요하지 않습니다."
+    "freeNoDeposit": "예약은 무료이며 예약금이 필요하지 않습니다.",
+    "confirmNotice": "이메일 또는 WhatsApp으로 확정 안내를 드립니다",
+    "waCodeBtn": "WhatsApp으로 예약 코드 보내기",
+    "waCodeMsg": "안녕하세요 Bamboo Restaurant, 예약 코드는 {code}이며 일시는 {date} {time}입니다.",
+    "newBookingBtn": "추가 예약하기",
+    "validationSummary": "아래 강조 표시된 항목을 확인해 주세요.",
+    "errorName": "성함을 입력해 주세요(2자 이상).",
+    "errorPhone": "WhatsApp으로 연락 가능한 전화번호를 입력해 주세요.",
+    "errorDate": "올바른 날짜를 선택해 주세요.",
+    "errorRainy": "매년 6월 1일부터 8월 31일까지 우기 휴무입니다. 9월 1일부터 정성껏 모시겠습니다.",
+    "networkError": "요청을 전송하지 못했습니다. 다시 시도하시거나 WhatsApp으로 문의해 주세요.",
+    "waFallbackBtn": "WhatsApp으로 문의하기",
+    "waFallbackMsg": "안녕하세요 Bamboo Restaurant, 예약 문의드립니다: {name}, {phone}, {date} {time}, {guests}명, {area}.",
+    "retryBtn": "다시 시도"
   },
   "beach": {
     "metaTitle": "해변 & 휴식: 선베드 및 마사지 | Bamboo Restaurant Phu Quoc",

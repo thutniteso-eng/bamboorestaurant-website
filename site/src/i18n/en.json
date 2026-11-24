@@ -31,7 +31,12 @@
     "call": "Call",
     "quickBook": "Book",
     "illustrativePhoto": "Illustrative photo",
-    "free": "Free"
+    "free": "Free",
+    "footerHours": "Hours",
+    "footerContact": "Contact",
+    "footerLinks": "Explore",
+    "footerLanguages": "Languages",
+    "goodToKnow": "Good to know"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Seafood on Ong Lang Beach, Phu Quoc",
@@ -106,7 +111,13 @@
     "sunbedsPhotoAlt": "Cushioned wooden sunbeds under a parasol and trees on Ong Lang Beach",
     "hallPhotoAlt": "The open-air bamboo hall with set tables, looking out to the sea",
     "beachTablesPhotoAlt": "Wooden tables and chairs on the sand right by the sea at Ong Lang Beach",
-    "pathToBeachPhotoAlt": "Stone steps through the trees down to Bamboo on Ong Lang Beach"
+    "pathToBeachPhotoAlt": "Stone steps through the trees down to Bamboo on Ong Lang Beach",
+    "reviewsTitle": "What guests say",
+    "reviewsRating": "on Google",
+    "reviewsAsOf": "as of November 2026",
+    "reviewsCount": "700+ reviews",
+    "readGoogleMaps": "Read reviews on Google Maps",
+    "readTripadvisor": "Read reviews on Tripadvisor"
   },
   "menu": {
     "metaTitle": "Menu and prices | Bamboo Restaurant Phu Quoc",
@@ -141,11 +152,24 @@
     "notesPlaceholder": "Allergies, a high chair, a birthday…",
     "submitBtn": "Confirm reservation",
     "submitting": "Submitting reservation...",
-    "successTitle": "Booking received",
+    "successTitle": "Request sent",
     "successText": "Thank you. We will confirm your table by email or WhatsApp.",
     "codeLabel": "Your booking code:",
     "fallbackNotice": "Need help? Call 0989 259 626 or message us on WhatsApp.",
-    "freeNoDeposit": "Booking is free and needs no deposit."
+    "freeNoDeposit": "Booking is free and needs no deposit.",
+    "confirmNotice": "We will confirm by email or WhatsApp",
+    "waCodeBtn": "Message booking code on WhatsApp",
+    "waCodeMsg": "Hello Bamboo Restaurant, my booking code is {code} for {date} at {time}.",
+    "newBookingBtn": "Make another reservation",
+    "validationSummary": "Please check the highlighted fields below.",
+    "errorName": "Please enter your name (at least 2 characters).",
+    "errorPhone": "Please enter a phone number we can reach on WhatsApp.",
+    "errorDate": "Please select a valid date.",
+    "errorRainy": "The restaurant is closed for the annual rainy season from June 1 to August 31. We look forward to welcoming you from September 1.",
+    "networkError": "We could not send your request. Please try again or message us on WhatsApp.",
+    "waFallbackBtn": "Message us on WhatsApp",
+    "waFallbackMsg": "Hello Bamboo Restaurant, I would like to book a table: {name}, {phone}, {date} at {time}, {guests} guests, {area}.",
+    "retryBtn": "Try again"
   },
   "beach": {
     "metaTitle": "Beach and relax: sunbeds and massage | Bamboo Restaurant Phu Quoc",

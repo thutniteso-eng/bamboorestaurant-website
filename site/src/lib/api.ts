@@ -72,10 +72,15 @@ export const HIDDEN_CATEGORY_IDS = [11];
 // Photo rule lives in a plain JS module so tests/is-real-photo.test.mjs runs on Node 20.
 export { REAL_PHOTO_IDS, isRealPhoto, showPhoto } from './real-photo.mjs';
 
-// Default to staging API URL; can be overridden via PUBLIC_API_BASE env var
-export const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PUBLIC_API_BASE)
+// API base URL must be explicitly provided via PUBLIC_API_BASE in both CI and TLB builds
+const rawApiBase = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.PUBLIC_API_BASE)
   ? import.meta.env.PUBLIC_API_BASE
-  : (process.env.PUBLIC_API_BASE || 'https://staging.bamboorestaurant.vn/api/public/v1');
+  : process.env.PUBLIC_API_BASE;
+
+if (!rawApiBase) {
+  throw new Error('[Build Error] PUBLIC_API_BASE environment variable is required and missing.');
+}
+export const API_BASE = rawApiBase;
 
 export async function getMenu(lang: string = 'en'): Promise<MenuCategory[]> {
   const url = `${API_BASE}/menu?lang=${lang}`;
