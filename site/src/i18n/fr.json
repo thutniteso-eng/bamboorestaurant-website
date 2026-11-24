@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -33,7 +33,12 @@
     "call": "Appeler",
     "quickBook": "Réserver",
     "illustrativePhoto": "Photo d'illustration",
-    "free": "Gratuit"
+    "free": "Gratuit",
+    "footerHours": "Horaires",
+    "footerContact": "Contact",
+    "footerLinks": "Découvrir",
+    "footerLanguages": "Langues",
+    "goodToKnow": "Bon à savoir"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Fruits de mer sur la plage d'Ong Lang, Phu Quoc",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "Transats en bois matelassés sous un parasol et des arbres sur la plage d'Ong Lang",
     "hallPhotoAlt": "La salle en bambou ouverte avec des tables dressées, donnant sur la mer",
     "beachTablesPhotoAlt": "Tables et chaises en bois sur le sable tout près de la mer sur la plage d'Ong Lang",
-    "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang"
+    "pathToBeachPhotoAlt": "Marches en pierre à travers les arbres menant au Bamboo sur la plage d'Ong Lang",
+    "reviewsTitle": "Ce que disent nos clients",
+    "reviewsRating": "4,7 sur Google",
+    "reviewsAsOf": "en date de novembre 2026",
+    "reviewsCount": "700+ avis sur Google",
+    "readGoogleMaps": "Lire les avis sur Google Maps",
+    "readTripadvisor": "Lire les avis sur Tripadvisor"
   },
   "menu": {
     "metaTitle": "Menu et prix | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "Allergies, chaise haute, anniversaire…",
     "submitBtn": "Confirmer la réservation",
     "submitting": "Envoi de la réservation...",
-    "successTitle": "Réservation reçue",
+    "successTitle": "Demande envoyée",
     "successText": "Merci. Nous confirmerons votre table par e-mail ou WhatsApp.",
     "codeLabel": "Votre code de réservation :",
     "fallbackNotice": "Besoin d'aide ? Appelez le 0989 259 626 ou écrivez-nous sur WhatsApp.",
-    "freeNoDeposit": "La réservation est gratuite et ne nécessite aucun acompte."
+    "freeNoDeposit": "La réservation est gratuite et ne nécessite aucun acompte.",
+    "confirmNotice": "Nous confirmerons par e-mail ou WhatsApp",
+    "waCodeBtn": "Envoyer le code par WhatsApp",
+    "waCodeMsg": "Bonjour Bamboo Restaurant, mon code de réservation est {code} pour le {date} à {time}.",
+    "newBookingBtn": "Faire une autre réservation",
+    "validationSummary": "Veuillez vérifier les champs surlignés ci-dessous.",
+    "errorName": "Veuillez entrer votre nom (au moins 2 caractères).",
+    "errorPhone": "Veuillez entrer un numéro de téléphone joignable sur WhatsApp.",
+    "errorDate": "Veuillez choisir une date valide.",
+    "errorRainy": "Le restaurant est fermé pour la saison des pluies annuelle du 1er juin au 31 août. Au plaisir de vous accueillir dès le 1er septembre.",
+    "networkError": "Impossible d'envoyer votre demande. Veuillez réessayer ou nous écrire sur WhatsApp.",
+    "waFallbackBtn": "Écrivez-nous sur WhatsApp",
+    "waFallbackMsg": "Bonjour Bamboo Restaurant, je souhaite réserver une table : {name}, {phone}, le {date} à {time}, {guests} personnes, {area}.",
+    "retryBtn": "Réessayer"
   },
   "beach": {
     "metaTitle": "Plage et détente : transats et massages | Bamboo Restaurant Phu Quoc",
