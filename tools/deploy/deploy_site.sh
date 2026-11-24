@@ -22,6 +22,11 @@ if [ -z "$ACTION" ]; then
     exit 1
 fi
 
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && { [ "$ACTION" = "production" ] || [ "${2:-}" = "production" ]; }; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
+    exit 1
+fi
+
 REPO="thutniteso-eng/bamboorestaurant-website"
 DEPLOY_DIR="/home/bamboore/_deploy"
 TOKEN_FILE="${DEPLOY_DIR}/.github_token"
@@ -112,6 +117,11 @@ COMMIT_SHA="${2:-}"
 
 if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
     echo "ERROR: Invalid target '$TARGET'. Must be 'preview' or 'production'."
+    exit 1
+fi
+
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && [ "$TARGET" = "production" ]; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
     exit 1
 fi
 
@@ -256,6 +266,9 @@ if [ -n "$LOCAL_ZIP_PATH" ]; then
 
     META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" build-meta.json 2>/dev/null || true)
     if [ -z "$META_JSON" ]; then
+        META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" "./build-meta.json" 2>/dev/null || true)
+    fi
+    if [ -z "$META_JSON" ]; then
         echo "FATAL: build-meta.json not found inside '${LOCAL_ZIP_PATH}'."
         exit 1
     fi
@@ -266,13 +279,15 @@ try:
     data = json.load(sys.stdin)
     commit = str(data.get("commit", "")).strip()
     builder = str(data.get("builder", "")).strip()
-    print(f"{commit}\t{builder}")
+    env = str(data.get("env", "")).strip()
+    print(f"{commit}\t{builder}\t{env}")
 except Exception:
     pass
 ' 2>/dev/null || true)
 
     META_COMMIT=$(echo "$META_INFO" | cut -f1)
     META_BUILDER=$(echo "$META_INFO" | cut -f2)
+    META_ENV=$(echo "$META_INFO" | cut -f3)
 
     if [ "$META_BUILDER" != "local-tlb" ]; then
         echo "FATAL: build-meta.json 'builder' must be 'local-tlb', got '${META_BUILDER}'."
@@ -283,7 +298,15 @@ except Exception:
         echo "FATAL: build-meta.json commit (${META_COMMIT}) differs from target argument (${COMMIT_SHA})."
         exit 1
     fi
-    echo "Verified build-meta.json inside zip: commit ${META_COMMIT}, builder ${META_BUILDER}."
+
+    if [ "$TARGET" = "production" ] && [ "$META_ENV" != "production" ]; then
+        echo "FATAL: Target is 'production' but build-meta.json 'env' is '${META_ENV}'. Refusing deployment."
+        exit 1
+    elif [ "$TARGET" = "preview" ] && [ "$META_ENV" != "preview" ]; then
+        echo "FATAL: Target is 'preview' but build-meta.json 'env' is '${META_ENV}'. Refusing deployment."
+        exit 1
+    fi
+    echo "Verified build-meta.json inside zip: commit ${META_COMMIT}, builder ${META_BUILDER}, env ${META_ENV}."
 
     # 4. GitHub API provenance check: verify commit is on required branch
     # One call only: base = COMMIT_SHA, head = REQUIRED_BRANCH
@@ -511,6 +534,108 @@ if [ ! -f "${RELEASE_PATH}/index.html" ] || [ ! -f "${RELEASE_PATH}/robots.txt" 
     exit 1
 fi
 
+if [ ! -f "${RELEASE_PATH}/build-meta.json" ]; then
+    echo "FATAL: Unpacked release is missing build-meta.json."
+    rm -rf "$RELEASE_PATH"
+    exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# PRE-SWITCH UNPACK GUARDS
+# Verify build environment, indexability, and API configuration before modifying docroot
+# ------------------------------------------------------------------------------
+RELEASE_ENV=$(python3 -c '
+import sys, json
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    print(str(data.get("env", "")).strip())
+except Exception:
+    pass
+' "${RELEASE_PATH}/build-meta.json" 2>/dev/null || true)
+
+if [ "$TARGET" = "production" ]; then
+    # 1. Environment check
+    if [ "$RELEASE_ENV" != "production" ]; then
+        echo "FATAL: Target is 'production' but release build-meta.json 'env' is '${RELEASE_ENV}' (expected 'production'). Refusing switch."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 2. Robots.txt indexability checks
+    if ! grep -qE '^[[:space:]]*Allow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt does not contain 'Allow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt contains root 'Disallow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qi "Sitemap:" "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt is missing 'Sitemap:' directive."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 3. Index HTML indexability & canonical checks
+    if grep -qi "noindex" "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Production release index.html contains 'noindex'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -q 'rel="canonical" href="https://bamboorestaurant.vn' "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Production release index.html canonical link does not point to https://bamboorestaurant.vn."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 4. API endpoint checks (booking form and links)
+    if [ ! -f "${RELEASE_PATH}/book/index.html" ]; then
+        echo "FATAL: Production release is missing book/index.html."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -q 'data-api-base="https://bamboorestaurant.vn/api/public/v1"' "${RELEASE_PATH}/book/index.html"; then
+        echo "FATAL: Production release book/index.html does not point data-api-base to production API (https://bamboorestaurant.vn/api/public/v1)."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if grep -rq "staging\.bamboorestaurant\.vn/api" "${RELEASE_PATH}"; then
+        echo "FATAL: Production release files contain references to staging API (staging.bamboorestaurant.vn/api)."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+    echo "Pre-switch production release guards passed (env=production, indexable, valid canonical, production API)."
+
+else
+    # Preview environment checks
+    if [ "$RELEASE_ENV" != "preview" ]; then
+        echo "FATAL: Target is 'preview' but release build-meta.json 'env' is '${RELEASE_ENV}' (expected 'preview'). Refusing switch."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Preview release robots.txt does not contain root 'Disallow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qi "noindex" "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Preview release index.html does not contain 'noindex'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+    echo "Pre-switch preview release guards passed (env=preview, disallow root, noindex)."
+fi
+
 # Refuse server-executable or config files in release (item 3)
 FORBIDDEN_FILES=$(find "$RELEASE_PATH" -type f \( \
     -name '*.php' -o \
@@ -569,49 +694,74 @@ SMOKE_FAILED=0
 
 if [ "$TARGET" = "production" ]; then
     echo "================================================================================"
-    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Direct /site/ check)"
+    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Clean URL checks)"
     echo "================================================================================"
 
-    # 1. Check direct /site/index.html (must return HTTP 200)
-    direct_url="${SITE_URL}/site/index.html"
-    status=$(curl -s -o /dev/null -w "%{http_code}" "$direct_url" || true)
-    if [ "$status" = "200" ]; then
-        echo "  PASS: ${direct_url} -> HTTP 200"
+    # 1. Clean endpoint checks (HTTP 200)
+    for path in "/" "/menu/" "/book/" "/vi/" "/sitemap.xml"; do
+        url="${SITE_URL}${path}"
+        status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+        if [ "$status" = "200" ]; then
+            echo "  PASS: ${url} -> HTTP 200"
+        else
+            echo "  FAIL: ${url} -> HTTP ${status} (expected 200)"
+            SMOKE_FAILED=1
+        fi
+    done
+
+    # 2. Check /robots.txt directly
+    robots_content=$(curl -s "${SITE_URL}/robots.txt" || true)
+    if echo "$robots_content" | grep -qE '^[[:space:]]*Allow:[[:space:]]*/[[:space:]]*$'; then
+        echo "  PASS: /robots.txt contains 'Allow: /'"
     else
-        echo "  FAIL: ${direct_url} -> HTTP ${status} (expected 200)"
+        echo "  FAIL: /robots.txt does not contain 'Allow: /'"
         SMOKE_FAILED=1
     fi
 
-    # 2. Check /site/robots.txt directly
-    robots_content=$(curl -s "${SITE_URL}/site/robots.txt" || true)
-    if echo "$robots_content" | grep -q "Allow: /"; then
-        echo "  PASS: /site/robots.txt contains 'Allow: /'"
-    else
-        echo "  FAIL: /site/robots.txt does not contain 'Allow: /'"
-        SMOKE_FAILED=1
-    fi
-    if echo "$robots_content" | grep -q "Disallow: /"; then
-        echo "  FAIL: /site/robots.txt contains 'Disallow: /' in production"
+    if echo "$robots_content" | grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$'; then
+        echo "  FAIL: /robots.txt contains root 'Disallow: /' in production"
         SMOKE_FAILED=1
     else
-        echo "  PASS: /site/robots.txt does not contain 'Disallow: /'"
+        echo "  PASS: /robots.txt does not contain root 'Disallow: /'"
     fi
 
-    # 3. Verify no noindex in /site/index.html HTML
-    site_html=$(curl -s "${direct_url}" || true)
-    if echo "$site_html" | grep -i -q "noindex"; then
-        echo "  FAIL: /site/index.html contains 'noindex'"
-        SMOKE_FAILED=1
+    if echo "$robots_content" | grep -qi "Sitemap:"; then
+        echo "  PASS: /robots.txt contains 'Sitemap:' directive"
     else
-        echo "  PASS: /site/index.html contains NO 'noindex'"
+        echo "  FAIL: /robots.txt missing 'Sitemap:' directive"
+        SMOKE_FAILED=1
     fi
 
-    # 4. Check canonical domain on bamboorestaurant.vn
-    if echo "$site_html" | grep -q 'rel="canonical" href="https://bamboorestaurant.vn'; then
+    # 3. Verify no noindex and correct canonical on / (native bash matching to avoid SIGPIPE)
+    site_html=$(curl -s "${SITE_URL}/" || true)
+    if [[ "$site_html" == *"noindex"* ]]; then
+        echo "  FAIL: / contains 'noindex'"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: / contains NO 'noindex'"
+    fi
+
+    if [[ "$site_html" == *'rel="canonical" href="https://bamboorestaurant.vn'* ]]; then
         echo "  PASS: Canonical link correctly points to https://bamboorestaurant.vn"
     else
         echo "  FAIL: Canonical link does not point to https://bamboorestaurant.vn"
         SMOKE_FAILED=1
+    fi
+
+    # 4. Check /book/ API base configuration
+    book_html=$(curl -s "${SITE_URL}/book/" || true)
+    if [[ "$book_html" == *'data-api-base="https://bamboorestaurant.vn/api/public/v1"'* ]]; then
+        echo "  PASS: /book/ data-api-base correctly points to https://bamboorestaurant.vn/api/public/v1"
+    else
+        echo "  FAIL: /book/ data-api-base does not point to production API"
+        SMOKE_FAILED=1
+    fi
+
+    if [[ "$book_html" == *"staging.bamboorestaurant.vn/api"* ]]; then
+        echo "  FAIL: /book/ contains references to staging API"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: /book/ contains NO references to staging API"
     fi
 
 else
@@ -659,12 +809,39 @@ else
         echo "  FAIL: X-Robots-Tag header missing or does not contain 'noindex'"
         SMOKE_FAILED=1
     fi
+
+    # Test hook for verifying automatic rollback on preview (FORCE_SMOKE_FAIL=1)
+    if [ "${FORCE_SMOKE_FAIL:-0}" -eq 1 ]; then
+        echo "  FAIL [FORCED]: Simulated smoke test failure on ${TARGET} for rollback verification (FORCE_SMOKE_FAIL=1)"
+        SMOKE_FAILED=1
+    fi
 fi
 
 if [ "$SMOKE_FAILED" -ne 0 ]; then
     echo "================================================================================"
     echo " ERROR: One or more smoke tests failed!"
     echo "================================================================================"
+    echo "=== INITIATING AUTOMATIC ROLLBACK OF ${TARGET} ==="
+    PREV_RELEASE=$(ls -dt "${RELEASES_DIR}"/*/ 2>/dev/null | grep -v -F "${RELEASE_PATH}" | head -n 1 || true)
+    if [ -n "$PREV_RELEASE" ] && [ -d "$PREV_RELEASE" ]; then
+        PREV_SHA=$(basename "$PREV_RELEASE")
+        echo "Rolling back to previous release: ${PREV_SHA}..."
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a --delete \
+                  --exclude='.htaccess' \
+                  --exclude='.htpasswd' \
+                  "${PREV_RELEASE}/" "${DOCROOT}/"
+        else
+            find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
+            cp -a "${PREV_RELEASE}/." "${DOCROOT}/"
+        fi
+        echo "$PREV_SHA" > "$MARKER_FILE"
+        echo "Removing failed release ${RELEASE_PATH}..."
+        rm -rf "$RELEASE_PATH"
+        echo "Automatic rollback of ${TARGET} to ${PREV_SHA} completed successfully."
+    else
+        echo "CRITICAL: Automatic rollback failed - no previous release found in ${RELEASES_DIR}!"
+    fi
     exit 1
 fi
 

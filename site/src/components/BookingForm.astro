@@ -248,7 +248,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const timeSelect = form?.querySelector('#booking-time') as HTMLSelectElement | null;
       const dateHint = widget.querySelector('[data-date-hint]') as HTMLElement | null;
 
-      const apiBase = (widget as HTMLElement).dataset.apiBase || 'https://staging.bamboorestaurant.vn/api/public/v1';
+      const apiBase = ((widget as HTMLElement).dataset.apiBase || '').trim();
 
       // Set min / max date bounds (today ... +60 days in Vietnam time UTC+7)
       const now = new Date();
@@ -417,6 +417,12 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
         if (isRainySeason(date)) {
           showError('The restaurant is closed for the annual rainy season from June 1 to August 31. We look forward to welcoming you from September 1.');
+          return;
+        }
+
+        if (!apiBase) {
+          console.error('[Booking error] data-api-base is missing or empty.');
+          showError('Network error connecting to booking service. Please message us on WhatsApp or call us directly.');
           return;
         }
 
