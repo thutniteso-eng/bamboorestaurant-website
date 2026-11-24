@@ -8,6 +8,7 @@
 #
 
 set -euo pipefail
+export MSYS_NO_PATHCONV=1
 
 TARGET="${1:-}"
 if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
@@ -148,7 +149,12 @@ fi
 echo "--- Step 6: Mobile QA ---"
 npx astro preview --port 4321 &
 PREVIEW_PID=$!
-cleanup_server() { kill $PREVIEW_PID 2>/dev/null || true; }
+cleanup_server() {
+    kill $PREVIEW_PID 2>/dev/null || true
+    if command -v taskkill >/dev/null 2>&1; then
+        taskkill //F //PID $PREVIEW_PID 2>/dev/null || true
+    fi
+}
 trap cleanup_server EXIT
 
 for i in {1..30}; do
