@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -33,7 +33,12 @@
     "call": "拨打电话",
     "quickBook": "预订",
     "illustrativePhoto": "示意图片",
-    "free": "免费"
+    "free": "免费",
+    "footerHours": "营业时间",
+    "footerContact": "联系我们",
+    "footerLinks": "探索",
+    "footerLanguages": "语言",
+    "goodToKnow": "温馨提示"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — 富国岛翁琅海滩海鲜餐厅",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "翁朗海滩遮阳伞与树荫下的软垫木质日光躺椅",
     "hallPhotoAlt": "摆设整齐的通透竹楼大厅，凭栏远眺大海",
     "beachTablesPhotoAlt": "翁朗海滩海边沙滩上的木质桌椅",
-    "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶"
+    "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶",
+    "reviewsTitle": "宾客评价",
+    "reviewsRating": "Google 评分 4.7",
+    "reviewsAsOf": "截至 2026 年 11 月",
+    "reviewsCount": "Google 上 700+ 条评价",
+    "readGoogleMaps": "在 Google 地图上查看评价",
+    "readTripadvisor": "在 猫途鹰 (Tripadvisor) 上查看评价"
   },
   "menu": {
     "metaTitle": "菜单与价格 | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "食物过敏、儿童座椅、生日庆祝…",
     "submitBtn": "确认预订",
     "submitting": "正在提交预订...",
-    "successTitle": "已收到您的预订",
+    "successTitle": "预订申请已发送",
     "successText": "非常感谢。我们将通过电子邮件或WhatsApp向您确认桌位。",
     "codeLabel": "您的预订代码：",
     "fallbackNotice": "需要帮助？请致电 0989 259 626 或在WhatsApp上联系我们。",
-    "freeNoDeposit": "预订免费，无需定金。"
+    "freeNoDeposit": "预订免费，无需定金。",
+    "confirmNotice": "我们将通过电子邮件或 WhatsApp 确认预订",
+    "waCodeBtn": "通过 WhatsApp 发送预订代码",
+    "waCodeMsg": "您好 Bamboo Restaurant，我的预订代码是 {code}，预订日期为 {date} {time}。",
+    "newBookingBtn": "进行其他预订",
+    "validationSummary": "请检查下方标红的信息。",
+    "errorName": "请输入您的姓名（至少 2 个字符）。",
+    "errorPhone": "请输入可通过 WhatsApp 联系到的电话号码。",
+    "errorDate": "请选择有效日期。",
+    "errorRainy": "餐厅将于 6 月 1 日至 8 月 31 日雨季期间暂停营业。期待从 9 月 1 日起再次欢迎您的光临。",
+    "networkError": "无法发送您的预订申请。请重试或通过 WhatsApp 与我们联系。",
+    "waFallbackBtn": "通过 WhatsApp 联系我们",
+    "waFallbackMsg": "您好 Bamboo Restaurant，我想预订座位：{name}，{phone}，{date} {time}，{guests} 位，{area}。",
+    "retryBtn": "重试"
   },
   "beach": {
     "metaTitle": "海滩与休闲：躺椅与按摩 | Bamboo Restaurant Phu Quoc",

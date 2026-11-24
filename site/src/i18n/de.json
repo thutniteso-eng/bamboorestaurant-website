@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -33,7 +33,12 @@
     "call": "Anrufen",
     "quickBook": "Reservieren",
     "illustrativePhoto": "Beispielfoto",
-    "free": "Kostenlos"
+    "free": "Kostenlos",
+    "footerHours": "Öffnungszeiten",
+    "footerContact": "Kontakt",
+    "footerLinks": "Entdecken",
+    "footerLanguages": "Sprachen",
+    "goodToKnow": "Gut zu wissen"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Meeresfrüchte am Ong Lang Strand, Phu Quoc",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "Gepolsterte Holz-Sonnenliegen unter einem Sonnenschirm und Bäumen am Strand von Ong Lang",
     "hallPhotoAlt": "Der luftige Bambussaal mit eingedeckten Tischen und Blick auf das Meer",
     "beachTablesPhotoAlt": "Holztische und -stühle im Sand direkt am Meer am Strand von Ong Lang",
-    "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang"
+    "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang",
+    "reviewsTitle": "Gästebewertungen",
+    "reviewsRating": "4,7 auf Google",
+    "reviewsAsOf": "Stand November 2026",
+    "reviewsCount": "700+ Bewertungen auf Google",
+    "readGoogleMaps": "Bewertungen auf Google Maps lesen",
+    "readTripadvisor": "Bewertungen auf Tripadvisor lesen"
   },
   "menu": {
     "metaTitle": "Speisekarte und Preise | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "Allergien, ein Kinderstuhl, ein Geburtstag…",
     "submitBtn": "Reservierung bestätigen",
     "submitting": "Reservierung wird gesendet...",
-    "successTitle": "Reservierung eingegangen",
+    "successTitle": "Anfrage gesendet",
     "successText": "Vielen Dank. Wir werden Ihren Tisch per E-Mail oder WhatsApp bestätigen.",
     "codeLabel": "Ihr Reservierungscode:",
     "fallbackNotice": "Brauchen Sie Hilfe? Rufen Sie 0989 259 626 an oder schreiben Sie uns auf WhatsApp.",
-    "freeNoDeposit": "Die Reservierung ist kostenlos und erfordert keine Anzahlung."
+    "freeNoDeposit": "Die Reservierung ist kostenlos und erfordert keine Anzahlung.",
+    "confirmNotice": "Wir bestätigen per E-Mail oder WhatsApp",
+    "waCodeBtn": "Buchungscode per WhatsApp senden",
+    "waCodeMsg": "Hallo Bamboo Restaurant, mein Buchungscode lautet {code} für den {date} um {time} Uhr.",
+    "newBookingBtn": "Weitere Reservierung vornehmen",
+    "validationSummary": "Bitte überprüfen Sie die markierten Felder unten.",
+    "errorName": "Bitte geben Sie Ihren Namen ein (mindestens 2 Zeichen).",
+    "errorPhone": "Bitte geben Sie eine Telefonnummer an, unter der wir Sie auf WhatsApp erreichen können.",
+    "errorDate": "Bitte wählen Sie ein gültiges Datum.",
+    "errorRainy": "Das Restaurant ist während der jährlichen Regenzeit vom 1. Juni bis 31. August geschlossen. Wir freuen uns darauf, Sie ab dem 1. September begrüßen zu dürfen.",
+    "networkError": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder schreiben Sie uns per WhatsApp.",
+    "waFallbackBtn": "Schreiben Sie uns per WhatsApp",
+    "waFallbackMsg": "Hallo Bamboo Restaurant, ich möchte einen Tisch reservieren: {name}, {phone}, {date} um {time} Uhr, {guests} Gäste, {area}.",
+    "retryBtn": "Erneut versuchen"
   },
   "beach": {
     "metaTitle": "Strand und Entspannung: Sonnenliegen und Massage | Bamboo Restaurant Phu Quoc",

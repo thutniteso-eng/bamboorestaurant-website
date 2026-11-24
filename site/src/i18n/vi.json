@@ -31,7 +31,12 @@
     "call": "Gọi điện",
     "quickBook": "Đặt bàn",
     "illustrativePhoto": "Ảnh minh hoạ",
-    "free": "Miễn phí"
+    "free": "Miễn phí",
+    "footerHours": "Giờ mở cửa",
+    "footerContact": "Liên hệ",
+    "footerLinks": "Khám phá",
+    "footerLanguages": "Ngôn ngữ",
+    "goodToKnow": "Thông tin hữu ích"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Hải sản trên bãi biển Ông Lang, Phú Quốc",
@@ -106,7 +111,13 @@
     "sunbedsPhotoAlt": "Ghế nằm gỗ có đệm dưới ô dù và tán cây trên bãi Ông Lang",
     "hallPhotoAlt": "Sảnh tre thoáng với bàn đã bày, nhìn ra biển",
     "beachTablesPhotoAlt": "Bàn ghế gỗ trên cát sát mép biển Ông Lang",
-    "pathToBeachPhotoAlt": "Bậc đá giữa hàng cây dẫn xuống Bamboo trên bãi Ông Lang"
+    "pathToBeachPhotoAlt": "Bậc đá giữa hàng cây dẫn xuống Bamboo trên bãi Ông Lang",
+    "reviewsTitle": "Đánh giá từ thực khách",
+    "reviewsRating": "4,7 trên Google",
+    "reviewsAsOf": "tính đến 11/2026",
+    "reviewsCount": "700+ đánh giá trên Google",
+    "readGoogleMaps": "Xem đánh giá trên Google Maps",
+    "readTripadvisor": "Xem đánh giá trên Tripadvisor"
   },
   "menu": {
     "metaTitle": "Thực đơn và giá | Bamboo Restaurant Phú Quốc",
@@ -141,11 +152,24 @@
     "notesPlaceholder": "Dị ứng, ghế trẻ em, sinh nhật…",
     "submitBtn": "Xác nhận đặt bàn",
     "submitting": "Đang gửi thông tin đặt bàn...",
-    "successTitle": "Đã nhận yêu cầu đặt bàn",
+    "successTitle": "Đã gửi yêu cầu",
     "successText": "Cảm ơn quý khách. Chúng tôi sẽ xác nhận bàn qua email hoặc WhatsApp.",
     "codeLabel": "Mã đặt bàn của bạn:",
     "fallbackNotice": "Cần hỗ trợ? Gọi 0989 259 626 hoặc nhắn qua WhatsApp / Zalo.",
-    "freeNoDeposit": "Đặt bàn miễn phí và không cần đặt cọc."
+    "freeNoDeposit": "Đặt bàn miễn phí và không cần đặt cọc.",
+    "confirmNotice": "Chúng tôi sẽ xác nhận qua email hoặc WhatsApp",
+    "waCodeBtn": "Nhắn mã đặt bàn qua WhatsApp",
+    "waCodeMsg": "Xin chào Bamboo Restaurant, mã đặt bàn của tôi là {code} ngày {date} lúc {time}.",
+    "newBookingBtn": "Đặt bàn khác",
+    "validationSummary": "Vui lòng kiểm tra lại các mục được đánh dấu bên dưới.",
+    "errorName": "Vui lòng nhập họ và tên (ít nhất 2 ký tự).",
+    "errorPhone": "Vui lòng nhập số điện thoại có thể liên hệ qua WhatsApp.",
+    "errorDate": "Vui lòng chọn ngày hợp lệ.",
+    "errorRainy": "Nhà hàng đóng cửa nghỉ mùa mưa hàng năm từ ngày 1/6 đến 31/8. Rất hân hạnh được đón tiếp quý khách từ ngày 1/9.",
+    "networkError": "Không thể gửi yêu cầu của quý khách. Vui lòng thử lại hoặc nhắn tin qua WhatsApp.",
+    "waFallbackBtn": "Nhắn tin qua WhatsApp",
+    "waFallbackMsg": "Xin chào Bamboo Restaurant, tôi muốn đặt bàn: {name}, {phone}, ngày {date} lúc {time}, {guests} khách, {area}.",
+    "retryBtn": "Thử lại"
   },
   "beach": {
     "metaTitle": "Bãi biển và thư giãn: ghế tắm nắng, massage | Bamboo Restaurant Phú Quốc",
