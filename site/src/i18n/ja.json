@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "オンランビーチの海辺の砂浜に置かれた木製のテーブルと椅子",
     "pathToBeachPhotoAlt": "木々の間を通ってオンランビーチのBambooへと下る石段",
     "reviewsTitle": "お客様の声",
-    "reviewsRating": "Googleで4.7",
+    "reviewsRating": "Googleで",
     "reviewsAsOf": "2026年11月時点",
-    "reviewsCount": "Googleで700件以上のクチコミ",
+    "reviewsCount": "700件以上のクチコミ",
     "readGoogleMaps": "Googleマップでクチコミを読む",
     "readTripadvisor": "トリップアドバイザーでクチコミを読む"
   },

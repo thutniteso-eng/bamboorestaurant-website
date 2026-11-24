@@ -211,7 +211,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     <!-- Row 4: Email (Full width) -->
     <div class="form-field full-width" data-field-group="email">
       <label for="booking-email" class="field-label">
-        {t('book.emailLabel')} <span class="optional-badge">({t('book.emailLabel').includes('optional') ? '' : 'optional'})</span>
+        {t('book.emailLabel')}
       </label>
       <input
         type="email"
@@ -801,7 +801,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: #059669;
+    background: var(--teal, #0B6E6E);
     color: #FFFFFF;
     font-size: 13.5px;
     font-weight: 600;
@@ -809,11 +809,13 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     border-radius: var(--radius-pill, 999px);
     text-decoration: none;
     transition: background 0.15s ease;
+    min-height: 44px;
+    box-sizing: border-box;
   }
 
   .btn-wa-fallback:hover,
   .btn-wa-fallback:focus-visible {
-    background: #047857;
+    background: var(--teal-dk, #08494A);
   }
 
   /* Form Action */
@@ -996,17 +998,18 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
     font-size: 15px;
     font-weight: 600;
     color: #FFFFFF;
-    background: #059669;
+    background: var(--teal, #0B6E6E);
     padding: 10px 20px;
     border-radius: var(--radius-pill, 999px);
     text-decoration: none;
     transition: background 0.15s ease;
     min-height: 44px;
+    box-sizing: border-box;
   }
 
   .btn-wa-code:hover,
   .btn-wa-code:focus-visible {
-    background: #047857;
+    background: var(--teal-dk, #08494A);
   }
 
   .btn-reset-booking {

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "옹랑 해변 바닷가 모래사장 바로 위에 놓인 원목 테이블과 의자",
     "pathToBeachPhotoAlt": "옹랑 해변의 Bamboo로 내려가는 나무 사이 돌계단",
     "reviewsTitle": "고객 후기",
-    "reviewsRating": "Google 평점 4.7",
+    "reviewsRating": "Google에서",
     "reviewsAsOf": "2026년 11월 기준",
-    "reviewsCount": "Google 리뷰 700개 이상",
+    "reviewsCount": "700개 이상의 리뷰",
     "readGoogleMaps": "Google 지도에서 리뷰 보기",
     "readTripadvisor": "트립어드바이저에서 리뷰 보기"
   },

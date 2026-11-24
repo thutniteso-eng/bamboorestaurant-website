@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "Holztische und -stühle im Sand direkt am Meer am Strand von Ong Lang",
     "pathToBeachPhotoAlt": "Steintreppe durch die Bäume hinunter zum Bamboo am Strand von Ong Lang",
     "reviewsTitle": "Gästebewertungen",
-    "reviewsRating": "4,7 auf Google",
-    "reviewsAsOf": "Stand November 2026",
-    "reviewsCount": "700+ Bewertungen auf Google",
+    "reviewsRating": "auf Google",
+    "reviewsAsOf": "Stand: November 2026",
+    "reviewsCount": "700+ Bewertungen",
     "readGoogleMaps": "Bewertungen auf Google Maps lesen",
     "readTripadvisor": "Bewertungen auf Tripadvisor lesen"
   },

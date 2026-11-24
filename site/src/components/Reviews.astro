@@ -20,11 +20,8 @@ const { rating, reviewCount, googleMapsUrl, tripadvisorUrl, quotes = [] } = revi
       <h2 class="section-title reviews-title">{t('home.reviewsTitle')}</h2>
 
       <div class="rating-highlight">
+        <span class="score-val">{rating}</span>
         <div class="rating-stars" aria-hidden="true">★★★★★</div>
-        <div class="rating-score">
-          <span class="score-val">{rating}</span>
-          <span class="score-scale">/ 5</span>
-        </div>
       </div>
 
       <p class="reviews-meta">
@@ -109,23 +106,12 @@ const { rating, reviewCount, googleMapsUrl, tripadvisorUrl, quotes = [] } = revi
     letter-spacing: 2px;
   }
 
-  .rating-score {
-    font-weight: 700;
-    color: var(--ink);
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-  }
-
   .score-val {
-    font-size: 32px;
+    font-size: 36px;
+    font-weight: 700;
     line-height: 1;
+    color: var(--ink);
     font-family: var(--font-heading, inherit);
-  }
-
-  .score-scale {
-    font-size: 16px;
-    color: var(--muted);
   }
 
   .reviews-meta {

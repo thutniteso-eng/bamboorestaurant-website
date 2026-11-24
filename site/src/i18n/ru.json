@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "Деревянные столы и стулья на песке у самого моря на пляже Онг Ланг",
     "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг",
     "reviewsTitle": "Отзывы гостей",
-    "reviewsRating": "4,7 на Google",
-    "reviewsAsOf": "по состоянию на ноябрь 2026",
-    "reviewsCount": "700+ отзывов на Google",
+    "reviewsRating": "в Google",
+    "reviewsAsOf": "по состоянию на ноябрь 2026 г.",
+    "reviewsCount": "700+ отзывов",
     "readGoogleMaps": "Читать отзывы на Google Maps",
     "readTripadvisor": "Читать отзывы на Tripadvisor"
   },
