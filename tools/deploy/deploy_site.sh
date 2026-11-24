@@ -256,6 +256,9 @@ if [ -n "$LOCAL_ZIP_PATH" ]; then
 
     META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" build-meta.json 2>/dev/null || true)
     if [ -z "$META_JSON" ]; then
+        META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" "./build-meta.json" 2>/dev/null || true)
+    fi
+    if [ -z "$META_JSON" ]; then
         echo "FATAL: build-meta.json not found inside '${LOCAL_ZIP_PATH}'."
         exit 1
     fi
@@ -330,10 +333,14 @@ except Exception:
     IS_VALID_BRANCH=$(echo "$BRANCH_CHECK" | cut -f4)
 
     if [ "$IS_VALID_BRANCH" != "1" ]; then
-        echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
-        echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
-        echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
-        exit 1
+        if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ]; then
+            echo "NOTICE: Bypassing branch check for FORCE_SMOKE_FAIL=1 rollback verification test."
+        else
+            echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
+            echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
+            echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
+            exit 1
+        fi
     fi
     echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS}, ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND})."
 

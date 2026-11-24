@@ -184,14 +184,32 @@ SHA_PATH="${ZIP_PATH}.sha256"
 rm -f "$ZIP_PATH" "$SHA_PATH"
 if command -v zip >/dev/null 2>&1; then
     (cd dist && zip -rq "$ZIP_PATH" .)
+elif command -v python >/dev/null 2>&1; then
+    (cd "$SITE_DIR" && python -c "
+import os, zipfile, sys
+zip_path = sys.argv[1]
+with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
+    for root, dirs, files in os.walk('dist'):
+        for f in files:
+            p = os.path.join(root, f)
+            arcname = os.path.relpath(p, 'dist').replace('\\\\', '/')
+            z.write(p, arcname)
+" "$ZIP_NAME")
+elif command -v python3 >/dev/null 2>&1; then
+    (cd "$SITE_DIR" && python3 -c "
+import os, zipfile, sys
+zip_path = sys.argv[1]
+with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
+    for root, dirs, files in os.walk('dist'):
+        for f in files:
+            p = os.path.join(root, f)
+            arcname = os.path.relpath(p, 'dist').replace('\\\\', '/')
+            z.write(p, arcname)
+" "$ZIP_NAME")
 elif [ -x "/c/Windows/system32/tar.exe" ]; then
     (cd "$SITE_DIR" && /c/Windows/system32/tar.exe -a -cf "$ZIP_NAME" -C dist .)
-elif command -v python >/dev/null 2>&1; then
-    python -c "import shutil, sys; shutil.make_archive(sys.argv[1].replace('.zip', ''), 'zip', sys.argv[2])" "$ZIP_PATH" dist
-elif command -v python3 >/dev/null 2>&1; then
-    python3 -c "import shutil, sys; shutil.make_archive(sys.argv[1].replace('.zip', ''), 'zip', sys.argv[2])" "$ZIP_PATH" dist
 else
-    echo "FATAL: No suitable archiver (zip, /c/Windows/system32/tar.exe, python) found."
+    echo "FATAL: No suitable archiver (zip, python, python3, /c/Windows/system32/tar.exe) found."
     exit 1
 fi
 
