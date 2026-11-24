@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -33,7 +33,12 @@
     "call": "Позвонить",
     "quickBook": "Забронировать",
     "illustrativePhoto": "Фото для иллюстрации",
-    "free": "Бесплатно"
+    "free": "Бесплатно",
+    "footerHours": "Часы работы",
+    "footerContact": "Контакты",
+    "footerLinks": "Навигация",
+    "footerLanguages": "Языки",
+    "goodToKnow": "Полезная информация"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — Морепродукты на пляже Ong Lang, Phu Quoc",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "Деревянные шезлонги с подушками под зонтом и деревьями на пляже Онг Ланг",
     "hallPhotoAlt": "Открытый бамбуковый зал с накрытыми столами и видом на море",
     "beachTablesPhotoAlt": "Деревянные столы и стулья на песке у самого моря на пляже Онг Ланг",
-    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг"
+    "pathToBeachPhotoAlt": "Каменные ступени среди деревьев, ведущие к Bamboo на пляже Онг Ланг",
+    "reviewsTitle": "Отзывы гостей",
+    "reviewsRating": "4,7 на Google",
+    "reviewsAsOf": "по состоянию на ноябрь 2026",
+    "reviewsCount": "700+ отзывов на Google",
+    "readGoogleMaps": "Читать отзывы на Google Maps",
+    "readTripadvisor": "Читать отзывы на Tripadvisor"
   },
   "menu": {
     "metaTitle": "Меню и цены | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "Аллергии, детский стульчик, день рождения…",
     "submitBtn": "Подтвердить бронирование",
     "submitting": "Отправка бронирования...",
-    "successTitle": "Бронирование получено",
+    "successTitle": "Запрос отправлен",
     "successText": "Спасибо. Мы подтвердим ваш столик по электронной почте или в WhatsApp.",
     "codeLabel": "Ваш код бронирования:",
     "fallbackNotice": "Нужна помощь? Позвоните по телефону 0989 259 626 или напишите нам в WhatsApp.",
-    "freeNoDeposit": "Бронирование бесплатное и не требует депозита."
+    "freeNoDeposit": "Бронирование бесплатное и не требует депозита.",
+    "confirmNotice": "Мы подтвердим бронирование по эл. почте или WhatsApp",
+    "waCodeBtn": "Отправить код бронирования в WhatsApp",
+    "waCodeMsg": "Здравствуйте, Bamboo Restaurant! Мой код бронирования {code} на {date} в {time}.",
+    "newBookingBtn": "Сделать другое бронирование",
+    "validationSummary": "Пожалуйста, проверьте выделенные поля ниже.",
+    "errorName": "Пожалуйста, введите ваше имя (минимум 2 символа).",
+    "errorPhone": "Пожалуйста, введите номер телефона, доступный в WhatsApp.",
+    "errorDate": "Пожалуйста, выберите корректную дату.",
+    "errorRainy": "Ресторан закрыт на ежегодный сезон дождей с 1 июня по 31 августа. Будем рады приветствовать вас с 1 сентября.",
+    "networkError": "Не удалось отправить запрос. Пожалуйста, попробуйте еще раз или напишите нам в WhatsApp.",
+    "waFallbackBtn": "Написать нам в WhatsApp",
+    "waFallbackMsg": "Здравствуйте, Bamboo Restaurant! Хочу забронировать стол: {name}, {phone}, {date} в {time}, гостей: {guests}, {area}.",
+    "retryBtn": "Повторить попытку"
   },
   "beach": {
     "metaTitle": "Пляж и отдых: шезлонги и массаж | Bamboo Restaurant Phu Quoc",

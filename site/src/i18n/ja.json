@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "adb7c30a05039a5b2d5faf3ff10e24a532413fccc7eabe5da3c213c966583dfc",
+  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -33,7 +33,12 @@
     "call": "電話をかける",
     "quickBook": "予約",
     "illustrativePhoto": "イメージ写真",
-    "free": "無料"
+    "free": "無料",
+    "footerHours": "営業時間",
+    "footerContact": "お問い合わせ",
+    "footerLinks": "ご案内",
+    "footerLanguages": "言語",
+    "goodToKnow": "知っておくと便利なこと"
   },
   "home": {
     "metaTitle": "Bamboo Restaurant — フーコック島オンランビーチのシーフード",
@@ -108,7 +113,13 @@
     "sunbedsPhotoAlt": "オンランビーチのパラソルと木陰の下に置かれたクッション付き木製サンベッド",
     "hallPhotoAlt": "海を見渡す、テーブルが整えられた開放的な竹造りのホール",
     "beachTablesPhotoAlt": "オンランビーチの海辺の砂浜に置かれた木製のテーブルと椅子",
-    "pathToBeachPhotoAlt": "木々の間を通ってオンランビーチのBambooへと下る石段"
+    "pathToBeachPhotoAlt": "木々の間を通ってオンランビーチのBambooへと下る石段",
+    "reviewsTitle": "お客様の声",
+    "reviewsRating": "Googleで4.7",
+    "reviewsAsOf": "2026年11月時点",
+    "reviewsCount": "Googleで700件以上のクチコミ",
+    "readGoogleMaps": "Googleマップでクチコミを読む",
+    "readTripadvisor": "トリップアドバイザーでクチコミを読む"
   },
   "menu": {
     "metaTitle": "メニューと料金 | Bamboo Restaurant Phu Quoc",
@@ -143,11 +154,24 @@
     "notesPlaceholder": "アレルギー、お子様用チェア、記念日など…",
     "submitBtn": "予約を確定する",
     "submitting": "予約を送信中...",
-    "successTitle": "予約を受け付けました",
+    "successTitle": "リクエストを送信しました",
     "successText": "ありがとうございます。メールまたはWhatsAppにてお席の確定をご連絡いたします。",
     "codeLabel": "予約コード：",
     "fallbackNotice": "ご不明な点がございましたら、0989 259 626 にお電話いただくか、WhatsAppでお問い合わせください。",
-    "freeNoDeposit": "予約は無料で、デポジットは不要です。"
+    "freeNoDeposit": "予約は無料で、デポジットは不要です。",
+    "confirmNotice": "メールまたはWhatsAppにて確認のご連絡をいたします",
+    "waCodeBtn": "予約コードをWhatsAppで送信",
+    "waCodeMsg": "こんにちはBamboo Restaurant、予約コードは{code}、日時は{date} {time}です。",
+    "newBookingBtn": "別の予約をする",
+    "validationSummary": "下記の強調表示された項目をご確認ください。",
+    "errorName": "お名前を入力してください（2文字以上）。",
+    "errorPhone": "WhatsAppで連絡可能な電話番号を入力してください。",
+    "errorDate": "有効な日付を選択してください。",
+    "errorRainy": "6月1日から8月31日までの雨季期間中は休業しております。9月1日より皆様のお越しをお待ちしております。",
+    "networkError": "リクエストを送信できませんでした。もう一度お試しいただくか、WhatsAppでお問い合わせください。",
+    "waFallbackBtn": "WhatsAppでお問い合わせ",
+    "waFallbackMsg": "こんにちはBamboo Restaurant、予約を希望します：{name}、{phone}、{date} {time}、{guests}名、{area}。",
+    "retryBtn": "再試行"
   },
   "beach": {
     "metaTitle": "ビーチ＆リラックス：サンベッドとマッサージ | Bamboo Restaurant Phu Quoc",

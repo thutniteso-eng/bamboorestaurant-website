@@ -75,9 +75,10 @@ echo "  PUBLIC_SITE_URL=${PUBLIC_SITE_URL}"
 echo "--- Step 1: npm ci ---"
 npm ci
 
-# 4. i18n check
-echo "--- Step 2: i18n verification ---"
+# 4. i18n & unit tests check
+echo "--- Step 2: i18n & unit tests verification ---"
 npm run i18n:check
+npm test
 
 # 5. Build static site
 echo "--- Step 3: Astro build ---"
