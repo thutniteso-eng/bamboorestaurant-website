@@ -182,7 +182,18 @@ ZIP_PATH="${SITE_DIR}/${ZIP_NAME}"
 SHA_PATH="${ZIP_PATH}.sha256"
 
 rm -f "$ZIP_PATH" "$SHA_PATH"
-(cd dist && zip -rq "$ZIP_PATH" .)
+if command -v zip >/dev/null 2>&1; then
+    (cd dist && zip -rq "$ZIP_PATH" .)
+elif [ -x "/c/Windows/system32/tar.exe" ]; then
+    /c/Windows/system32/tar.exe -a -cf "$ZIP_PATH" -C dist .
+elif command -v python >/dev/null 2>&1; then
+    python -c "import shutil, sys; shutil.make_archive(sys.argv[1].replace('.zip', ''), 'zip', sys.argv[2])" "$ZIP_PATH" dist
+elif command -v python3 >/dev/null 2>&1; then
+    python3 -c "import shutil, sys; shutil.make_archive(sys.argv[1].replace('.zip', ''), 'zip', sys.argv[2])" "$ZIP_PATH" dist
+else
+    echo "FATAL: No suitable archiver (zip, /c/Windows/system32/tar.exe, python) found."
+    exit 1
+fi
 
 # Compute SHA256 (format: <hash>  <filename>)
 if command -v sha256sum >/dev/null 2>&1; then

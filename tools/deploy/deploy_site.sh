@@ -796,34 +796,38 @@ else
         echo "  FAIL: X-Robots-Tag header missing or does not contain 'noindex'"
         SMOKE_FAILED=1
     fi
+
+    # Test hook for verifying automatic rollback on preview (FORCE_SMOKE_FAIL=1)
+    if [ "${FORCE_SMOKE_FAIL:-0}" -eq 1 ]; then
+        echo "  FAIL [FORCED]: Simulated smoke test failure on ${TARGET} for rollback verification (FORCE_SMOKE_FAIL=1)"
+        SMOKE_FAILED=1
+    fi
 fi
 
 if [ "$SMOKE_FAILED" -ne 0 ]; then
     echo "================================================================================"
     echo " ERROR: One or more smoke tests failed!"
     echo "================================================================================"
-    if [ "$TARGET" = "production" ]; then
-        echo "=== INITIATING AUTOMATIC ROLLBACK OF PRODUCTION ==="
-        PREV_RELEASE=$(ls -dt "${RELEASES_DIR}"/*/ 2>/dev/null | grep -v -F "${RELEASE_PATH}" | head -n 1 || true)
-        if [ -n "$PREV_RELEASE" ] && [ -d "$PREV_RELEASE" ]; then
-            PREV_SHA=$(basename "$PREV_RELEASE")
-            echo "Rolling back to previous release: ${PREV_SHA}..."
-            if command -v rsync >/dev/null 2>&1; then
-                rsync -a --delete \
-                      --exclude='.htaccess' \
-                      --exclude='.htpasswd' \
-                      "${PREV_RELEASE}/" "${DOCROOT}/"
-            else
-                find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
-                cp -a "${PREV_RELEASE}/." "${DOCROOT}/"
-            fi
-            echo "$PREV_SHA" > "$MARKER_FILE"
-            echo "Removing failed release ${RELEASE_PATH}..."
-            rm -rf "$RELEASE_PATH"
-            echo "Automatic rollback to ${PREV_SHA} completed successfully."
+    echo "=== INITIATING AUTOMATIC ROLLBACK OF ${TARGET} ==="
+    PREV_RELEASE=$(ls -dt "${RELEASES_DIR}"/*/ 2>/dev/null | grep -v -F "${RELEASE_PATH}" | head -n 1 || true)
+    if [ -n "$PREV_RELEASE" ] && [ -d "$PREV_RELEASE" ]; then
+        PREV_SHA=$(basename "$PREV_RELEASE")
+        echo "Rolling back to previous release: ${PREV_SHA}..."
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a --delete \
+                  --exclude='.htaccess' \
+                  --exclude='.htpasswd' \
+                  "${PREV_RELEASE}/" "${DOCROOT}/"
         else
-            echo "CRITICAL: Automatic rollback failed - no previous release found in ${RELEASES_DIR}!"
+            find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
+            cp -a "${PREV_RELEASE}/." "${DOCROOT}/"
         fi
+        echo "$PREV_SHA" > "$MARKER_FILE"
+        echo "Removing failed release ${RELEASE_PATH}..."
+        rm -rf "$RELEASE_PATH"
+        echo "Automatic rollback of ${TARGET} to ${PREV_SHA} completed successfully."
+    else
+        echo "CRITICAL: Automatic rollback failed - no previous release found in ${RELEASES_DIR}!"
     fi
     exit 1
 fi
