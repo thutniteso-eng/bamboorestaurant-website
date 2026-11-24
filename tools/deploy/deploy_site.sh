@@ -22,6 +22,11 @@ if [ -z "$ACTION" ]; then
     exit 1
 fi
 
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && { [ "$ACTION" = "production" ] || [ "${2:-}" = "production" ]; }; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
+    exit 1
+fi
+
 REPO="thutniteso-eng/bamboorestaurant-website"
 DEPLOY_DIR="/home/bamboore/_deploy"
 TOKEN_FILE="${DEPLOY_DIR}/.github_token"
@@ -112,6 +117,11 @@ COMMIT_SHA="${2:-}"
 
 if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
     echo "ERROR: Invalid target '$TARGET'. Must be 'preview' or 'production'."
+    exit 1
+fi
+
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && [ "$TARGET" = "production" ]; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
     exit 1
 fi
 
@@ -333,14 +343,10 @@ except Exception:
     IS_VALID_BRANCH=$(echo "$BRANCH_CHECK" | cut -f4)
 
     if [ "$IS_VALID_BRANCH" != "1" ]; then
-        if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ]; then
-            echo "NOTICE: Bypassing branch check for FORCE_SMOKE_FAIL=1 rollback verification test."
-        else
-            echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
-            echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
-            echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
-            exit 1
-        fi
+        echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
+        echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
+        echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
+        exit 1
     fi
     echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS}, ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND})."
 
