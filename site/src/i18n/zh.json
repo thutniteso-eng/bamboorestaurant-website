@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "ffc1a3ec232678b28fadaf6b247185f4b4c67e0f1047f6cd121757d86d6ffc63",
+  "_source_en_sha": "b6782f8f29fed7ebc832b3c809d3ca6f3d78848540a46341d430d7bfda9682a8",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -115,9 +115,9 @@
     "beachTablesPhotoAlt": "翁朗海滩海边沙滩上的木质桌椅",
     "pathToBeachPhotoAlt": "穿过林间通向翁朗海滩Bamboo餐厅的石阶",
     "reviewsTitle": "宾客评价",
-    "reviewsRating": "Google 评分 4.7",
+    "reviewsRating": "在 Google 上",
     "reviewsAsOf": "截至 2026 年 11 月",
-    "reviewsCount": "Google 上 700+ 条评价",
+    "reviewsCount": "700+ 条评价",
     "readGoogleMaps": "在 Google 地图上查看评价",
     "readTripadvisor": "在 猫途鹰 (Tripadvisor) 上查看评价"
   },
