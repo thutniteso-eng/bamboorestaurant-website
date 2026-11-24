@@ -51,6 +51,7 @@ error_log
 *.sql.gz
 *.tar.gz
 *.zip
+*.sha256
 *.apk
 *.create
 /download/
