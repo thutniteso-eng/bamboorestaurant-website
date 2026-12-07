@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
 interface Props {
@@ -21,7 +22,8 @@ const faqs = [
   },
   {
     q: t('questions.qDeposit'),
-    a: t('questions.aDeposit')
+    a: t('questions.aDeposit'),
+    hasFestiveNote: true
   },
   {
     q: t('questions.qTakeaway'),
@@ -76,7 +78,10 @@ const faqs = [
               </span>
             </summary>
             <div class="faq-answer">
-              <p>{item.a}</p>
+              <p>
+                {item.a}
+                {item.hasFestiveNote && <FestiveDepositNote lang={currentLocale} block={true} />}
+              </p>
             </div>
           </details>
         ))}
@@ -86,6 +91,7 @@ const faqs = [
         <h2 class="cta-title">{t('common.bookTable')}</h2>
         <p class="cta-text">
           {t('questions.aDeposit')}
+          <FestiveDepositNote lang={currentLocale} block={true} />
         </p>
         <div class="cta-actions">
           <a href={getLocalizedPath('/book', currentLocale)} class="btn btn-primary">{t('common.bookTable')}</a>

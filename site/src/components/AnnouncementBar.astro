@@ -1,0 +1,148 @@
+---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+import { getFestivePeriod, FESTIVE_P2_START_MS, FESTIVE_P3_START_MS } from '@/lib/festive-date.mjs';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+
+const buildPeriod = getFestivePeriod();
+const isPreview = process.env.PUBLIC_SITE_ENV === 'preview';
+const festiveUrl = getLocalizedPath('/festive-2026/', currentLocale);
+---
+
+<div
+  class="festive-bar"
+  id="festiveAnnouncementBar"
+  hidden={buildPeriod === 'p3'}
+  data-period={buildPeriod}
+  data-bar1={t('festive.bar1')}
+  data-bar2={t('festive.bar2')}
+>
+  <div class="container festive-bar-inner">
+    <a href={festiveUrl} class="festive-bar-link" data-festive-bar-link>
+      {buildPeriod === 'p2' ? t('festive.bar2') : t('festive.bar1')}
+    </a>
+  </div>
+</div>
+
+{isPreview ? (
+  <script
+    is:inline
+    define:vars={{ p2Start: FESTIVE_P2_START_MS, p3Start: FESTIVE_P3_START_MS }}
+  >
+    (function () {
+      function parseVnTs(s) {
+        if (!s) return null;
+        var n = String(s).trim();
+        if (!n) return null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(n)) {
+          n = n + 'T00:00:00+07:00';
+        } else if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(n)) {
+          n = n.replace(' ', 'T');
+          if (n.length === 16) n += ':00';
+          n += '+07:00';
+        }
+        var ms = Date.parse(n);
+        return isFinite(ms) ? ms : null;
+      }
+      var q = new URLSearchParams(window.location.search).get('now');
+      var ms = parseVnTs(q);
+      if (ms === null) ms = Date.now();
+      var p = ms >= p3Start ? 'p3' : (ms >= p2Start ? 'p2' : 'p1');
+      window.__BAMBOO_FESTIVE_PERIOD = p;
+      var bar = document.getElementById('festiveAnnouncementBar');
+      if (bar) {
+        bar.setAttribute('data-period', p);
+        if (p === 'p3') {
+          bar.hidden = true;
+        } else {
+          bar.hidden = false;
+          var link = bar.querySelector('[data-festive-bar-link]');
+          if (link) {
+            link.textContent = p === 'p2' ? (bar.dataset.bar2 || '') : (bar.dataset.bar1 || '');
+          }
+        }
+      }
+    })();
+  </script>
+) : (
+  <script
+    is:inline
+    define:vars={{ p2Start: FESTIVE_P2_START_MS, p3Start: FESTIVE_P3_START_MS }}
+  >
+    (function () {
+      var ms = Date.now();
+      var p = ms >= p3Start ? 'p3' : (ms >= p2Start ? 'p2' : 'p1');
+      window.__BAMBOO_FESTIVE_PERIOD = p;
+      var bar = document.getElementById('festiveAnnouncementBar');
+      if (bar) {
+        bar.setAttribute('data-period', p);
+        if (p === 'p3') {
+          bar.hidden = true;
+        } else {
+          bar.hidden = false;
+          var link = bar.querySelector('[data-festive-bar-link]');
+          if (link) {
+            link.textContent = p === 'p2' ? (bar.dataset.bar2 || '') : (bar.dataset.bar1 || '');
+          }
+        }
+      }
+    })();
+  </script>
+)}
+
+<style>
+  .festive-bar {
+    background: var(--teal-dk, #08494A);
+    color: #FFFFFF;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    position: relative;
+    z-index: 55;
+    min-height: 44px;
+  }
+
+  .festive-bar[hidden] {
+    display: none !important;
+  }
+
+  .festive-bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .festive-bar-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 4px;
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: break-word;
+  }
+
+  .festive-bar-link:hover,
+  .festive-bar-link:focus-visible {
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 768px) {
+    .festive-bar-link {
+      font-size: 13px;
+      padding: 8px 0;
+    }
+  }
+</style>

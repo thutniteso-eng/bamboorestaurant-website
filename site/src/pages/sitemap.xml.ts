@@ -8,6 +8,7 @@ const pages = [
   '',
   'menu',
   'book',
+  'festive-2026/',
   'beach',
   'family',
   'getting-here',
@@ -39,7 +40,7 @@ export const GET: APIRoute = () => {
     <loc>${loc}</loc>
     <lastmod>${dateStr}</lastmod>
     <changefreq>daily</changefreq>
-    <priority>${page === '' ? '1.0' : page === 'menu' || page === 'book' ? '0.9' : '0.8'}</priority>
+    <priority>${page === '' ? '1.0' : page === 'menu' || page === 'book' || page === 'festive-2026/' ? '0.9' : '0.8'}</priority>
 ${alternates}
   </url>`);
     }

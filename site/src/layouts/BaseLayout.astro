@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import AnnouncementBar from '@/components/AnnouncementBar.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import QuickActionBar from '@/components/QuickActionBar.astro';
@@ -96,11 +97,59 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
     )}
   </head>
   <body>
-    <Header currentLang={currentLocale} transparent={transparent} />
-    <main id="main-content">
-      <slot />
-    </main>
+    <AnnouncementBar lang={currentLocale} />
+    <div class="layout-header-main">
+      <Header currentLang={currentLocale} transparent={transparent} />
+      <main id="main-content">
+        <slot />
+      </main>
+    </div>
     <Footer currentLang={currentLocale} />
     <QuickActionBar currentLang={currentLocale} />
+    <script is:inline>
+      (function () {
+        var p = window.__BAMBOO_FESTIVE_PERIOD || 'p1';
+        document.querySelectorAll('[data-festive-deposit-wrap]').forEach(function (el) {
+          if (p === 'p3') {
+            el.hidden = true;
+          } else {
+            el.hidden = false;
+            var txt = el.querySelector('[data-festive-deposit-text]');
+            if (txt) txt.textContent = p === 'p2' ? (el.dataset.dep2 || '') : (el.dataset.dep1 || '');
+          }
+        });
+        document.querySelectorAll('[data-festive-root]').forEach(function (root) {
+          root.setAttribute('data-period', p);
+          var grid = root.querySelector('[data-festive-cards-grid]');
+          if (grid) grid.setAttribute('data-period', p);
+          var finalBanner = root.querySelector('[data-festive-final-banner]');
+          if (finalBanner) finalBanner.hidden = (p !== 'p3');
+          var ended = root.querySelector('[data-xmas-ended]');
+          if (ended) ended.hidden = (p !== 'p2');
+          var heroActions = root.querySelector('[data-festive-hero-actions]');
+          if (heroActions) heroActions.hidden = (p === 'p3');
+          var bottomCta = root.querySelector('[data-festive-bottom-cta]');
+          if (bottomCta) bottomCta.hidden = (p === 'p3');
+          var xmasCta = root.querySelector('[data-cta-scope="xmas"]');
+          if (xmasCta) xmasCta.hidden = (p !== 'p1');
+          var nyCta = root.querySelector('[data-cta-scope="ny"]');
+          if (nyCta) nyCta.hidden = (p === 'p3');
+          root.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
+            cta.hidden = (p === 'p3');
+            var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
+            if (targetUrl) cta.href = targetUrl;
+          });
+        });
+      })();
+    </script>
   </body>
 </html>
+
+<style>
+  .layout-header-main {
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+</style>
