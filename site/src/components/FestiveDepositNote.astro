@@ -1,0 +1,67 @@
+---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+import { getFestivePeriod } from '@/lib/festive-date.mjs';
+
+interface Props {
+  lang?: string;
+  variant?: 'default' | 'on-dark';
+  block?: boolean;
+}
+
+const { lang = DEFAULT_LOCALE, variant = 'default', block = false } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+const buildPeriod = getFestivePeriod();
+const festiveUrl = getLocalizedPath('/festive-2026/', currentLocale);
+---
+
+<span
+  class={`festive-deposit-wrap ${variant === 'on-dark' ? 'is-on-dark' : ''} ${block ? 'is-block' : ''}`}
+  hidden={buildPeriod === 'p3'}
+  data-festive-deposit-wrap
+  data-dep1={t('festive.dep1')}
+  data-dep2={t('festive.dep2')}
+>
+  <a href={festiveUrl} class="festive-deposit-link" data-festive-deposit-text>
+    {buildPeriod === 'p2' ? t('festive.dep2') : t('festive.dep1')}
+  </a>
+</span>
+
+<style>
+  .festive-deposit-wrap[hidden] {
+    display: none !important;
+  }
+
+  .festive-deposit-wrap.is-block {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .festive-deposit-link {
+    display: inline-block;
+    padding: 3px 0;
+    min-height: 24px;
+    font-size: inherit;
+    line-height: 1.5;
+    font-weight: 500;
+    color: var(--teal-dk, #08494A);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .festive-deposit-link:hover,
+  .festive-deposit-link:focus-visible {
+    color: var(--teal, #0B6E6E);
+  }
+
+  .festive-deposit-wrap.is-on-dark .festive-deposit-link {
+    color: #FFFFFF;
+    opacity: 0.95;
+  }
+
+  .festive-deposit-wrap.is-on-dark .festive-deposit-link:hover,
+  .festive-deposit-wrap.is-on-dark .festive-deposit-link:focus-visible {
+    color: #FFFFFF;
+    opacity: 1;
+  }
+</style>
