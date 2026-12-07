@@ -410,7 +410,7 @@
     "progSlot1": "17:00 – 18:00 · Hoàng hôn (khoảng 17:45–17:50): đón khách tại bàn trên cát hoặc khu nhà tre với thức uống chào mừng.",
     "nyHighlight": "🥂 Riêng tối 31/12 và 01/01: thức uống chào mừng của mỗi khách người lớn là một ly vang sủi để nâng ly đón hoàng hôn cuối cùng của 2026 hoặc đầu tiên của 2027 (trẻ em và khách không uống rượu dùng mocktail).",
     "depositTitle": "Đặt cọc: 500.000đ/người lớn",
-    "depositL1": "Trừ thẳng vào hóa đơn.",
+    "depositL1": "Trừ thẳng vào hóa đơn. Trẻ em không cần cọc.",
     "depositL2": "Thanh toán tại nhà hàng, chuyển khoản, hoặc nhờ lễ tân khách sạn chuyển giúp.",
     "depositL3": "Bàn được xác nhận khi nhà hàng nhận cọc.",
     "faqGroupBooking": "Đặt bàn",
@@ -420,6 +420,8 @@
     "waCartHeader": "Chào Bamboo! Tôi muốn đặt bàn {evening}.\nNgười lớn: {adults} · Trẻ em: {kids}\nSet menu:",
     "waCartSetLine": "- {name} × {count} khách",
     "waCartNone": "- chưa chọn",
-    "waCartFooter": "Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\nNhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!"
+    "waCartFooter": "Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\nNhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!",
+    "lblGuestOne": "khách",
+    "waCartSetLineOne": "- {name} × {count} khách"
   }
 }

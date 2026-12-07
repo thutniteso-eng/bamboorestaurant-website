@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2836f3d3a4d45d8cb90ac3eaeac331d550e92b0a0e3d7044d54f1b3d80809363",
+  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -412,7 +412,7 @@
     "progSlot1": "17:00 – 18:00 · 선셋 (17:45–17:50경): 모래사장 또는 대나무 홀 테이블에서 웰컴 드링크와 함께 석양 감상.",
     "nyHighlight": "🥂 12월 31일과 1월 1일 한정: 모든 성인 고객에게 2026년 마지막 석양 또는 2027년 첫 석양을 기념하는 스파클링 와인 1잔 제공(어린이 및 비음주 고객은 목테일).",
     "depositTitle": "예약금: 성인 1인당 500,000동",
-    "depositL1": "최종 계산서에서 전액 차감됩니다.",
+    "depositL1": "최종 계산서에서 전액 차감됩니다. 어린이는 예약금이 없습니다.",
     "depositL2": "레스토랑 현장 결제, 계좌이체 또는 호텔 리셉션을 통해 납부하실 수 있습니다.",
     "depositL3": "예약금 입금 확인 후 좌석이 확정됩니다.",
     "faqGroupBooking": "예약 안내",
@@ -422,6 +422,8 @@
     "waCartHeader": "안녕하세요 Bamboo! {evening} 예약 원합니다.\n성인: {adults} · 어린이: {kids}\n세트 메뉴:",
     "waCartSetLine": "- {name} × {count}명",
     "waCartNone": "- 미선택",
-    "waCartFooter": "성함: …\n도착 시간: …\n좌석(모래사장 / 대나무 홀): …\n알레르기: …\n예약 확정 및 예약금 안내 부탁드립니다. 감사합니다!"
+    "waCartFooter": "성함: …\n도착 시간: …\n좌석(모래사장 / 대나무 홀): …\n알레르기: …\n예약 확정 및 예약금 안내 부탁드립니다. 감사합니다!",
+    "lblGuestOne": "명",
+    "waCartSetLineOne": "- {name} × {count}명"
   }
 }

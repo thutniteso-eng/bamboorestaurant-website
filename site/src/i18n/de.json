@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2836f3d3a4d45d8cb90ac3eaeac331d550e92b0a0e3d7044d54f1b3d80809363",
+  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -412,7 +412,7 @@
     "progSlot1": "17:00 – 18:00 · Sonnenuntergang (ca. 17:45–17:50): Ankommen am Tisch im Sand oder im Bambuspavillon mit Begrüßungsgetränk.",
     "nyHighlight": "🥂 Nur am 31. Dezember und 1. Januar: Jeder Erwachsene erhält zur Begrüßung ein Glas Sekt auf den letzten Sonnenuntergang 2026 bzw. den ersten 2027 (Mocktail für Kinder und Nicht-Alkoholtrinker).",
     "depositTitle": "Anzahlung: 500.000 ₫ pro Erwachsenem",
-    "depositL1": "Wird von Ihrer Gesamtrechnung abgezogen.",
+    "depositL1": "Wird von Ihrer Gesamtrechnung abgezogen. Kinder: keine Anzahlung.",
     "depositL2": "Zahlung im Restaurant, per Banküberweisung oder über die Hotelrezeption.",
     "depositL3": "Ihr Tisch ist nach Eingang der Anzahlung bestätigt.",
     "faqGroupBooking": "Reservierung",
@@ -422,6 +422,8 @@
     "waCartHeader": "Hallo Bamboo! Ich möchte für {evening} reservieren.\nErwachsene: {adults} · Kinder: {kids}\nSet-Menüs:",
     "waCartSetLine": "- {name} × {count} Gäste",
     "waCartNone": "- noch nicht gewählt",
-    "waCartFooter": "Name: …\nAnkunftszeit: …\nBereich (Sand / Bambuspavillon): …\nAllergien: …\nBitte bestätigen Sie und senden Sie uns die Anzahlungsdetails. Danke!"
+    "waCartFooter": "Name: …\nAnkunftszeit: …\nBereich (Sand / Bambuspavillon): …\nAllergien: …\nBitte bestätigen Sie und senden Sie uns die Anzahlungsdetails. Danke!",
+    "lblGuestOne": "Gast",
+    "waCartSetLineOne": "- {name} × {count} Gast"
   }
 }

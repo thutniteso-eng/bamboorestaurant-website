@@ -57,8 +57,7 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(en.homeCardCta, 'See the festive programme');
   assert.equal(en.ctaChooseSets, 'Choose your set menu');
   assert.equal(en.depositTitle, 'Deposit: 500,000₫ per adult');
-  assert.equal(en.depositL1, 'Deducted from your final bill.');
-  assert.equal(en.depositL1.includes('Kids'), false);
+  assert.equal(en.depositL1, 'Deducted from your final bill. Kids: no deposit.');
 
   const vi = JSON.parse(fs.readFileSync(new URL('vi.json', i18nDir), 'utf8')).festive;
   assert.equal(vi.homeCardTitle1, '🎄 Giáng Sinh & Năm mới bên biển');
@@ -69,8 +68,7 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(vi.homeCardCta, 'Xem chương trình');
   assert.equal(vi.ctaChooseSets, 'Chọn set & đặt bàn');
   assert.equal(vi.depositTitle, 'Đặt cọc: 500.000đ/người lớn');
-  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn.');
-  assert.equal(vi.depositL1.includes('Trẻ em'), false);
+  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn. Trẻ em không cần cọc.');
 
   const requiredSetNames = [
     'Ong Lang Classic',

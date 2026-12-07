@@ -590,11 +590,13 @@ for (const vp of VIEWPORTS) {
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barHidden: !!document.getElementById('festiveAnnouncementBar')?.hidden,
       bookingBarHidden: !!document.querySelector('[data-festive-booking-bar]')?.hidden,
+      heroPriceHidden: !!document.querySelector('[data-festive-hero-price]')?.hidden,
+      qtyRowsHidden: [...document.querySelectorAll('[data-set-qty-row]')].every(el => el.hidden || getComputedStyle(el).display === 'none'),
       finalVisible: !document.querySelector('[data-festive-final-banner]')?.hidden,
       finalText: document.querySelector('[data-festive-final-text]')?.textContent?.trim() || '',
       allCtasHidden: [...document.querySelectorAll('[data-festive-cta]')].every(el => el.hidden || getComputedStyle(el).display === 'none')
     }));
-    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
+    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.heroPriceHidden || !p3.qtyRowsHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
       fail('festive-now', 'preview p3', JSON.stringify(p3));
     }
 
@@ -686,8 +688,8 @@ for (const vp of VIEWPORTS) {
         "Hi Bamboo! I'd like to book New Year's Eve · Thu 31 Dec.\n" +
         'Adults: 3 · Kids: 1\n' +
         'Set menus:\n' +
-        '- Set 1 – Ong Lang Classic × 1 guests\n' +
-        '- Set 3 – Lobster Sharing (min. 2 guests) × 2 guests\n' +
+        '- Set 1 – Ong Lang Classic × 1 guest\n' +
+        '- Set 3 – Lobster Sharing × 2 guests\n' +
         'Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\n' +
         'Please confirm and send the deposit details. Thank you!'
     },
@@ -698,7 +700,7 @@ for (const vp of VIEWPORTS) {
         'Người lớn: 3 · Trẻ em: 1\n' +
         'Set menu:\n' +
         '- Set 1 – Ong Lang Classic × 1 khách\n' +
-        '- Set 3 – Lobster Sharing (min. 2 guests) × 2 khách\n' +
+        '- Set 3 – Lobster Sharing × 2 khách\n' +
         'Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\n' +
         'Nhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!'
     }

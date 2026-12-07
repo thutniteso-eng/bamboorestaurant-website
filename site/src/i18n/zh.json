@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2836f3d3a4d45d8cb90ac3eaeac331d550e92b0a0e3d7044d54f1b3d80809363",
+  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -412,7 +412,7 @@
     "progSlot1": "17:00 – 18:00 · 日落时光（约 17:45–17:50）：在沙滩或竹厅餐桌享用迎宾饮品，静赏日落。",
     "nyHighlight": "🥂 仅限12月31日与1月1日：每位成人迎宾饮品均为一杯起泡酒，共敬2026年最后一场或2027年第一场海上日落（儿童及不饮酒宾客提供无酒精鸡尾酒）。",
     "depositTitle": "定金：每位成人 500,000越南盾",
-    "depositL1": "将从最终账单中直接抵扣。",
+    "depositL1": "将从最终账单中直接抵扣。儿童无需定金。",
     "depositL2": "可到店支付、银行转账，或请酒店前台代为转账。",
     "depositL3": "收到定金后即确认留桌。",
     "faqGroupBooking": "预订须知",
@@ -422,6 +422,8 @@
     "waCartHeader": "您好 Bamboo！我想预订 {evening}。\n成人：{adults} · 儿童：{kids}\n套餐：",
     "waCartSetLine": "- {name} × {count}位",
     "waCartNone": "- 尚未选择",
-    "waCartFooter": "姓名：…\n到店时间：…\n座位（沙滩 / 竹厅）：…\n过敏备注：…\n请帮忙确认并发送定金信息，谢谢！"
+    "waCartFooter": "姓名：…\n到店时间：…\n座位（沙滩 / 竹厅）：…\n过敏备注：…\n请帮忙确认并发送定金信息，谢谢！",
+    "lblGuestOne": "位",
+    "waCartSetLineOne": "- {name} × {count}位"
   }
 }

@@ -135,6 +135,13 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
           }
           var heroActions = root.querySelector('[data-festive-hero-actions]');
           if (heroActions) heroActions.hidden = (p === 'p3');
+          var heroPrice = root.querySelector('[data-festive-hero-price]');
+          if (heroPrice) heroPrice.hidden = (p === 'p3');
+          root.querySelectorAll('[data-set-qty-row]').forEach(function (row) {
+            row.hidden = (p === 'p3');
+          });
+          var bookingBar = root.querySelector('[data-festive-booking-bar]');
+          if (bookingBar) bookingBar.hidden = (p === 'p3');
           var bottomCta = root.querySelector('[data-festive-bottom-cta]');
           if (bottomCta) bottomCta.hidden = (p === 'p3');
           var xmasCta = root.querySelector('[data-cta-scope="xmas"]');

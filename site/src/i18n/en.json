@@ -410,7 +410,7 @@
     "progSlot1": "17:00 – 18:00 · Sunset (around 17:45–17:50): settle into your table on the sand or in the bamboo hall with a welcome drink.",
     "nyHighlight": "🥂 Only on 31 December and 1 January: every adult's welcome drink is a glass of sparkling wine to toast the last sunset of 2026 or the first of 2027 (mocktail for kids and non-drinkers).",
     "depositTitle": "Deposit: 500,000₫ per adult",
-    "depositL1": "Deducted from your final bill.",
+    "depositL1": "Deducted from your final bill. Kids: no deposit.",
     "depositL2": "Pay at the restaurant, by bank transfer, or through your hotel reception.",
     "depositL3": "Your table is confirmed once we receive the deposit.",
     "faqGroupBooking": "Booking",
@@ -420,6 +420,8 @@
     "waCartHeader": "Hi Bamboo! I'd like to book {evening}.\nAdults: {adults} · Kids: {kids}\nSet menus:",
     "waCartSetLine": "- {name} × {count} guests",
     "waCartNone": "- not chosen yet",
-    "waCartFooter": "Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\nPlease confirm and send the deposit details. Thank you!"
+    "waCartFooter": "Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\nPlease confirm and send the deposit details. Thank you!",
+    "lblGuestOne": "guest",
+    "waCartSetLineOne": "- {name} × {count} guest"
   }
 }

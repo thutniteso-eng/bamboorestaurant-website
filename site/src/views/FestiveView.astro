@@ -74,74 +74,75 @@ const waAllUrl = waHref(t('festive.waAll'));
 const waNyUrl = waHref(t('festive.waNy'));
 
 const included14 = t('festive.setIncluded14');
+const cleanEnSetTitle = (s: string) => s.replace(/\s*\(min\.\s*2\s*guests\)/i, '').trim();
 const sets = [
   {
     id: 'set1',
     title: t('festive.set1Title'),
-    enTitle: tEn('festive.set1Title'),
+    enTitle: cleanEnSetTitle(tEn('festive.set1Title')),
     price: t('festive.set1Price'),
     main: t('festive.set1Main'),
     included: included14,
     drink: t('festive.set1Drink'),
     portion: t('festive.set1Portion'),
     dish: dish16,
-    illustrative: dish16 ? !isRealPhoto(dish16) : false,
+    illustrative: Boolean(dish16 && dish16.image_url && !isRealPhoto(dish16)),
     minGuests: 1,
     stepFromZero: 1
   },
   {
     id: 'set2',
     title: t('festive.set2Title'),
-    enTitle: tEn('festive.set2Title'),
+    enTitle: cleanEnSetTitle(tEn('festive.set2Title')),
     price: t('festive.set2Price'),
     main: t('festive.set2Main'),
     included: included14,
     drink: t('festive.set2Drink'),
     portion: t('festive.set2Portion'),
     dish: dish16,
-    illustrative: dish16 ? !isRealPhoto(dish16) : false,
+    illustrative: Boolean(dish16 && dish16.image_url && !isRealPhoto(dish16)),
     minGuests: 1,
     stepFromZero: 1
   },
   {
     id: 'set3',
     title: t('festive.set3Title'),
-    enTitle: tEn('festive.set3Title'),
+    enTitle: cleanEnSetTitle(tEn('festive.set3Title')),
     price: t('festive.set3Price'),
     main: t('festive.set3Main'),
     included: included14,
     drink: t('festive.set3Drink'),
     portion: t('festive.set3Portion'),
     dish: dish18,
-    illustrative: dish18 ? !isRealPhoto(dish18) : true,
+    illustrative: Boolean(dish18 && dish18.image_url && !isRealPhoto(dish18)),
     minGuests: 2,
     stepFromZero: 2
   },
   {
     id: 'set4',
     title: t('festive.set4Title'),
-    enTitle: tEn('festive.set4Title'),
+    enTitle: cleanEnSetTitle(tEn('festive.set4Title')),
     price: t('festive.set4Price'),
     main: t('festive.set4Main'),
     included: included14,
     drink: t('festive.set4Drink'),
     portion: t('festive.set4Portion'),
     dish: dish18,
-    illustrative: dish18 ? !isRealPhoto(dish18) : true,
+    illustrative: Boolean(dish18 && dish18.image_url && !isRealPhoto(dish18)),
     minGuests: 1,
     stepFromZero: 1
   },
   {
     id: 'set5',
     title: t('festive.set5Title'),
-    enTitle: tEn('festive.set5Title'),
+    enTitle: cleanEnSetTitle(tEn('festive.set5Title')),
     price: t('festive.set5Price'),
     main: t('festive.set5Main'),
     included: t('festive.set5Included'),
     drink: t('festive.set5Drink'),
     portion: t('festive.set5Portion'),
     dish: dish31,
-    illustrative: dish31 ? !isRealPhoto(dish31) : true,
+    illustrative: Boolean(dish31 && dish31.image_url && !isRealPhoto(dish31)),
     minGuests: 1,
     stepFromZero: 1
   }
@@ -224,7 +225,9 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
             <p class="festive-date-line">{t('festive.datesNy')}</p>
           </div>
 
-          <p class="festive-hero-price">{t('festive.homeCardPrice')}</p>
+          <p class="festive-hero-price" hidden={buildPeriod === 'p3'} data-festive-hero-price>
+            {t('festive.homeCardPrice')}
+          </p>
 
           <div class="festive-hero-actions" hidden={buildPeriod === 'p3'} data-festive-hero-actions>
             <a href="#sets" class="btn btn-primary festive-cta-btn">
@@ -324,21 +327,23 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
             >
               <div class="set-photo-wrap">
                 {s.dish && s.dish.image_url ? (
-                  <Image
-                    src={s.dish.image_url}
-                    alt={s.title}
-                    width={600}
-                    height={450}
-                    loading="lazy"
-                    class="set-photo"
-                  />
+                  <>
+                    <Image
+                      src={s.dish.image_url}
+                      alt={s.title}
+                      width={600}
+                      height={450}
+                      loading="lazy"
+                      class="set-photo"
+                    />
+                    {s.illustrative && (
+                      <span class="set-photo-tag">{t('festive.photoIllustrative')}</span>
+                    )}
+                  </>
                 ) : (
                   <div class="set-photo-fallback">
                     <span>{s.title}</span>
                   </div>
-                )}
-                {s.illustrative && (
-                  <span class="set-photo-tag">{t('festive.photoIllustrative')}</span>
                 )}
               </div>
 
@@ -409,11 +414,13 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
           data-festive-booking-bar
           data-wa-header={t('festive.waCartHeader')}
           data-wa-set-line={t('festive.waCartSetLine')}
+          data-wa-set-line-one={t('festive.waCartSetLineOne')}
           data-wa-none={t('festive.waCartNone')}
           data-wa-footer={t('festive.waCartFooter')}
           data-summary-none={t('festive.summaryNone')}
           data-summary-prefix={t('festive.summaryPrefix')}
           data-lbl-guests={t('festive.lblGuests')}
+          data-lbl-guest-one={t('festive.lblGuestOne')}
         >
           <h3 class="booking-bar-title">{t('festive.barTitle')}</h3>
 
@@ -539,31 +546,32 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
       <section class="festive-contact" aria-label={t('festive.contactLabel')}>
         <div class="contact-box">
           <p class="contact-line">{t('festive.gettingHereText')}</p>
-          <p class="contact-line contact-links-row">
-            <span class="contact-label-text">{t('festive.contactLabel')}:</span>{' '}
-            <a
-              href="https://wa.me/84989259626"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="contact-link"
-            >
-              WhatsApp
-            </a>
-            <span class="contact-sep" aria-hidden="true">·</span>
-            <a
-              href="https://zalo.me/0989259626"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="contact-link"
-            >
-              Zalo
-            </a>
-            <span class="contact-sep" aria-hidden="true">·</span>
-            <a href="tel:+84989259626" class="contact-link">
-              {phoneDisplay}
-            </a>
-            <span class="contact-sep" aria-hidden="true">·</span>
-            <a href={getLocalizedPath('/getting-here/', currentLocale)} class="contact-link">
+          <div class="contact-actions-wrap">
+            <span class="contact-label-text">{t('festive.contactLabel')}:</span>
+            <div class="contact-chips">
+              <a
+                href="https://wa.me/84989259626"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="contact-chip"
+              >
+                WhatsApp
+              </a>
+              <a
+                href="https://zalo.me/0989259626"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="contact-chip"
+              >
+                Zalo
+              </a>
+              <a href="tel:+84989259626" class="contact-chip">
+                {phoneDisplay}
+              </a>
+            </div>
+          </div>
+          <p class="contact-gh-row">
+            <a href={getLocalizedPath('/getting-here/', currentLocale)} class="contact-gh-link">
               {t('nav.gettingHere')} →
             </a>
           </p>
@@ -674,7 +682,8 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
 
       function buildMessage(eveningText) {
         var hdrTpl = bar.getAttribute('data-wa-header') || '';
-        var lineTpl = bar.getAttribute('data-wa-set-line') || '';
+        var lineTplMany = bar.getAttribute('data-wa-set-line') || '';
+        var lineTplOne = bar.getAttribute('data-wa-set-line-one') || lineTplMany;
         var noneText = bar.getAttribute('data-wa-none') || '- not chosen yet';
         var ftrTpl = bar.getAttribute('data-wa-footer') || '';
 
@@ -686,6 +695,7 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
         var chosen = setState.filter(function (s) { return s.qty > 0; });
         var lines = chosen.length
           ? chosen.map(function (s) {
+              var lineTpl = s.qty === 1 ? lineTplOne : lineTplMany;
               return lineTpl
                 .replace('{name}', s.enTitle)
                 .replace('{count}', String(s.qty));
@@ -708,10 +718,12 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
             summaryEl.textContent = bar.getAttribute('data-summary-none') || '';
           } else {
             var prefix = bar.getAttribute('data-summary-prefix') || '';
-            var gUnit = bar.getAttribute('data-lbl-guests') || 'guests';
+            var gMany = bar.getAttribute('data-lbl-guests') || 'guests';
+            var gOne = bar.getAttribute('data-lbl-guest-one') || gMany;
             var parts = chosen.map(function (s) {
               var shortName = s.title.split('–')[0].trim();
-              return shortName + ' × ' + s.qty + ' ' + gUnit;
+              var unit = s.qty === 1 ? gOne : gMany;
+              return shortName + ' × ' + s.qty + ' ' + unit;
             });
             summaryEl.textContent = prefix + ' ' + parts.join(', ');
           }
@@ -1132,10 +1144,9 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
 
   .set-card-head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
     border-bottom: 1px solid var(--line);
     padding-bottom: 10px;
   }
@@ -1525,30 +1536,61 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
     max-width: none;
   }
 
-  .contact-links-row {
+  .contact-actions-wrap {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 10px 12px;
+  }
+
+  .contact-label-text {
     font-weight: 600;
+    font-size: 15.5px;
     color: var(--teal-dk);
   }
 
-  .contact-link {
+  .contact-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .contact-chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
     min-width: 44px;
-    padding: 4px 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: #FFFFFF;
+    border: 1.5px solid var(--teal);
     color: var(--teal-dk);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .contact-chip:hover,
+  .contact-chip:focus-visible {
+    background: var(--teal);
+    color: #FFFFFF;
+  }
+
+  .contact-gh-row {
+    margin: 0;
+  }
+
+  .contact-gh-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--teal-dk);
+    font-size: 15.5px;
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-
-  .contact-sep {
-    color: var(--muted);
   }
 
   /* 7. FAQ groups */

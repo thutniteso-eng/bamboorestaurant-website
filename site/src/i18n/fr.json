@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "2836f3d3a4d45d8cb90ac3eaeac331d550e92b0a0e3d7044d54f1b3d80809363",
+  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -412,7 +412,7 @@
     "progSlot1": "17h00 – 18h00 · Coucher du soleil (vers 17h45–17h50) : installez-vous sur le sable ou dans le pavillon en bambou avec un verre d’accueil.",
     "nyHighlight": "🥂 Uniquement les 31 décembre et 1er janvier : chaque adulte reçoit en accueil un verre de vin pétillant pour porter un toast au dernier coucher de soleil de 2026 ou au premier de 2027 (mocktail pour les enfants et sans alcool).",
     "depositTitle": "Acompte : 500 000 ₫ par adulte",
-    "depositL1": "Déduit de votre addition finale.",
+    "depositL1": "Déduit de votre addition finale. Enfants : pas d’acompte.",
     "depositL2": "Règlement sur place au restaurant, par virement bancaire ou via la réception de votre hôtel.",
     "depositL3": "La table est confirmée dès réception de l’acompte.",
     "faqGroupBooking": "Réservation",
@@ -422,6 +422,8 @@
     "waCartHeader": "Bonjour Bamboo ! Je souhaite réserver pour {evening}.\nAdultes : {adults} · Enfants : {kids}\nMenus :",
     "waCartSetLine": "- {name} × {count} pers.",
     "waCartNone": "- pas encore choisi",
-    "waCartFooter": "Nom : …\nHeure d’arrivée : …\nZone (sable / pavillon bambou) : …\nAllergies : …\nMerci de confirmer et de nous envoyer les modalités d’acompte. Merci !"
+    "waCartFooter": "Nom : …\nHeure d’arrivée : …\nZone (sable / pavillon bambou) : …\nAllergies : …\nMerci de confirmer et de nous envoyer les modalités d’acompte. Merci !",
+    "lblGuestOne": "pers.",
+    "waCartSetLineOne": "- {name} × {count} pers."
   }
 }
