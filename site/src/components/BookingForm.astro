@@ -1,5 +1,6 @@
 ---
 import { API_BASE } from '@/lib/api';
+import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
 import { useTranslations, DEFAULT_LOCALE, isValidLocale, type Locale } from '@/i18n';
 
 interface Props {
@@ -39,6 +40,11 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   data-msg-submitting={t('book.submitting')}
   data-msg-submit={t('book.submitBtn')}
   data-msg-retry={t('book.retryBtn')}
+  data-festive-form-msg={t('festive.formMsg')}
+  data-festive-wa-24={t('festive.wa24')}
+  data-festive-wa-25={t('festive.wa25')}
+  data-festive-wa-31={t('festive.wa31')}
+  data-festive-wa-01={t('festive.wa01')}
 >
   <!-- Success Confirmation Card (Hidden by default) -->
   <div class="booking-success-card" hidden aria-live="polite">
@@ -149,6 +155,19 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       </div>
     </div>
 
+    <!-- Festive-date WhatsApp-only Notice (Hidden unless 24/12, 25/12, 31/12 or 01/01 chosen) -->
+    <div class="festive-booking-notice" hidden aria-live="polite" data-festive-booking-notice>
+      <p class="festive-notice-msg">{t('festive.formMsg')}</p>
+      <div class="festive-notice-actions">
+        <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="btn btn-wa-festive" data-festive-wa-btn>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>{t('festive.btnBook')}</span>
+        </a>
+      </div>
+    </div>
+
     <!-- Row 2: Guests & Area (2 columns) -->
     <div class="form-row-grid schedule-grid">
       <div class="form-field" data-field-group="guests">
@@ -252,6 +271,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
       <p class="form-reassurance">
         {t('book.freeNoDeposit')}
+        <FestiveDepositNote lang={currentLocale} block={true} />
       </p>
     </div>
   </form>
@@ -282,6 +302,10 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const timeSelect = form?.querySelector('#booking-time') as HTMLSelectElement | null;
       const guestsSelect = form?.querySelector('#booking-guests') as HTMLSelectElement | null;
       const areaSelect = form?.querySelector('#booking-area') as HTMLSelectElement | null;
+      const timeGroup = form?.querySelector('[data-field-group="time"]') as HTMLElement | null;
+      const areaGroup = form?.querySelector('[data-field-group="area"]') as HTMLElement | null;
+      const festiveNotice = form?.querySelector('[data-festive-booking-notice]') as HTMLElement | null;
+      const festiveWaBtn = form?.querySelector('[data-festive-wa-btn]') as HTMLAnchorElement | null;
       const nameInput = form?.querySelector('#booking-name') as HTMLInputElement | null;
       const phoneInput = form?.querySelector('#booking-phone') as HTMLInputElement | null;
       const emailInput = form?.querySelector('#booking-email') as HTMLInputElement | null;
@@ -304,6 +328,13 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const msgWaFallbackTmpl = widgetEl.dataset.msgWaFallbackTmpl || 'Hello Bamboo Restaurant, I would like to book a table: {name}, {phone}, {date} at {time}, {guests} guests, {area}.';
       const msgSubmit = widgetEl.dataset.msgSubmit || 'Confirm reservation';
       const msgRetry = widgetEl.dataset.msgRetry || 'Try again';
+
+      const festiveWaByDate: Record<string, string | null> = {
+        '2026-12-24': widgetEl.getAttribute('data-festive-wa-24'),
+        '2026-12-25': widgetEl.getAttribute('data-festive-wa-25'),
+        '2026-12-31': widgetEl.getAttribute('data-festive-wa-31'),
+        '2027-01-01': widgetEl.getAttribute('data-festive-wa-01')
+      };
 
       const apiBase = (widgetEl.dataset.apiBase || '').trim();
 
@@ -392,6 +423,23 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           timeSelect.value = firstValidSlot;
         }
 
+        // Check festive date rule (24/12, 25/12, 31/12, 01/01 -> WhatsApp only)
+        const festiveText = festiveWaByDate[selectedDate];
+        if (festiveText) {
+          if (timeGroup) timeGroup.hidden = true;
+          if (areaGroup) areaGroup.hidden = true;
+          if (submitBtn) submitBtn.hidden = true;
+          if (festiveNotice) festiveNotice.hidden = false;
+          if (festiveWaBtn) {
+            festiveWaBtn.href = `https://wa.me/84989259626?text=${encodeURIComponent(festiveText)}`;
+          }
+        } else {
+          if (timeGroup) timeGroup.hidden = false;
+          if (areaGroup) areaGroup.hidden = false;
+          if (submitBtn) submitBtn.hidden = false;
+          if (festiveNotice) festiveNotice.hidden = true;
+        }
+
         // Check rainy season notice
         if (isRainySeason(selectedDate)) {
           showErrorBanner(msgErrorRainy);
@@ -409,6 +457,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       }
 
       dateInput?.addEventListener('change', updateSlotAvailability);
+      dateInput?.addEventListener('input', updateSlotAvailability);
       updateSlotAvailability();
 
       function clearValidationErrors() {
@@ -477,10 +526,14 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         clearValidationErrors();
 
         const formData = new FormData(form);
+        const date = (formData.get('date') as string || '').trim();
+        if (festiveWaByDate[date]) {
+          updateSlotAvailability();
+          return;
+        }
         const name = (formData.get('name') as string || '').trim();
         const phone = (formData.get('phone') as string || '').trim();
         const email = (formData.get('email') as string || '').trim();
-        const date = (formData.get('date') as string || '').trim();
         const time = (formData.get('time') as string || '').trim();
         const guests = parseInt(formData.get('guests') as string, 10) || 2;
         const area = (formData.get('area') as string || 'sand').trim();
@@ -651,11 +704,59 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   .booking-widget [hidden],
   .booking-success-card[hidden],
   .booking-error-banner[hidden],
+  .festive-booking-notice[hidden],
   .field-error[hidden],
   .error-fallback-actions[hidden],
   .btn-spinner[hidden],
   .btn-text[hidden] {
     display: none !important;
+  }
+
+  .festive-booking-notice {
+    background: var(--foam, #E4F3F1);
+    border: 1.5px solid var(--teal, #0B6E6E);
+    border-radius: var(--radius-card, 16px);
+    padding: 18px 20px;
+    color: var(--ink, #1C2B2B);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .festive-notice-msg {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    max-width: none;
+  }
+
+  .festive-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-wa-festive {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--teal, #0B6E6E);
+    color: #FFFFFF !important;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: var(--radius-pill, 999px);
+    text-decoration: none;
+    min-height: 44px;
+    box-sizing: border-box;
+    transition: background 0.15s ease;
+  }
+
+  .btn-wa-festive:hover,
+  .btn-wa-festive:focus-visible {
+    background: var(--teal-dk, #08494A);
   }
 
   .booking-widget {

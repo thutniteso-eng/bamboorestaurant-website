@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookingForm from '@/components/BookingForm.astro';
+import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
 interface Props {
@@ -26,6 +27,9 @@ const t = useTranslations(currentLocale);
         <p class="book-page-subtitle">
           {t('book.pageSubtitle')}
         </p>
+        <p class="book-page-festive-note">
+          <FestiveDepositNote lang={currentLocale} variant="on-dark" />
+        </p>
       </div>
     </section>
 
@@ -45,6 +49,7 @@ const t = useTranslations(currentLocale);
             <ul class="info-list">
               <li class="info-item">
                 <strong>{t('questions.qDeposit')}</strong> {t('questions.aDeposit')}
+                <FestiveDepositNote lang={currentLocale} block={true} />
               </li>
               <li class="info-item">
                 <strong>{t('book.areaLabel')}:</strong> {t('book.areaSand')}, {t('book.areaHall')}.
@@ -121,6 +126,14 @@ const t = useTranslations(currentLocale);
     line-height: 1.5;
     color: #CFE7E4;
     max-width: 640px;
+    margin: 0;
+  }
+
+  .book-page-festive-note {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #FFFFFF;
+    max-width: 680px;
     margin: 0;
   }
 

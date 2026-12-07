@@ -26,7 +26,18 @@ const VIEWPORTS = [
 ];
 
 // Every page that exists in dist/ is checked. Add paths here as pages are built.
-const PAGES = (process.env.QA_PAGES || '/,/menu/').split(',');
+const basePages = (process.env.QA_PAGES || '/,/menu/').split(',').filter(Boolean);
+const FESTIVE_QA_PAGES = [
+  '/festive-2026/',
+  '/vi/festive-2026/',
+  '/fr/festive-2026/',
+  '/de/festive-2026/',
+  '/ru/festive-2026/',
+  '/ko/festive-2026/',
+  '/ja/festive-2026/',
+  '/zh/festive-2026/'
+];
+const PAGES = [...new Set([...basePages, ...FESTIVE_QA_PAGES])];
 
 const failures = [];
 const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);
@@ -379,6 +390,132 @@ for (const vp of VIEWPORTS) {
   }
   await ctx.close();
 }
+
+// 8. AG-020 Festive functional, SEO, sitemap, booking-form & ?now= preview/production checks
+{
+  const fCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const fPage = await fCtx.newPage();
+
+  // (a) Check sitemap includes all 8 festive pages
+  const smRes = await fCtx.request.get(BASE + '/sitemap.xml');
+  if (smRes.status() !== 200) {
+    fail('festive-seo', '/sitemap.xml', `HTTP ${smRes.status()}`);
+  } else {
+    const smText = await smRes.text();
+    for (const p of FESTIVE_QA_PAGES) {
+      if (!smText.includes(`https://bamboorestaurant.vn${p}`)) {
+        fail('festive-seo', '/sitemap.xml', `missing ${p}`);
+      }
+    }
+  }
+
+  // (b) Check hreflang + JSON-LD on /festive-2026/
+  await fPage.goto(BASE + '/festive-2026/', { waitUntil: 'networkidle' });
+  const seoInfo = await fPage.evaluate(() => {
+    const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
+    const hreflangs = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(el => el.getAttribute('hreflang'));
+    const ldScripts = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent || '{}'));
+    return { robots, hreflangs, ldScripts };
+  });
+  for (const hl of ['x-default', 'en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
+    if (!seoInfo.hreflangs.includes(hl)) fail('festive-seo', '/festive-2026/', `missing hreflang=${hl}`);
+  }
+  const graph = seoInfo.ldScripts.flatMap(d => (Array.isArray(d['@graph']) ? d['@graph'] : [d])).filter(x => x['@type'] === 'Event');
+  if (graph.length !== 4) {
+    fail('festive-seo', '/festive-2026/', `expected 4 Event JSON-LD items, got ${graph.length}`);
+  } else {
+    const expectedStarts = ['2026-12-24T17:00:00+07:00', '2026-12-25T17:00:00+07:00', '2026-12-31T17:00:00+07:00', '2027-01-01T17:00:00+07:00'];
+    expectedStarts.forEach((sd, i) => {
+      if (graph[i].startDate !== sd) fail('festive-seo', '/festive-2026/', `Event ${i} startDate=${graph[i].startDate} != ${sd}`);
+      if (graph[i].aggregateRating) fail('festive-seo', '/festive-2026/', `Event ${i} must not have aggregateRating`);
+      if (!graph[i].offers || graph[i].offers.lowPrice !== 550000 || graph[i].offers.highPrice !== 1790000) {
+        fail('festive-seo', '/festive-2026/', `Event ${i} offers prices invalid`);
+      }
+    });
+  }
+
+  // (c) Verify ?now= works ONLY on preview and is completely ignored on production
+  const isPreviewEnv = seoInfo.robots.includes('noindex');
+  if (isPreviewEnv) {
+    await fPage.goto(BASE + '/festive-2026/?now=2026-12-10T10:00', { waitUntil: 'networkidle' });
+    const p1 = await fPage.evaluate(() => ({
+      period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
+      barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
+      xmasBtnVisible: !document.querySelector('[data-cta-scope="xmas"]')?.hidden,
+      endedHidden: !!document.querySelector('[data-xmas-ended]')?.hidden
+    }));
+    if (p1.period !== 'p1' || !p1.barVisible || !p1.xmasBtnVisible || !p1.endedHidden) {
+      fail('festive-now', 'preview p1', JSON.stringify(p1));
+    }
+
+    await fPage.goto(BASE + '/festive-2026/?now=2026-12-27T10:00', { waitUntil: 'networkidle' });
+    const p2 = await fPage.evaluate(() => ({
+      period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
+      barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
+      xmasBtnHidden: !!document.querySelector('[data-cta-scope="xmas"]')?.hidden,
+      endedVisible: !document.querySelector('[data-xmas-ended]')?.hidden,
+      nyBeforeXmas: (document.querySelector('[data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().top || 0)
+    }));
+    if (p2.period !== 'p2' || !p2.barVisible || !p2.xmasBtnHidden || !p2.endedVisible || !p2.nyBeforeXmas) {
+      fail('festive-now', 'preview p2', JSON.stringify(p2));
+    }
+
+    await fPage.goto(BASE + '/festive-2026/?now=2027-01-02T10:00', { waitUntil: 'networkidle' });
+    const p3 = await fPage.evaluate(() => ({
+      period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
+      barHidden: !!document.getElementById('festiveAnnouncementBar')?.hidden,
+      finalVisible: !document.querySelector('[data-festive-final-banner]')?.hidden,
+      allCtasHidden: [...document.querySelectorAll('[data-festive-cta]')].every(el => el.hidden || getComputedStyle(el).display === 'none')
+    }));
+    if (p3.period !== 'p3' || !p3.barHidden || !p3.finalVisible || !p3.allCtasHidden) {
+      fail('festive-now', 'preview p3', JSON.stringify(p3));
+    }
+  } else {
+    // Production MUST ignore ?now= across both past and future simulated dates
+    await fPage.goto(BASE + '/festive-2026/?now=2026-12-10T10:00', { waitUntil: 'networkidle' });
+    const prodA = await fPage.evaluate(() => document.querySelector('[data-festive-root]')?.getAttribute('data-period'));
+    await fPage.goto(BASE + '/festive-2026/?now=2027-01-02T10:00', { waitUntil: 'networkidle' });
+    const prodB = await fPage.evaluate(() => document.querySelector('[data-festive-root]')?.getAttribute('data-period'));
+    if (prodA !== prodB) {
+      fail('festive-now', 'production', `Production failed to ignore ?now=: got pA=${prodA}, pB=${prodB}`);
+    }
+    const hasSearchNow = await fPage.evaluate(() => document.documentElement.outerHTML.includes("search).get('now')"));
+    if (hasSearchNow) {
+      fail('festive-now', 'production', 'Production HTML must not contain ?now= query parsing code');
+    }
+  }
+
+  // (d) Booking form date interception on /book/
+  await fPage.goto(BASE + '/book/', { waitUntil: 'networkidle' });
+  for (const fDate of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
+    await fPage.locator('#booking-date').fill(fDate);
+    await fPage.locator('#booking-date').dispatchEvent('change');
+    const state = await fPage.evaluate(() => ({
+      timeHidden: !!document.querySelector('[data-field-group="time"]')?.hidden,
+      areaHidden: !!document.querySelector('[data-field-group="area"]')?.hidden,
+      submitHidden: !!document.querySelector('[data-submit-btn]')?.hidden,
+      noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
+      waHref: document.querySelector('[data-festive-wa-btn]')?.getAttribute('href') || ''
+    }));
+    if (!state.timeHidden || !state.areaHidden || !state.submitHidden || !state.noticeVisible || !state.waHref.startsWith('https://wa.me/84989259626?text=')) {
+      fail('festive-book', `/book/ date=${fDate}`, JSON.stringify(state));
+    }
+  }
+  await fPage.locator('#booking-date').fill('2026-12-26');
+  await fPage.locator('#booking-date').dispatchEvent('change');
+  const normalState = await fPage.evaluate(() => ({
+    timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
+    areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
+    submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
+    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden
+  }));
+  if (!normalState.timeVisible || !normalState.areaVisible || !normalState.submitVisible || !normalState.noticeHidden) {
+    fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
+  }
+
+  await fCtx.close();
+}
+
 await browser.close();
 
 fs.writeFileSync(OUT + 'report.txt', failures.length ? failures.join('\n') + '\n' : 'ALL CHECKS PASSED\n');
