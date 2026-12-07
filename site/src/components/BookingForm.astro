@@ -329,11 +329,11 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const msgSubmit = widgetEl.dataset.msgSubmit || 'Confirm reservation';
       const msgRetry = widgetEl.dataset.msgRetry || 'Try again';
 
-      const festiveWaByDate: Record<string, string | undefined> = {
-        '2026-12-24': widgetEl.dataset.festiveWa24,
-        '2026-12-25': widgetEl.dataset.festiveWa25,
-        '2026-12-31': widgetEl.dataset.festiveWa31,
-        '2027-01-01': widgetEl.dataset.festiveWa01
+      const festiveWaByDate: Record<string, string | null> = {
+        '2026-12-24': widgetEl.getAttribute('data-festive-wa-24'),
+        '2026-12-25': widgetEl.getAttribute('data-festive-wa-25'),
+        '2026-12-31': widgetEl.getAttribute('data-festive-wa-31'),
+        '2027-01-01': widgetEl.getAttribute('data-festive-wa-01')
       };
 
       const apiBase = (widgetEl.dataset.apiBase || '').trim();
