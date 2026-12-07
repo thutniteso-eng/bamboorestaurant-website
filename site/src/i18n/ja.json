@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "d13f3bdd8a1fffe04d69f70cb69edd5c0106e889edc5a9b455d4423deb60aced",
+  "_source_en_sha": "86ccd7c8a983761fb22c433771035a06f48a4d78aff3d453b4e8ef9556ccd315",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -361,6 +361,12 @@
     "event24Name": "海辺のクリスマスイブ（12月24日）– Bamboo Restaurant",
     "event25Name": "海辺のクリスマス（12月25日）– Bamboo Restaurant",
     "event31Name": "海辺の大晦日（12月31日）– Bamboo Restaurant",
-    "event01Name": "海辺の元日（2027年1月1日）– Bamboo Restaurant"
+    "event01Name": "海辺の元日（2027年1月1日）– Bamboo Restaurant",
+    "homeCardTitle1": "🎄 海辺のクリスマス＆ニューイヤー",
+    "homeCardTitle2": "🥂 海辺のニューイヤー",
+    "homeCardDates1": "12月24・25・31日、1月1日 · 17:00–22:00",
+    "homeCardDates2": "12月31日・1月1日 · 17:00–22:00",
+    "homeCardPrice": "フェスティブセットメニュー お一人様550,000ドンより",
+    "homeCardCta": "フェスティブの詳細を見る"
   }
 }

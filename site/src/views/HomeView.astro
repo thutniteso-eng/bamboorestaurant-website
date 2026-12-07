@@ -3,6 +3,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import Reviews from '@/components/Reviews.astro';
 import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
+import FestiveHeroCard from '@/components/FestiveHeroCard.astro';
+import FestiveHomeSection from '@/components/FestiveHomeSection.astro';
 import { Image, getImage } from 'astro:assets';
 import { getMenu, formatPrice, isRealPhoto, showPhoto, type MenuItem } from '@/lib/api';
 import { getRestaurantSchema } from '@/lib/schema';
@@ -114,6 +116,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
           </a>
         </div>
       </div>
+      <FestiveHeroCard lang={currentLocale} />
     </div>
 
     <!-- Desktop booking bar docked to bottom edge -->
@@ -199,6 +202,9 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       </div>
     </div>
   </section>
+
+  <!-- 2B. FESTIVE 2026 HOME HIGHLIGHT -->
+  <FestiveHomeSection lang={currentLocale} />
 
   <!-- 3. WHAT GUESTS COME BACK FOR (SEAFOOD DISH GRID) -->
   <section id="seafood" class="seafood-section">
@@ -747,6 +753,10 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     z-index: 2;
     width: 100%;
     padding-bottom: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 36px;
   }
 
   .hero-content {
@@ -754,6 +764,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     flex-direction: column;
     gap: 16px;
     max-width: 860px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   .hero-title {
@@ -876,11 +888,49 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     }
   }
 
+  @media (min-width: 900px) and (max-width: 1180px) {
+    .hero-title {
+      font-size: clamp(44px, 5vw, 68px);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .hero-section {
+      height: auto;
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      padding-top: 96px;
+      padding-bottom: 112px;
+    }
+
+    .hero-content-container {
+      flex: 1 0 auto;
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      padding-top: 0;
+      padding-bottom: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .hero-content {
+      max-width: 100%;
+      margin-top: auto;
+    }
+  }
+
   @media (max-width: 768px) {
     .hero-section {
-      height: 640px;
-      min-height: 0;
-      display: block;
+      height: auto;
+      min-height: 580px;
+      display: flex;
+      flex-direction: column;
+      padding-top: 76px;
+      padding-bottom: 24px;
     }
 
     .hero-bg-wrap {
@@ -894,12 +944,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     }
 
     .hero-content-container {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 36px;
-      padding-top: 0;
-      padding-bottom: 0;
+      gap: 16px;
     }
 
     .hero-title {
