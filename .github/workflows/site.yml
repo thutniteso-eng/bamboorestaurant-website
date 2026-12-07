@@ -55,6 +55,11 @@ jobs:
           PUBLIC_SITE_URL: https://preview.bamboorestaurant.vn
         run: npm run build
 
+      - name: Record build-meta.json
+        run: |
+          printf '{"commit":"%s","env":"preview","builder":"github-actions","built_at":"%s"}\n' "${{ github.event.pull_request.head.sha || github.sha }}" "$(date -u +%FT%TZ)" > dist/build-meta.json
+          cat dist/build-meta.json
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
@@ -129,7 +134,7 @@ jobs:
         run: |
           menu=$(curl -sfI "https://bamboorestaurant.vn/api/public/v1/menu?lang=en" | awk -F': ' 'tolower($1)=="etag"{print $2}' | tr -d '\r"')
           site=$(curl -sfI "https://bamboorestaurant.vn/api/public/v1/site" | awk -F': ' 'tolower($1)=="etag"{print $2}' | tr -d '\r"')
-          printf '{"commit":"%s","built_at":"%s","menu_etag":"%s","site_etag":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$menu" "$site" > dist/build-meta.json
+          printf '{"commit":"%s","env":"production","builder":"github-actions","built_at":"%s","menu_etag":"%s","site_etag":"%s"}\n' "${{ github.event.pull_request.head.sha || github.sha }}" "$(date -u +%FT%TZ)" "$menu" "$site" > dist/build-meta.json
           cat dist/build-meta.json
 
       - name: Install Playwright Chromium
