@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "d13f3bdd8a1fffe04d69f70cb69edd5c0106e889edc5a9b455d4423deb60aced",
+  "_source_en_sha": "86ccd7c8a983761fb22c433771035a06f48a4d78aff3d453b4e8ef9556ccd315",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -361,6 +361,12 @@
     "event24Name": "Réveillon de Noël au bord de la mer (24 déc.) – Bamboo Restaurant",
     "event25Name": "Jour de Noël au bord de la mer (25 déc.) – Bamboo Restaurant",
     "event31Name": "Saint-Sylvestre au bord de la mer (31 déc.) – Bamboo Restaurant",
-    "event01Name": "Jour de l'An au bord de la mer (1er janv. 2027) – Bamboo Restaurant"
+    "event01Name": "Jour de l'An au bord de la mer (1er janv. 2027) – Bamboo Restaurant",
+    "homeCardTitle1": "🎄 Noël et Nouvel An au bord de la mer",
+    "homeCardTitle2": "🥂 Nouvel An au bord de la mer",
+    "homeCardDates1": "24, 25 et 31 déc., 1er janv. · 17h00–22h00",
+    "homeCardDates2": "31 déc. et 1er janv. · 17h00–22h00",
+    "homeCardPrice": "Menus festifs dès 550 000 ₫ par personne",
+    "homeCardCta": "Voir le programme des fêtes"
   }
 }

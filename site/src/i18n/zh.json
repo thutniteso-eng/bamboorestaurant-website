@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "d13f3bdd8a1fffe04d69f70cb69edd5c0106e889edc5a9b455d4423deb60aced",
+  "_source_en_sha": "86ccd7c8a983761fb22c433771035a06f48a4d78aff3d453b4e8ef9556ccd315",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -361,6 +361,12 @@
     "event24Name": "海边平安夜（12月24日）– Bamboo Restaurant",
     "event25Name": "海边圣诞节（12月25日）– Bamboo Restaurant",
     "event31Name": "海边新年前夜（12月31日）– Bamboo Restaurant",
-    "event01Name": "海边元旦（2027年1月1日）– Bamboo Restaurant"
+    "event01Name": "海边元旦（2027年1月1日）– Bamboo Restaurant",
+    "homeCardTitle1": "🎄 圣诞与新年海边晚宴",
+    "homeCardTitle2": "🥂 海边迎新年晚宴",
+    "homeCardDates1": "12月24、25、31日及1月1日 · 17:00–22:00",
+    "homeCardDates2": "12月31日及1月1日 · 17:00–22:00",
+    "homeCardPrice": "节日套餐每位 550,000越南盾起",
+    "homeCardCta": "查看节日详情"
   }
 }

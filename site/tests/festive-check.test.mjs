@@ -42,6 +42,20 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
     en.bar2,
     '🥂 New Year by the sea · 31 Dec & 1 Jan · Set menus from 550,000₫ · Book now →'
   );
+  assert.equal(en.homeCardTitle1, '🎄 Christmas & New Year by the sea');
+  assert.equal(en.homeCardTitle2, '🥂 New Year by the sea');
+  assert.equal(en.homeCardDates1, '24, 25 & 31 Dec, 1 Jan · 17:00–22:00');
+  assert.equal(en.homeCardDates2, '31 Dec & 1 Jan · 17:00–22:00');
+  assert.equal(en.homeCardPrice, 'Festive set menus from 550,000₫ per guest');
+  assert.equal(en.homeCardCta, 'See the festive programme');
+
+  const vi = JSON.parse(fs.readFileSync(new URL('vi.json', i18nDir), 'utf8')).festive;
+  assert.equal(vi.homeCardTitle1, '🎄 Giáng Sinh & Năm mới bên biển');
+  assert.equal(vi.homeCardTitle2, '🥂 Đón năm mới bên biển');
+  assert.equal(vi.homeCardDates1, '24, 25, 31/12 & 01/01 · 17:00–22:00');
+  assert.equal(vi.homeCardDates2, '31/12 & 01/01 · 17:00–22:00');
+  assert.equal(vi.homeCardPrice, 'Set menu lễ hội từ 550.000đ/khách');
+  assert.equal(vi.homeCardCta, 'Xem chương trình');
 
   const requiredSetNames = [
     'Ong Lang Classic',
@@ -54,6 +68,9 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   const requiredDigitsPriceChecks = [
     ['bar1', /550[.,\s]?000/],
     ['bar2', /550[.,\s]?000/],
+    ['homeCardPrice', /550[.,\s]?000/],
+    ['homeCardDates1', /17[:h]00[–-]22[:h]00/],
+    ['homeCardDates2', /17[:h]00[–-]22[:h]00/],
     ['dep1', /500[.,\s]?000/],
     ['dep2', /500[.,\s]?000/],
     ['seoDesc', /550[.,\s]?000/],

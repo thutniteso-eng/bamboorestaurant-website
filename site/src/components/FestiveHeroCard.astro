@@ -1,0 +1,163 @@
+---
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+import { getFestivePeriod } from '@/lib/festive-date.mjs';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+
+const buildPeriod = getFestivePeriod();
+const festiveUrl = getLocalizedPath('/festive-2026/', currentLocale);
+const waHref = (msg: string) => `https://wa.me/84989259626?text=${encodeURIComponent(msg)}`;
+const waAllUrl = waHref(t('festive.waAll'));
+const waNyUrl = waHref(t('festive.waNy'));
+
+const initialTitle = buildPeriod === 'p2' ? t('festive.homeCardTitle2') : t('festive.homeCardTitle1');
+const initialDates = buildPeriod === 'p2' ? t('festive.homeCardDates2') : t('festive.homeCardDates1');
+---
+
+<aside
+  class="hero-festive-card"
+  id="festiveHeroCard"
+  hidden={buildPeriod === 'p3'}
+  data-festive-hero-card
+  data-period={buildPeriod}
+  data-title1={t('festive.homeCardTitle1')}
+  data-title2={t('festive.homeCardTitle2')}
+  data-dates1={t('festive.homeCardDates1')}
+  data-dates2={t('festive.homeCardDates2')}
+  aria-label={initialTitle}
+>
+  <p class="hero-festive-title" data-festive-hero-title>{initialTitle}</p>
+  <p class="hero-festive-dates" data-festive-hero-dates>{initialDates}</p>
+  <p class="hero-festive-price">{t('festive.homeCardPrice')}</p>
+  <div class="hero-festive-actions">
+    <a href={festiveUrl} class="btn btn-primary hero-festive-btn">
+      {t('festive.homeCardCta')}
+    </a>
+    <a
+      href={buildPeriod === 'p2' ? waNyUrl : waAllUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-line hero-festive-btn"
+      data-festive-cta
+      data-cta-mode="all"
+      data-wa-all-url={waAllUrl}
+      data-wa-ny-url={waNyUrl}
+    >
+      {t('festive.btnBook')}
+    </a>
+  </div>
+</aside>
+
+<style>
+  .hero-festive-card {
+    width: clamp(360px, 31vw, 396px);
+    flex-shrink: 0;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--wood);
+    border-radius: var(--radius-card);
+    padding: 20px 22px;
+    box-shadow: 0 12px 32px rgba(8, 73, 74, 0.22);
+    box-sizing: border-box;
+  }
+
+  .hero-festive-card[hidden] {
+    display: none !important;
+  }
+
+  .hero-festive-title {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 19px;
+    line-height: 1.25;
+    color: var(--teal-dk);
+    min-height: 2.5em;
+    max-width: none;
+  }
+
+  .hero-festive-dates {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    max-width: none;
+  }
+
+  .hero-festive-price {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+    max-width: none;
+  }
+
+  .hero-festive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero-festive-actions .hero-festive-btn {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 16px;
+    font-size: 14.5px;
+    line-height: 1.2;
+    text-align: center;
+    flex: 1 1 auto;
+    border-radius: var(--radius-pill);
+  }
+
+  @media (max-width: 899px) {
+    .hero-festive-card {
+      order: -1;
+      width: 100%;
+      max-width: 100%;
+      padding: 10px 14px 12px;
+    }
+
+    .hero-festive-title {
+      font-size: 15.5px;
+      line-height: 1.22;
+      margin-bottom: 4px;
+      min-height: 1.22em;
+    }
+
+    .hero-festive-dates {
+      font-size: 13px;
+      line-height: 1.32;
+      margin-bottom: 2px;
+    }
+
+    .hero-festive-price {
+      font-size: 13px;
+      line-height: 1.32;
+      margin-bottom: 8px;
+    }
+
+    .hero-festive-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hero-festive-actions .hero-festive-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      font-size: 13px;
+      line-height: 1.18;
+      white-space: normal;
+      width: 100%;
+    }
+  }
+</style>

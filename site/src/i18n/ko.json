@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "d13f3bdd8a1fffe04d69f70cb69edd5c0106e889edc5a9b455d4423deb60aced",
+  "_source_en_sha": "86ccd7c8a983761fb22c433771035a06f48a4d78aff3d453b4e8ef9556ccd315",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -361,6 +361,12 @@
     "event24Name": "바닷가 크리스마스 이브 (12월 24일) – Bamboo Restaurant",
     "event25Name": "바닷가 크리스마스 (12월 25일) – Bamboo Restaurant",
     "event31Name": "바닷가 새해 전야 (12월 31일) – Bamboo Restaurant",
-    "event01Name": "바닷가 새해 첫날 (2027년 1월 1일) – Bamboo Restaurant"
+    "event01Name": "바닷가 새해 첫날 (2027년 1월 1일) – Bamboo Restaurant",
+    "homeCardTitle1": "🎄 바닷가 크리스마스 & 새해 디너",
+    "homeCardTitle2": "🥂 바닷가 새해 디너",
+    "homeCardDates1": "12월 24, 25, 31일 & 1월 1일 · 17:00–22:00",
+    "homeCardDates2": "12월 31일 & 1월 1일 · 17:00–22:00",
+    "homeCardPrice": "페스티브 세트 메뉴 1인 550,000동부터",
+    "homeCardCta": "페스티브 프로그램 보기"
   }
 }

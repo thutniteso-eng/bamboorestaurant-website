@@ -140,6 +140,44 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
             if (targetUrl) cta.href = targetUrl;
           });
         });
+        document.querySelectorAll('[data-festive-hero-card]').forEach(function (card) {
+          card.setAttribute('data-period', p);
+          if (p === 'p3') {
+            card.hidden = true;
+          } else {
+            card.hidden = false;
+            var titleEl = card.querySelector('[data-festive-hero-title]');
+            var nextTitle = p === 'p2' ? (card.dataset.title2 || '') : (card.dataset.title1 || '');
+            if (titleEl && nextTitle) {
+              titleEl.textContent = nextTitle;
+              card.setAttribute('aria-label', nextTitle);
+            }
+            var datesEl = card.querySelector('[data-festive-hero-dates]');
+            if (datesEl) {
+              datesEl.textContent = p === 'p2' ? (card.dataset.dates2 || '') : (card.dataset.dates1 || '');
+            }
+            card.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
+              var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
+              if (targetUrl) cta.href = targetUrl;
+            });
+          }
+        });
+        document.querySelectorAll('[data-festive-home-section]').forEach(function (sec) {
+          sec.setAttribute('data-period', p);
+          if (p === 'p3') {
+            sec.hidden = true;
+          } else {
+            sec.hidden = false;
+            var grid = sec.querySelector('[data-festive-home-grid]');
+            if (grid) grid.setAttribute('data-period', p);
+            var ended = sec.querySelector('[data-xmas-ended]');
+            if (ended) ended.hidden = (p !== 'p2');
+            sec.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
+              var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
+              if (targetUrl) cta.href = targetUrl;
+            });
+          }
+        });
       })();
     </script>
   </body>

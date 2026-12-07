@@ -359,6 +359,12 @@
     "event24Name": "Christmas Eve by the Sea (24 Dec) – Bamboo Restaurant",
     "event25Name": "Christmas Day by the Sea (25 Dec) – Bamboo Restaurant",
     "event31Name": "New Year's Eve by the Sea (31 Dec) – Bamboo Restaurant",
-    "event01Name": "New Year's Day by the Sea (1 Jan 2027) – Bamboo Restaurant"
+    "event01Name": "New Year's Day by the Sea (1 Jan 2027) – Bamboo Restaurant",
+    "homeCardTitle1": "🎄 Christmas & New Year by the sea",
+    "homeCardTitle2": "🥂 New Year by the sea",
+    "homeCardDates1": "24, 25 & 31 Dec, 1 Jan · 17:00–22:00",
+    "homeCardDates2": "31 Dec & 1 Jan · 17:00–22:00",
+    "homeCardPrice": "Festive set menus from 550,000₫ per guest",
+    "homeCardCta": "See the festive programme"
   }
 }

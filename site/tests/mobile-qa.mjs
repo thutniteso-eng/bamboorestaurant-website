@@ -86,6 +86,66 @@ for (const vp of VIEWPORTS) {
       if (!anchorsCheck) fail(vp.name, path, 'nav anchors #seafood or #sunset missing');
     }
 
+    if (/^\/(?:(?:vi|fr|de|ru|ko|ja|zh)\/)?$/.test(path)) {
+      const homeFestive = await page.evaluate(() => {
+        const card = document.querySelector('[data-festive-hero-card]');
+        const sec = document.querySelector('[data-festive-home-section]');
+        const header = document.querySelector('header');
+        const h1 = document.querySelector('h1');
+        const qbar = document.querySelector('.quick-action-bar');
+        const facts = document.querySelector('.facts-section');
+        const seafood = document.querySelector('#seafood');
+        const isVis = el => Boolean(el && !el.hidden && getComputedStyle(el).display !== 'none');
+        const out = { cardVis: isVis(card), secVis: isVis(sec) };
+        if (out.cardVis) {
+          const cb = card.getBoundingClientRect();
+          const hb = header ? header.getBoundingClientRect() : { bottom: 0 };
+          const h1b = h1 ? h1.getBoundingClientRect() : null;
+          const qb = isVis(qbar) ? qbar.getBoundingClientRect() : null;
+          const btns = [...card.querySelectorAll('a')].map(a => {
+            const b = a.getBoundingClientRect();
+            return { top: b.top, bottom: b.bottom, width: b.width, height: b.height };
+          });
+          out.card = {
+            top: cb.top, bottom: cb.bottom, left: cb.left, right: cb.right,
+            width: cb.width, height: cb.height,
+            headerBottom: hb.bottom,
+            h1Top: h1b ? h1b.top : null,
+            qbarTop: qb ? qb.top : null,
+            vw: innerWidth, vh: innerHeight,
+            btns
+          };
+        }
+        if (out.secVis && facts && seafood) {
+          const fb = facts.getBoundingClientRect();
+          const sb = sec.getBoundingClientRect();
+          const eb = seafood.getBoundingClientRect();
+          out.secOrderOk = sb.top >= fb.bottom - 2 && eb.top >= sb.bottom - 2;
+        }
+        return out;
+      });
+      if (homeFestive.cardVis && homeFestive.card) {
+        const c = homeFestive.card;
+        if (vp.width === 390 && vp.height === 844) {
+          if (c.top < c.headerBottom - 1) fail(vp.name, path, `FestiveHeroCard top (${Math.round(c.top)}) overlaps header (${Math.round(c.headerBottom)})`);
+          if (c.h1Top !== null && c.bottom > c.h1Top + 2) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) should sit above H1 (${Math.round(c.h1Top)})`);
+          if (c.bottom > c.vh) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) falls below 844px fold`);
+          if (c.qbarTop !== null && c.bottom > c.qbarTop - 1) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) covered by QuickActionBar (${Math.round(c.qbarTop)})`);
+          if (c.height > 205) fail(vp.name, path, `FestiveHeroCard height ${Math.round(c.height)}px too tall on 390px`);
+          c.btns.forEach((b, idx) => {
+            if (b.height < 44) fail(vp.name, path, `FestiveHeroCard button ${idx} height ${Math.round(b.height)} < 44px`);
+            if (c.qbarTop !== null && b.bottom > c.qbarTop - 1) fail(vp.name, path, `FestiveHeroCard button ${idx} covered by QuickActionBar`);
+          });
+        }
+        if (vp.width >= 900 && (c.width < 358 || c.width > 402)) {
+          fail(vp.name, path, `FestiveHeroCard desktop width ${Math.round(c.width)}px outside 360-400px`);
+        }
+      }
+      if (homeFestive.secVis && homeFestive.secOrderOk === false) {
+        fail(vp.name, path, 'FestiveHomeSection must appear after facts strip and before #seafood');
+      }
+    }
+
     // Regression check: On every QA page, every internal <a href> in the header, drawer and footer
     // must return 200 without a redirect, and every #hash must exist on the target page.
     const navLinks = await page.evaluate(() => {
@@ -470,6 +530,39 @@ for (const vp of VIEWPORTS) {
     if (p3.period !== 'p3' || !p3.barHidden || !p3.finalVisible || !p3.allCtasHidden) {
       fail('festive-now', 'preview p3', JSON.stringify(p3));
     }
+
+    // Home page period states (p1, p2, p3)
+    await fPage.goto(BASE + '/?now=2026-12-10T10:00', { waitUntil: 'networkidle' });
+    const hp1 = await fPage.evaluate(() => ({
+      cardVis: !document.querySelector('[data-festive-hero-card]')?.hidden,
+      secVis: !document.querySelector('[data-festive-home-section]')?.hidden,
+      period: document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'),
+      endedHidden: !!document.querySelector('[data-festive-home-section] [data-xmas-ended]')?.hidden
+    }));
+    if (!hp1.cardVis || !hp1.secVis || hp1.period !== 'p1' || !hp1.endedHidden) {
+      fail('festive-home-now', 'preview p1', JSON.stringify(hp1));
+    }
+
+    await fPage.goto(BASE + '/?now=2026-12-27T10:00', { waitUntil: 'networkidle' });
+    const hp2 = await fPage.evaluate(() => ({
+      cardVis: !document.querySelector('[data-festive-hero-card]')?.hidden,
+      secVis: !document.querySelector('[data-festive-home-section]')?.hidden,
+      period: document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'),
+      endedVis: !document.querySelector('[data-festive-home-section] [data-xmas-ended]')?.hidden,
+      nyBeforeXmas: (document.querySelector('[data-festive-home-section] [data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-festive-home-section] [data-card-xmas]')?.getBoundingClientRect().top || 0)
+    }));
+    if (!hp2.cardVis || !hp2.secVis || hp2.period !== 'p2' || !hp2.endedVis || !hp2.nyBeforeXmas) {
+      fail('festive-home-now', 'preview p2', JSON.stringify(hp2));
+    }
+
+    await fPage.goto(BASE + '/?now=2027-01-03T10:00', { waitUntil: 'networkidle' });
+    const hp3 = await fPage.evaluate(() => ({
+      cardHidden: !!document.querySelector('[data-festive-hero-card]')?.hidden,
+      secHidden: !!document.querySelector('[data-festive-home-section]')?.hidden
+    }));
+    if (!hp3.cardHidden || !hp3.secHidden) {
+      fail('festive-home-now', 'preview p3', JSON.stringify(hp3));
+    }
   } else {
     // Production MUST ignore ?now= across both past and future simulated dates
     await fPage.goto(BASE + '/festive-2026/?now=2026-12-10T10:00', { waitUntil: 'networkidle' });
@@ -478,6 +571,11 @@ for (const vp of VIEWPORTS) {
     const prodB = await fPage.evaluate(() => document.querySelector('[data-festive-root]')?.getAttribute('data-period'));
     if (prodA !== prodB) {
       fail('festive-now', 'production', `Production failed to ignore ?now=: got pA=${prodA}, pB=${prodB}`);
+    }
+    await fPage.goto(BASE + '/?now=2027-01-03T10:00', { waitUntil: 'networkidle' });
+    const prodHome = await fPage.evaluate(() => document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'));
+    if (prodHome !== prodA) {
+      fail('festive-home-now', 'production', `Production home failed to ignore ?now=: got ${prodHome} != ${prodA}`);
     }
     const hasSearchNow = await fPage.evaluate(() => document.documentElement.outerHTML.includes("search).get('now')"));
     if (hasSearchNow) {
