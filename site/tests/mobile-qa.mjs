@@ -146,6 +146,29 @@ for (const vp of VIEWPORTS) {
       }
     }
 
+    if (/^\/(?:(?:vi|fr|de|ru|ko|ja|zh)\/)?festive-2026\/$/.test(path) && vp.width === 390 && vp.height === 844) {
+      const heroFit = await page.evaluate(() => {
+        const h1 = document.querySelector('.festive-hero h1');
+        const actions = document.querySelector('[data-festive-hero-actions]');
+        const qbar = document.querySelector('.quick-action-bar');
+        const vis = el => Boolean(el && !el.hidden && getComputedStyle(el).display !== 'none');
+        const hb = h1 ? h1.getBoundingClientRect() : null;
+        const ab = vis(actions) ? actions.getBoundingClientRect() : null;
+        const qb = vis(qbar) ? qbar.getBoundingClientRect() : null;
+        return {
+          h1Top: hb ? hb.top : null,
+          actionsBottom: ab ? ab.bottom : null,
+          qbarTop: qb ? qb.top : null,
+          vh: innerHeight
+        };
+      });
+      if (heroFit.h1Top === null || heroFit.h1Top < 0) fail(vp.name, path, 'Festive hero H1 missing');
+      if (heroFit.actionsBottom !== null) {
+        if (heroFit.actionsBottom > heroFit.vh) fail(vp.name, path, `Festive hero CTAs bottom (${Math.round(heroFit.actionsBottom)}) exceed 844px fold`);
+        if (heroFit.qbarTop !== null && heroFit.actionsBottom > heroFit.qbarTop - 1) fail(vp.name, path, `Festive hero CTAs (${Math.round(heroFit.actionsBottom)}) covered by QuickActionBar (${Math.round(heroFit.qbarTop)})`);
+      }
+    }
+
     // Regression check: On every QA page, every internal <a href> in the header, drawer and footer
     // must return 200 without a redirect, and every #hash must exist on the target page.
     const navLinks = await page.evaluate(() => {
@@ -469,7 +492,47 @@ for (const vp of VIEWPORTS) {
     }
   }
 
-  // (b) Check hreflang + JSON-LD on /festive-2026/
+  // (b) Check hreflang + JSON-LD + A1 (no lblEnded/msgFinal in raw HTML text nodes) + A5 links
+  const forbiddenPhrases = [
+    'Ended', 'Đã kết thúc', 'Terminé', 'Beendet', 'Завершено', '종료', '終了', '已结束',
+    'Thank you for celebrating with us. See you in 2027!',
+    'Cảm ơn quý khách đã đón lễ cùng Bamboo. Hẹn gặp lại năm 2027!',
+    "Merci d'avoir fêté avec nous. À bientôt en 2027 !",
+    'Danke, dass Sie mit uns gefeiert haben. Bis 2027!',
+    'Спасибо, что отметили праздники с нами. До встречи в 2027 году!',
+    '함께 연말을 보내주셔서 감사합니다. 2027년에 다시 만나요!',
+    '一緒に年末をお過ごしいただき、ありがとうございました。2027年もお待ちしております！',
+    '感谢您与我们共度佳节，2027年再见！'
+  ];
+  for (const checkPath of ['/', '/vi/', ...FESTIVE_QA_PAGES]) {
+    const rawRes = await fCtx.request.get(BASE + checkPath);
+    const rawHtml = await rawRes.text();
+    for (const match of rawHtml.matchAll(/<[^>]+data-xmas-ended[^>]*>([\s\S]*?)<\/[^>]+>/gi)) {
+      if (match[1].trim() !== '') fail('festive-a1', checkPath, `data-xmas-ended not empty in raw HTML: ${match[1]}`);
+    }
+    for (const match of rawHtml.matchAll(/<[^>]+data-festive-final-text[^>]*>([\s\S]*?)<\/[^>]+>/gi)) {
+      if (match[1].trim() !== '') fail('festive-a1', checkPath, `data-festive-final-text not empty in raw HTML: ${match[1]}`);
+    }
+    const visibleText = rawHtml
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/22:00に終了/g, ' ')
+      .replace(/\s+/g, ' ');
+    for (const phrase of forbiddenPhrases) {
+      const re = /^[A-Za-z]+$/.test(phrase) ? new RegExp(`\\b${phrase}\\b`) : null;
+      const hit = re ? re.test(visibleText) : visibleText.includes(phrase);
+      if (hit) fail('festive-a1', checkPath, `Raw HTML text node contains forbidden season-ended phrase "${phrase}"`);
+    }
+    if (checkPath.includes('festive-2026')) {
+      for (const reqHref of ['https://wa.me/84989259626', 'https://zalo.me/0989259626', 'tel:+84989259626']) {
+        if (!rawHtml.includes(`href="${reqHref}"`)) {
+          fail('festive-a5', checkPath, `Missing contact href=${reqHref}`);
+        }
+      }
+    }
+  }
+
   await fPage.goto(BASE + '/festive-2026/', { waitUntil: 'networkidle' });
   const seoInfo = await fPage.evaluate(() => {
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
@@ -501,10 +564,11 @@ for (const vp of VIEWPORTS) {
     const p1 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
-      xmasBtnVisible: !document.querySelector('[data-cta-scope="xmas"]')?.hidden,
-      endedHidden: !!document.querySelector('[data-xmas-ended]')?.hidden
+      bookingBarVisible: !document.querySelector('[data-festive-booking-bar]')?.hidden,
+      endedHidden: !!document.querySelector('[data-xmas-ended]')?.hidden,
+      endedText: document.querySelector('[data-xmas-ended]')?.textContent?.trim() || ''
     }));
-    if (p1.period !== 'p1' || !p1.barVisible || !p1.xmasBtnVisible || !p1.endedHidden) {
+    if (p1.period !== 'p1' || !p1.barVisible || !p1.bookingBarVisible || !p1.endedHidden || p1.endedText !== '') {
       fail('festive-now', 'preview p1', JSON.stringify(p1));
     }
 
@@ -512,11 +576,12 @@ for (const vp of VIEWPORTS) {
     const p2 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
-      xmasBtnHidden: !!document.querySelector('[data-cta-scope="xmas"]')?.hidden,
       endedVisible: !document.querySelector('[data-xmas-ended]')?.hidden,
-      nyBeforeXmas: (document.querySelector('[data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().top || 0)
+      endedText: document.querySelector('[data-xmas-ended]')?.textContent?.trim() || '',
+      nyBeforeXmas: (document.querySelector('[data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().top || 0) ||
+        (document.querySelector('[data-card-ny]')?.getBoundingClientRect().left || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().left || 0)
     }));
-    if (p2.period !== 'p2' || !p2.barVisible || !p2.xmasBtnHidden || !p2.endedVisible || !p2.nyBeforeXmas) {
+    if (p2.period !== 'p2' || !p2.barVisible || !p2.endedVisible || !p2.endedText || !p2.nyBeforeXmas) {
       fail('festive-now', 'preview p2', JSON.stringify(p2));
     }
 
@@ -524,10 +589,14 @@ for (const vp of VIEWPORTS) {
     const p3 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barHidden: !!document.getElementById('festiveAnnouncementBar')?.hidden,
+      bookingBarHidden: !!document.querySelector('[data-festive-booking-bar]')?.hidden,
+      heroPriceHidden: !!document.querySelector('[data-festive-hero-price]')?.hidden,
+      qtyRowsHidden: [...document.querySelectorAll('[data-set-qty-row]')].every(el => el.hidden || getComputedStyle(el).display === 'none'),
       finalVisible: !document.querySelector('[data-festive-final-banner]')?.hidden,
+      finalText: document.querySelector('[data-festive-final-text]')?.textContent?.trim() || '',
       allCtasHidden: [...document.querySelectorAll('[data-festive-cta]')].every(el => el.hidden || getComputedStyle(el).display === 'none')
     }));
-    if (p3.period !== 'p3' || !p3.barHidden || !p3.finalVisible || !p3.allCtasHidden) {
+    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.heroPriceHidden || !p3.qtyRowsHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
       fail('festive-now', 'preview p3', JSON.stringify(p3));
     }
 
@@ -609,6 +678,51 @@ for (const vp of VIEWPORTS) {
   }));
   if (!normalState.timeVisible || !normalState.areaVisible || !normalState.submitVisible || !normalState.noticeHidden) {
     fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
+  }
+
+  // (e) Set 3 minimum 2 + Cart WhatsApp message check (EN + VI) per AG-022 §F & §G.4
+  for (const cartCase of [
+    {
+      url: '/festive-2026/',
+      expected:
+        "Hi Bamboo! I'd like to book New Year's Eve · Thu 31 Dec.\n" +
+        'Adults: 3 · Kids: 1\n' +
+        'Set menus:\n' +
+        '- Set 1 – Ong Lang Classic × 1 guest\n' +
+        '- Set 3 – Lobster Sharing × 2 guests\n' +
+        'Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\n' +
+        'Please confirm and send the deposit details. Thank you!'
+    },
+    {
+      url: '/vi/festive-2026/',
+      expected:
+        'Chào Bamboo! Tôi muốn đặt bàn Giao thừa · Thứ Năm 31/12.\n' +
+        'Người lớn: 3 · Trẻ em: 1\n' +
+        'Set menu:\n' +
+        '- Set 1 – Ong Lang Classic × 1 khách\n' +
+        '- Set 3 – Lobster Sharing × 2 khách\n' +
+        'Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\n' +
+        'Nhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!'
+    }
+  ]) {
+    await fPage.goto(BASE + cartCase.url, { waitUntil: 'networkidle' });
+    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+    const s3Plus = await fPage.locator('[data-set-id="set3"] [data-qty-val]').textContent();
+    if (s3Plus?.trim() !== '2') fail('festive-cart', cartCase.url, `Set 3 from 0 expected 2, got ${s3Plus}`);
+    await fPage.locator('[data-set-id="set3"] [data-qty-minus]').click();
+    const s3Minus = await fPage.locator('[data-set-id="set3"] [data-qty-minus]').locator('..').locator('[data-qty-val]').textContent();
+    if (s3Minus?.trim() !== '0') fail('festive-cart', cartCase.url, `Set 3 minus from 2 expected 0, got ${s3Minus}`);
+
+    await fPage.locator('[data-evening-date="2026-12-31"]').click();
+    await fPage.locator('[data-adults-plus]').click();
+    await fPage.locator('[data-kids-plus]').click();
+    await fPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
+    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+    const waHrefVal = await fPage.locator('[data-booking-send-wa]').getAttribute('href');
+    const decoded = decodeURIComponent((waHrefVal || '').split('text=')[1] || '');
+    if (decoded !== cartCase.expected) {
+      fail('festive-cart', cartCase.url, `WA mismatch:\nGOT:\n${decoded}\nEXP:\n${cartCase.expected}`);
+    }
   }
 
   await fCtx.close();

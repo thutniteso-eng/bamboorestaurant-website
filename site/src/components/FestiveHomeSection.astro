@@ -47,9 +47,12 @@ const waNyUrl = waHref(t('festive.waNy'));
         <article class="festive-mini-card" data-card-xmas>
           <div class="festive-mini-head">
             <h3 class="festive-mini-title">{t('festive.card1Title')}</h3>
-            <span class="festive-mini-ended" hidden={buildPeriod !== 'p2'} data-xmas-ended>
-              {t('festive.lblEnded')}
-            </span>
+            <span
+              class="festive-mini-ended"
+              hidden={buildPeriod !== 'p2'}
+              data-xmas-ended
+              data-ended-label={t('festive.lblEnded')}
+            ></span>
           </div>
           <p class="festive-mini-dates">{t('festive.datesXmas')}</p>
         </article>

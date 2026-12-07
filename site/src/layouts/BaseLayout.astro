@@ -123,11 +123,25 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
           var grid = root.querySelector('[data-festive-cards-grid]');
           if (grid) grid.setAttribute('data-period', p);
           var finalBanner = root.querySelector('[data-festive-final-banner]');
-          if (finalBanner) finalBanner.hidden = (p !== 'p3');
+          if (finalBanner) {
+            finalBanner.hidden = (p !== 'p3');
+            var finalTxt = finalBanner.querySelector('[data-festive-final-text]');
+            if (finalTxt) finalTxt.textContent = p === 'p3' ? (finalBanner.dataset.finalMsg || '') : '';
+          }
           var ended = root.querySelector('[data-xmas-ended]');
-          if (ended) ended.hidden = (p !== 'p2');
+          if (ended) {
+            ended.hidden = (p !== 'p2');
+            ended.textContent = p === 'p2' ? (ended.dataset.endedLabel || '') : '';
+          }
           var heroActions = root.querySelector('[data-festive-hero-actions]');
           if (heroActions) heroActions.hidden = (p === 'p3');
+          var heroPrice = root.querySelector('[data-festive-hero-price]');
+          if (heroPrice) heroPrice.hidden = (p === 'p3');
+          root.querySelectorAll('[data-set-qty-row]').forEach(function (row) {
+            row.hidden = (p === 'p3');
+          });
+          var bookingBar = root.querySelector('[data-festive-booking-bar]');
+          if (bookingBar) bookingBar.hidden = (p === 'p3');
           var bottomCta = root.querySelector('[data-festive-bottom-cta]');
           if (bottomCta) bottomCta.hidden = (p === 'p3');
           var xmasCta = root.querySelector('[data-cta-scope="xmas"]');
@@ -171,7 +185,10 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
             var grid = sec.querySelector('[data-festive-home-grid]');
             if (grid) grid.setAttribute('data-period', p);
             var ended = sec.querySelector('[data-xmas-ended]');
-            if (ended) ended.hidden = (p !== 'p2');
+            if (ended) {
+              ended.hidden = (p !== 'p2');
+              ended.textContent = p === 'p2' ? (ended.dataset.endedLabel || '') : '';
+            }
             sec.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
               var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
               if (targetUrl) cta.href = targetUrl;
