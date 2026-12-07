@@ -23,6 +23,13 @@ test('Festive date period boundaries (Asia/Ho_Chi_Minh UTC+7)', () => {
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2027-01-02T00:00:00')), 'p3');
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2027-01-02T10:00')), 'p3');
 
+  // Explicit UTC & timezone offset boundary checks (A2)
+  assert.equal(getFestivePeriod(Date.parse('2026-12-25T23:59:59+07:00')), 'p1');
+  assert.equal(getFestivePeriod(Date.parse('2026-12-26T00:00:00+07:00')), 'p2');
+  assert.equal(getFestivePeriod(Date.parse('2027-01-01T23:59:59+07:00')), 'p2');
+  assert.equal(getFestivePeriod(Date.parse('2027-01-02T00:00:00+07:00')), 'p3');
+  assert.equal(getFestivePeriod(Date.parse('2026-12-25T17:00:00Z')), 'p2');
+
   // Booking form blocked dates
   for (const d of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
     assert.equal(isFestiveDate(d), true, `${d} must be flagged as festive`);
@@ -48,6 +55,10 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(en.homeCardDates2, '31 Dec & 1 Jan · 17:00–22:00');
   assert.equal(en.homeCardPrice, 'Festive set menus from 550,000₫ per guest');
   assert.equal(en.homeCardCta, 'See the festive programme');
+  assert.equal(en.ctaChooseSets, 'Choose your set menu');
+  assert.equal(en.depositTitle, 'Deposit: 500,000₫ per adult');
+  assert.equal(en.depositL1, 'Deducted from your final bill.');
+  assert.equal(en.depositL1.includes('Kids'), false);
 
   const vi = JSON.parse(fs.readFileSync(new URL('vi.json', i18nDir), 'utf8')).festive;
   assert.equal(vi.homeCardTitle1, '🎄 Giáng Sinh & Năm mới bên biển');
@@ -56,6 +67,10 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(vi.homeCardDates2, '31/12 & 01/01 · 17:00–22:00');
   assert.equal(vi.homeCardPrice, 'Set menu lễ hội từ 550.000đ/khách');
   assert.equal(vi.homeCardCta, 'Xem chương trình');
+  assert.equal(vi.ctaChooseSets, 'Chọn set & đặt bàn');
+  assert.equal(vi.depositTitle, 'Đặt cọc: 500.000đ/người lớn');
+  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn.');
+  assert.equal(vi.depositL1.includes('Trẻ em'), false);
 
   const requiredSetNames = [
     'Ong Lang Classic',
@@ -71,6 +86,15 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
     ['homeCardPrice', /550[.,\s]?000/],
     ['homeCardDates1', /17[:h]00[–-]22[:h]00/],
     ['homeCardDates2', /17[:h]00[–-]22[:h]00/],
+    ['set3Portion', /500g/],
+    ['set3Portion', /2/],
+    ['set4Portion', /500g/],
+    ['depositTitle', /500[.,\s]?000/],
+    ['optEvening24', /24/],
+    ['optEvening25', /25/],
+    ['optEvening31', /31/],
+    ['optEvening01', /2027/],
+    ['progSlot1', /17[:h]00\s*[–-]\s*18[:h]00.*17[:h]45[–-]17[:h]50/],
     ['dep1', /500[.,\s]?000/],
     ['dep2', /500[.,\s]?000/],
     ['seoDesc', /550[.,\s]?000/],
@@ -114,5 +138,6 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
     const combinedText = Object.values(dict).join(' ').toLowerCase();
     assert.equal(combinedText.includes('đánh bắt'), false, `${lang}: must not contain "đánh bắt"`);
     assert.equal(combinedText.includes('live lobster'), false, `${lang}: must not contain "live lobster"`);
+    assert.equal(/\b0?8:00\b/.test(combinedText), false, `${lang}: must not contain 8:00 opening hours`);
   }
 });
