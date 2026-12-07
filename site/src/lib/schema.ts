@@ -82,3 +82,63 @@ export function getMenuSchema(categories: MenuCategory[], lang: Locale) {
     }))
   };
 }
+
+export interface FestiveEventSchemaInput {
+  lang: Locale;
+  imageUrl: string;
+  description: string;
+  events: Array<{
+    name: string;
+    startDate: string;
+    endDate: string;
+  }>;
+}
+
+/**
+ * Schema.org JSON-LD graph containing the 4 Festive 2026-2027 Event entries (no aggregateRating).
+ */
+export function getFestiveEventsSchema(input: FestiveEventSchemaInput) {
+  const pageUrl = `${siteOrigin}${getLocalizedPath('/festive-2026/', input.lang)}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': input.events.map((ev) => ({
+      '@type': 'Event',
+      name: ev.name,
+      startDate: ev.startDate,
+      endDate: ev.endDate,
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: {
+        '@type': 'Place',
+        name: 'Bamboo Restaurant',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: 'Tổ 5, Khu phố Ông Lang, Cửa Dương',
+          addressLocality: 'Đặc khu Phú Quốc',
+          addressRegion: 'Tỉnh An Giang',
+          addressCountry: 'VN'
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: 10.2485472,
+          longitude: 103.9448954
+        }
+      },
+      organizer: {
+        '@type': 'Organization',
+        name: 'Bamboo Restaurant',
+        url: siteOrigin
+      },
+      image: [input.imageUrl],
+      description: input.description,
+      offers: {
+        '@type': 'AggregateOffer',
+        lowPrice: 550000,
+        highPrice: 1790000,
+        priceCurrency: 'VND',
+        url: pageUrl
+      }
+    }))
+  };
+}
