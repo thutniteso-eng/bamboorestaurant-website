@@ -426,6 +426,7 @@
     "waCartHeader": "Hi Bamboo! I'd like to book {evening}.\nAdults: {adults} · Kids (under 12): {kids}\nSet menus:",
     "waCartSetLine": "- {name} × {count} guests",
     "waCartNone": "- not chosen yet",
+    "waEveningUnchosen": "(not chosen yet)",
     "waCartFooter": "Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\nPlease confirm and send the deposit details. Thank you!",
     "lblGuestOne": "guest",
     "waCartSetLineOne": "- {name} × {count} guest",

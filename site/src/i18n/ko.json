@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "f4c21d696d6a371f78b3b2355f48213e33d25f0e7079037e14f7b76064790563",
+  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -428,6 +428,7 @@
     "waCartHeader": "안녕하세요 Bamboo! {evening} 예약 원합니다.\n성인: {adults} · 어린이 (만 12세 미만): {kids}\n세트 메뉴:",
     "waCartSetLine": "- {name} × {count}명",
     "waCartNone": "- 미선택",
+    "waEveningUnchosen": "(미선택)",
     "waCartFooter": "성함: …\n도착 시간: …\n좌석(모래사장 / 대나무 홀): …\n알레르기: …\n예약 확정 및 예약금 안내 부탁드립니다. 감사합니다!",
     "lblGuestOne": "명",
     "waCartSetLineOne": "- {name} × {count}명",

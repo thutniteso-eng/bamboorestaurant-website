@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "f4c21d696d6a371f78b3b2355f48213e33d25f0e7079037e14f7b76064790563",
+  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -428,6 +428,7 @@
     "waCartHeader": "Hallo Bamboo! Ich möchte für {evening} reservieren.\nErwachsene: {adults} · Kinder (unter 12): {kids}\nSet-Menüs:",
     "waCartSetLine": "- {name} × {count} Gäste",
     "waCartNone": "- noch nicht gewählt",
+    "waEveningUnchosen": "(noch nicht gewählt)",
     "waCartFooter": "Name: …\nAnkunftszeit: …\nBereich (Sand / Bambuspavillon): …\nAllergien: …\nBitte bestätigen Sie und senden Sie uns die Anzahlungsdetails. Danke!",
     "lblGuestOne": "Gast",
     "waCartSetLineOne": "- {name} × {count} Gast",

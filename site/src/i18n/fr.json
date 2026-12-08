@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "f4c21d696d6a371f78b3b2355f48213e33d25f0e7079037e14f7b76064790563",
+  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
   "nav": {
     "home": "Accueil",
     "menu": "Menu",
@@ -428,6 +428,7 @@
     "waCartHeader": "Bonjour Bamboo ! Je souhaite réserver pour {evening}.\nAdultes : {adults} · Enfants (moins de 12 ans) : {kids}\nMenus :",
     "waCartSetLine": "- {name} × {count} pers.",
     "waCartNone": "- pas encore choisi",
+    "waEveningUnchosen": "(pas encore choisi)",
     "waCartFooter": "Nom : …\nHeure d’arrivée : …\nZone (sable / pavillon bambou) : …\nAllergies : …\nMerci de confirmer et de nous envoyer les modalités d’acompte. Merci !",
     "lblGuestOne": "pers.",
     "waCartSetLineOne": "- {name} × {count} pers.",

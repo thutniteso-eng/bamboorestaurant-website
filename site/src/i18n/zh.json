@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "f4c21d696d6a371f78b3b2355f48213e33d25f0e7079037e14f7b76064790563",
+  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -428,6 +428,7 @@
     "waCartHeader": "您好 Bamboo！我想预订 {evening}。\n成人：{adults} · 儿童（12岁以下）：{kids}\n套餐：",
     "waCartSetLine": "- {name} × {count}位",
     "waCartNone": "- 尚未选择",
+    "waEveningUnchosen": "(尚未选择)",
     "waCartFooter": "姓名：…\n到店时间：…\n座位（沙滩 / 竹厅）：…\n过敏备注：…\n请帮忙确认并发送定金信息，谢谢！",
     "lblGuestOne": "位",
     "waCartSetLineOne": "- {name} × {count}位",
