@@ -447,6 +447,19 @@
     "estDeposit": "Deposit (adults × 500,000₫)",
     "estNote": "Estimate before VAT. No holiday surcharge. Final bill at the restaurant.",
     "formMsgWeb": "Festive evening (17:00–22:00, set menus). You can book here; our staff will call within 2 hours (9:00–21:00) to confirm and take a 500,000₫ deposit per adult (kids under 12 free).",
-    "formMsgLink": "See the set menus"
+    "formMsgLink": "See the set menus",
+    "heroCtaScroll": "Choose an evening & book",
+    "eveningsHeading": "Four festive evenings",
+    "chooseEveningBtn": "Choose this evening",
+    "chosenEveningBtn": "Selected",
+    "eveningSunset": "Sunset around {time}",
+    "sparklingBadge": "Welcome sparkling wine",
+    "viewDetails": "View details",
+    "downloadPdf": "Download PDF",
+    "downloadAllPdf": "Download all 5 set menus (PDF)",
+    "estTitle": "Your estimate",
+    "estGuestsLine": "{adults} adults · {kids} kids",
+    "stickyCta": "Book now →",
+    "stickySetsCount": "{count} sets"
   }
 }
