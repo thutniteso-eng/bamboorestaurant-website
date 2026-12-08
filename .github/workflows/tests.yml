@@ -44,4 +44,4 @@ jobs:
           SESSION_DRIVER: array
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
-        run: php artisan test tests/Feature/PosMobileTokenHeaderTest.php tests/Feature/PosLoginSecurityTest.php tests/Unit/ExampleTest.php
+        run: php artisan test tests/Feature/PosMobileTokenHeaderTest.php tests/Feature/PosLoginSecurityTest.php tests/Feature/EventDepositTest.php tests/Unit/ExampleTest.php
