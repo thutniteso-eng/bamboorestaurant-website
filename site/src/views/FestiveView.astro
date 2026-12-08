@@ -1,10 +1,17 @@
+const initialDepositFormatted = formatVndByLocale(2 * 500000, currentLocale);
+const waCartDefaultUrl = waAllUrl;
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { Image, getImage } from 'astro:assets';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, getLocalizedPath, type Locale } from '@/i18n';
 import { getFestivePeriod } from '@/lib/festive-date.mjs';
 import { getFestiveEventsSchema } from '@/lib/schema';
-import { getMenu, isRealPhoto, type MenuItem } from '@/lib/api';
+import { getMenu, isRealPhoto, API_BASE, type MenuItem } from '@/lib/api';
+import {
+  FESTIVE_SET_PRICES_VND,
+  FESTIVE_BOOKING_SLOTS,
+  formatVndByLocale
+} from '@/lib/festive-booking.mjs';
 
 import heroSunsetImg from '@/assets/images/hero-sunset.jpg';
 
@@ -81,6 +88,7 @@ const sets = [
     title: t('festive.set1Title'),
     enTitle: cleanEnSetTitle(tEn('festive.set1Title')),
     price: t('festive.set1Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set1,
     main: t('festive.set1Main'),
     included: included14,
     drink: t('festive.set1Drink'),
@@ -95,6 +103,7 @@ const sets = [
     title: t('festive.set2Title'),
     enTitle: cleanEnSetTitle(tEn('festive.set2Title')),
     price: t('festive.set2Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set2,
     main: t('festive.set2Main'),
     included: included14,
     drink: t('festive.set2Drink'),
@@ -109,6 +118,7 @@ const sets = [
     title: t('festive.set3Title'),
     enTitle: cleanEnSetTitle(tEn('festive.set3Title')),
     price: t('festive.set3Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set3,
     main: t('festive.set3Main'),
     included: included14,
     drink: t('festive.set3Drink'),
@@ -123,6 +133,7 @@ const sets = [
     title: t('festive.set4Title'),
     enTitle: cleanEnSetTitle(tEn('festive.set4Title')),
     price: t('festive.set4Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set4,
     main: t('festive.set4Main'),
     included: included14,
     drink: t('festive.set4Drink'),
@@ -137,6 +148,7 @@ const sets = [
     title: t('festive.set5Title'),
     enTitle: cleanEnSetTitle(tEn('festive.set5Title')),
     price: t('festive.set5Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set5,
     main: t('festive.set5Main'),
     included: t('festive.set5Included'),
     drink: t('festive.set5Drink'),
@@ -203,6 +215,8 @@ const faqGroups = [
 ];
 
 const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626';
+const initialDepositFormatted = formatVndByLocale(2 * 500000, currentLocale);
+const waCartDefaultUrl = waAllUrl;
 ---
 
 <BaseLayout
@@ -321,6 +335,7 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
               data-set-id={s.id}
               data-set-title={s.title}
               data-set-en-title={s.enTitle}
+              data-set-price-vnd={s.priceVnd}
               data-min-guests={s.minGuests}
               data-step-zero={s.stepFromZero}
               data-max-guests="30"
@@ -421,6 +436,14 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
           data-summary-prefix={t('festive.summaryPrefix')}
           data-lbl-guests={t('festive.lblGuests')}
           data-lbl-guest-one={t('festive.lblGuestOne')}
+          data-api-base={API_BASE}
+          data-lang={currentLocale}
+          data-err-generic={t('festive.errorGeneric')}
+          data-err-name={t('book.errorName')}
+          data-err-phone={t('book.errorPhone')}
+          data-cta-submit={t('festive.ctaSubmit')}
+          data-cta-submitting={t('book.submitting')}
+          data-wa-fallback-default={waCartDefaultUrl}
         >
           <h3 class="booking-bar-title">{t('festive.barTitle')}</h3>
 
@@ -470,20 +493,185 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
           </div>
 
           <div class="booking-bar-footer">
-            <p class="booking-summary" data-booking-summary aria-live="polite">
-              {t('festive.summaryNone')}
-            </p>
-            <a
-              href="#festiveBookingBar"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-primary booking-send-btn is-disabled"
-              aria-disabled="true"
-              data-booking-send-wa
-            >
-              {t('festive.ctaSendWa')}
-            </a>
+            <div class="booking-summary-col">
+              <p class="booking-summary" data-booking-summary aria-live="polite">
+                {t('festive.summaryNone')}
+              </p>
+
+              <!-- Temporary food & deposit estimates (AG-024 §2) -->
+              <div class="booking-estimates" data-booking-estimates aria-live="polite">
+                <p class="est-line" data-est-food-row hidden>
+                  <span>{t('festive.estFood')}:</span>
+                  <strong class="est-val" data-est-food-val></strong>
+                </p>
+                <p class="est-line" data-est-deposit-row>
+                  <span>{t('festive.estDeposit')}:</span>
+                  <strong class="est-val" data-est-deposit-val>{initialDepositFormatted}</strong>
+                </p>
+                <p class="est-note">{t('festive.estNote')}</p>
+              </div>
+            </div>
+
+            <div class="booking-actions-stack">
+              <div class="booking-action-btns">
+                <button
+                  type="button"
+                  class="btn btn-primary booking-web-toggle-btn"
+                  data-web-book-toggle
+                  aria-expanded="false"
+                  aria-controls="festiveWebBookingWrap"
+                >
+                  {t('festive.ctaWebBook')}
+                </button>
+                <a
+                  href="#festiveBookingBar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn booking-send-btn booking-wa-secondary is-disabled"
+                  aria-disabled="true"
+                  data-booking-send-wa
+                >
+                  {t('festive.ctaSendWa')}
+                </a>
+              </div>
+              <div class="bar-alt-contact">
+                <span class="bar-alt-label">{t('festive.altContact')}</span>
+                <div class="contact-chips">
+                  <a
+                    href="https://zalo.me/0989259626"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="contact-chip"
+                  >
+                    Zalo
+                  </a>
+                  <a href="tel:+84989259626" class="contact-chip">
+                    {phoneDisplay}
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
+
+          <!-- Inline Web Booking Form (AG-024 §1: opens when clicking festive.ctaWebBook; NO email field until AG-025) -->
+          <div id="festiveWebBookingWrap" class="festive-web-form-wrap" hidden data-festive-web-form-wrap>
+            <div class="festive-web-error" hidden aria-live="assertive" data-festive-form-error>
+              <p class="festive-web-error-msg" data-festive-error-msg>{t('festive.errorGeneric')}</p>
+              <div class="contact-chips">
+                <a
+                  href={waCartDefaultUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-chip"
+                  data-festive-error-wa
+                >
+                  WhatsApp
+                </a>
+                <a
+                  href="https://zalo.me/0989259626"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-chip"
+                >
+                  Zalo
+                </a>
+                <a href="tel:+84989259626" class="contact-chip">
+                  {phoneDisplay}
+                </a>
+              </div>
+            </div>
+
+            <form class="festive-web-form" data-festive-web-form novalidate>
+              <!-- Honeypot anti-spam -->
+              <div style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;" aria-hidden="true">
+                <input type="text" name="website" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <div class="festive-form-grid">
+                <div class="festive-form-field">
+                  <label for="festive-name" class="festive-form-label">{t('festive.lblName')} *</label>
+                  <input
+                    type="text"
+                    id="festive-name"
+                    name="name"
+                    class="festive-form-input"
+                    placeholder={t('book.namePlaceholder')}
+                    minlength="2"
+                    maxlength="120"
+                    autocomplete="name"
+                    required
+                  />
+                  <span class="festive-field-err" hidden data-festive-err-name>{t('book.errorName')}</span>
+                </div>
+
+                <div class="festive-form-field">
+                  <label for="festive-phone" class="festive-form-label">{t('festive.lblPhone')} *</label>
+                  <input
+                    type="tel"
+                    id="festive-phone"
+                    name="phone"
+                    class="festive-form-input"
+                    placeholder={t('book.phonePlaceholder')}
+                    minlength="8"
+                    maxlength="25"
+                    autocomplete="tel"
+                    required
+                  />
+                  <span class="festive-field-err" hidden data-festive-err-phone>{t('book.errorPhone')}</span>
+                </div>
+
+                <div class="festive-form-field">
+                  <label for="festive-area" class="festive-form-label">{t('festive.lblArea')} *</label>
+                  <select id="festive-area" name="area" class="festive-form-select" required>
+                    <option value="sand" selected>{t('book.areaSand')}</option>
+                    <option value="hall">{t('book.areaHall')}</option>
+                  </select>
+                </div>
+
+                <div class="festive-form-field">
+                  <label for="festive-time" class="festive-form-label">{t('festive.lblArrival')} *</label>
+                  <select id="festive-time" name="time" class="festive-form-select" required>
+                    {FESTIVE_BOOKING_SLOTS.map((slot) => (
+                      <option value={slot} selected={slot === '18:00'}>{slot}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div class="festive-form-field festive-form-field-full">
+                  <label for="festive-note" class="festive-form-label">{t('festive.lblNote')}</label>
+                  <textarea
+                    id="festive-note"
+                    name="note"
+                    class="festive-form-textarea"
+                    rows="2"
+                    maxlength="400"
+                    placeholder={t('book.notesPlaceholder')}
+                  ></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary festive-web-submit-btn" data-festive-web-submit>
+                {t('festive.ctaSubmit')}
+              </button>
+            </form>
+
+            <div class="festive-web-success" hidden aria-live="polite" data-festive-web-success>
+              <h4 class="festive-success-title">{t('festive.successTitle')}</h4>
+              <p class="festive-success-code-line" hidden data-festive-success-code-wrap>
+                <span>{t('book.codeLabel')}</span>
+                <strong class="festive-success-code" data-festive-success-code></strong>
+              </p>
+              <p class="festive-success-body">{t('festive.successBody')}</p>
+              <p class="festive-success-deposit" data-festive-success-deposit>
+                <span>{t('festive.estDeposit')}:</span>
+                <strong data-festive-success-deposit-val>{initialDepositFormatted}</strong>
+              </p>
+              <p class="festive-success-after-hours" hidden data-festive-after-hours>
+                {t('festive.successAfterHours')}
+              </p>
+            </div>
+          </div>
+
           <p class="booking-bar-note">{t('festive.barNote')}</p>
         </div>
       </section>
@@ -625,109 +813,183 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
     </div>
   </div>
 
-  <script is:inline>
+  <script>
+    import {
+      buildFestivePosNote,
+      calculateFestiveEstimates,
+      formatVndByLocale,
+      isVietnamAfterHours
+    } from '@/lib/festive-booking.mjs';
+
     (function () {
-      var bar = document.getElementById('festiveBookingBar');
+      const bar = document.getElementById('festiveBookingBar');
       if (!bar) return;
 
-      var period = window.__BAMBOO_FESTIVE_PERIOD || 'p1';
-      var qtyRows = document.querySelectorAll('[data-set-qty-row]');
+      const period = (window as any).__BAMBOO_FESTIVE_PERIOD || 'p1';
+      const qtyRows = document.querySelectorAll('[data-set-qty-row]');
       if (period === 'p3') {
         bar.hidden = true;
-        qtyRows.forEach(function (r) { r.hidden = true; });
+        qtyRows.forEach((r) => ((r as HTMLElement).hidden = true));
         return;
       }
 
       bar.hidden = false;
-      qtyRows.forEach(function (r) { r.hidden = false; });
+      qtyRows.forEach((r) => ((r as HTMLElement).hidden = false));
+
+      const pageLang = bar.getAttribute('data-lang') || 'en';
+      const apiBase = (bar.getAttribute('data-api-base') || '').trim();
 
       // Compute "today" in Asia/Ho_Chi_Minh (UTC+7)
-      var nowDate = new Date();
-      var vnDate = new Date(nowDate.getTime() + (nowDate.getTimezoneOffset() + 7 * 60) * 60000);
-      var pad = function (n) { return String(n).padStart(2, '0'); };
-      var vnToday = vnDate.getFullYear() + '-' + pad(vnDate.getMonth() + 1) + '-' + pad(vnDate.getDate());
+      const nowDate = new Date();
+      const vnDate = new Date(nowDate.getTime() + (nowDate.getTimezoneOffset() + 7 * 60) * 60000);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const vnToday = `${vnDate.getFullYear()}-${pad(vnDate.getMonth() + 1)}-${pad(vnDate.getDate())}`;
 
-      var eveningBtns = [].slice.call(bar.querySelectorAll('[data-evening-option]'));
-      eveningBtns.forEach(function (btn) {
-        var evDate = btn.getAttribute('data-evening-date') || '';
-        var isXmas = btn.getAttribute('data-is-xmas') === 'true';
-        var hideByPeriod = (period === 'p2' && isXmas);
-        var hideByPast = Boolean(evDate && evDate < vnToday);
+      const eveningBtns = Array.from(bar.querySelectorAll('[data-evening-option]')) as HTMLButtonElement[];
+      eveningBtns.forEach((btn) => {
+        const evDate = btn.getAttribute('data-evening-date') || '';
+        const isXmas = btn.getAttribute('data-is-xmas') === 'true';
+        const hideByPeriod = period === 'p2' && isXmas;
+        const hideByPast = Boolean(evDate && evDate < vnToday);
         btn.hidden = hideByPeriod || hideByPast;
       });
 
-      var selectedEveningLabel = '';
-      var adults = 2;
-      var kids = 0;
+      let selectedEveningDate = '';
+      let selectedEveningLabel = '';
+      let adults = 2;
+      let kids = 0;
 
-      var setCards = [].slice.call(document.querySelectorAll('[data-set-card]'));
-      var setState = setCards.map(function (card) {
-        return {
-          card: card,
-          title: card.getAttribute('data-set-title') || '',
-          enTitle: card.getAttribute('data-set-en-title') || '',
-          minGuests: parseInt(card.getAttribute('data-min-guests') || '1', 10) || 1,
-          stepZero: parseInt(card.getAttribute('data-step-zero') || '1', 10) || 1,
-          maxGuests: parseInt(card.getAttribute('data-max-guests') || '30', 10) || 30,
-          qty: 0,
-          valEl: card.querySelector('[data-qty-val]')
-        };
-      });
+      const setCards = Array.from(document.querySelectorAll('[data-set-card]'));
+      const setState = setCards.map((card) => ({
+        card,
+        id: card.getAttribute('data-set-id') || '',
+        title: card.getAttribute('data-set-title') || '',
+        enTitle: card.getAttribute('data-set-en-title') || '',
+        priceVnd: parseInt(card.getAttribute('data-set-price-vnd') || '0', 10) || 0,
+        minGuests: parseInt(card.getAttribute('data-min-guests') || '1', 10) || 1,
+        stepZero: parseInt(card.getAttribute('data-step-zero') || '1', 10) || 1,
+        maxGuests: parseInt(card.getAttribute('data-max-guests') || '30', 10) || 30,
+        qty: 0,
+        valEl: card.querySelector('[data-qty-val]')
+      }));
 
-      var adultsValEl = bar.querySelector('[data-adults-val]');
-      var kidsValEl = bar.querySelector('[data-kids-val]');
-      var summaryEl = bar.querySelector('[data-booking-summary]');
-      var hintEl = bar.querySelector('[data-pick-evening-hint]');
-      var sendBtn = bar.querySelector('[data-booking-send-wa]');
+      const adultsValEl = bar.querySelector('[data-adults-val]');
+      const kidsValEl = bar.querySelector('[data-kids-val]');
+      const summaryEl = bar.querySelector('[data-booking-summary]');
+      const hintEl = bar.querySelector('[data-pick-evening-hint]') as HTMLElement | null;
+      const sendBtn = bar.querySelector('[data-booking-send-wa]') as HTMLAnchorElement | null;
 
-      function buildMessage(eveningText) {
-        var hdrTpl = bar.getAttribute('data-wa-header') || '';
-        var lineTplMany = bar.getAttribute('data-wa-set-line') || '';
-        var lineTplOne = bar.getAttribute('data-wa-set-line-one') || lineTplMany;
-        var noneText = bar.getAttribute('data-wa-none') || '- not chosen yet';
-        var ftrTpl = bar.getAttribute('data-wa-footer') || '';
+      // Estimates DOM
+      const estFoodRow = bar.querySelector('[data-est-food-row]') as HTMLElement | null;
+      const estFoodVal = bar.querySelector('[data-est-food-val]');
+      const estDepositVal = bar.querySelector('[data-est-deposit-val]');
 
-        var header = hdrTpl
+      // Inline web form DOM
+      const webToggleBtn = bar.querySelector('[data-web-book-toggle]') as HTMLButtonElement | null;
+      const webFormWrap = bar.querySelector('[data-festive-web-form-wrap]') as HTMLElement | null;
+      const webForm = bar.querySelector('[data-festive-web-form]') as HTMLFormElement | null;
+      const webSubmitBtn = bar.querySelector('[data-festive-web-submit]') as HTMLButtonElement | null;
+      const errBanner = bar.querySelector('[data-festive-form-error]') as HTMLElement | null;
+      const errBannerMsg = bar.querySelector('[data-festive-error-msg]');
+      const errWaBtn = bar.querySelector('[data-festive-error-wa]') as HTMLAnchorElement | null;
+      const nameInput = bar.querySelector('#festive-name') as HTMLInputElement | null;
+      const phoneInput = bar.querySelector('#festive-phone') as HTMLInputElement | null;
+      const areaSelect = bar.querySelector('#festive-area') as HTMLSelectElement | null;
+      const timeSelect = bar.querySelector('#festive-time') as HTMLSelectElement | null;
+      const noteInput = bar.querySelector('#festive-note') as HTMLTextAreaElement | null;
+      const errNameEl = bar.querySelector('[data-festive-err-name]') as HTMLElement | null;
+      const errPhoneEl = bar.querySelector('[data-festive-err-phone]') as HTMLElement | null;
+
+      // Success DOM
+      const successBox = bar.querySelector('[data-festive-web-success]') as HTMLElement | null;
+      const successCodeWrap = bar.querySelector('[data-festive-success-code-wrap]') as HTMLElement | null;
+      const successCodeEl = bar.querySelector('[data-festive-success-code]');
+      const successDepositVal = bar.querySelector('[data-festive-success-deposit-val]');
+      const successAfterHoursEl = bar.querySelector('[data-festive-after-hours]') as HTMLElement | null;
+
+      function buildMessage(eveningText: string) {
+        const hdrTpl = bar!.getAttribute('data-wa-header') || '';
+        const lineTplMany = bar!.getAttribute('data-wa-set-line') || '';
+        const lineTplOne = bar!.getAttribute('data-wa-set-line-one') || lineTplMany;
+        const noneText = bar!.getAttribute('data-wa-none') || '- not chosen yet';
+        const ftrTpl = bar!.getAttribute('data-wa-footer') || '';
+
+        const header = hdrTpl
           .replace('{evening}', eveningText)
           .replace('{adults}', String(adults))
           .replace('{kids}', String(kids));
 
-        var chosen = setState.filter(function (s) { return s.qty > 0; });
-        var lines = chosen.length
-          ? chosen.map(function (s) {
-              var lineTpl = s.qty === 1 ? lineTplOne : lineTplMany;
-              return lineTpl
-                .replace('{name}', s.enTitle)
-                .replace('{count}', String(s.qty));
+        const chosen = setState.filter((s) => s.qty > 0);
+        const lines = chosen.length
+          ? chosen.map((s) => {
+              const lineTpl = s.qty === 1 ? lineTplOne : lineTplMany;
+              return lineTpl.replace('{name}', s.enTitle).replace('{count}', String(s.qty));
             })
           : [noneText];
 
-        return header + '\n' + lines.join('\n') + '\n' + ftrTpl;
+        return `${header}\n${lines.join('\n')}\n${ftrTpl}`;
+      }
+
+      function syncEveningSlots() {
+        if (!timeSelect) return;
+        const isTodaySelected = selectedEveningDate === vnToday;
+        const curH = vnDate.getHours();
+        const curM = vnDate.getMinutes();
+        let firstOpen: string | null = null;
+        let currentBlocked = false;
+        Array.from(timeSelect.options).forEach((opt) => {
+          const [sh, sm] = opt.value.split(':').map(Number);
+          const past = isTodaySelected && (sh < curH || (sh === curH && sm <= curM));
+          opt.disabled = past;
+          if (!past && !firstOpen) firstOpen = opt.value;
+          if (opt.selected && past) currentBlocked = true;
+        });
+        if (currentBlocked && firstOpen) {
+          timeSelect.value = firstOpen;
+        }
       }
 
       function render() {
-        setState.forEach(function (s) {
+        setState.forEach((s) => {
           if (s.valEl) s.valEl.textContent = String(s.qty);
         });
         if (adultsValEl) adultsValEl.textContent = String(adults);
         if (kidsValEl) kidsValEl.textContent = String(kids);
 
-        var chosen = setState.filter(function (s) { return s.qty > 0; });
+        const chosen = setState.filter((s) => s.qty > 0);
         if (summaryEl) {
           if (chosen.length === 0) {
-            summaryEl.textContent = bar.getAttribute('data-summary-none') || '';
+            summaryEl.textContent = bar!.getAttribute('data-summary-none') || '';
           } else {
-            var prefix = bar.getAttribute('data-summary-prefix') || '';
-            var gMany = bar.getAttribute('data-lbl-guests') || 'guests';
-            var gOne = bar.getAttribute('data-lbl-guest-one') || gMany;
-            var parts = chosen.map(function (s) {
-              var shortName = s.title.split('–')[0].trim();
-              var unit = s.qty === 1 ? gOne : gMany;
-              return shortName + ' × ' + s.qty + ' ' + unit;
+            const prefix = bar!.getAttribute('data-summary-prefix') || '';
+            const gMany = bar!.getAttribute('data-lbl-guests') || 'guests';
+            const gOne = bar!.getAttribute('data-lbl-guest-one') || gMany;
+            const parts = chosen.map((s) => {
+              const shortName = s.title.split('–')[0].trim();
+              const unit = s.qty === 1 ? gOne : gMany;
+              return `${shortName} × ${s.qty} ${unit}`;
             });
-            summaryEl.textContent = prefix + ' ' + parts.join(', ');
+            summaryEl.textContent = `${prefix} ${parts.join(', ')}`;
           }
         }
+
+        // Update food & deposit estimates (AG-024 §2)
+        const est = calculateFestiveEstimates(chosen, adults);
+        if (estFoodRow && estFoodVal) {
+          if (est.hasSets) {
+            estFoodVal.textContent = formatVndByLocale(est.foodTotalVnd, pageLang);
+            estFoodRow.hidden = false;
+          } else {
+            estFoodRow.hidden = true;
+          }
+        }
+        if (estDepositVal) {
+          estDepositVal.textContent = formatVndByLocale(est.depositTotalVnd, pageLang);
+        }
+
+        const waUrl = selectedEveningLabel
+          ? `https://wa.me/84989259626?text=${encodeURIComponent(buildMessage(selectedEveningLabel))}`
+          : (bar!.getAttribute('data-wa-fallback-default') || '#festiveBookingBar');
 
         if (sendBtn) {
           if (!selectedEveningLabel) {
@@ -737,18 +999,20 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
           } else {
             sendBtn.classList.remove('is-disabled');
             sendBtn.removeAttribute('aria-disabled');
-            var msg = buildMessage(selectedEveningLabel);
-            sendBtn.setAttribute('href', 'https://wa.me/84989259626?text=' + encodeURIComponent(msg));
+            sendBtn.setAttribute('href', waUrl);
             if (hintEl) hintEl.hidden = true;
           }
         }
+        if (errWaBtn) {
+          errWaBtn.setAttribute('href', waUrl);
+        }
       }
 
-      setState.forEach(function (s) {
-        var minusBtn = s.card.querySelector('[data-qty-minus]');
-        var plusBtn = s.card.querySelector('[data-qty-plus]');
+      setState.forEach((s) => {
+        const minusBtn = s.card.querySelector('[data-qty-minus]');
+        const plusBtn = s.card.querySelector('[data-qty-plus]');
         if (minusBtn) {
-          minusBtn.addEventListener('click', function () {
+          minusBtn.addEventListener('click', () => {
             if (s.qty <= 0) return;
             if (s.qty <= s.minGuests) s.qty = 0;
             else s.qty -= 1;
@@ -756,7 +1020,7 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
           });
         }
         if (plusBtn) {
-          plusBtn.addEventListener('click', function () {
+          plusBtn.addEventListener('click', () => {
             if (s.qty === 0) s.qty = s.stepZero;
             else if (s.qty < s.maxGuests) s.qty += 1;
             render();
@@ -764,33 +1028,193 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
         }
       });
 
-      eveningBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          eveningBtns.forEach(function (b) {
+      eveningBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          eveningBtns.forEach((b) => {
             b.setAttribute('aria-checked', 'false');
             b.classList.remove('is-selected');
           });
           btn.setAttribute('aria-checked', 'true');
           btn.classList.add('is-selected');
+          selectedEveningDate = btn.getAttribute('data-evening-date') || '';
           selectedEveningLabel = btn.getAttribute('data-evening-label') || '';
+          syncEveningSlots();
           render();
         });
       });
 
-      var aMinus = bar.querySelector('[data-adults-minus]');
-      var aPlus = bar.querySelector('[data-adults-plus]');
-      var kMinus = bar.querySelector('[data-kids-minus]');
-      var kPlus = bar.querySelector('[data-kids-plus]');
-      if (aMinus) aMinus.addEventListener('click', function () { if (adults > 1) { adults--; render(); } });
-      if (aPlus) aPlus.addEventListener('click', function () { if (adults < 30) { adults++; render(); } });
-      if (kMinus) kMinus.addEventListener('click', function () { if (kids > 0) { kids--; render(); } });
-      if (kPlus) kPlus.addEventListener('click', function () { if (kids < 20) { kids++; render(); } });
+      const aMinus = bar.querySelector('[data-adults-minus]');
+      const aPlus = bar.querySelector('[data-adults-plus]');
+      const kMinus = bar.querySelector('[data-kids-minus]');
+      const kPlus = bar.querySelector('[data-kids-plus]');
+      if (aMinus) aMinus.addEventListener('click', () => { if (adults > 1) { adults--; render(); } });
+      if (aPlus) aPlus.addEventListener('click', () => { if (adults < 30) { adults++; render(); } });
+      if (kMinus) kMinus.addEventListener('click', () => { if (kids > 0) { kids--; render(); } });
+      if (kPlus) kPlus.addEventListener('click', () => { if (kids < 20) { kids++; render(); } });
 
       if (sendBtn) {
-        sendBtn.addEventListener('click', function (e) {
+        sendBtn.addEventListener('click', (e) => {
           if (!selectedEveningLabel) {
             e.preventDefault();
             if (hintEl) hintEl.hidden = false;
+          }
+        });
+      }
+
+      if (webToggleBtn && webFormWrap) {
+        webToggleBtn.addEventListener('click', () => {
+          webFormWrap.hidden = false;
+          webToggleBtn.setAttribute('aria-expanded', 'true');
+          if (!selectedEveningDate && hintEl) {
+            hintEl.hidden = false;
+          }
+          if (webForm && !webForm.hidden && nameInput) {
+            nameInput.focus();
+          }
+          webFormWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
+
+      if (webForm) {
+        webForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (errBanner) errBanner.hidden = true;
+          if (errNameEl) errNameEl.hidden = true;
+          if (errPhoneEl) errPhoneEl.hidden = true;
+          nameInput?.classList.remove('is-invalid');
+          phoneInput?.classList.remove('is-invalid');
+
+          if (!selectedEveningDate) {
+            if (hintEl) {
+              hintEl.hidden = false;
+              hintEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+          }
+
+          const fd = new FormData(webForm);
+          const name = String(fd.get('name') || '').trim();
+          const phone = String(fd.get('phone') || '').trim();
+          const area = String(fd.get('area') || 'sand').trim();
+          const time = String(fd.get('time') || '18:00').trim();
+          const guestNote = String(fd.get('note') || '').trim();
+          const website = String(fd.get('website') || '').trim();
+
+          let firstBad: HTMLElement | null = null;
+          if (!name || name.length < 2) {
+            nameInput?.classList.add('is-invalid');
+            if (errNameEl) errNameEl.hidden = false;
+            firstBad = firstBad || nameInput;
+          }
+          const phoneDigits = phone.replace(/\D/g, '');
+          if (!phone || phoneDigits.length < 8) {
+            phoneInput?.classList.add('is-invalid');
+            if (errPhoneEl) errPhoneEl.hidden = false;
+            firstBad = firstBad || phoneInput;
+          }
+          if (firstBad) {
+            firstBad.focus();
+            return;
+          }
+
+          const ctaLabel = bar.getAttribute('data-cta-submit') || 'Send booking request';
+          const submittingLabel = bar.getAttribute('data-cta-submitting') || 'Sending...';
+          const fallbackErr = bar.getAttribute('data-err-generic') || 'Could not send request.';
+
+          if (!apiBase) {
+            if (errBannerMsg) errBannerMsg.textContent = fallbackErr;
+            if (errBanner) errBanner.hidden = false;
+            return;
+          }
+
+          const chosen = setState.filter((s) => s.qty > 0);
+          const totalGuests = adults + kids;
+          const posNote = buildFestivePosNote({
+            date: selectedEveningDate,
+            adults,
+            kids,
+            chosenSets: chosen,
+            lang: pageLang,
+            guestNote
+          });
+
+          if (webSubmitBtn) {
+            webSubmitBtn.disabled = true;
+            webSubmitBtn.textContent = submittingLabel;
+          }
+          webForm.setAttribute('aria-busy', 'true');
+
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+
+          try {
+            const res = await fetch(`${apiBase}/reservation`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                name,
+                phone,
+                email: '',
+                date: selectedEveningDate,
+                time,
+                guests: totalGuests,
+                adults,
+                kids,
+                area,
+                note: posNote,
+                website,
+                lang: pageLang
+              }),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            const data = await res.json();
+
+            if (!res.ok || !data?.ok) {
+              if (errBannerMsg) errBannerMsg.textContent = (data && data.message) ? String(data.message) : fallbackErr;
+              if (errBanner) errBanner.hidden = false;
+              errBanner?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              return;
+            }
+
+            const rawCode = String(data.code || data.reservation?.code || '').trim();
+            if (successCodeWrap && successCodeEl) {
+              if (rawCode) {
+                successCodeEl.textContent = rawCode.startsWith('#') ? rawCode : `#${rawCode}`;
+                successCodeWrap.hidden = false;
+              } else {
+                successCodeWrap.hidden = true;
+              }
+            }
+
+            const apiDeposit = Number(data.deposit_amount);
+            const depositToShow = Number.isFinite(apiDeposit) && apiDeposit > 0
+              ? apiDeposit
+              : calculateFestiveEstimates(chosen, adults).depositTotalVnd;
+            if (successDepositVal) {
+              successDepositVal.textContent = formatVndByLocale(depositToShow, pageLang);
+            }
+
+            if (successAfterHoursEl) {
+              successAfterHoursEl.hidden = !isVietnamAfterHours();
+            }
+
+            webForm.hidden = true;
+            if (successBox) {
+              successBox.hidden = false;
+              successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          } catch (_err) {
+            clearTimeout(timer);
+            if (errBannerMsg) errBannerMsg.textContent = fallbackErr;
+            if (errBanner) errBanner.hidden = false;
+            errBanner?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } finally {
+            webForm.setAttribute('aria-busy', 'false');
+            if (webSubmitBtn) {
+              webSubmitBtn.disabled = false;
+              webSubmitBtn.textContent = ctaLabel;
+            }
           }
         });
       }
@@ -1375,11 +1799,18 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
   .booking-bar-footer {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 14px;
     border-top: 1px solid var(--line);
     padding-top: 14px;
+  }
+
+  .booking-summary-col {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .booking-summary {
@@ -1387,24 +1818,246 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
     font-size: 15.5px;
     font-weight: 600;
     color: var(--ink);
-    flex: 1 1 260px;
   }
 
-  .booking-send-btn {
+  .booking-estimates {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-input);
+  }
+
+  .booking-estimates [hidden],
+  .festive-web-form-wrap[hidden],
+  .festive-web-form[hidden],
+  .festive-web-error[hidden],
+  .festive-web-success[hidden],
+  .festive-field-err[hidden],
+  .festive-success-code-line[hidden],
+  .festive-success-after-hours[hidden] {
+    display: none !important;
+  }
+
+  .est-line {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--ink);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .est-val {
+    color: var(--teal-dk);
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .est-note {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .booking-actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 320px;
+  }
+
+  .booking-action-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .booking-web-toggle-btn {
     min-height: 48px;
     height: auto;
-    padding: 10px 24px;
+    padding: 10px 20px;
     font-size: 16px;
     line-height: 1.25;
     text-align: center;
     white-space: normal;
     border-radius: var(--radius-input);
+    flex: 1 1 200px;
   }
 
-  .booking-send-btn.is-disabled {
-    background: #4B6362 !important;
-    color: #FFFFFF !important;
+  .festive-web-submit-btn {
+    min-height: 48px;
+    height: auto;
+    padding: 12px 28px;
+    font-size: 16px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    border-radius: var(--radius-input);
+    align-self: flex-start;
+    min-width: 240px;
+  }
+
+  .booking-send-btn.booking-wa-secondary {
+    min-height: 48px;
+    height: auto;
+    padding: 10px 20px;
+    font-size: 15.5px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    border-radius: var(--radius-input);
+    background: #FFFFFF;
+    color: var(--teal-dk);
+    border: 1.5px solid var(--teal);
+    flex: 1 1 190px;
+  }
+
+  .booking-send-btn.booking-wa-secondary:hover,
+  .booking-send-btn.booking-wa-secondary:focus-visible {
+    background: var(--foam);
+    color: var(--teal-dk);
+  }
+
+  .booking-send-btn.booking-wa-secondary.is-disabled {
+    background: #F4EFE6 !important;
+    color: var(--muted) !important;
+    border-color: var(--line) !important;
     cursor: not-allowed;
+  }
+
+  .bar-alt-contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .bar-alt-label {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .festive-web-form-wrap {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .festive-web-error {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: var(--radius-input);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .festive-web-error-msg {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #991B1B;
+  }
+
+  .festive-web-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .festive-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+
+  .festive-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .festive-form-field-full {
+    grid-column: 1 / -1;
+  }
+
+  .festive-form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .festive-form-input,
+  .festive-form-select,
+  .festive-form-textarea {
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: #FFFFFF;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-input);
+    padding: 10px 12px;
+    min-height: 44px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .festive-form-input.is-invalid {
+    border-color: #DC2626;
+  }
+
+  .festive-field-err {
+    font-size: 13px;
+    color: #DC2626;
+    font-weight: 500;
+  }
+
+  .festive-web-success {
+    background: #FFFFFF;
+    border: 1.5px solid var(--teal);
+    border-left: 4px solid var(--teal);
+    border-radius: var(--radius-card);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .festive-success-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    color: var(--teal-dk);
+  }
+
+  .festive-success-code-line,
+  .festive-success-body,
+  .festive-success-deposit,
+  .festive-success-after-hours {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .festive-success-code {
+    color: var(--teal-dk);
+    font-size: 16px;
+  }
+
+  .festive-success-after-hours {
+    font-weight: 600;
+    color: #8A4B16;
   }
 
   .booking-bar-note {
@@ -1726,9 +2379,15 @@ const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626'
 
     .festive-hero-actions .festive-cta-btn,
     .festive-hero-actions .festive-hero-wa-btn,
+    .booking-web-toggle-btn,
     .booking-send-btn,
+    .festive-web-submit-btn,
     .festive-bottom-cta .festive-cta-btn {
       width: 100%;
+    }
+
+    .festive-form-grid {
+      grid-template-columns: 1fr;
     }
 
     .festive-content {

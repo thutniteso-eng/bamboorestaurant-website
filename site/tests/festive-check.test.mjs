@@ -6,6 +6,14 @@ import {
   parseVietnamTimestamp,
   isFestiveDate
 } from '../src/lib/festive-date.mjs';
+import {
+  FESTIVE_BOOKING_SLOTS,
+  calculateFestiveEstimates,
+  buildFestivePosNote,
+  buildBookPageFestiveNote,
+  isVietnamAfterHours,
+  formatVndByLocale
+} from '../src/lib/festive-booking.mjs';
 
 const LOCALES = ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh'];
 
@@ -57,7 +65,7 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(en.homeCardCta, 'See the festive programme');
   assert.equal(en.ctaChooseSets, 'Choose your set menu');
   assert.equal(en.depositTitle, 'Deposit: 500,000₫ per adult');
-  assert.equal(en.depositL1, 'Deducted from your final bill. Kids: no deposit.');
+  assert.equal(en.depositL1, 'Deducted from your final bill. Kids under 12: no deposit.');
 
   const vi = JSON.parse(fs.readFileSync(new URL('vi.json', i18nDir), 'utf8')).festive;
   assert.equal(vi.homeCardTitle1, '🎄 Giáng Sinh & Năm mới bên biển');
@@ -68,7 +76,7 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   assert.equal(vi.homeCardCta, 'Xem chương trình');
   assert.equal(vi.ctaChooseSets, 'Chọn set & đặt bàn');
   assert.equal(vi.depositTitle, 'Đặt cọc: 500.000đ/người lớn');
-  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn. Trẻ em không cần cọc.');
+  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn. Trẻ em dưới 12 tuổi không cần cọc.');
 
   const requiredSetNames = [
     'Ong Lang Classic',
@@ -117,7 +125,14 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
     ['cancelRow3FullRefund', /28/],
     ['cancelRow3NonRefund', /29/],
     ['cancelRow4FullRefund', /29/],
-    ['cancelRow4NonRefund', /30/]
+    ['cancelRow4NonRefund', /30/],
+    ['depositL1', /12/],
+    ['lblKids', /12/],
+    ['barNote', /2.*9[:h]00[–-]21[:h]00/],
+    ['estDeposit', /500[.,\s]?000/],
+    ['successBody', /2.*9[:h]00[–-]21[:h]00/],
+    ['successAfterHours', /9[:h]00[–-]21[:h]00/],
+    ['formMsgWeb', /17[:h]00[–-]22[:h]00.*2.*9[:h]00[–-]21[:h]00.*500[.,\s]?000.*12/]
   ];
 
   for (const lang of LOCALES) {
@@ -138,4 +153,79 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
     assert.equal(combinedText.includes('live lobster'), false, `${lang}: must not contain "live lobster"`);
     assert.equal(/\b0?8:00\b/.test(combinedText), false, `${lang}: must not contain 8:00 opening hours`);
   }
+});
+
+test('AG-024 estimates, Vietnamese POS note §3, book page prefix §4, and API slot validation', () => {
+  const est = calculateFestiveEstimates(
+    [
+      { id: 'set1', qty: 1 },
+      { id: 'set3', qty: 2 }
+    ],
+    3
+  );
+  assert.equal(est.hasSets, true);
+  assert.equal(est.foodTotalVnd, 3390000);
+  assert.equal(est.depositTotalVnd, 1500000);
+  assert.equal(formatVndByLocale(est.foodTotalVnd, 'vi'), '3.390.000đ');
+  assert.equal(formatVndByLocale(est.depositTotalVnd, 'en'), '1,500,000₫');
+
+  const noSetsEst = calculateFestiveEstimates([], 2);
+  assert.equal(noSetsEst.hasSets, false);
+  assert.equal(noSetsEst.foodTotalVnd, 0);
+  assert.equal(noSetsEst.depositTotalVnd, 1000000);
+
+  const noteWithSets = buildFestivePosNote({
+    date: '2026-12-31',
+    adults: 3,
+    kids: 1,
+    chosenSets: [
+      { id: 'set1', enTitle: 'Set 1 – Ong Lang Classic', qty: 1 },
+      { id: 'set3', enTitle: 'Set 3 – Lobster Sharing', qty: 2 }
+    ],
+    lang: 'ru',
+    guestNote: 'Không ăn hành'
+  });
+  assert.equal(
+    noteWithSets,
+    '[LỄ HỘI – CHỜ CỌC] Tối Giao thừa 31/12\n' +
+      'NL: 3 · TE (<12t): 1 · Cọc: 1.500.000đ\n' +
+      'Set: Set 1 – Ong Lang Classic × 1; Set 3 – Lobster Sharing × 2\n' +
+      'Ngôn ngữ khách: ru\n' +
+      'Ghi chú khách: Không ăn hành'
+  );
+
+  const noteNoSets = buildFestivePosNote({
+    date: '2026-12-24',
+    adults: 2,
+    kids: 0,
+    chosenSets: [],
+    lang: 'en',
+    guestNote: ''
+  });
+  assert.ok(noteNoSets.includes('Set: chưa chọn'));
+  assert.ok(noteNoSets.includes('Tối Giáng Sinh 24/12'));
+
+  assert.equal(
+    buildBookPageFestiveNote('Near sea'),
+    '[LỄ HỘI – CHỜ CỌC] (chưa chọn set — đặt từ trang Đặt bàn)\nNear sea'
+  );
+
+  // Vietnam UTC+7 business hours check (9:00-21:00)
+  assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T08:59:59+07:00')), true);
+  assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T09:00:00+07:00')), false);
+  assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T20:59:59+07:00')), false);
+  assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T21:00:00+07:00')), true);
+
+  // API only accepts 30-min intervals 17:00-21:00 (no 17:15 / 17:45)
+  assert.deepEqual(FESTIVE_BOOKING_SLOTS, [
+    '17:00',
+    '17:30',
+    '18:00',
+    '18:30',
+    '19:00',
+    '19:30',
+    '20:00',
+    '20:30',
+    '21:00'
+  ]);
 });
