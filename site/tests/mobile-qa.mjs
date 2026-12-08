@@ -43,7 +43,17 @@ const MENU_I18N_QA_PAGES = [
   '/ko/menu/',
   '/zh/menu/'
 ];
-const PAGES = [...new Set([...basePages, ...MENU_I18N_QA_PAGES, ...FESTIVE_QA_PAGES])];
+const BOOK_QA_PAGES = [
+  '/book/',
+  '/vi/book/',
+  '/fr/book/',
+  '/de/book/',
+  '/ru/book/',
+  '/ko/book/',
+  '/ja/book/',
+  '/zh/book/'
+];
+const PAGES = [...new Set([...basePages, ...MENU_I18N_QA_PAGES, ...FESTIVE_QA_PAGES, ...BOOK_QA_PAGES])];
 
 const failures = [];
 const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);
@@ -658,19 +668,43 @@ for (const vp of VIEWPORTS) {
     }
   }
 
-  // (d) Booking form date interception on /book/
+  // (d) Booking form festive-date behavior on /book/ (AG-024 §4: 17:00-21:00 allowed, notice + link to #sets)
   await fPage.goto(BASE + '/book/', { waitUntil: 'networkidle' });
   for (const fDate of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
     await fPage.locator('#booking-date').fill(fDate);
     await fPage.locator('#booking-date').dispatchEvent('change');
-    const state = await fPage.evaluate(() => ({
-      timeHidden: !!document.querySelector('[data-field-group="time"]')?.hidden,
-      areaHidden: !!document.querySelector('[data-field-group="area"]')?.hidden,
-      submitHidden: !!document.querySelector('[data-submit-btn]')?.hidden,
-      noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
-      waHref: document.querySelector('[data-festive-wa-btn]')?.getAttribute('href') || ''
-    }));
-    if (!state.timeHidden || !state.areaHidden || !state.submitHidden || !state.noticeVisible || !state.waHref.startsWith('https://wa.me/84989259626?text=')) {
+    const state = await fPage.evaluate(() => {
+      const visibleSlots = [...document.querySelectorAll('#booking-time option')]
+        .filter((o) => !o.hidden && !o.disabled)
+        .map((o) => o.value);
+      return {
+        optionCount: document.querySelectorAll('#booking-time option').length,
+        timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
+        areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
+        submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
+        emailHidden: !!document.querySelector('[data-field-group="email"]')?.hidden,
+        timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
+        freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
+        noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
+        noticeHref: document.querySelector('[data-festive-booking-notice] a')?.getAttribute('href') || '',
+        visibleSlots
+      };
+    });
+    const allEvening =
+      state.optionCount <= 9 &&
+      state.visibleSlots.length > 0 &&
+      state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
+    if (
+      !state.timeVisible ||
+      !state.areaVisible ||
+      !state.submitVisible ||
+      !state.emailHidden ||
+      !state.timeHintHidden ||
+      !state.freeNoDepHidden ||
+      !state.noticeVisible ||
+      !state.noticeHref.includes('/festive-2026/') ||
+      !allEvening
+    ) {
       fail('festive-book', `/book/ date=${fDate}`, JSON.stringify(state));
     }
   }
@@ -680,19 +714,34 @@ for (const vp of VIEWPORTS) {
     timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
     areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
     submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
-    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden
+    emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+    timeHintVisible: !document.querySelector('[data-time-hint]')?.hidden,
+    freeNoDepVisible: !document.querySelector('[data-book-free-nodep]')?.hidden,
+    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden,
+    hasMorningSlot: ![...document.querySelectorAll('#booking-time option')].find((o) => o.value === '09:00')?.hidden
   }));
-  if (!normalState.timeVisible || !normalState.areaVisible || !normalState.submitVisible || !normalState.noticeHidden) {
+  if (
+    !normalState.timeVisible ||
+    !normalState.areaVisible ||
+    !normalState.submitVisible ||
+    !normalState.emailVisible ||
+    !normalState.timeHintVisible ||
+    !normalState.freeNoDepVisible ||
+    !normalState.noticeHidden ||
+    !normalState.hasMorningSlot
+  ) {
     fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
   }
 
-  // (e) Set 3 minimum 2 + Cart WhatsApp message check (EN + VI) per AG-022 §F & §G.4
+  // (e) Set 3 minimum 2 + Cart WhatsApp message & estimates & inline web form check (EN + VI) per AG-024
   for (const cartCase of [
     {
       url: '/festive-2026/',
+      estFood: '3,390,000₫',
+      estDeposit: '1,500,000₫',
       expected:
         "Hi Bamboo! I'd like to book New Year's Eve · Thu 31 Dec.\n" +
-        'Adults: 3 · Kids: 1\n' +
+        'Adults: 3 · Kids (under 12): 1\n' +
         'Set menus:\n' +
         '- Set 1 – Ong Lang Classic × 1 guest\n' +
         '- Set 3 – Lobster Sharing × 2 guests\n' +
@@ -701,9 +750,11 @@ for (const vp of VIEWPORTS) {
     },
     {
       url: '/vi/festive-2026/',
+      estFood: '3.390.000đ',
+      estDeposit: '1.500.000đ',
       expected:
         'Chào Bamboo! Tôi muốn đặt bàn Giao thừa · Thứ Năm 31/12.\n' +
-        'Người lớn: 3 · Trẻ em: 1\n' +
+        'Người lớn: 3 · Trẻ em (dưới 12 tuổi): 1\n' +
         'Set menu:\n' +
         '- Set 1 – Ong Lang Classic × 1 khách\n' +
         '- Set 3 – Lobster Sharing × 2 khách\n' +
@@ -724,6 +775,22 @@ for (const vp of VIEWPORTS) {
     await fPage.locator('[data-kids-plus]').click();
     await fPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
     await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+
+    const estFoodActual = await fPage.locator('[data-est-food-val]').textContent();
+    const estDepActual = await fPage.locator('[data-est-deposit-val]').textContent();
+    if (estFoodActual?.trim() !== cartCase.estFood || estDepActual?.trim() !== cartCase.estDeposit) {
+      fail('festive-cart', cartCase.url, `Estimates mismatch: food=${estFoodActual}, dep=${estDepActual}`);
+    }
+
+    await fPage.locator('[data-web-book-toggle]').click();
+    const formState = await fPage.evaluate(() => ({
+      visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
+      hasEmail: !!document.querySelector('[data-festive-web-form] input[name="email"], [data-festive-web-form] input[type="email"]')
+    }));
+    if (!formState.visible || formState.hasEmail) {
+      fail('festive-cart', cartCase.url, `Web booking form check failed: ${JSON.stringify(formState)}`);
+    }
+
     const waHrefVal = await fPage.locator('[data-booking-send-wa]').getAttribute('href');
     const decoded = decodeURIComponent((waHrefVal || '').split('text=')[1] || '');
     if (decoded !== cartCase.expected) {
