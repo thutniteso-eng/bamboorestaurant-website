@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
+  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -130,6 +130,7 @@
     "askWhatsApp": "Спросить в WhatsApp",
     "ingredientsLabel": "Ингредиенты",
     "servingLabel": "Порция",
+    "vietnameseNameLabel": "Название по-вьетнамски",
     "allergyNotice": "Аллергия или особые диетические пожелания? Сообщите нам при бронировании или заказе.",
     "photoNote": "Некоторые фото блюд — иллюстрации. Скоро появятся наши собственные фото."
   },

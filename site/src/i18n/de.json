@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
+  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -130,6 +130,7 @@
     "askWhatsApp": "Über WhatsApp anfragen",
     "ingredientsLabel": "Zutaten",
     "servingLabel": "Portion",
+    "vietnameseNameLabel": "Vietnamesischer Name",
     "allergyNotice": "Allergien oder besondere Ernährungswünsche? Bitte teilen Sie es uns bei der Reservierung oder Bestellung mit.",
     "photoNote": "Einige Gerichtfotos sind Beispielbilder. Eigene Fotos folgen in Kürze."
   },

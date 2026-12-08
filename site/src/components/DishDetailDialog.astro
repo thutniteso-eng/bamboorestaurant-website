@@ -12,7 +12,14 @@ const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
 ---
 
-<dialog id="dishDialog" class="dish-dialog" aria-modal="true" aria-labelledby="dialogTitle">
+<dialog
+  id="dishDialog"
+  class="dish-dialog"
+  aria-modal="true"
+  aria-labelledby="dialogTitle"
+  data-serving-label={t('menu.servingLabel')}
+  data-vi-name-label={t('menu.vietnameseNameLabel')}
+>
   <div class="dialog-backdrop" id="dialogBackdrop"></div>
   <div class="dialog-panel" role="document">
     <div class="dialog-media">
@@ -132,8 +139,9 @@ const t = useTranslations(currentLocale);
       }
 
       if (servingEl) {
+        const servingLabel = (dialog.dataset.servingLabel || '').trim();
         if (data.serving_size) {
-          servingEl.textContent = 'Serving: ' + data.serving_size;
+          servingEl.textContent = (servingLabel ? servingLabel + ': ' : '') + data.serving_size;
           servingEl.hidden = false;
         } else {
           servingEl.hidden = true;
@@ -142,10 +150,11 @@ const t = useTranslations(currentLocale);
 
       // Hide Vietnamese name if empty OR identical to English name
       if (viNameEl) {
+        const viNameLabel = (dialog.dataset.viNameLabel || '').trim();
         const vi = (data.name_vi || '').trim();
         const en = (data.name || '').trim();
         if (vi && vi.toLowerCase() !== en.toLowerCase()) {
-          viNameEl.textContent = 'Vietnamese name: ' + vi;
+          viNameEl.textContent = (viNameLabel ? viNameLabel + ': ' : '') + vi;
           viNameEl.hidden = false;
         } else {
           viNameEl.hidden = true;
