@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Bamboo;
 
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\BambooPrintService;
+use App\Services\Bamboo\EventDepositService;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -239,9 +240,10 @@ class BambooSystemController extends Controller
             'happy_hour_start' => '16:30',
             'happy_hour_end' => '18:00',
             'happy_hour_target_scope' => 'all',
-            'deposit_enabled' => '1',
-            'deposit_amount' => '200000',
-            'deposit_policy_mode' => 'beach_sunset',
+            'deposit_enabled' => '0',
+            'deposit_amount' => '0',
+            'deposit_policy_mode' => 'event_only',
+            'deposit_events_json' => EventDepositService::defaultEventsJson(),
             'deposit_sunset_start' => '16:30',
             'deposit_sunset_end' => '19:30',
             'printer_font_family' => 'arial',
@@ -505,6 +507,35 @@ class BambooSystemController extends Controller
         $date = trim((string) $request->input('reservation_date', ''));
         $time = trim((string) $request->input('reservation_time', '18:30'));
         $guests = max(1, min(100, (int) $request->input('guest_count', 2)));
+        $rawAdults = $request->input('adults', null);
+        $rawKids = $request->input('kids', null);
+        $hasAdults = $rawAdults !== null && $rawAdults !== '';
+        $hasKids = $rawKids !== null && $rawKids !== '';
+        if (!$hasAdults && !$hasKids) {
+            $adults = $guests;
+            $kids = 0;
+        } else {
+            if (!$hasAdults || filter_var($rawAdults, FILTER_VALIDATE_INT) === false || (int) $rawAdults < 1) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Number of adults must be an integer of at least 1.',
+                ], 422);
+            }
+            if ($hasKids && (filter_var($rawKids, FILTER_VALIDATE_INT) === false || (int) $rawKids < 0)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Number of kids must be an integer of 0 or more.',
+                ], 422);
+            }
+            $adults = (int) $rawAdults;
+            $kids = $hasKids ? (int) $rawKids : 0;
+            if (($adults + $kids) !== $guests) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Total guests must equal adults + kids.',
+                ], 422);
+            }
+        }
         $zone = in_array($request->input('preferred_zone'), ['indoor', 'beach'], true)
             ? $request->input('preferred_zone')
             : 'beach';
@@ -560,19 +591,18 @@ class BambooSystemController extends Controller
 
         $resCode = 'BB-' . strtoupper(Str::random(5));
 
-        // Hạng mục 2: Quản lý Đặt cọc giữ bàn Hoàng hôn Bãi Cát (Sunset Beach Deposit Lock)
+        // AG-025: Event-based deposit policy (regular days NEVER require deposit; legacy beach_sunset removed)
         $cms = $this->getCmsSettings();
-        $depositEnabled = ($cms['deposit_enabled'] ?? '1') === '1';
-        $depositAmount = (float) ($cms['deposit_amount'] ?? 200000);
-        $depositPolicy = $cms['deposit_policy_mode'] ?? 'beach_sunset'; // beach_sunset, beach_only, all
-        $depositSunsetStart = $cms['deposit_sunset_start'] ?? '16:30';
-        $depositSunsetEnd = $cms['deposit_sunset_end'] ?? '19:30';
-
-        // Owner 2026-11-17: Bamboo never takes deposits
-        $isDepositRequired = false;
+        $cleanTimeForDeposit = substr(trim($time), 0, 5);
+        $depositEval = EventDepositService::evaluate($date, $cleanTimeForDeposit, $adults, $cms);
+        $isDepositRequired = (bool) $depositEval['deposit_required'];
+        $depositAmount = (float) $depositEval['deposit_amount'];
+        $depositUnitAmount = (float) $depositEval['deposit_unit_amount'];
+        $depositReason = $depositEval['deposit_reason'];
+        $freeKidsUnderAge = (int) ($depositEval['free_kids_under_age'] ?? 12);
 
         $depositVietQrUrl = null;
-        if ($isDepositRequired) {
+        if ($isDepositRequired && $depositAmount > 0) {
             $depositMemo = "BAMBOO COC {$resCode}";
             $depositVietQrUrl = BambooPrintService::generateVietQrUrl($depositAmount, $depositMemo, $cms);
         }
@@ -596,6 +626,18 @@ class BambooSystemController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ];
+        if (Schema::hasColumn('bamboo_reservations', 'adults')) {
+            $insertData['adults'] = $adults;
+        }
+        if (Schema::hasColumn('bamboo_reservations', 'kids')) {
+            $insertData['kids'] = $kids;
+        }
+        if (Schema::hasColumn('bamboo_reservations', 'deposit_reason')) {
+            $insertData['deposit_reason'] = $depositReason;
+        }
+        if (Schema::hasColumn('bamboo_reservations', 'deposit_unit_amount')) {
+            $insertData['deposit_unit_amount'] = $isDepositRequired ? $depositUnitAmount : 0;
+        }
         if (Schema::hasColumn('bamboo_reservations', 'locale')) {
             $insertData['locale'] = $locale;
         }
@@ -649,12 +691,17 @@ class BambooSystemController extends Controller
             'reservation_date' => $date,
             'reservation_time' => $time,
             'guest_count' => $guests,
+            'adults' => $adults,
+            'kids' => $kids,
             'preferred_zone' => $zone,
             'preferred_zone_label' => $zoneLabel,
             'special_request' => $notes,
             'locale' => $locale,
             'deposit_required' => $isDepositRequired ? 1 : 0,
             'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
+            'deposit_unit_amount' => $isDepositRequired ? $depositUnitAmount : 0,
+            'deposit_reason' => $depositReason,
+            'free_kids_under_age' => $freeKidsUnderAge,
             'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
             'deposit_vietqr_url' => $depositVietQrUrl,
             'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
@@ -696,13 +743,26 @@ class BambooSystemController extends Controller
             'fr' => "Réservation confirmée ! Votre code de réservation est #{$resCode} ({$guests} personnes • {$date} à {$time} • {$zoneLabel})." . (!empty($email) ? " Un e-mail de confirmation a été envoyé à {$email}." : ''),
             'zh' => "订座已确认！预订代码：#{$resCode}（{$guests} 位 • {$date} {$time} • {$zoneLabel}）。" . (!empty($email) ? " 详细确认邮件已发送至 {$email}。" : ''),
         ];
-        $successMsg = $successMsgs[$locale] ?? $successMsgs['en'];
+        if ($isDepositRequired) {
+            $fmtDep = EventDepositService::formatVnd($depositAmount);
+            $successMsg = ($locale === 'vi')
+                ? "Yêu cầu đặt bàn #{$resCode} đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$fmtDep} ({$depositReason})."
+                : "Reservation request #{$resCode} received — NOT confirmed until deposit of {$fmtDep} ({$depositReason}) is received.";
+        } else {
+            $successMsg = $successMsgs[$locale] ?? $successMsgs['en'];
+        }
 
         return response()->json([
             'ok' => true,
             'reservation_id' => $resId,
             'reservation_code' => $resCode,
             'locale' => $locale,
+            'adults' => $adults,
+            'kids' => $kids,
+            'deposit_required' => $isDepositRequired,
+            'deposit_amount' => $isDepositRequired ? (int) round($depositAmount) : 0,
+            'deposit_unit_amount' => $isDepositRequired ? (int) round($depositUnitAmount) : 0,
+            'deposit_reason' => $depositReason,
             'email_notified_to' => $notifyEmail,
             'customer_email' => $email,
             'customer_email_status' => $customerEmailResult['status'] ?? null,
@@ -717,9 +777,13 @@ class BambooSystemController extends Controller
                 'reservation_time' => $time,
                 'reservation_date' => $date,
                 'guest_count' => $guests,
+                'adults' => $adults,
+                'kids' => $kids,
                 'special_request' => $notes,
                 'deposit_required' => $isDepositRequired ? 1 : 0,
                 'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
+                'deposit_unit_amount' => $isDepositRequired ? $depositUnitAmount : 0,
+                'deposit_reason' => $depositReason,
                 'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
                 'deposit_vietqr_url' => $depositVietQrUrl,
                 'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
@@ -729,6 +793,8 @@ class BambooSystemController extends Controller
             'deposit' => [
                 'required' => $isDepositRequired,
                 'amount' => $isDepositRequired ? $depositAmount : 0,
+                'unit_amount' => $isDepositRequired ? $depositUnitAmount : 0,
+                'reason' => $depositReason,
                 'status' => $isDepositRequired ? 'pending' : 'exempt',
                 'vietqr_url' => $depositVietQrUrl,
                 'bank_short_name' => $cms['bank_short_name'] ?? 'ICB',
@@ -759,17 +825,27 @@ class BambooSystemController extends Controller
         $resTime = $data['reservation_time'] ?? '';
         $resDate = $data['reservation_date'] ?? '';
 
-        $subjects = [
-            'en' => "Bamboo Restaurant Phu Quoc: Table Reservation Confirmed #{$resCode} ({$resTime}, {$resDate})",
-            'vi' => "Bamboo Restaurant Phú Quốc: Xác nhận đặt bàn thành công #{$resCode} ({$resTime} ngày {$resDate})",
-            'ru' => "Bamboo Restaurant Phu Quoc: Подтверждение бронирования стола #{$resCode} ({$resTime}, {$resDate})",
-            'de' => "Bamboo Restaurant Phu Quoc: Tischreservierung bestätigt #{$resCode} ({$resTime}, {$resDate})",
-            'ja' => "Bamboo Restaurant Phu Quoc: お席のご予約確認 #{$resCode} ({$resDate} {$resTime})",
-            'ko' => "Bamboo Restaurant Phu Quoc: 테이블 예약 확정 안내 #{$resCode} ({$resDate} {$resTime})",
-            'fr' => "Bamboo Restaurant Phu Quoc: Confirmation de Réservation de Table #{$resCode} ({$resDate}, {$resTime})",
-            'zh' => "Bamboo Restaurant Phu Quoc: 订座确认通知 #{$resCode} ({$resDate} {$resTime})",
-        ];
-        $subject = $subjects[$locale] ?? $subjects['en'];
+        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
+        if ($isDepositRequired) {
+            $effectiveLocale = ($locale === 'vi') ? 'vi' : 'en';
+            $fmtDep = EventDepositService::formatVnd((float) $data['deposit_amount']);
+            $subject = ($effectiveLocale === 'vi')
+                ? "Bamboo Restaurant Phú Quốc: Yêu cầu đặt bàn #{$resCode} — Chờ cọc {$fmtDep} ({$resTime}, {$resDate})"
+                : "Bamboo Restaurant Phu Quoc: Reservation Request #{$resCode} — Deposit Required {$fmtDep} ({$resTime}, {$resDate})";
+            $locale = $effectiveLocale;
+        } else {
+            $subjects = [
+                'en' => "Bamboo Restaurant Phu Quoc: Table Reservation Confirmed #{$resCode} ({$resTime}, {$resDate})",
+                'vi' => "Bamboo Restaurant Phú Quốc: Xác nhận đặt bàn thành công #{$resCode} ({$resTime} ngày {$resDate})",
+                'ru' => "Bamboo Restaurant Phu Quoc: Подтверждение бронирования стола #{$resCode} ({$resTime}, {$resDate})",
+                'de' => "Bamboo Restaurant Phu Quoc: Tischreservierung bestätigt #{$resCode} ({$resTime}, {$resDate})",
+                'ja' => "Bamboo Restaurant Phu Quoc: お席のご予約確認 #{$resCode} ({$resDate} {$resTime})",
+                'ko' => "Bamboo Restaurant Phu Quoc: 테이블 예약 확정 안내 #{$resCode} ({$resDate} {$resTime})",
+                'fr' => "Bamboo Restaurant Phu Quoc: Confirmation de Réservation de Table #{$resCode} ({$resDate}, {$resTime})",
+                'zh' => "Bamboo Restaurant Phu Quoc: 订座确认通知 #{$resCode} ({$resDate} {$resTime})",
+            ];
+            $subject = $subjects[$locale] ?? $subjects['en'];
+        }
         $fromName = ($locale === 'vi') ? 'Bamboo Restaurant Phú Quốc' : 'Bamboo Restaurant Phu Quoc';
 
         $html = $this->buildCustomerReservationEmailHtml($data, $locale);
@@ -857,7 +933,10 @@ class BambooSystemController extends Controller
      */
     public function sendStaffReservationNotification(string $recipientEmail, array $data): array
     {
-        $subject = "Bamboo Phú Quốc - Đặt bàn mới #{$data['reservation_code']}: {$data['customer_name']} ({$data['customer_phone']})";
+        $depositPrefix = (!empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0)
+            ? '[CHỜ CỌC ' . EventDepositService::formatVnd((float) $data['deposit_amount']) . '] '
+            : '';
+        $subject = "{$depositPrefix}Bamboo Phú Quốc - Đặt bàn mới #{$data['reservation_code']}: {$data['customer_name']} ({$data['customer_phone']})";
         $html = $this->buildStaffReservationEmailHtml($data);
         return $this->executeSendEmail(
             $recipientEmail,
@@ -1212,7 +1291,9 @@ class BambooSystemController extends Controller
             ]
         ];
 
-        $v = $dict[$locale] ?? $dict['en'];
+        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
+        $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
+        $v = $dict[$effectiveLocale] ?? $dict['en'];
         $emailTitle = $v['emailTitle'];
         $brandBadge = $v['brandBadge'];
         $subtitle = $v['subtitle'];
@@ -1220,6 +1301,66 @@ class BambooSystemController extends Controller
         $intro = $v['intro'];
         $codeLabel = $v['codeLabel'];
         $statusBadge = $v['statusBadge'];
+        $statusBadgeBg = '#DEF7EC';
+        $statusBadgeColor = '#03543F';
+        $depositHtmlBlock = '';
+
+        if ($isDepositRequired) {
+            $depAmt = (float) ($data['deposit_amount'] ?? 0);
+            $depAmtFmt = EventDepositService::formatVnd($depAmt);
+            $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
+            $depAdults = (int) ($data['adults'] ?? $guests);
+            $depKids = (int) ($data['kids'] ?? 0);
+            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Special Event'));
+            $freeAge = (int) ($data['free_kids_under_age'] ?? 12);
+            $vietQrUrl = htmlspecialchars((string) ($data['deposit_vietqr_url'] ?? ''));
+            $bankName = htmlspecialchars((string) ($data['bank_short_name'] ?? 'ICB'));
+            $bankAcc = htmlspecialchars((string) ($data['bank_account'] ?? '106877259008'));
+            $bankHolder = htmlspecialchars((string) ($data['bank_holder'] ?? 'TA NGOC THU'));
+            $memo = htmlspecialchars("BAMBOO COC {$resCode}");
+            $statusBadgeBg = '#FEF3C7';
+            $statusBadgeColor = '#92400E';
+
+            if ($effectiveLocale === 'vi') {
+                $emailTitle = 'YÊU CẦU ĐẶT BÀN — CHỜ ĐẶT CỌC';
+                $intro = "Cảm ơn Quý khách đã đặt bàn tại <strong>Bamboo Restaurant Phú Quốc</strong> cho sự kiện <strong>{$depEvent}</strong>. <strong>Yêu cầu đặt bàn đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$depAmtFmt}</strong>.";
+                $statusBadge = "⏳ CHỜ CỌC {$depAmtFmt} (CHƯA XÁC NHẬN)";
+                $kidsNote = $depKids > 0 ? " + {$depKids} trẻ em dưới {$freeAge} tuổi (miễn cọc)" : '';
+                $depositHtmlBlock = "
+            <div style='background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 18px; margin: 0 0 22px; text-align: center;'>
+                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>⏳ YÊU CẦU ĐẶT BÀN ĐÃ NHẬN — CHƯA XÁC NHẬN CHO TỚI KHI NHẬN CỌC {$depAmtFmt}</div>
+                <div style='font-size: 13px; color: #78350F; margin-top: 6px;'>Sự kiện: <strong>{$depEvent}</strong> • {$depAdults} người lớn × {$depUnitFmt}{$kidsNote}</div>
+                <div style='font-size: 22px; font-weight: 800; color: #B45309; margin: 10px 0;'>Số tiền cọc: {$depAmtFmt}</div>"
+                . ($vietQrUrl !== '' ? "<div style='margin: 12px 0;'><img src='{$vietQrUrl}' alt='VietQR {$depAmtFmt}' width='220' style='max-width: 220px; border-radius: 10px; border: 1px solid #FDE68A; background: #fff; padding: 6px;'></div>" : '')
+                . "<div style='font-size: 13px; color: #374151; line-height: 1.7; text-align: left; display: inline-block;'>
+                    • Ngân hàng: <strong>{$bankName}</strong><br>
+                    • Số tài khoản: <strong>{$bankAcc}</strong><br>
+                    • Chủ tài khoản: <strong>{$bankHolder}</strong><br>
+                    • Nội dung CK: <strong>{$memo}</strong>
+                </div>
+                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>Tiền cọc được trừ 100% vào hóa đơn khi Quý khách dùng bữa. Sau khi chuyển khoản, vui lòng gửi ảnh biên lai qua Zalo/WhatsApp <strong>+84 989 259 626</strong> để nhà hàng xác nhận giữ bàn.</div>
+            </div>";
+            } else {
+                $emailTitle = 'RESERVATION REQUEST — DEPOSIT REQUIRED';
+                $intro = "Thank you for requesting a table at <strong>Bamboo Restaurant Phu Quoc</strong> for <strong>{$depEvent}</strong>. <strong>Your reservation request has been received — it is NOT confirmed until the deposit of {$depAmtFmt} is received.</strong>";
+                $statusBadge = "⏳ DEPOSIT PENDING: {$depAmtFmt} (NOT YET CONFIRMED)";
+                $kidsNote = $depKids > 0 ? " + {$depKids} child(ren) under {$freeAge} (free)" : '';
+                $depositHtmlBlock = "
+            <div style='background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 18px; margin: 0 0 22px; text-align: center;'>
+                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>⏳ RESERVATION REQUEST RECEIVED — NOT CONFIRMED UNTIL DEPOSIT OF {$depAmtFmt} IS RECEIVED</div>
+                <div style='font-size: 13px; color: #78350F; margin-top: 6px;'>Event: <strong>{$depEvent}</strong> • {$depAdults} adult(s) × {$depUnitFmt}{$kidsNote}</div>
+                <div style='font-size: 22px; font-weight: 800; color: #B45309; margin: 10px 0;'>Deposit Amount: {$depAmtFmt}</div>"
+                . ($vietQrUrl !== '' ? "<div style='margin: 12px 0;'><img src='{$vietQrUrl}' alt='VietQR {$depAmtFmt}' width='220' style='max-width: 220px; border-radius: 10px; border: 1px solid #FDE68A; background: #fff; padding: 6px;'></div>" : '')
+                . "<div style='font-size: 13px; color: #374151; line-height: 1.7; text-align: left; display: inline-block;'>
+                    • Bank: <strong>{$bankName}</strong><br>
+                    • Account No.: <strong>{$bankAcc}</strong><br>
+                    • Account Holder: <strong>{$bankHolder}</strong><br>
+                    • Transfer Memo: <strong>{$memo}</strong>
+                </div>
+                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>The deposit is 100% deducted from your final dining bill. After transferring, please send your receipt via WhatsApp <strong>+84 989 259 626</strong> so we can confirm your table.</div>
+            </div>";
+            }
+        }
         $lblGuest = $v['lblGuest'];
         $lblPhone = $v['lblPhone'];
         $lblDate = $v['lblDate'];
@@ -1238,7 +1379,7 @@ class BambooSystemController extends Controller
         $closing = $v['closing'];
         $disclaimer = $v['disclaimer'];
 
-        $isVi = ($locale === 'vi');
+        $isVi = ($effectiveLocale === 'vi');
         $lblHotline = '📞 Hotline / Phone:';
         $lblZalo = '💬 Zalo:';
         $lblZaloClick = '0989 259 626';
@@ -1296,10 +1437,12 @@ class BambooSystemController extends Controller
             <div style='background: #FAF5EB; border: 2px dashed #D4A359; border-radius: 12px; padding: 16px; margin: 18px 0 22px; text-align: center;'>
                 <div style='font-size: 12px; color: #78350F; text-transform: uppercase; font-weight: bold; letter-spacing: 1.5px;'>{$codeLabel}</div>
                 <div style='font-size: 26px; font-weight: 800; color: #9E2A2B; letter-spacing: 3px; margin: 6px 0 4px;'>#{$resCode}</div>
-                <div style='display: inline-block; background: #DEF7EC; color: #03543F; font-size: 12px; font-weight: bold; padding: 4px 12px; border-radius: 9999px;'>
+                <div style='display: inline-block; background: {$statusBadgeBg}; color: {$statusBadgeColor}; font-size: 12px; font-weight: bold; padding: 4px 12px; border-radius: 9999px;'>
                     {$statusBadge}
                 </div>
             </div>
+
+            {$depositHtmlBlock}
 
             <!-- RESERVATION DETAILS TABLE -->
             <table style='width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px;'>
@@ -1438,6 +1581,45 @@ class BambooSystemController extends Controller
         $specialReq = $data['special_request'] ?? '';
 
         $isVi = ($locale === 'vi');
+        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
+        if ($isDepositRequired) {
+            $depAmtFmt = EventDepositService::formatVnd((float) ($data['deposit_amount'] ?? 0));
+            $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
+            $depAdults = (int) ($data['adults'] ?? $guests);
+            $depKids = (int) ($data['kids'] ?? 0);
+            $depEvent = (string) ($data['deposit_reason'] ?? 'Special Event');
+            $vietQrUrl = (string) ($data['deposit_vietqr_url'] ?? '');
+            $bankName = (string) ($data['bank_short_name'] ?? 'ICB');
+            $bankAcc = (string) ($data['bank_account'] ?? '106877259008');
+            $bankHolder = (string) ($data['bank_holder'] ?? 'TA NGOC THU');
+            $memo = "BAMBOO COC {$resCode}";
+
+            if ($isVi) {
+                return "BAMBOO RESTAURANT PHÚ QUỐC - YÊU CẦU ĐẶT BÀN (CHỜ CỌC)\n\n"
+                    . "Kính gửi Quý khách {$custName},\n\n"
+                    . "Yêu cầu đặt bàn đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$depAmtFmt}.\n"
+                    . "Sự kiện: {$depEvent} ({$depAdults} người lớn × {$depUnitFmt}" . ($depKids > 0 ? ", {$depKids} trẻ em miễn cọc" : '') . ")\n\n"
+                    . "MÃ ĐẶT BÀN: #{$resCode}\n"
+                    . "• Ngày: {$resDate} | Giờ: {$resTime} | Số khách: {$guests} | Khu vực: {$zoneLabel}\n"
+                    . "• Số tiền cọc: {$depAmtFmt}\n"
+                    . "• Ngân hàng: {$bankName} | STK: {$bankAcc} | Chủ TK: {$bankHolder}\n"
+                    . "• Nội dung chuyển khoản: {$memo}\n"
+                    . ($vietQrUrl !== '' ? "• Link mã VietQR: {$vietQrUrl}\n" : '')
+                    . "\nLiên hệ Zalo/WhatsApp: +84 989 259 626.\n";
+            }
+
+            return "BAMBOO RESTAURANT PHU QUOC - RESERVATION REQUEST (DEPOSIT REQUIRED)\n\n"
+                . "Dear {$custName},\n\n"
+                . "Your reservation request has been received — NOT confirmed until deposit of {$depAmtFmt} is received.\n"
+                . "Event: {$depEvent} ({$depAdults} adult(s) × {$depUnitFmt}" . ($depKids > 0 ? ", {$depKids} child(ren) free" : '') . ")\n\n"
+                . "BOOKING CODE: #{$resCode}\n"
+                . "• Date: {$resDate} | Time: {$resTime} | Guests: {$guests} | Area: {$zoneLabel}\n"
+                . "• Deposit Amount: {$depAmtFmt}\n"
+                . "• Bank: {$bankName} | Account: {$bankAcc} | Holder: {$bankHolder}\n"
+                . "• Transfer Memo: {$memo}\n"
+                . ($vietQrUrl !== '' ? "• VietQR Link: {$vietQrUrl}\n" : '')
+                . "\nContact WhatsApp/Zalo: +84 989 259 626.\n";
+        }
 
         if ($isVi) {
             return "BAMBOO RESTAURANT PHÚ QUỐC - XÁC NHẬN ĐẶT BÀN GIỮ CHỖ\n"
@@ -2002,6 +2184,24 @@ class BambooSystemController extends Controller
             ? "<span style='color: #166534; font-weight: bold;'>{$custEmail} (Đã gửi xác nhận đặt bàn tự động)</span>"
             : "<span style='color: #9CA3AF; font-style: italic;'>Khách không để lại email</span>";
 
+        $staffDepositRow = '';
+        if (!empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0) {
+            $depAmtFmt = EventDepositService::formatVnd((float) $data['deposit_amount']);
+            $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
+            $depAdults = (int) ($data['adults'] ?? $guests);
+            $depKids = (int) ($data['kids'] ?? 0);
+            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Sự kiện'));
+            $kidsTxt = $depKids > 0 ? " + {$depKids} trẻ em miễn" : '';
+            $staffDepositRow = "
+                <tr>
+                    <td style='padding: 9px 12px; border: 1px solid #F59E0B; background: #FEF3C7; font-weight: bold; color: #92400E;'>💰 Trạng thái cọc:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #F59E0B; background: #FFFBEB; font-weight: bold; color: #B45309;'>
+                        Chờ cọc: {$depAmtFmt} ({$depAdults} NL × {$depUnitFmt}{$kidsTxt})<br>
+                        <span style='color: #1E40AF; font-size: 13px;'>🎉 Sự kiện: {$depEvent}</span>
+                    </td>
+                </tr>";
+        }
+
         return "
 <!DOCTYPE html>
 <html lang='vi'>
@@ -2059,6 +2259,7 @@ class BambooSystemController extends Controller
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số lượng khách:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'><strong>{$guests} người</strong></td>
                 </tr>
+                {$staffDepositRow}
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Khu vực muốn ngồi:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold;'>{$zoneLabel}</td>
@@ -3539,6 +3740,9 @@ class BambooSystemController extends Controller
                     $valStr = BambooPrintService::normalizeBankCode($valStr);
                 } elseif ($key === 'bank_account') {
                     $valStr = preg_replace('/[^a-zA-Z0-9]/', '', $valStr);
+                } elseif ($key === 'deposit_events_json') {
+                    $normalizedEvents = EventDepositService::parseEvents($valStr);
+                    $valStr = (string) json_encode($normalizedEvents, JSON_UNESCAPED_UNICODE);
                 }
                 DB::table('bamboo_cms_settings')->updateOrInsert(
                     ['key' => $key],
@@ -5284,6 +5488,8 @@ class BambooSystemController extends Controller
                         'customer_phone' => $phone,
                         'customer_email' => $r->customer_email,
                         'guest_count' => (int) $r->guest_count,
+                        'adults' => (int) ($r->adults ?? $r->guest_count),
+                        'kids' => (int) ($r->kids ?? 0),
                         'reservation_date' => $rDate,
                         'reservation_time' => $rTime,
                         'preferred_zone' => $r->preferred_zone,
@@ -5297,6 +5503,8 @@ class BambooSystemController extends Controller
                         'status' => $r->status,
                         'deposit_required' => (int) ($r->deposit_required ?? 0),
                         'deposit_amount' => (float) ($r->deposit_amount ?? 0),
+                        'deposit_unit_amount' => (float) ($r->deposit_unit_amount ?? 0),
+                        'deposit_reason' => $r->deposit_reason ?? null,
                         'deposit_status' => (string) ($r->deposit_status ?? 'exempt'),
                         'deposit_vietqr_url' => $r->deposit_vietqr_url ?? null,
                         'is_reminder_due' => $isReminderDue,

@@ -641,6 +641,8 @@ class BambooMobilePosApiController extends Controller
                 'customer_email' => $r->customer_email,
                 'guest_num' => (int) $r->guest_count,
                 'guest_count' => (int) $r->guest_count,
+                'adults' => (int) ($r->adults ?? $r->guest_count),
+                'kids' => (int) ($r->kids ?? 0),
                 'reserve_date' => $rDate,
                 'reservation_date' => $rDate,
                 'reserve_time' => substr((string) $r->reservation_time, 0, 5),
@@ -655,6 +657,12 @@ class BambooMobilePosApiController extends Controller
                 'is_past' => $isPast,
                 'is_assigned' => $hasTable,
                 'is_pending_unassigned' => $isPendingUnassigned,
+                'deposit_required' => (int) ($r->deposit_required ?? 0),
+                'deposit_amount' => (float) ($r->deposit_amount ?? 0),
+                'deposit_unit_amount' => (float) ($r->deposit_unit_amount ?? 0),
+                'deposit_reason' => $r->deposit_reason ?? null,
+                'deposit_status' => (string) ($r->deposit_status ?? 'exempt'),
+                'deposit_vietqr_url' => $r->deposit_vietqr_url ?? null,
                 'comment' => $r->notes ?? '',
                 'notes' => $r->notes ?? '',
                 'created_at' => $r->created_at,
@@ -2551,6 +2559,25 @@ class BambooMobilePosApiController extends Controller
         $reservation = DB::table('bamboo_reservations')->where('id', $resId)->first();
         if (!$reservation) {
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn này!'], 404);
+        }
+
+        if ($action === 'confirm_deposit') {
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'deposit_status' => 'paid',
+                'deposit_paid_at' => now(),
+                'status' => 'confirmed',
+                'updated_at' => now(),
+            ]);
+            if (Schema::hasTable('reservations') && !empty($reservation->reservation_code)) {
+                DB::table('reservations')->where('comment', 'LIKE', '%' . $reservation->reservation_code . '%')->update([
+                    'status_id' => 2,
+                    'updated_at' => now(),
+                ]);
+            }
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã xác nhận đã nhận tiền cọc cho khách ' . $reservation->customer_name,
+            ]);
         }
 
         if ($action === 'confirm') {
