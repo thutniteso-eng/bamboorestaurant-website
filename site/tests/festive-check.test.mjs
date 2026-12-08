@@ -136,8 +136,14 @@ test('Festive i18n integrity: set names in English, prices/times/dates exact, no
   ];
 
   for (const lang of LOCALES) {
-    const dict = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, i18nDir), 'utf8')).festive;
+    const full = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, i18nDir), 'utf8'));
+    const dict = full.festive;
     assert.ok(dict, `${lang}.json must contain festive namespace`);
+    assert.equal(full.book.phonePlaceholder.includes('989 259 626'), false, `${lang}: phonePlaceholder must not use restaurant phone`);
+    assert.equal(dict.dep1.toLowerCase().includes('whatsapp'), false, `${lang}: dep1 must not mention WhatsApp`);
+    assert.equal(dict.dep2.toLowerCase().includes('whatsapp'), false, `${lang}: dep2 must not mention WhatsApp`);
+    assert.match(dict.dep1, /12/, `${lang}: dep1 must mention under 12`);
+    assert.match(dict.dep2, /12/, `${lang}: dep2 must mention under 12`);
 
     const allSets = [dict.set1Title, dict.set2Title, dict.set3Title, dict.set4Title, dict.set5Title].join(' | ');
     for (const setName of requiredSetNames) {

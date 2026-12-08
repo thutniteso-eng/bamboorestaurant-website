@@ -151,7 +151,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
             <option value={slot} selected={slot === '18:00'}>{slot}</option>
           ))}
         </select>
-        <span class="field-hint">{t('common.openDaily')} (slots 9am–9pm)</span>
+        <span class="field-hint" data-time-hint>{t('common.openDaily')} (slots 9am–9pm)</span>
       </div>
     </div>
 
@@ -267,7 +267,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       </button>
 
       <p class="form-reassurance">
-        {t('book.freeNoDeposit')}
+        <span data-book-free-nodep>{t('book.freeNoDeposit')}</span>
         <FestiveDepositNote lang={currentLocale} block={true} />
       </p>
     </div>
@@ -302,6 +302,12 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       const timeSelect = form?.querySelector('#booking-time') as HTMLSelectElement | null;
       const guestsSelect = form?.querySelector('#booking-guests') as HTMLSelectElement | null;
       const areaSelect = form?.querySelector('#booking-area') as HTMLSelectElement | null;
+      const emailGroup = form?.querySelector('[data-field-group="email"]') as HTMLElement | null;
+      const timeHint = form?.querySelector('[data-time-hint]') as HTMLElement | null;
+      const freeNoDepEl = form?.querySelector('[data-book-free-nodep]') as HTMLElement | null;
+      const allTimeSlots = timeSelect
+        ? Array.from(timeSelect.options).map((o) => ({ value: o.value, label: o.textContent || o.value }))
+        : [];
       const festiveNotice = form?.querySelector('[data-festive-booking-notice]') as HTMLElement | null;
       const nameInput = form?.querySelector('#booking-name') as HTMLInputElement | null;
       const phoneInput = form?.querySelector('#booking-phone') as HTMLInputElement | null;
@@ -393,6 +399,28 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         const currentHour = vnNow.getHours();
         const currentMinute = vnNow.getMinutes();
 
+        // Rebuild <select> options cleanly so native mobile pickers also show strictly 17:00-21:00 on festive dates
+        const desiredSlots = festiveDay
+          ? allTimeSlots.filter((s) => s.value >= '17:00' && s.value <= '21:00')
+          : allTimeSlots;
+        const prevVal = timeSelect.value;
+        const currentOptValues = Array.from(timeSelect.options).map((o) => o.value).join(',');
+        const desiredOptValues = desiredSlots.map((s) => s.value).join(',');
+        if (currentOptValues !== desiredOptValues) {
+          timeSelect.innerHTML = '';
+          desiredSlots.forEach((s) => {
+            const opt = document.createElement('option');
+            opt.value = s.value;
+            opt.textContent = s.label;
+            timeSelect.appendChild(opt);
+          });
+          if (desiredSlots.some((s) => s.value === prevVal)) {
+            timeSelect.value = prevVal;
+          } else if (desiredSlots.some((s) => s.value === '18:00')) {
+            timeSelect.value = '18:00';
+          }
+        }
+
         let firstValidSlot: string | null = null;
         let selectedOptionDisabled = false;
 
@@ -400,9 +428,6 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           const [sh, sm] = opt.value.split(':').map(Number);
           let disabled = false;
 
-          if (festiveDay && sh < 17) {
-            disabled = true;
-          }
           if (isToday) {
             if (sh < currentHour || (sh === currentHour && sm <= currentMinute)) {
               disabled = true;
@@ -410,7 +435,6 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           }
 
           opt.disabled = disabled;
-          opt.hidden = festiveDay && sh < 17;
           if (!disabled && !firstValidSlot) {
             firstValidSlot = opt.value;
           }
@@ -423,9 +447,13 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           timeSelect.value = firstValidSlot;
         }
 
-        // Festive dates allow booking from 17:00-21:00 and display festive notice + link
-        if (festiveNotice) {
-          festiveNotice.hidden = !festiveDay;
+        // Festive dates: show festive notice + link, hide Email / 9am-9pm hint / free-no-deposit text
+        if (festiveNotice) festiveNotice.hidden = !festiveDay;
+        if (timeHint) timeHint.hidden = festiveDay;
+        if (freeNoDepEl) freeNoDepEl.hidden = festiveDay;
+        if (emailGroup) {
+          emailGroup.hidden = festiveDay;
+          if (festiveDay && emailInput) emailInput.value = '';
         }
 
         // Check rainy season notice
@@ -518,7 +546,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         const festiveDay = isFestiveDate(date);
         const name = (formData.get('name') as string || '').trim();
         const phone = (formData.get('phone') as string || '').trim();
-        const email = (formData.get('email') as string || '').trim();
+        const email = festiveDay ? '' : (formData.get('email') as string || '').trim();
         const time = (formData.get('time') as string || '').trim();
         const guests = parseInt(formData.get('guests') as string, 10) || 2;
         const area = (formData.get('area') as string || 'sand').trim();
@@ -704,6 +732,9 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
   .booking-success-card[hidden],
   .booking-error-banner[hidden],
   .festive-booking-notice[hidden],
+  [data-field-group="email"][hidden],
+  [data-time-hint][hidden],
+  [data-book-free-nodep][hidden],
   .field-error[hidden],
   .error-fallback-actions[hidden],
   .btn-spinner[hidden],

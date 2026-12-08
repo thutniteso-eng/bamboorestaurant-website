@@ -678,16 +678,33 @@ for (const vp of VIEWPORTS) {
         .filter((o) => !o.hidden && !o.disabled)
         .map((o) => o.value);
       return {
+        optionCount: document.querySelectorAll('#booking-time option').length,
         timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
         areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
         submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
+        emailHidden: !!document.querySelector('[data-field-group="email"]')?.hidden,
+        timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
+        freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
         noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
         noticeHref: document.querySelector('[data-festive-booking-notice] a')?.getAttribute('href') || '',
         visibleSlots
       };
     });
-    const allEvening = state.visibleSlots.length > 0 && state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
-    if (!state.timeVisible || !state.areaVisible || !state.submitVisible || !state.noticeVisible || !state.noticeHref.includes('/festive-2026/') || !allEvening) {
+    const allEvening =
+      state.optionCount <= 9 &&
+      state.visibleSlots.length > 0 &&
+      state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
+    if (
+      !state.timeVisible ||
+      !state.areaVisible ||
+      !state.submitVisible ||
+      !state.emailHidden ||
+      !state.timeHintHidden ||
+      !state.freeNoDepHidden ||
+      !state.noticeVisible ||
+      !state.noticeHref.includes('/festive-2026/') ||
+      !allEvening
+    ) {
       fail('festive-book', `/book/ date=${fDate}`, JSON.stringify(state));
     }
   }
@@ -697,10 +714,22 @@ for (const vp of VIEWPORTS) {
     timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
     areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
     submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
+    emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+    timeHintVisible: !document.querySelector('[data-time-hint]')?.hidden,
+    freeNoDepVisible: !document.querySelector('[data-book-free-nodep]')?.hidden,
     noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden,
     hasMorningSlot: ![...document.querySelectorAll('#booking-time option')].find((o) => o.value === '09:00')?.hidden
   }));
-  if (!normalState.timeVisible || !normalState.areaVisible || !normalState.submitVisible || !normalState.noticeHidden || !normalState.hasMorningSlot) {
+  if (
+    !normalState.timeVisible ||
+    !normalState.areaVisible ||
+    !normalState.submitVisible ||
+    !normalState.emailVisible ||
+    !normalState.timeHintVisible ||
+    !normalState.freeNoDepVisible ||
+    !normalState.noticeHidden ||
+    !normalState.hasMorningSlot
+  ) {
     fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
   }
 
