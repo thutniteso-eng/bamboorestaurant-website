@@ -3531,6 +3531,24 @@
                     tableInfoHtml = `<div class="text-danger fw-bold"><i class="fa-solid fa-triangle-exclamation me-1"></i>Chưa xếp bàn (${r.preferred_zone_label || 'Tùy chọn'})</div>`;
                 }
 
+                let depositInfoHtml = '';
+                let depositBtnHtml = '';
+                if (parseInt(r.deposit_required || 0) === 1) {
+                    const depAdults = parseInt(r.adults || r.guest_num || 1);
+                    const depUnit = parseFloat(r.deposit_unit_amount || 0);
+                    const fmtNum = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+                    const depDetail = depUnit > 0 ? ` (${depAdults} NL × ${fmtNum(depUnit)})` : '';
+                    const evHtml = r.deposit_reason ? `<div class="text-primary fw-semibold" style="font-size:11px;">🎉 ${r.deposit_reason}</div>` : '';
+                    if (r.deposit_status === 'paid' || r.deposit_status === 'confirmed') {
+                        depositInfoHtml = `<div class="mt-1"><span class="badge bg-success"><i class="fa-solid fa-check me-1"></i>Đã cọc: ${fmtNum(r.deposit_amount)}${depDetail}</span>${evHtml}</div>`;
+                    } else {
+                        depositInfoHtml = `<div class="mt-1"><span class="badge bg-warning text-dark"><i class="fa-solid fa-clock me-1"></i>Chờ cọc: ${fmtNum(r.deposit_amount)}${depDetail}</span>${evHtml}</div>`;
+                        if (!isCompleted && !isCancelled) {
+                            depositBtnHtml = `<button class="btn btn-sm btn-outline-success fw-bold" onclick="confirmReservationAction(${r.reservation_id}, 'confirm_deposit', '${(r.guest_name || '').replace(/'/g, "\\'")}')"><i class="fa-solid fa-money-bill-check me-1"></i>Xác nhận cọc</button>`;
+                        }
+                    }
+                }
+
                 return `
                     <div class="col-12 col-md-6 col-lg-4">
                         <div class="card h-100 ${cardBorder}">
@@ -3548,7 +3566,8 @@
                                 </div>
                                 <div class="small text-muted mb-2">
                                     <div><i class="fa-solid fa-clock me-1"></i>Thời gian: <strong class="text-dark">${r.reserve_time_format || r.reserve_time}</strong> (${r.reserve_date})</div>
-                                    <div><i class="fa-solid fa-users me-1"></i>Số khách: <strong class="text-dark">${r.guest_num} người</strong></div>
+                                    <div><i class="fa-solid fa-users me-1"></i>Số khách: <strong class="text-dark">${r.guest_num} người</strong>${r.kids > 0 ? ` (${r.adults} NL, ${r.kids} trẻ em)` : ''}</div>
+                                    ${depositInfoHtml}
                                     ${tableInfoHtml}
                                     ${r.comment ? `<div class="mt-1 p-2 bg-light rounded text-dark fst-italic" style="font-size:11px;">"${r.comment}"</div>` : ''}
                                 </div>
@@ -3567,6 +3586,7 @@
                                     </a>
                                 </div>
                                 <div class="d-flex gap-1 mt-2 pt-2 border-top flex-wrap">
+                                    ${depositBtnHtml}
                                     ${!isCompleted && !isCancelled ? `
                                         <button class="btn btn-sm ${hasTable ? 'btn-outline-secondary' : 'btn-success'} flex-grow-1 fw-bold" onclick="openAssignTableModal(${r.reservation_id}, '${(r.guest_name || '').replace(/'/g, "\\'")}')">
                                             <i class="fa-solid fa-chair me-1"></i>${hasTable ? 'Đổi Bàn' : 'Xếp Bàn Ngay'}
@@ -3623,6 +3643,7 @@
         }
 
         async function confirmReservationAction(resId, action, guestName) {
+            if (action === 'confirm_deposit' && !confirm(`Xác nhận đã nhận đủ tiền cọc cho khách "${guestName || 'này'}"?`)) return;
             if (action === 'cancel' && !confirm('Bạn có chắc muốn hủy yêu cầu đặt bàn này?')) return;
             if (action === 'delete' && !confirm(`Bạn có chắc muốn XÓA VĨNH VIỄN phiếu đặt bàn của khách "${guestName || 'này'}" không?`)) return;
             const res = await apiCall('/reservations/action', 'POST', {

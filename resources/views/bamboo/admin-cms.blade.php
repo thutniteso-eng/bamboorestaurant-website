@@ -314,15 +314,26 @@
                                             </td>
                                             <td class="reservation-deposit-cell-{{ $r->id }}">
                                                 @if(!empty($r->deposit_required))
+                                                    @php
+                                                        $depAdults = (int) ($r->adults ?? $r->guest_count ?? 1);
+                                                        $depUnit = (float) ($r->deposit_unit_amount ?? 0);
+                                                        $depDetail = $depUnit > 0 ? " ({$depAdults} NL × " . number_format($depUnit, 0, ',', '.') . "đ)" : '';
+                                                    @endphp
                                                     @if(($r->deposit_status ?? '') === 'paid')
                                                         <span class="badge bg-success-subtle text-success border border-success fw-bold p-1 d-block mb-1">
-                                                            <i class="fa-solid fa-check-circle me-1"></i> Đã Cọc {{ number_format((float)$r->deposit_amount, 0, ',', '.') }} ₫
+                                                            <i class="fa-solid fa-check-circle me-1"></i> Đã cọc: {{ number_format((float)$r->deposit_amount, 0, ',', '.') }}đ{{ $depDetail }}
                                                         </span>
+                                                        @if(!empty($r->deposit_reason))
+                                                            <small class="d-block text-primary fw-semibold" style="font-size: 10px;">🎉 {{ $r->deposit_reason }}</small>
+                                                        @endif
                                                         <small class="text-muted" style="font-size: 10px;">{{ $r->deposit_paid_at ? date('H:i d/m', strtotime((string)$r->deposit_paid_at)) : 'Đã thanh toán' }}</small>
                                                     @else
                                                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning fw-bold p-1 d-block mb-1">
-                                                            <i class="fa-solid fa-clock me-1"></i> Chờ Cọc {{ number_format((float)$r->deposit_amount, 0, ',', '.') }} ₫
+                                                            <i class="fa-solid fa-clock me-1"></i> Chờ cọc: {{ number_format((float)$r->deposit_amount, 0, ',', '.') }}đ{{ $depDetail }}
                                                         </span>
+                                                        @if(!empty($r->deposit_reason))
+                                                            <small class="d-block text-primary fw-semibold mb-1" style="font-size: 10px;">🎉 {{ $r->deposit_reason }}</small>
+                                                        @endif
                                                         <button type="button" class="btn btn-sm btn-success py-0 px-2 fw-bold text-nowrap btn-confirm-deposit-{{ $r->id }}" style="font-size: 11px;" onclick="confirmReservationDeposit({{ $r->id }}, {{ json_encode($r->customer_name) }}, '{{ $r->reservation_code }}')">
                                                             <i class="fa-solid fa-check me-1"></i> Xác Nhận Cọc
                                                         </button>
@@ -935,65 +946,131 @@
                             </div>
                         </div>
 
-                        <!-- 2. SUNSET BEACH DEPOSIT LOCK CONFIGURATION -->
+                        <!-- 2. EVENT DEPOSIT CONFIGURATION (AG-025) -->
                         <div class="p-3 p-md-4 rounded-4 border shadow-sm" style="background: #F0FDF4; border-color: #86EFAC !important;">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                                 <h5 class="fw-bold text-dark mb-0">
-                                    <i class="fa-solid fa-umbrella-beach text-success me-2"></i>2. Quản Lý Đặt Cọc Bàn Hoàng Hôn (Sunset Beach Deposit Lock)
+                                    <i class="fa-solid fa-calendar-check text-success me-2"></i>2. Chính Sách Cọc Theo Sự Kiện (Event Deposit)
                                 </h5>
-                                <span class="badge {{ ($cms['deposit_enabled'] ?? '1') === '1' ? 'bg-success' : 'bg-secondary' }} px-3 py-2 fs-6">
-                                    {{ ($cms['deposit_enabled'] ?? '1') === '1' ? '✅ ĐANG BẬT CỌC' : '⏸️ TẮT CỌC' }}
+                                <span class="badge bg-success px-3 py-2">
+                                    ✅ Ngày thường KHÔNG cọc
                                 </span>
                             </div>
+                            <p class="small text-muted mb-3">
+                                Ngày thường miễn cọc 100% ở mọi khu vực. Chỉ các ngày &amp; khung giờ thuộc danh sách sự kiện đang bật dưới đây mới yêu cầu cọc theo số <strong>người lớn</strong> (trẻ em dưới số tuổi quy định miễn cọc).
+                            </p>
 
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Chính Sách Yêu Cầu Đặt Cọc</label>
-                                    <select class="form-select form-select-sm cms-setting-input" data-key="deposit_enabled">
-                                        <option value="1" {{ ($cms['deposit_enabled'] ?? '1') === '1' ? 'selected' : '' }}>🟢 Bật yêu cầu đặt cọc giữ bàn</option>
-                                        <option value="0" {{ ($cms['deposit_enabled'] ?? '1') === '0' ? 'selected' : '' }}>🔴 Tắt (Miễn cọc 100%)</option>
-                                    </select>
-                                </div>
+                            <input type="hidden" class="cms-setting-input" data-key="deposit_enabled" value="0">
+                            <textarea class="d-none cms-setting-input" id="depositEventsJsonInput" data-key="deposit_events_json">{{ $cms['deposit_events_json'] ?? \App\Services\Bamboo\EventDepositService::defaultEventsJson() }}</textarea>
 
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Số Tiền Đặt Cọc / Lượt Đặt</label>
-                                    <div class="input-group input-group-sm">
-                                        <input type="number" class="form-control cms-setting-input" data-key="deposit_amount" value="{{ $cms['deposit_amount'] ?? 200000 }}" step="50000">
-                                        <span class="input-group-text fw-bold">VNĐ</span>
-                                    </div>
-                                    <small class="text-muted" style="font-size: 11px;">Hoàn trừ 100% vào hóa đơn dùng bữa khi khách tới nhận bàn.</small>
-                                </div>
+                            <div id="eventDepositList" class="d-flex flex-column gap-2 mb-3"></div>
 
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Khu Vực & Khung Giờ Áp Dụng Cọc</label>
-                                    <select class="form-select form-select-sm cms-setting-input" data-key="deposit_policy_mode">
-                                        <option value="beach_sunset" {{ ($cms['deposit_policy_mode'] ?? 'beach_sunset') === 'beach_sunset' ? 'selected' : '' }}>🏖️ Chỉ Khu Bãi Cát (Bàn 11-30) trong giờ hoàng hôn (Khuyên dùng)</option>
-                                        <option value="beach_only" {{ ($cms['deposit_policy_mode'] ?? '') === 'beach_only' ? 'selected' : '' }}>🏖️ Tất cả bàn Khu Bãi Cát (Cả ngày)</option>
-                                        <option value="all" {{ ($cms['deposit_policy_mode'] ?? '') === 'all' ? 'selected' : '' }}>🏛️ Áp dụng toàn bộ nhà hàng</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label class="form-label small fw-bold">Giờ Bắt Đầu Cọc</label>
-                                    <input type="text" class="form-control form-control-sm cms-setting-input" data-key="deposit_sunset_start" value="{{ $cms['deposit_sunset_start'] ?? '16:30' }}">
-                                </div>
-
-                                <div class="col-md-3">
-                                    <label class="form-label small fw-bold">Giờ Kết Thúc Cọc</label>
-                                    <input type="text" class="form-control form-control-sm cms-setting-input" data-key="deposit_sunset_end" value="{{ $cms['deposit_sunset_end'] ?? '19:30' }}">
-                                </div>
-                            </div>
-
-                            <div class="mt-3 p-3 rounded-3 bg-white border border-success d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <div>
-                                    <div class="fw-bold text-dark small"><i class="fa-solid fa-language text-primary me-1"></i> Quản Trị Nội Dung Đa Ngôn Ngữ Cho Popup Đặt Bàn:</div>
-                                    <div class="text-muted" style="font-size: 11px;">Tùy chỉnh tiêu đề popup, lý do yêu cầu cọc minh bạch, hoàn trừ 100% bằng 7 ngôn ngữ (VI, EN, RU, DE, JA, KO, FR).</div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-success fw-bold text-nowrap" onclick="switchCmsTab('#tab-content')">
-                                    <i class="fa-solid fa-pen-to-square me-1"></i> Sửa Bản Dịch Popup
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="addDepositEventRow()">
+                                    <i class="fa-solid fa-plus me-1"></i> Thêm Sự Kiện Cọc
                                 </button>
+                                <small class="text-muted">Nhấn nút <strong>Lưu Tất Cả Cài Đặt</strong> sau khi chỉnh sửa để áp dụng ngay.</small>
                             </div>
                         </div>
+
+                        <script>
+                        (function() {
+                            const hiddenEl = document.getElementById('depositEventsJsonInput');
+                            const listEl = document.getElementById('eventDepositList');
+                            if (!hiddenEl || !listEl) return;
+
+                            let events = [];
+                            try {
+                                const parsed = JSON.parse(hiddenEl.value || '[]');
+                                if (Array.isArray(parsed)) events = parsed;
+                            } catch (e) {
+                                events = [];
+                            }
+
+                            function syncHidden() {
+                                hiddenEl.value = JSON.stringify(events);
+                            }
+
+                            function renderEvents() {
+                                if (!events.length) {
+                                    listEl.innerHTML = '<div class="alert alert-light border small text-muted mb-0">Chưa có sự kiện nào — mọi ngày đều miễn cọc 100%.</div>';
+                                    syncHidden();
+                                    return;
+                                }
+                                listEl.innerHTML = events.map((ev, idx) => `
+                                    <div class="card border shadow-sm">
+                                        <div class="card-body p-3">
+                                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                                <div class="form-check form-switch mb-0">
+                                                    <input class="form-check-input" type="checkbox" ${ev.enabled !== false ? 'checked' : ''} onchange="updateDepositEventField(${idx}, 'enabled', this.checked)">
+                                                    <label class="form-check-label small fw-bold">${ev.enabled !== false ? 'Đang bật' : 'Đang tắt'}</label>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeDepositEventRow(${idx})">
+                                                    <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                                                </button>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold mb-1">Tên sự kiện</label>
+                                                    <input type="text" class="form-control form-control-sm" value="${String(ev.name || '').replace(/"/g, '&quot;')}" oninput="updateDepositEventField(${idx}, 'name', this.value)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small fw-bold mb-1">Cọc / người lớn (VNĐ)</label>
+                                                    <input type="number" class="form-control form-control-sm" step="50000" min="0" value="${Number(ev.amount_per_adult || 0)}" oninput="updateDepositEventField(${idx}, 'amount_per_adult', Number(this.value || 0))">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small fw-bold mb-1">Trẻ em miễn dưới (tuổi)</label>
+                                                    <input type="number" class="form-control form-control-sm" min="0" max="18" value="${Number(ev.free_kids_under_age ?? 12)}" oninput="updateDepositEventField(${idx}, 'free_kids_under_age', Number(this.value || 0))">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold mb-1">Các ngày áp dụng (YYYY-MM-DD, cách nhau dấu phẩy)</label>
+                                                    <input type="text" class="form-control form-control-sm font-monospace" value="${Array.isArray(ev.dates) ? ev.dates.join(', ') : ''}" oninput="updateDepositEventDates(${idx}, this.value)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small fw-bold mb-1">Từ giờ (HH:MM)</label>
+                                                    <input type="text" class="form-control form-control-sm" value="${String(ev.time_start || '17:00').replace(/"/g, '&quot;')}" oninput="updateDepositEventField(${idx}, 'time_start', this.value)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label small fw-bold mb-1">Đến giờ (HH:MM)</label>
+                                                    <input type="text" class="form-control form-control-sm" value="${String(ev.time_end || '22:00').replace(/"/g, '&quot;')}" oninput="updateDepositEventField(${idx}, 'time_end', this.value)">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('');
+                                syncHidden();
+                            }
+
+                            window.updateDepositEventField = function(idx, key, val) {
+                                if (!events[idx]) return;
+                                events[idx][key] = val;
+                                if (key === 'enabled') renderEvents(); else syncHidden();
+                            };
+                            window.updateDepositEventDates = function(idx, val) {
+                                if (!events[idx]) return;
+                                events[idx].dates = String(val || '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+                                syncHidden();
+                            };
+                            window.addDepositEventRow = function() {
+                                events.push({
+                                    name: 'Sự kiện mới',
+                                    dates: [],
+                                    time_start: '17:00',
+                                    time_end: '22:00',
+                                    amount_per_adult: 500000,
+                                    free_kids_under_age: 12,
+                                    enabled: true
+                                });
+                                renderEvents();
+                            };
+                            window.removeDepositEventRow = function(idx) {
+                                events.splice(idx, 1);
+                                renderEvents();
+                            };
+
+                            renderEvents();
+                        })();
+                        </script>
                     </div>
 
                     <!-- RIGHT COLUMN: LIVE INTERACTIVE PREVIEWS -->
@@ -1460,15 +1537,26 @@
                                     </td>
                                     <td class="reservation-deposit-cell-{{ $r->id }}">
                                         @if(!empty($r->deposit_required))
+                                            @php
+                                                $depAdults = (int) ($r->adults ?? $r->guest_count ?? 1);
+                                                $depUnit = (float) ($r->deposit_unit_amount ?? 0);
+                                                $depDetail = $depUnit > 0 ? " ({$depAdults} NL × " . number_format($depUnit, 0, ',', '.') . "đ)" : '';
+                                            @endphp
                                             @if(($r->deposit_status ?? '') === 'paid')
                                                 <span class="badge bg-success-subtle text-success border border-success fw-bold p-1 d-block mb-1">
-                                                    <i class="fa-solid fa-check-circle me-1"></i> Đã Cọc {{ number_format((float)$r->deposit_amount, 0, ',', '.') }} ₫
+                                                    <i class="fa-solid fa-check-circle me-1"></i> Đã cọc: {{ number_format((float)$r->deposit_amount, 0, ',', '.') }}đ{{ $depDetail }}
                                                 </span>
+                                                @if(!empty($r->deposit_reason))
+                                                    <small class="d-block text-primary fw-semibold" style="font-size: 10px;">🎉 {{ $r->deposit_reason }}</small>
+                                                @endif
                                                 <small class="text-muted" style="font-size: 10px;">{{ $r->deposit_paid_at ? date('H:i d/m', strtotime((string)$r->deposit_paid_at)) : 'Đã thanh toán' }}</small>
                                             @else
                                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning fw-bold p-1 d-block mb-1">
-                                                    <i class="fa-solid fa-clock me-1"></i> Chờ Cọc {{ number_format((float)$r->deposit_amount, 0, ',', '.') }} ₫
+                                                    <i class="fa-solid fa-clock me-1"></i> Chờ cọc: {{ number_format((float)$r->deposit_amount, 0, ',', '.') }}đ{{ $depDetail }}
                                                 </span>
+                                                @if(!empty($r->deposit_reason))
+                                                    <small class="d-block text-primary fw-semibold mb-1" style="font-size: 10px;">🎉 {{ $r->deposit_reason }}</small>
+                                                @endif
                                                 <button type="button" class="btn btn-sm btn-success py-0 px-2 fw-bold text-nowrap btn-confirm-deposit-{{ $r->id }}" style="font-size: 11px;" onclick="confirmReservationDeposit({{ $r->id }}, {{ json_encode($r->customer_name) }}, '{{ $r->reservation_code }}')">
                                                     <i class="fa-solid fa-check me-1"></i> Xác Nhận Cọc
                                                 </button>

@@ -370,6 +370,52 @@ class PublicApiController extends Controller
             ], 422), $request);
         }
 
+        // Optional adults & kids breakdown (AG-025)
+        $rawAdults = $request->input('adults', null);
+        $rawKids = $request->input('kids', null);
+        $hasAdults = $rawAdults !== null && $rawAdults !== '';
+        $hasKids = $rawKids !== null && $rawKids !== '';
+
+        if (!$hasAdults && !$hasKids) {
+            $adults = $guests;
+            $kids = 0;
+        } else {
+            if (!$hasAdults || filter_var($rawAdults, FILTER_VALIDATE_INT) === false) {
+                return $this->applyCors(response()->json([
+                    'ok' => false,
+                    'message' => 'Number of adults must be an integer of at least 1.',
+                ], 422), $request);
+            }
+            $adults = (int) $rawAdults;
+            if ($adults < 1 || $adults > 30) {
+                return $this->applyCors(response()->json([
+                    'ok' => false,
+                    'message' => 'Number of adults must be between 1 and 30.',
+                ], 422), $request);
+            }
+
+            if ($hasKids && filter_var($rawKids, FILTER_VALIDATE_INT) === false) {
+                return $this->applyCors(response()->json([
+                    'ok' => false,
+                    'message' => 'Number of kids must be an integer of 0 or more.',
+                ], 422), $request);
+            }
+            $kids = $hasKids ? (int) $rawKids : 0;
+            if ($kids < 0 || $kids > 30) {
+                return $this->applyCors(response()->json([
+                    'ok' => false,
+                    'message' => 'Number of kids must be between 0 and 30.',
+                ], 422), $request);
+            }
+
+            if (($adults + $kids) !== $guests) {
+                return $this->applyCors(response()->json([
+                    'ok' => false,
+                    'message' => 'Total guests must equal adults + kids.',
+                ], 422), $request);
+            }
+        }
+
         // Area mapping: 'hall' -> 'indoor', 'sand' -> 'beach'
         if (!in_array($area, ['hall', 'sand'], true)) {
             return $this->applyCors(response()->json([
@@ -387,6 +433,8 @@ class PublicApiController extends Controller
             'reservation_date' => $date,
             'reservation_time' => $cleanTime,
             'guest_count' => $guests,
+            'adults' => $adults,
+            'kids' => $kids,
             'preferred_zone' => $zone,
             'special_request' => $note,
             'locale' => $lang,
@@ -399,12 +447,22 @@ class PublicApiController extends Controller
             if ($res->getStatusCode() === 200) {
                 $payload = $res->getData(true);
                 $code = $payload['reservation_code'] ?? ($payload['reservation']['code'] ?? 'BB-CONFIRMED');
+                $depositRequired = !empty($payload['deposit_required']) || !empty($payload['deposit']['required']);
+                $depositAmount = $depositRequired ? (int) round((float) ($payload['deposit_amount'] ?? ($payload['deposit']['amount'] ?? 0))) : 0;
+                $depositUnitAmount = $depositRequired ? (int) round((float) ($payload['deposit_unit_amount'] ?? ($payload['deposit']['unit_amount'] ?? 0))) : 0;
+                $depositReason = $depositRequired ? ($payload['deposit_reason'] ?? ($payload['deposit']['reason'] ?? null)) : null;
+                $depositVietQrUrl = $depositRequired ? ($payload['deposit']['vietqr_url'] ?? ($payload['reservation']['deposit_vietqr_url'] ?? null)) : null;
 
                 return $this->applyCors(response()->json([
                     'ok' => true,
                     'code' => $code,
                     'status' => 'pending',
                     'message' => $payload['message'] ?? 'Table reservation submitted successfully.',
+                    'deposit_required' => $depositRequired,
+                    'deposit_amount' => $depositAmount,
+                    'deposit_unit_amount' => $depositUnitAmount,
+                    'deposit_reason' => $depositReason,
+                    'deposit_vietqr_url' => $depositVietQrUrl,
                     'reservation' => [
                         'code' => $code,
                         'name' => $name,
@@ -412,7 +470,12 @@ class PublicApiController extends Controller
                         'date' => $date,
                         'time' => $cleanTime,
                         'guests' => $guests,
+                        'adults' => $adults,
+                        'kids' => $kids,
                         'area' => $area,
+                        'deposit_required' => $depositRequired,
+                        'deposit_amount' => $depositAmount,
+                        'deposit_reason' => $depositReason,
                     ],
                 ], 200), $request);
             }
