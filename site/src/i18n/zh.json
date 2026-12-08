@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
+  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -130,6 +130,7 @@
     "askWhatsApp": "通过WhatsApp咨询",
     "ingredientsLabel": "原料食材",
     "servingLabel": "分量",
+    "vietnameseNameLabel": "越南语名称",
     "allergyNotice": "有食物过敏或特殊饮食需求？请在预订或点餐时告知我们。",
     "photoNote": "部分菜品图片仅供参考，我们自己拍摄的照片即将更新。"
   },

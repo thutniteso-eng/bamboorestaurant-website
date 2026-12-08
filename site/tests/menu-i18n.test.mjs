@@ -126,3 +126,17 @@ test('All 7 site/src/i18n/menu JSON files load cleanly with 12 categories & 70 _
   const hash = computeMenuItemSrc({ name: 'A', description: 'B', ingredients: 'C', serving_size: 'D' });
   assert.match(hash, /^[0-9a-f]{10}$/);
 });
+
+test('DishDetailDialog uses localized menu.servingLabel and menu.vietnameseNameLabel across all 8 locales', () => {
+  const uiDir = new URL('../src/i18n/', import.meta.url);
+  for (const lang of ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
+    const ui = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, uiDir), 'utf8'));
+    assert.ok(typeof ui.menu?.servingLabel === 'string' && ui.menu.servingLabel.trim().length > 0, `${lang} menu.servingLabel`);
+    assert.ok(typeof ui.menu?.vietnameseNameLabel === 'string' && ui.menu.vietnameseNameLabel.trim().length > 0, `${lang} menu.vietnameseNameLabel`);
+  }
+  const dialogSrc = fs.readFileSync(new URL('../src/components/DishDetailDialog.astro', import.meta.url), 'utf8');
+  assert.equal(dialogSrc.includes("'Serving: '"), false);
+  assert.equal(dialogSrc.includes("'Vietnamese name: '"), false);
+  assert.ok(dialogSrc.includes("data-serving-label={t('menu.servingLabel')}"));
+  assert.ok(dialogSrc.includes("data-vi-name-label={t('menu.vietnameseNameLabel')}"));
+});

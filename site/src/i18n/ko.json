@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "72b402dbd16cbf9d4f16961c5c0678ca0d65a630b13c73925a4a9ff5737e6b70",
+  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -130,6 +130,7 @@
     "askWhatsApp": "WhatsApp으로 문의",
     "ingredientsLabel": "식재료",
     "servingLabel": "제공량",
+    "vietnameseNameLabel": "베트남어 이름",
     "allergyNotice": "알레르기나 특별한 식이 요구사항이 있으신가요? 예약 또는 주문 시 말씀해 주세요.",
     "photoNote": "일부 요리 사진은 참고용 이미지입니다. 곧 직접 촬영한 사진으로 교체됩니다."
   },
