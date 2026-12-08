@@ -53,7 +53,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
     </header>
 
     <!-- Sticky Category Navigation Bar -->
-    <nav class="category-nav" aria-label="Menu categories">
+    <nav class="category-nav" aria-label={t('menu.categoriesNavLabel')}>
       <div class="container category-nav-inner">
         {categories.map((cat) => {
           const catName = currentLocale === 'vi' && cat.name_vi ? cat.name_vi : cat.name;
@@ -81,8 +81,11 @@ const menuSchema = getMenuSchema(categories, currentLocale);
               {cat.items.map((item) => {
                 const hasPhoto = showPhoto(item);
                 const illustrative = hasPhoto && !isRealPhoto(item);
-                const displayPrice = formatPrice(item.price_vnd, item.price_note);
+                const displayPrice = formatPrice(item.price_vnd, item.price_note, t('common.marketPrice'));
                 const itemName = currentLocale === 'vi' && item.name_vi ? item.name_vi : item.name;
+                const viewDetailsAria = t('menu.viewDetailsAria')
+                  .replace('{name}', itemName)
+                  .replace('{price}', displayPrice);
                 const dishData = JSON.stringify({
                   name: itemName,
                   name_vi: item.name_vi,
@@ -102,7 +105,7 @@ const menuSchema = getMenuSchema(categories, currentLocale);
                       class="menu-card-btn"
                       data-dish-data={dishData}
                       aria-haspopup="dialog"
-                      aria-label={`View details for ${itemName}, ${displayPrice}`}
+                      aria-label={viewDetailsAria}
                     >
                       {hasPhoto && (
                         <div class="card-thumb-wrap">

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
+  "_source_en_sha": "cdbf5879047b1079d1e9e2a417014eaeb9addce419cdc503a067cf5672c40c50",
   "nav": {
     "home": "Startseite",
     "menu": "Speisekarte",
@@ -132,7 +132,12 @@
     "servingLabel": "Portion",
     "vietnameseNameLabel": "Vietnamesischer Name",
     "allergyNotice": "Allergien oder besondere Ernährungswünsche? Bitte teilen Sie es uns bei der Reservierung oder Bestellung mit.",
-    "photoNote": "Einige Gerichtfotos sind Beispielbilder. Eigene Fotos folgen in Kürze."
+    "photoNote": "Einige Gerichtfotos sind Beispielbilder. Eigene Fotos folgen in Kürze.",
+    "categoriesNavLabel": "Menükategorien",
+    "viewDetailsAria": "Details zu {name}, {price} ansehen",
+    "dishPhotoAlt": "Gerichtfoto",
+    "waFallbackDish": "das Menü von Bamboo Restaurant",
+    "waAskDish": "Hallo Bamboo Restaurant, ich möchte mich nach {dish} erkundigen"
   },
   "book": {
     "metaTitle": "Tisch reservieren | Bamboo Restaurant Phu Quoc",

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
+  "_source_en_sha": "cdbf5879047b1079d1e9e2a417014eaeb9addce419cdc503a067cf5672c40c50",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -132,7 +132,12 @@
     "servingLabel": "分量",
     "vietnameseNameLabel": "越南语名称",
     "allergyNotice": "有食物过敏或特殊饮食需求？请在预订或点餐时告知我们。",
-    "photoNote": "部分菜品图片仅供参考，我们自己拍摄的照片即将更新。"
+    "photoNote": "部分菜品图片仅供参考，我们自己拍摄的照片即将更新。",
+    "categoriesNavLabel": "菜单分类",
+    "viewDetailsAria": "查看 {name}，{price} 的详情",
+    "dishPhotoAlt": "菜品图片",
+    "waFallbackDish": "Bamboo Restaurant 菜单",
+    "waAskDish": "您好 Bamboo Restaurant，我想咨询关于 {dish} 的信息"
   },
   "book": {
     "metaTitle": "预订餐桌 | Bamboo Restaurant Phu Quoc",

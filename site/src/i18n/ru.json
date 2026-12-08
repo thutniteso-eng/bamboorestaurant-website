@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
+  "_source_en_sha": "cdbf5879047b1079d1e9e2a417014eaeb9addce419cdc503a067cf5672c40c50",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -132,7 +132,12 @@
     "servingLabel": "Порция",
     "vietnameseNameLabel": "Название по-вьетнамски",
     "allergyNotice": "Аллергия или особые диетические пожелания? Сообщите нам при бронировании или заказе.",
-    "photoNote": "Некоторые фото блюд — иллюстрации. Скоро появятся наши собственные фото."
+    "photoNote": "Некоторые фото блюд — иллюстрации. Скоро появятся наши собственные фото.",
+    "categoriesNavLabel": "Категории меню",
+    "viewDetailsAria": "Подробнее о блюде {name}, {price}",
+    "dishPhotoAlt": "Фото блюда",
+    "waFallbackDish": "меню Bamboo Restaurant",
+    "waAskDish": "Здравствуйте, Bamboo Restaurant! Хотел(а) бы уточнить о блюде: {dish}"
   },
   "book": {
     "metaTitle": "Забронировать стол | Bamboo Restaurant Phu Quoc",
