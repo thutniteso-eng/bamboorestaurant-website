@@ -447,6 +447,19 @@
     "estDeposit": "Đặt cọc (người lớn × 500.000đ)",
     "estNote": "Tạm tính chưa gồm VAT, không phụ thu ngày lễ. Thanh toán thực tế tại nhà hàng.",
     "formMsgWeb": "Tối lễ hội (17:00–22:00, set menu). Quý khách đặt ngay tại đây; nhân viên sẽ gọi trong 2 giờ (9:00–21:00) để xác nhận và nhận cọc 500.000đ/người lớn (trẻ em dưới 12 tuổi miễn cọc).",
-    "formMsgLink": "Xem các set menu"
+    "formMsgLink": "Xem các set menu",
+    "heroCtaScroll": "Chọn tối & đặt bàn",
+    "eveningsHeading": "Bốn tối lễ hội",
+    "chooseEveningBtn": "Chọn tối này",
+    "chosenEveningBtn": "Đã chọn",
+    "eveningSunset": "Hoàng hôn khoảng {time}",
+    "sparklingBadge": "Vang sủi chào mừng",
+    "viewDetails": "Xem chi tiết",
+    "downloadPdf": "Tải PDF",
+    "downloadAllPdf": "Tải toàn bộ 5 set menu (PDF)",
+    "estTitle": "Tạm tính",
+    "estGuestsLine": "{adults} người lớn · {kids} trẻ em",
+    "stickyCta": "Đặt bàn →",
+    "stickySetsCount": "{count} phần set"
   }
 }

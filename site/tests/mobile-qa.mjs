@@ -1,7 +1,7 @@
 // Mobile-first layout QA for the static site (AG-009). Run after `npm run build`:
 //   npx astro preview --port 4321 &   then   node tests/mobile-qa.mjs [baseUrl]
 // Exit code 1 if any check fails. Screenshots + report in tests/qa-out/.
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const AXE_SRC = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -554,8 +554,47 @@ for (const vp of VIEWPORTS) {
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
     const hreflangs = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(el => el.getAttribute('hreflang'));
     const ldScripts = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent || '{}'));
-    return { robots, hreflangs, ldScripts };
+    const ogImage = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+    const ogW = document.querySelector('meta[property="og:image:width"]')?.getAttribute('content') || '';
+    const ogH = document.querySelector('meta[property="og:image:height"]')?.getAttribute('content') || '';
+    const viewportMeta = document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '';
+    const deskSticky = (() => {
+      const aside = document.querySelector('.booking-estimate-desktop');
+      if (!aside) return null;
+      const st = getComputedStyle(aside);
+      let clippedAncestor = false;
+      let p = aside.parentElement;
+      while (p && p !== document.documentElement) {
+        const ox = getComputedStyle(p).overflow;
+        if (ox === 'hidden' || ox === 'clip') { clippedAncestor = true; break; }
+        p = p.parentElement;
+      }
+      return { position: st.position, top: st.top, clippedAncestor };
+    })();
+    return { robots, hreflangs, ldScripts, ogImage, ogW, ogH, viewportMeta, deskSticky };
   });
+  if (!seoInfo.ogImage.endsWith('/festive-2026/festive-og.jpg') || seoInfo.ogW !== '1200' || seoInfo.ogH !== '900') {
+    fail('festive-seo', '/festive-2026/', `Invalid og:image metadata: ${seoInfo.ogImage} (${seoInfo.ogW}x${seoInfo.ogH})`);
+  }
+  if (!seoInfo.viewportMeta.includes('viewport-fit=cover')) {
+    fail('festive-seo', '/festive-2026/', `viewport meta missing viewport-fit=cover: ${seoInfo.viewportMeta}`);
+  }
+  if (!seoInfo.deskSticky || seoInfo.deskSticky.position !== 'sticky' || seoInfo.deskSticky.top !== '24px' || seoInfo.deskSticky.clippedAncestor) {
+    fail('festive-seo', '/festive-2026/', `Desktop estimate sticky check failed: ${JSON.stringify(seoInfo.deskSticky)}`);
+  }
+  for (const pdfPath of [
+    '/festive-2026/menus/bamboo-festive-2026-set1.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set2.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set3.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set4.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set5.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-all-sets.pdf'
+  ]) {
+    const pdfRes = await fCtx.request.get(BASE + pdfPath);
+    if (pdfRes.status() !== 200) {
+      fail('festive-pdfs', pdfPath, `HTTP ${pdfRes.status()}`);
+    }
+  }
   for (const hl of ['x-default', 'en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
     if (!seoInfo.hreflangs.includes(hl)) fail('festive-seo', '/festive-2026/', `missing hreflang=${hl}`);
   }
@@ -862,10 +901,180 @@ for (const vp of VIEWPORTS) {
   }
 
   await fCtx.close();
+
+  // (g) AG-026 extra §4 viewports on festive + low-height home hero checks (390x664, 375x553)
+  const extraSpecs = [
+    { name: 'android-360x740', width: 360, height: 740, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'iphone-393x852', width: 393, height: 852, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'iphone-414x896', width: 414, height: 896, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'tablet-1024x768', width: 1024, height: 768, mobile: false, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'desktop-1920x1080', width: 1920, height: 1080, mobile: false, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'low-390x664', width: 390, height: 664, mobile: true, pages: ['/', '/vi/'] },
+    { name: 'low-375x553', width: 375, height: 553, mobile: true, pages: ['/', '/vi/'] }
+  ];
+  for (const spec of extraSpecs) {
+    const eCtx = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, isMobile: spec.mobile, hasTouch: spec.mobile });
+    const ePage = await eCtx.newPage();
+    for (const pPath of spec.pages) {
+      await ePage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const chk = await ePage.evaluate(() => {
+        const sw = document.documentElement.scrollWidth;
+        const vw = document.documentElement.clientWidth;
+        const qbar = document.querySelector('.quick-action-bar');
+        const qbarTop = qbar && getComputedStyle(qbar).display !== 'none' ? qbar.getBoundingClientRect().top : null;
+        const h1 = document.querySelector('h1');
+        const sub = document.querySelector('.hero-subtext');
+        const card = document.querySelector('[data-festive-hero-card]');
+        const primaryCardBtn = card?.querySelector('.hero-festive-btn:not([data-festive-cta])');
+        const secCardBtn = card?.querySelector('[data-festive-cta]');
+        return {
+          overflowX: sw > vw,
+          sw,
+          vw,
+          qbarTop,
+          h1Bottom: h1 ? h1.getBoundingClientRect().bottom : null,
+          subBottom: sub ? sub.getBoundingClientRect().bottom : null,
+          cardBtnBottom: primaryCardBtn ? primaryCardBtn.getBoundingClientRect().bottom : null,
+          secHidden: secCardBtn ? getComputedStyle(secCardBtn).display === 'none' : true
+        };
+      });
+      if (chk.overflowX) fail(spec.name, pPath, `horizontal overflow ${chk.sw} > ${chk.vw}`);
+      if (spec.name.startsWith('low-') && chk.qbarTop !== null) {
+        if (!chk.secHidden) fail(spec.name, pPath, 'FestiveHeroCard secondary CTA must be hidden on <=700px height');
+        if (chk.h1Bottom && chk.h1Bottom > chk.qbarTop - 1) fail(spec.name, pPath, `Hero H1 bottom (${Math.round(chk.h1Bottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+        if (chk.subBottom && chk.subBottom > chk.qbarTop - 1) fail(spec.name, pPath, `Hero subtitle (${Math.round(chk.subBottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+        if (chk.cardBtnBottom && chk.cardBtnBottom > chk.qbarTop - 1) fail(spec.name, pPath, `FestiveHeroCard CTA (${Math.round(chk.cardBtnBottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+      }
+    }
+    await eCtx.close();
+  }
 }
 
 await browser.close();
 
+// (h) Playwright WebKit devices['iPhone 12'] project (§4 + 08/12 20:30)
+const webkitExe = webkit.executablePath();
+if (!fs.existsSync(webkitExe)) {
+  if (process.env.CI && !process.env.REQUIRE_WEBKIT) {
+    console.warn('SKIP WebKit iPhone 12 suite in CI (Playwright WebKit binary not installed by workflow).');
+  } else {
+    fail('webkit-iphone-12', '/', `Playwright WebKit executable missing at ${webkitExe}`);
+  }
+} else {
+  const wkBrowser = await webkit.launch();
+  const iPhone12 = devices['iPhone 12'];
+  const wkPages = ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/', '/', '/vi/', '/book/', '/vi/book/'];
+
+  for (const vh of [844, 664]) {
+    const wkCtx = await wkBrowser.newContext({
+      ...iPhone12,
+      viewport: { width: 390, height: vh }
+    });
+    const wkPage = await wkCtx.newPage();
+    for (const pPath of wkPages) {
+      await wkPage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const wkAudit = await wkPage.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const sw = document.documentElement.scrollWidth;
+        const visible = el => {
+          const s = getComputedStyle(el);
+          const b = el.getBoundingClientRect();
+          return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+        };
+        const brokenImgs = [...document.images]
+          .filter(img => visible(img) && img.complete && img.naturalWidth === 0)
+          .map(img => img.src);
+        const hiddenDialogImgVisible = (() => {
+          const di = document.getElementById('dialogImg');
+          return di ? visible(di) : false;
+        })();
+        const selectBad = [...document.querySelectorAll('select')]
+          .filter(visible)
+          .filter(el => {
+            const st = getComputedStyle(el);
+            const ap = st.webkitAppearance || st.appearance || '';
+            return ap !== 'none' || parseFloat(st.fontSize) < 16;
+          })
+          .map(el => el.id || el.name);
+        const qbar = document.querySelector('.quick-action-bar');
+        const qbarTop = qbar && visible(qbar) ? qbar.getBoundingClientRect().top : null;
+        const h1 = document.querySelector('h1');
+        const h1Bottom = h1 ? h1.getBoundingClientRect().bottom : null;
+        const heroPrimary = document.querySelector('.festive-hero-primary, [data-festive-hero-card] .hero-festive-btn:not([data-festive-cta])');
+        const heroPrimaryBottom = heroPrimary && visible(heroPrimary) ? heroPrimary.getBoundingClientRect().bottom : null;
+
+        // Scroll to bottom and verify last interactive elements are not covered by QuickActionBar using elementFromPoint
+        document.documentElement.style.scrollBehavior = 'auto';
+        window.scrollTo(0, document.body.scrollHeight);
+        let qbarCoverMsg = null;
+        if (qbar && visible(qbar)) {
+          const targets = [...document.querySelectorAll('[data-festive-bottom-cta] a, [data-submit-btn], footer a')]
+            .filter(el => visible(el) && !el.closest('.quick-action-bar'));
+          const last = targets[targets.length - 1];
+          if (last) {
+            const r = last.getBoundingClientRect();
+            if (r.top >= 0 && r.bottom <= window.innerHeight) {
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              if (hit && hit.closest('.quick-action-bar')) {
+                qbarCoverMsg = `QuickActionBar intercepts elementFromPoint on "${last.textContent?.trim().slice(0, 30)}"`;
+              }
+            }
+          }
+        }
+        window.scrollTo(0, 0);
+
+        return { vw, sw, brokenImgs, hiddenDialogImgVisible, selectBad, qbarTop, h1Bottom, heroPrimaryBottom, qbarCoverMsg };
+      });
+      const label = `webkit-iphone12-390x${vh}`;
+      if (wkAudit.sw > wkAudit.vw) fail(label, pPath, `horizontal overflow ${wkAudit.sw} > ${wkAudit.vw}`);
+      if (wkAudit.brokenImgs.length || wkAudit.hiddenDialogImgVisible) fail(label, pPath, `broken/empty img: ${JSON.stringify(wkAudit.brokenImgs)}`);
+      if (wkAudit.selectBad.length) fail(label, pPath, `select WebKit appearance/font check failed: ${wkAudit.selectBad.join(',')}`);
+      if (wkAudit.qbarCoverMsg) fail(label, pPath, wkAudit.qbarCoverMsg);
+      if (vh === 664 && wkAudit.qbarTop !== null) {
+        if (wkAudit.h1Bottom && wkAudit.h1Bottom > wkAudit.qbarTop - 1) {
+          fail(label, pPath, `H1 (${Math.round(wkAudit.h1Bottom)}) overlaps QuickActionBar (${Math.round(wkAudit.qbarTop)})`);
+        }
+        if (wkAudit.heroPrimaryBottom && wkAudit.heroPrimaryBottom > wkAudit.qbarTop - 1) {
+          fail(label, pPath, `Primary hero CTA (${Math.round(wkAudit.heroPrimaryBottom)}) overlaps QuickActionBar (${Math.round(wkAudit.qbarTop)})`);
+        }
+      }
+    }
+
+    // WebKit festive sticky bar + IntersectionObserver + QuickActionBar exclusion check
+    if (vh === 844) {
+      await wkPage.goto(BASE + '/vi/festive-2026/', { waitUntil: 'networkidle' });
+      await wkPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
+      await wkPage.evaluate(() => window.scrollTo(0, 0));
+      await wkPage.waitForTimeout(300);
+      const stickyTopState = await wkPage.evaluate(() => {
+        const sb = document.getElementById('festiveMobileStickyBar');
+        const qb = document.querySelector('.quick-action-bar');
+        const sbr = sb ? sb.getBoundingClientRect() : null;
+        return {
+          stickyHidden: sb?.hasAttribute('hidden'),
+          qbarHidden: qb ? getComputedStyle(qb).display === 'none' : true,
+          padBottom: sb ? parseFloat(getComputedStyle(sb).paddingBottom) : 0,
+          bottom: sbr ? sbr.bottom : 0
+        };
+      });
+      if (stickyTopState.stickyHidden || !stickyTopState.qbarHidden || stickyTopState.padBottom < 12) {
+        fail('webkit-sticky-bar', '/vi/festive-2026/', `Sticky bar state invalid at top: ${JSON.stringify(stickyTopState)}`);
+      }
+      await wkPage.locator('#festiveBookingBar').scrollIntoViewIfNeeded();
+      await wkPage.waitForTimeout(300);
+      const stickyAtBar = await wkPage.evaluate(() => ({
+        stickyHidden: document.getElementById('festiveMobileStickyBar')?.hasAttribute('hidden'),
+        qbarVisible: getComputedStyle(document.querySelector('.quick-action-bar')).display !== 'none'
+      }));
+      if (!stickyAtBar.stickyHidden || !stickyAtBar.qbarVisible) {
+        fail('webkit-sticky-bar', '/vi/festive-2026/', `Sticky bar failed to hide when booking bar visible: ${JSON.stringify(stickyAtBar)}`);
+      }
+    }
+    await wkCtx.close();
+  }
+  await wkBrowser.close();
+}
+
 fs.writeFileSync(OUT + 'report.txt', failures.length ? failures.join('\n') + '\n' : 'ALL CHECKS PASSED\n');
-console.log(failures.length ? `FAILED: ${failures.length} problem(s)\n` + failures.join('\n') : `ALL CHECKS PASSED (${VIEWPORTS.length} viewports x ${PAGES.length} pages)`);
+console.log(failures.length ? `FAILED: ${failures.length} problem(s)\n` + failures.join('\n') : `ALL CHECKS PASSED (${VIEWPORTS.length} viewports + WebKit iPhone 12 x ${PAGES.length} pages)`);
 process.exit(failures.length ? 1 : 0);

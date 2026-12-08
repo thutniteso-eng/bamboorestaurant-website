@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
+  "_source_en_sha": "8a0401920922c85e2e942c179c405e2f519ee75374d5867c15db28c478404114",
   "nav": {
     "home": "홈",
     "menu": "메뉴",
@@ -449,6 +449,19 @@
     "estDeposit": "예약금 (성인 × 500,000동)",
     "estNote": "부가세 별도 예상 금액입니다. 공휴일 추가 요금 없음. 최종 결제는 레스토랑에서 진행됩니다.",
     "formMsgWeb": "페스티브 디너(17:00–22:00, 세트 메뉴) 날짜입니다. 여기서 바로 예약 요청 가능하며, 2시간 이내(9:00–21:00)에 전화 확인 및 성인 1인당 500,000동 예약금 안내를 드립니다(만 12세 미만 무료).",
-    "formMsgLink": "세트 메뉴 보기"
+    "formMsgLink": "세트 메뉴 보기",
+    "heroCtaScroll": "날짜 선택 및 예약하기",
+    "eveningsHeading": "4일간의 페스티브 이브닝",
+    "chooseEveningBtn": "이 날짜 선택",
+    "chosenEveningBtn": "선택됨",
+    "eveningSunset": "일몰 약 {time}",
+    "sparklingBadge": "웰컴 스파클링 와인",
+    "viewDetails": "자세히 보기",
+    "downloadPdf": "PDF 다운로드",
+    "downloadAllPdf": "5가지 세트 메뉴 전체 PDF 다운로드",
+    "estTitle": "예상 금액",
+    "estGuestsLine": "성인 {adults} · 어린이 {kids}",
+    "stickyCta": "예약하기 →",
+    "stickySetsCount": "세트 {count}인분"
   }
 }

@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
+  "_source_en_sha": "8a0401920922c85e2e942c179c405e2f519ee75374d5867c15db28c478404114",
   "nav": {
     "home": "首页",
     "menu": "菜单",
@@ -449,6 +449,19 @@
     "estDeposit": "定金（成人 × 500,000越南盾）",
     "estNote": "税前预估，无节假日附加费，最终结账于餐厅现场结算。",
     "formMsgWeb": "节日晚宴（17:00–22:00，套餐菜单）。您可在此直接预订；员工将在2小时内（9:00–21:00）致电确认并收取每位成人500,000越南盾定金（12岁以下儿童免费）。",
-    "formMsgLink": "查看节日套餐"
+    "formMsgLink": "查看节日套餐",
+    "heroCtaScroll": "选择日期并预订",
+    "eveningsHeading": "四场节日海滩晚宴",
+    "chooseEveningBtn": "选择这一晚",
+    "chosenEveningBtn": "已选择",
+    "eveningSunset": "日落约 {time}",
+    "sparklingBadge": "迎宾起泡酒",
+    "viewDetails": "查看详情",
+    "downloadPdf": "下载 PDF",
+    "downloadAllPdf": "下载全部5款套餐菜单 (PDF)",
+    "estTitle": "费用预估",
+    "estGuestsLine": "{adults} 位成人 · {kids} 位儿童",
+    "stickyCta": "去预订 →",
+    "stickySetsCount": "{count} 份套餐"
   }
 }

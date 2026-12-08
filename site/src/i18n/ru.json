@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
+  "_source_en_sha": "8a0401920922c85e2e942c179c405e2f519ee75374d5867c15db28c478404114",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -449,6 +449,19 @@
     "estDeposit": "Предоплата (взрослые × 500 000 ₫)",
     "estNote": "Предварительный расчёт без НДС. Без праздничной наценки. Итоговый расчёт в ресторане.",
     "formMsgWeb": "Праздничный вечер (17:00–22:00, сет-меню). Вы можете отправить заявку здесь; мы позвоним в течение 2 часов (9:00–21:00) для подтверждения и предоплаты 500 000 ₫ за взрослого (дети до 12 лет бесплатно).",
-    "formMsgLink": "Посмотреть сет-меню"
+    "formMsgLink": "Посмотреть сет-меню",
+    "heroCtaScroll": "Выбрать вечер и забронировать",
+    "eveningsHeading": "Четыре праздничных вечера",
+    "chooseEveningBtn": "Выбрать этот вечер",
+    "chosenEveningBtn": "Выбрано",
+    "eveningSunset": "Закат около {time}",
+    "sparklingBadge": "Игристое вино в подарок",
+    "viewDetails": "Подробнее",
+    "downloadPdf": "Скачать PDF",
+    "downloadAllPdf": "Скачать все 5 сет-меню (PDF)",
+    "estTitle": "Предварительный расчёт",
+    "estGuestsLine": "{adults} взр. · {kids} дет.",
+    "stickyCta": "К брони →",
+    "stickySetsCount": "{count} сет."
   }
 }

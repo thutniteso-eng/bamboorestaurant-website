@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
+  "_source_en_sha": "8a0401920922c85e2e942c179c405e2f519ee75374d5867c15db28c478404114",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -449,6 +449,19 @@
     "estDeposit": "デポジット（大人 × 500,000ドン）",
     "estNote": "税別概算です。祝日追加料金なし。お支払いは現地レストランにて承ります。",
     "formMsgWeb": "フェスティブディナー（17:00–22:00・セットメニュー）の開催日です。こちらからご予約可能で、2時間以内（9:00–21:00）に確認とお一人様500,000ドンのデポジット（12歳未満無料）をご案内いたします。",
-    "formMsgLink": "セットメニューを見る"
+    "formMsgLink": "セットメニューを見る",
+    "heroCtaScroll": "日程を選んで予約する",
+    "eveningsHeading": "4日間のホリデーイブニング",
+    "chooseEveningBtn": "この日を選ぶ",
+    "chosenEveningBtn": "選択中",
+    "eveningSunset": "サンセット {time}頃",
+    "sparklingBadge": "ウェルカム スパークリングワイン",
+    "viewDetails": "詳細を見る",
+    "downloadPdf": "PDFをダウンロード",
+    "downloadAllPdf": "5種のセットメニュー一括PDF",
+    "estTitle": "概算お見積り",
+    "estGuestsLine": "大人 {adults}名 · お子様 {kids}名",
+    "stickyCta": "予約へ →",
+    "stickySetsCount": "セット {count}名分"
   }
 }
