@@ -1882,10 +1882,14 @@
             let depositBadge = '';
             let depositAction = '';
             if (parseInt(r.deposit_required) === 1) {
-                if (r.deposit_status === 'confirmed') {
-                    depositBadge = `<span class="badge bg-success ms-1"><i class="fa-solid fa-check me-1"></i>Đã cọc: ${formatVnd(r.deposit_amount)}</span>`;
+                const depAdults = parseInt(r.adults || r.guest_count || 1);
+                const depUnit = parseFloat(r.deposit_unit_amount || 0);
+                const depDetail = depUnit > 0 ? ` (${depAdults} NL × ${formatVnd(depUnit)})` : '';
+                const eventTag = r.deposit_reason ? `<span class="badge bg-info text-dark ms-1">🎉 ${r.deposit_reason}</span>` : '';
+                if (r.deposit_status === 'paid' || r.deposit_status === 'confirmed') {
+                    depositBadge = `<span class="badge bg-success ms-1"><i class="fa-solid fa-check me-1"></i>Đã cọc: ${formatVnd(r.deposit_amount)}${depDetail}</span>${eventTag}`;
                 } else {
-                    depositBadge = `<span class="badge bg-warning text-dark ms-1"><i class="fa-solid fa-clock me-1"></i>Chờ cọc: ${formatVnd(r.deposit_amount)}</span>`;
+                    depositBadge = `<span class="badge bg-warning text-dark ms-1"><i class="fa-solid fa-clock me-1"></i>Chờ cọc: ${formatVnd(r.deposit_amount)}${depDetail}</span>${eventTag}`;
                     depositAction = `<button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="confirmResDepositFromPos(${r.id}, '${cleanName}')"><i class="fa-solid fa-money-bill-check me-1"></i>Xác Nhận Nhận Cọc</button>`;
                 }
             }
