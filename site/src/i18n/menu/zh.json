@@ -1,0 +1,540 @@
+{
+  "_note": "Bamboo menu translations keyed by POS id (AG-023). Fields absent here fall back to the API (English). _src is stamped by AG's script = first 10 hex of sha1(EN name|description|ingredients|serving_size).",
+  "categories": {
+    "1": {
+      "name": "开胃菜与肉类",
+      "description": "美味开胃菜与炭烤肉类"
+    },
+    "2": {
+      "name": "海鲜",
+      "description": "富国岛新鲜海鲜，柴火烤或清蒸"
+    },
+    "3": {
+      "name": "炒饭与炒面",
+      "description": "传统炒饭与炒面"
+    },
+    "4": {
+      "name": "蔬菜",
+      "description": "新鲜爽脆的空心菜、西兰花和沙拉"
+    },
+    "5": {
+      "name": "咖啡",
+      "description": "越南传统滴滤咖啡与椰子咖啡"
+    },
+    "6": {
+      "name": "冰沙",
+      "description": "用富国岛热带水果制作的新鲜冰沙"
+    },
+    "7": {
+      "name": "果汁与茶",
+      "description": "100%鲜榨热带果汁与冰金桔茶"
+    },
+    "8": {
+      "name": "啤酒与饮料",
+      "description": "冰镇本地罐装啤酒与软饮"
+    },
+    "9": {
+      "name": "鸡尾酒",
+      "description": "海边经典与热带鸡尾酒"
+    },
+    "10": {
+      "name": "葡萄酒",
+      "description": "红、白葡萄酒，按杯或按瓶"
+    },
+    "11": {
+      "name": "其他服务",
+      "description": "其他服务"
+    },
+    "12": {
+      "name": "冰淇淋",
+      "description": "冰淇淋"
+    }
+  },
+  "items": {
+    "1": {
+      "name": "河内炸春卷",
+      "description": "传统河内酥脆炸春卷，猪肉海鲜馅，配新鲜香草",
+      "ingredients": "猪肉末、岛上鲜虾、木耳、粉丝、胡萝卜、酥脆米纸，配酸甜鱼露蘸汁。",
+      "serving_size": "1份（6个酥脆春卷＋新鲜香草）",
+      "_src": "b901bd365f"
+    },
+    "2": {
+      "name": "炭烤五花肉",
+      "description": "腌制五花肉炭火烤制，外皮酥脆，香料芬芳",
+      "ingredients": "厚切新鲜五花肉以香茅、蜂蜜和香料腌制，炭火烤制。",
+      "serving_size": "1盘（1人份）",
+      "_src": "2a562de973"
+    },
+    "3": {
+      "name": "黄油煎鸡胸",
+      "description": "金黄鸡胸肉裹上香浓黄油酱",
+      "ingredients": "新鲜嫩滑鸡胸肉以奶油黄油和金黄蒜粒煎制。",
+      "serving_size": "1大盘（2人份）",
+      "_src": "f1e4f91368"
+    },
+    "4": {
+      "name": "烤扇贝",
+      "description": "葱油烤扇贝配烤花生",
+      "ingredients": "新鲜扇贝配葱油和碎烤花生烤制，佐青柠蘸汁。",
+      "serving_size": "1盘（6–8个）",
+      "_src": "43e6c194d6"
+    },
+    "5": {
+      "name": "炸薯条",
+      "description": "经典酥脆金黄薯条，配蘸酱",
+      "ingredients": "酥脆金黄薯条，配番茄酱和辣椒酱。",
+      "serving_size": "1篮",
+      "_src": "48e68b691f"
+    },
+    "6": {
+      "name": "黄油炸玉米",
+      "description": "酥脆甜玉米粒拌融化黄油",
+      "ingredients": "甜玉米粒裹酥脆面衣，拌香浓黄油。",
+      "serving_size": "1盘",
+      "_src": "928ab311aa"
+    },
+    "7": {
+      "name": "鱼露炸鸡翅",
+      "description": "酥脆鸡翅裹焦糖鱼露酱",
+      "ingredients": "酥脆鸡翅裹上富国岛鱼露焦糖酱汁。",
+      "serving_size": "1盘（4–5只鸡翅）",
+      "_src": "7e0df3403c"
+    },
+    "8": {
+      "name": "香酥炸鸡翅",
+      "description": "金黄炸鸡翅，酥脆热辣上桌",
+      "ingredients": "调味鸡翅炸至金黄酥脆。",
+      "serving_size": "1盘（4–5只鸡翅）",
+      "_src": "e63fd6f35d"
+    },
+    "9": {
+      "name": "盐辣烤鱿鱼",
+      "description": "岛上新鲜鱿鱼以辣海盐烤制，配青辣椒蘸汁",
+      "ingredients": "整只新鲜鱿鱼以粗海盐和小米辣腌制，炭火烤制。",
+      "serving_size": "1盘（鱿鱼350克）",
+      "_src": "3fc21f1e5c"
+    },
+    "10": {
+      "name": "清蒸鱿鱼",
+      "description": "新鲜鱿鱼配姜和香茅清蒸，佐青柠胡椒盐",
+      "ingredients": "当日鲜鱿鱼配鲜姜、香茅和葱清蒸。",
+      "serving_size": "1盘（350克）",
+      "_src": "855e8ccc90"
+    },
+    "11": {
+      "name": "黄油炸鱿鱼",
+      "description": "金黄鱿鱼圈裹蒜香黄油酱",
+      "ingredients": "酥脆鱿鱼圈拌香浓黄油和金黄蒜片。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "1022583a1f"
+    },
+    "12": {
+      "name": "鱿鱼炒杂菜",
+      "description": "岛上鱿鱼配新鲜蔬菜和香芹爆炒",
+      "ingredients": "嫩鱿鱼与菠萝、芹菜、洋葱、番茄和甜椒同炒。",
+      "serving_size": "1大盘",
+      "_src": "ad82ba6926"
+    },
+    "13": {
+      "name": "清蒸虾",
+      "description": "新鲜海虾配香茅清蒸",
+      "ingredients": "新鲜海虾以香茅清蒸，佐青柠胡椒盐。",
+      "serving_size": "1盘（海虾300克）",
+      "_src": "63a955e41b"
+    },
+    "14": {
+      "name": "椰汁蒸虾",
+      "description": "海虾以清甜椰子水蒸制，盛于真椰子中",
+      "ingredients": "新鲜海虾以整颗嫩椰子的椰子水蒸制。",
+      "serving_size": "盛于整个椰子中",
+      "_src": "1c1bb946da"
+    },
+    "15": {
+      "name": "蒜香黄油烤虾",
+      "description": "烤海虾淋上滋滋作响的蒜香黄油酱",
+      "ingredients": "新鲜海虾配浓郁奶油蒜香黄油酱烤制。",
+      "serving_size": "1大盘（300克）",
+      "_src": "404577c4f3"
+    },
+    "16": {
+      "name": "柴火烤红鲷鱼",
+      "description": "整条新鲜红鲷鱼柴火炭烤，配青辣椒蘸汁",
+      "ingredients": "整条新鲜红鲷鱼配香茅和海盐炭火烤制。",
+      "serving_size": "整条鱼（600–700克）",
+      "_src": "884f9aabca"
+    },
+    "17": {
+      "name": "金枪鱼塔塔基",
+      "description": "轻煎黄鳍金枪鱼片，配烤芝麻和柚子醋酱",
+      "ingredients": "刺身级新鲜金枪鱼轻煎，裹芝麻，配姜味柚子醋酱。",
+      "serving_size": "1盘",
+      "_src": "4becea1ef2"
+    },
+    "18": {
+      "name": "龙虾（时价）",
+      "description": "蒜香黄油烤或椰汁蒸龙虾（时价；当日供应请咨询服务员）",
+      "ingredients": "龙虾以椰子水蒸制，或配芝士、蒜香黄油烤制。",
+      "serving_size": "整只龙虾按重量计（时价）",
+      "_src": "1daef67db0"
+    },
+    "19": {
+      "name": "海鲜炒饭",
+      "description": "鲜海虾、鱿鱼、鸡蛋和时蔬镬炒饭",
+      "ingredients": "香喷喷的镬炒饭，配海虾、鱿鱼、走地鸡蛋、甜玉米和葱花。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "152e42778c"
+    },
+    "20": {
+      "name": "鸡肉炒饭",
+      "description": "嫩鸡丝和蔬菜香炒饭",
+      "ingredients": "嫩鸡丝、鸡蛋、豌豆和香脆蒜粒镬炒饭。",
+      "serving_size": "1大盘（2人份）",
+      "_src": "24197160f9"
+    },
+    "21": {
+      "name": "什锦炒饭",
+      "description": "猪肉、腊肠、虾、鸡蛋和爽脆蔬菜炒饭",
+      "ingredients": "经典什锦炒饭，配越南香肠、虾、猪肉、鸡蛋和豌豆。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "d56dfbe183"
+    },
+    "22": {
+      "name": "蒜香蛋炒饭",
+      "description": "金黄蛋炒饭配香脆蒜粒和葱花",
+      "ingredients": "金黄镬炒饭配新鲜鸡蛋、烤蒜片和葱花。",
+      "serving_size": "1盘（1–2人份）",
+      "_src": "54b861a417"
+    },
+    "23": {
+      "name": "白米饭",
+      "description": "一碗热腾腾的新鲜茉莉香米饭",
+      "ingredients": "新鲜蒸制的越南茉莉香米饭。",
+      "serving_size": "1碗（1–2人份）",
+      "_src": "958d9c1ddf"
+    },
+    "24": {
+      "name": "蔬菜炒面",
+      "description": "鸡蛋面炒时蔬和蘑菇",
+      "ingredients": "黄色鸡蛋面配新鲜西兰花、卷心菜、蘑菇和酱油镬炒。",
+      "serving_size": "1盘（1–2人份）",
+      "_src": "313cd038cb"
+    },
+    "25": {
+      "name": "牛肉炒面",
+      "description": "鸡蛋面配嫩牛肉片和爽脆青菜镬炒",
+      "ingredients": "鸡蛋面配腌嫩牛肉片、爽脆青菜和洋葱同炒。",
+      "serving_size": "1盘（1–2人份）",
+      "_src": "4ee6cafebe"
+    },
+    "26": {
+      "name": "鸡肉炒面",
+      "description": "炒面配鸡胸肉片和新鲜时蔬",
+      "ingredients": "黄面配多汁鸡肉片和时蔬同炒。",
+      "serving_size": "1盘（1–2人份）",
+      "_src": "3fca3158c6"
+    },
+    "27": {
+      "name": "海鲜炒面",
+      "description": "鸡蛋面配岛上鲜虾、鱿鱼和青菜",
+      "ingredients": "鸡蛋面配海虾、嫩鱿鱼和新鲜青菜镬炒。",
+      "serving_size": "1盘（1–2人份）",
+      "_src": "ff19ec804e"
+    },
+    "28": {
+      "name": "蒜蓉西兰花",
+      "description": "新鲜西兰花配金黄蒜蓉镬炒",
+      "ingredients": "新鲜爽脆西兰花配香浓蒜末镬炒。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "a41495bf5e"
+    },
+    "29": {
+      "name": "蒜蓉小白菜",
+      "description": "嫩小白菜配金黄烤蒜同炒",
+      "ingredients": "嫩小白菜／青菜配压碎的香蒜同炒。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "db5cda9c20"
+    },
+    "30": {
+      "name": "蒜蓉空心菜",
+      "description": "爽脆空心菜配蒜蓉镬炒",
+      "ingredients": "爽脆空心菜加大量蒜蓉猛火快炒。",
+      "serving_size": "1大盘（2–4人份）",
+      "_src": "353c331d2a"
+    },
+    "31": {
+      "name": "白灼空心菜",
+      "description": "白灼空心菜，配鱼露蘸汁和青柠酸汤",
+      "ingredients": "新鲜空心菜白灼，配一碗清爽酸汤。",
+      "serving_size": "1盘＋1碗酸汤",
+      "_src": "116244202a"
+    },
+    "32": {
+      "name": "白灼什锦蔬菜",
+      "description": "什锦蔬菜蒸煮，配鲜味蘸酱",
+      "ingredients": "什锦时蔬（胡萝卜、佛手瓜、西兰花、葫芦瓜）灼至爽嫩。",
+      "serving_size": "1大盘（2–3人份）",
+      "_src": "e207f41bc3"
+    },
+    "33": {
+      "name": "沙拉",
+      "description": "新鲜田园沙拉：混合生菜、番茄、黄瓜和油醋汁",
+      "ingredients": "爽脆生菜、樱桃番茄、黄瓜和洋葱，配油醋汁。",
+      "serving_size": "1碗（1–2人份）",
+      "_src": "e56730fa60"
+    },
+    "34": {
+      "name": "热咖啡",
+      "description": "越南传统滴滤热黑咖啡",
+      "ingredients": "越南传统慢滴热黑咖啡。",
+      "serving_size": "热饮1杯",
+      "_src": "67eb1e3c7e"
+    },
+    "35": {
+      "name": "热炼乳咖啡",
+      "description": "传统热滴滤咖啡配香甜炼乳",
+      "ingredients": "热滴滤咖啡配香甜浓郁炼乳。",
+      "serving_size": "热饮加奶1杯",
+      "_src": "67fe2c12ea"
+    },
+    "36": {
+      "name": "冰咖啡",
+      "description": "清爽越南冰黑咖啡",
+      "ingredients": "浓郁越南滴滤咖啡加冰块。",
+      "serving_size": "冰饮1杯",
+      "_src": "d18df35fb2"
+    },
+    "37": {
+      "name": "冰炼乳咖啡",
+      "description": "经典越南炼乳冰咖啡",
+      "ingredients": "著名的越南炼乳冰咖啡。",
+      "serving_size": "冰饮1杯",
+      "_src": "8485e92f38"
+    },
+    "38": {
+      "name": "椰子咖啡",
+      "description": "浓郁浓缩咖啡叠在绵密椰子冰沙上",
+      "ingredients": "新鲜椰奶加冰打成冰沙，顶部浇上浓郁越南浓缩咖啡。",
+      "serving_size": "1杯 350毫升",
+      "_src": "e33131de64"
+    },
+    "39": {
+      "name": "芒果冰沙",
+      "description": "用岛上熟甜芒果制作的绵密热带芒果冰沙",
+      "ingredients": "新鲜熟芒果加鲜奶、炼乳和冰打制。",
+      "serving_size": "1杯 400毫升",
+      "_src": "e47c6406fe"
+    },
+    "40": {
+      "name": "百香果冰沙",
+      "description": "酸甜清爽的热带百香果冰沙",
+      "ingredients": "新鲜百香果加奶和碎冰打制。",
+      "serving_size": "1杯 400毫升",
+      "_src": "212bc21d9c"
+    },
+    "41": {
+      "name": "香蕉冰沙",
+      "description": "营养绵密的鲜奶香蕉冰沙",
+      "ingredients": "熟香蕉加牛奶和蜂蜜打至顺滑。",
+      "serving_size": "1杯 400毫升",
+      "_src": "62c7adf05f"
+    },
+    "42": {
+      "name": "椰子冰沙",
+      "description": "以嫩椰肉和椰子水制成的浓郁绵密冰沙",
+      "ingredients": "嫩椰肉加椰子水和甜奶打制。",
+      "serving_size": "1杯 400毫升",
+      "_src": "4e8ebe8ad8"
+    },
+    "43": {
+      "name": "西瓜汁",
+      "description": "100%天然鲜榨红西瓜汁",
+      "ingredients": "100%纯鲜榨红西瓜汁，加冰。",
+      "serving_size": "1杯 350毫升",
+      "_src": "9981da3f6f"
+    },
+    "44": {
+      "name": "胡萝卜汁",
+      "description": "冷压鲜榨胡萝卜汁，冰镇上桌",
+      "ingredients": "富含维生素A的冷压鲜榨胡萝卜汁。",
+      "serving_size": "1杯 350毫升",
+      "_src": "604d99ce3b"
+    },
+    "45": {
+      "name": "青柠汁",
+      "description": "鲜榨越南青柠水，冰凉上桌",
+      "ingredients": "鲜榨岛上青柠汁，加糖和冰。",
+      "serving_size": "1杯 350毫升",
+      "_src": "c640004c64"
+    },
+    "46": {
+      "name": "金桔茶",
+      "description": "加入鲜榨金桔汁的清爽冰茶",
+      "ingredients": "茉莉花茶加鲜金桔汁和蔗糖摇制。",
+      "serving_size": "大杯1杯 450毫升",
+      "_src": "97457bf6f9"
+    },
+    "47": {
+      "name": "新鲜椰子",
+      "description": "冰镇整颗岛上嫩椰子，椰子水天然清甜",
+      "ingredients": "冰镇整颗嫩椰子，椰子水清甜，椰肉嫩滑。",
+      "serving_size": "新鲜整颗椰子1个",
+      "_src": "9246e179cc"
+    },
+    "48": {
+      "name": "橙汁",
+      "description": "富含维生素C的鲜榨天然橙汁",
+      "ingredients": "100%鲜榨甜橙汁，冰镇上桌。",
+      "serving_size": "1杯 350毫升",
+      "_src": "954e963308"
+    },
+    "49": {
+      "name": "菠萝汁",
+      "description": "冷压天然热带菠萝汁",
+      "ingredients": "清爽香甜的冷压菠萝汁。",
+      "serving_size": "1杯 350毫升",
+      "_src": "ce372ef3fd"
+    },
+    "50": {
+      "name": "西贡Premium啤酒",
+      "description": "冰镇西贡Premium／Export罐装啤酒，配冰杯",
+      "ingredients": "冰镇西贡Export罐装啤酒，配冰杯。",
+      "serving_size": "冰镇1罐 330毫升",
+      "_src": "be6d143d41"
+    },
+    "51": {
+      "name": "西贡Special啤酒",
+      "description": "冰镇西贡Special绿罐啤酒，100%大麦芽",
+      "ingredients": "100%大麦芽酿造的绿罐西贡Special。",
+      "serving_size": "冰镇1罐 330毫升",
+      "_src": "14770b45eb"
+    },
+    "52": {
+      "name": "Bivina啤酒",
+      "description": "冰镇Bivina罐装啤酒，清爽解渴",
+      "ingredients": "沿海地区受欢迎的本地啤酒Bivina，冰凉上桌。",
+      "serving_size": "冰镇1罐 330毫升",
+      "_src": "ba4abba614"
+    },
+    "53": {
+      "name": "可口可乐",
+      "description": "冰镇可口可乐罐装，配冰杯",
+      "ingredients": "冰镇可口可乐罐装，配冰块和柠檬片。",
+      "serving_size": "1罐 320毫升",
+      "_src": "2faeb7385e"
+    },
+    "54": {
+      "name": "七喜",
+      "description": "冰镇七喜柠檬汽水罐装，配冰杯",
+      "ingredients": "冰镇七喜柠檬汽水，加冰。",
+      "serving_size": "1罐 320毫升",
+      "_src": "36283c077b"
+    },
+    "55": {
+      "name": "苏打水",
+      "description": "冰镇怡泉苏打水罐装，加冰",
+      "ingredients": "冰镇怡泉苏打水罐装。",
+      "serving_size": "1罐 320毫升",
+      "_src": "c6396e80c7"
+    },
+    "56": {
+      "name": "汤力水",
+      "description": "冰镇怡泉汤力水罐装，配冰和柠檬",
+      "ingredients": "冰镇怡泉汤力水罐装。",
+      "serving_size": "1罐 320毫升",
+      "_src": "5b51c22ca9"
+    },
+    "57": {
+      "name": "矿泉水",
+      "description": "冰镇天然矿泉水 500毫升",
+      "ingredients": "冰镇瓶装纯矿泉水 500毫升。",
+      "serving_size": "1瓶 500毫升",
+      "_src": "8e415b54e6"
+    },
+    "58": {
+      "name": "莫吉托",
+      "description": "经典古巴莫吉托：白朗姆酒、新鲜薄荷、青柠汁和苏打水",
+      "ingredients": "白朗姆酒、捣碎的新鲜薄荷叶、青柠汁、蔗糖和冰苏打水。",
+      "serving_size": "鸡尾酒1杯",
+      "_src": "9f46d7f066"
+    },
+    "59": {
+      "name": "玛格丽特",
+      "description": "经典玛格丽特：龙舌兰、君度橙酒、新鲜青柠和海盐杯口",
+      "ingredients": "优质龙舌兰、Triple Sec橙味利口酒、新鲜青柠汁、海盐杯口。",
+      "serving_size": "盐边杯1杯",
+      "_src": "1e48e3e00b"
+    },
+    "60": {
+      "name": "椰林飘香",
+      "description": "热带椰林飘香：朗姆酒、浓郁椰浆和新鲜菠萝汁",
+      "ingredients": "白朗姆酒、浓郁椰浆和新鲜菠萝汁加碎冰打制。",
+      "serving_size": "热带风情杯1杯",
+      "_src": "040a547e9b"
+    },
+    "61": {
+      "name": "金汤力",
+      "description": "清爽金汤力，加冰配青柠角",
+      "ingredients": "伦敦干金酒、优质汤力水、杜松子香气和新鲜青柠片。",
+      "serving_size": "高球杯1杯",
+      "_src": "3ccf5d2dcd"
+    },
+    "62": {
+      "name": "朗姆椰子",
+      "description": "将一份优质朗姆酒直接倒入整颗新鲜嫩椰子",
+      "ingredients": "整颗岛上新鲜嫩椰子，加一份香醇优质朗姆酒。",
+      "serving_size": "盛于新鲜椰子中",
+      "_src": "afcd88443d"
+    },
+    "63": {
+      "name": "威士忌椰子咖啡",
+      "description": "招牌调配：顺滑威士忌、浓郁滴滤咖啡和绵密椰子冰沙",
+      "ingredients": "优质威士忌、浓郁越南滴滤咖啡和椰子冰淇淋。",
+      "serving_size": "招牌鸡尾酒1杯",
+      "_src": "3ee30cd82f"
+    },
+    "64": {
+      "name": "大叻葡萄酒（杯）",
+      "description": "越南大叻葡萄酒一杯（红或白可选）",
+      "ingredients": "冰镇越南大叻葡萄酒（红或白），按杯供应。",
+      "serving_size": "1杯 150毫升（红／白）",
+      "_src": "0697f1a1fa"
+    },
+    "65": {
+      "name": "大叻葡萄酒（瓶）",
+      "description": "越南大叻葡萄酒一整瓶750毫升，配冰桶",
+      "ingredients": "越南大叻葡萄酒一整瓶750毫升（红或白，冰桶冰镇）。",
+      "serving_size": "1瓶 750毫升",
+      "_src": "94f03f0340"
+    },
+    "66": {
+      "name": "智利G7葡萄酒（杯）",
+      "description": "智利G7葡萄酒一杯（红或白可选）",
+      "ingredients": "进口智利G7葡萄酒一杯，带熟果与橡木香气。",
+      "serving_size": "1杯 150毫升（红／白）",
+      "_src": "137f0a28e1"
+    },
+    "67": {
+      "name": "智利G7葡萄酒（瓶）",
+      "description": "进口智利G7葡萄酒一整瓶（750毫升），冰桶冰镇",
+      "ingredients": "进口智利G7葡萄酒一整瓶750毫升，配酒桶冰镇。",
+      "serving_size": "1瓶 750毫升",
+      "_src": "678354d03c"
+    },
+    "68": {
+      "name": "沙滩躺椅",
+      "description": "海滩上的日光浴躺椅",
+      "serving_size": "1份",
+      "_src": "069a912d1a"
+    },
+    "69": {
+      "name": "冰淇淋",
+      "serving_size": "1份",
+      "_src": "c00d46e44a"
+    },
+    "70": {
+      "name": "豪华冰淇淋",
+      "serving_size": "1份",
+      "_src": "cde64e8754"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import type { MenuCategory } from './api';
+import { localizeMenu } from './menu-i18n';
 import { getLocalizedPath, type Locale } from '@/i18n';
 
 const siteOrigin = 'https://bamboorestaurant.vn';
@@ -50,6 +51,7 @@ export function getRestaurantSchema(lang: Locale) {
 }
 
 export function getMenuSchema(categories: MenuCategory[], lang: Locale) {
+  const localized = localizeMenu(categories, lang);
   const menuUrl = `${siteOrigin}${getLocalizedPath('/menu', lang)}`;
 
   return {
@@ -57,7 +59,7 @@ export function getMenuSchema(categories: MenuCategory[], lang: Locale) {
     '@type': 'Menu',
     name: 'Bamboo Restaurant Menu',
     url: menuUrl,
-    hasMenuSection: categories.map(cat => ({
+    hasMenuSection: localized.map(cat => ({
       '@type': 'MenuSection',
       name: lang === 'vi' && cat.name_vi ? cat.name_vi : cat.name,
       description: cat.description || undefined,

@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import { Image, getImage } from 'astro:assets';
 import { getMenu, formatPrice, stripLeadingEmoji, REAL_PHOTO_IDS, isRealPhoto, showPhoto } from '@/lib/api';
+import { localizeMenu } from '@/lib/menu-i18n';
 import { getMenuSchema } from '@/lib/schema';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 
@@ -14,8 +15,8 @@ const { lang = DEFAULT_LOCALE } = Astro.props;
 const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
 
-// Fetch all menu categories from API at build time
-const categories = await getMenu(currentLocale);
+// Fetch all menu categories from API at build time and apply website translations
+const categories = localizeMenu(await getMenu(currentLocale), currentLocale);
 
 // Dialog photos: optimised copies built into dist/ (no hotlinking). Real photos, plus the old
 // website's photos marked as illustrative (owner decision 2026-11-21).

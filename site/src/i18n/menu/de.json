@@ -1,0 +1,540 @@
+{
+  "_note": "Bamboo menu translations keyed by POS id (AG-023). Fields absent here fall back to the API (English). _src is stamped by AG's script = first 10 hex of sha1(EN name|description|ingredients|serving_size).",
+  "categories": {
+    "1": {
+      "name": "Vorspeisen & Fleisch",
+      "description": "Leckere Vorspeisen und über Holzkohle gegrilltes Fleisch"
+    },
+    "2": {
+      "name": "Meeresfrüchte",
+      "description": "Frische Meeresfrüchte aus Phú Quốc, über Holzfeuer gegrillt oder gedämpft"
+    },
+    "3": {
+      "name": "Reis & gebratene Nudeln",
+      "description": "Traditioneller gebratener Reis und gebratene Nudeln"
+    },
+    "4": {
+      "name": "Gemüse",
+      "description": "Frischer, knackiger Wasserspinat, Brokkoli und Salate"
+    },
+    "5": {
+      "name": "Kaffee",
+      "description": "Traditioneller vietnamesischer Filterkaffee und Kokoskaffee"
+    },
+    "6": {
+      "name": "Smoothies",
+      "description": "Frische Smoothies aus tropischen Früchten von Phú Quốc"
+    },
+    "7": {
+      "name": "Säfte & Tee",
+      "description": "100 % frische Tropenfruchtsäfte und gekühlter Kumquat-Tee"
+    },
+    "8": {
+      "name": "Bier & Getränke",
+      "description": "Gekühlte lokale Dosenbiere und Softdrinks"
+    },
+    "9": {
+      "name": "Cocktails",
+      "description": "Klassische und tropische Cocktails am Strand"
+    },
+    "10": {
+      "name": "Wein",
+      "description": "Rot- und Weißweine im Glas oder in der Flasche"
+    },
+    "11": {
+      "name": "Weitere Leistungen",
+      "description": "Weitere Leistungen"
+    },
+    "12": {
+      "name": "Eis",
+      "description": "Eis"
+    }
+  },
+  "items": {
+    "1": {
+      "name": "Frittierte Frühlingsrollen nach Hanoi-Art",
+      "description": "Traditionelle knusprige Hanoi-Frühlingsrollen mit Schwein und Meeresfrüchten, serviert mit frischen Kräutern",
+      "ingredients": "Schweinehack, Inselgarnelen, Mu-Err-Pilze, Glasnudeln, Karotten, knuspriges Reispapier, süß-saure Fischsauce.",
+      "serving_size": "1 Portion (6 knusprige Röllchen + frische Kräuter)",
+      "_src": "b901bd365f"
+    },
+    "2": {
+      "name": "Gegrillter Schweinebauch",
+      "description": "Marinierter Schweinebauch vom Holzkohlegrill mit knuspriger Schwarte und duftenden Gewürzen",
+      "ingredients": "Dick geschnittener frischer Schweinebauch, mariniert mit Zitronengras, Honig und Gewürzen, über Glut gegrillt.",
+      "serving_size": "1 Teller (1 Person)",
+      "_src": "2a562de973"
+    },
+    "3": {
+      "name": "Gebratene Hähnchenbrust mit Butter",
+      "description": "Goldbraun gebratene Hähnchenbrustfilets in würziger Buttersauce",
+      "ingredients": "Frische, zarte Hähnchenbrust, angebraten mit cremiger Butter und goldenem Knoblauch.",
+      "serving_size": "1 Platte (2 Personen)",
+      "_src": "f1e4f91368"
+    },
+    "4": {
+      "name": "Gegrillte Jakobsmuscheln",
+      "description": "Gegrillte Jakobsmuscheln mit Frühlingszwiebelöl und gerösteten Erdnüssen",
+      "ingredients": "Frische Jakobsmuscheln, gegrillt mit Frühlingszwiebelöl, gehackten gerösteten Erdnüssen und Limetten-Dip.",
+      "serving_size": "1 Teller (6–8 Stück)",
+      "_src": "43e6c194d6"
+    },
+    "5": {
+      "name": "Pommes frites",
+      "description": "Klassische knusprige, goldene Pommes frites mit Dips",
+      "ingredients": "Knusprige goldene Kartoffel-Pommes mit Ketchup und Chilisauce.",
+      "serving_size": "1 Korb",
+      "_src": "48e68b691f"
+    },
+    "6": {
+      "name": "Gebratener Butter-Mais",
+      "description": "Knusprige Zuckermaiskörner in geschmolzener Butter geschwenkt",
+      "ingredients": "Zuckermaiskörner im knusprigen Teigmantel, in duftender Butter geschwenkt.",
+      "serving_size": "1 Teller",
+      "_src": "928ab311aa"
+    },
+    "7": {
+      "name": "Chicken Wings mit Fischsauce",
+      "description": "Knusprige Hähnchenflügel mit karamellisierter Fischsauce glasiert",
+      "ingredients": "Knusprige Hähnchenflügel, glasiert mit würziger karamellisierter Phú-Quốc-Fischsauce.",
+      "serving_size": "1 Teller (4–5 Flügel)",
+      "_src": "7e0df3403c"
+    },
+    "8": {
+      "name": "Knusprige Chicken Wings",
+      "description": "Frittierte, goldbraune Hähnchenflügel, knusprig und heiß serviert",
+      "ingredients": "Gewürzte Hähnchenflügel, goldbraun und knusprig frittiert.",
+      "serving_size": "1 Teller (4–5 Flügel)",
+      "_src": "e63fd6f35d"
+    },
+    "9": {
+      "name": "Gegrillter Tintenfisch mit Salz & Chili",
+      "description": "Frischer Insel-Tintenfisch, gegrillt mit scharfem Meersalz und grünem Chili-Dip",
+      "ingredients": "Ganzer frischer Tintenfisch, mariniert mit grobem Meersalz und Vogelaugenchili, über Holzkohle gegrillt.",
+      "serving_size": "1 Teller (350 g Tintenfisch)",
+      "_src": "3fc21f1e5c"
+    },
+    "10": {
+      "name": "Gedämpfter Tintenfisch",
+      "description": "Frischer Tintenfisch, gedämpft mit Ingwer und Zitronengras, mit Limetten-Pfeffer-Dip",
+      "ingredients": "Tagesfrischer Tintenfisch, gedämpft mit frischem Ingwer, Zitronengras und Frühlingszwiebeln.",
+      "serving_size": "1 Teller (350 g)",
+      "_src": "855e8ccc90"
+    },
+    "11": {
+      "name": "Gebratener Tintenfisch mit Butter",
+      "description": "Goldbraune Tintenfischringe in duftender Knoblauchbutter",
+      "ingredients": "Knusprige Tintenfischringe, geschwenkt in aromatischer Butter mit goldenen Knoblauchchips.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "1022583a1f"
+    },
+    "12": {
+      "name": "Gebratener Tintenfisch mit Gemüse",
+      "description": "Insel-Tintenfisch aus dem Wok mit frischem Gemüse und aromatischem Sellerie",
+      "ingredients": "Zarter Tintenfisch aus dem Wok mit Ananas, Sellerie, Zwiebel, Tomate und Paprika.",
+      "serving_size": "1 Platte",
+      "_src": "ad82ba6926"
+    },
+    "13": {
+      "name": "Gedämpfte Garnelen",
+      "description": "Frische Meeresgarnelen, gedämpft mit duftendem Zitronengras",
+      "ingredients": "Frische Meeresgarnelen, mit Zitronengras gedämpft, serviert mit Limetten-Pfeffer-Dip.",
+      "serving_size": "1 Teller (300 g Meeresgarnelen)",
+      "_src": "63a955e41b"
+    },
+    "14": {
+      "name": "Garnelen in Kokoswasser gedämpft",
+      "description": "Meeresgarnelen in süßem Kokoswasser gedämpft, serviert in einer echten Kokosnuss",
+      "ingredients": "Frische Meeresgarnelen, gedämpft im Wasser einer ganzen jungen Kokosnuss.",
+      "serving_size": "In einer ganzen Kokosnuss serviert",
+      "_src": "1c1bb946da"
+    },
+    "15": {
+      "name": "Gegrillte Garnelen mit Knoblauchbutter",
+      "description": "Gegrillte Meeresgarnelen in brutzelnder Knoblauchbutter",
+      "ingredients": "Frische Meeresgarnelen, gegrillt mit cremiger Knoblauchbuttersauce.",
+      "serving_size": "1 Platte (300 g)",
+      "_src": "404577c4f3"
+    },
+    "16": {
+      "name": "Roter Schnapper vom Holzfeuer",
+      "description": "Ganzer frischer Roter Schnapper über Holzfeuer und Kohle gegrillt, mit grünem Chili-Dip",
+      "ingredients": "Ganzer frischer Roter Schnapper, über Glut gegrillt mit Zitronengras und Meersalz.",
+      "serving_size": "Ganzer Fisch (600–700 g)",
+      "_src": "884f9aabca"
+    },
+    "17": {
+      "name": "Thunfisch-Tataki",
+      "description": "Kurz angebratene Gelbflossen-Thunfischscheiben mit geröstetem Sesam und Ponzu-Dressing",
+      "ingredients": "Frischer Thunfisch in Sashimi-Qualität, leicht angebraten, Sesamkruste, Ingwer-Ponzu-Dressing.",
+      "serving_size": "1 Teller",
+      "_src": "4becea1ef2"
+    },
+    "18": {
+      "name": "Hummer (Tagespreis)",
+      "description": "Hummer mit Knoblauchbutter gegrillt oder in Kokoswasser gedämpft (Tagespreis; bitte fragen Sie unser Team nach der heutigen Verfügbarkeit)",
+      "ingredients": "Hummer in Kokoswasser gedämpft oder mit Käse bzw. Knoblauchbutter gegrillt.",
+      "serving_size": "Ganzer Hummer nach Gewicht (Tagespreis)",
+      "_src": "1daef67db0"
+    },
+    "19": {
+      "name": "Gebratener Reis mit Meeresfrüchten",
+      "description": "Wok-Reis mit frischen Meeresgarnelen, Tintenfisch, Ei und Gartengemüse",
+      "ingredients": "Duftender Wok-Reis mit Meeresgarnelen, Tintenfisch, Freilandei, Zuckermais und Frühlingszwiebeln.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "152e42778c"
+    },
+    "20": {
+      "name": "Gebratener Reis mit Hähnchen",
+      "description": "Duftender gebratener Reis mit zartem gezupftem Hähnchen und Gemüse",
+      "ingredients": "Reis aus dem Wok mit zartem gezupftem Hähnchen, Ei, Erbsen und knusprigem Knoblauch.",
+      "serving_size": "1 Platte (2 Personen)",
+      "_src": "24197160f9"
+    },
+    "21": {
+      "name": "Gebratener Reis gemischt",
+      "description": "Gebratener Reis mit Schwein, Wurst, Garnelen, Ei und knackigem Gemüse",
+      "ingredients": "Klassischer gemischter gebratener Reis mit vietnamesischer Wurst, Garnelen, Schwein, Ei und Erbsen.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "d56dfbe183"
+    },
+    "22": {
+      "name": "Gebratener Reis mit Ei und Knoblauch",
+      "description": "Goldener Eierreis mit knusprigem Knoblauch und Frühlingszwiebeln",
+      "ingredients": "Goldener Wok-Reis mit frischem Ei, gerösteten Knoblauchchips und Frühlingszwiebeln.",
+      "serving_size": "1 Teller (1–2 Personen)",
+      "_src": "54b861a417"
+    },
+    "23": {
+      "name": "Gedämpfter Reis",
+      "description": "Eine Schüssel heißer, frisch gedämpfter Jasminreis",
+      "ingredients": "Frisch gedämpfter, duftender vietnamesischer Jasminreis.",
+      "serving_size": "1 Schüssel (1–2 Personen)",
+      "_src": "958d9c1ddf"
+    },
+    "24": {
+      "name": "Gebratene Nudeln mit Gemüse",
+      "description": "Gebratene Eiernudeln mit knackigem Gartengemüse und Pilzen",
+      "ingredients": "Gelbe Eiernudeln aus dem Wok mit frischem Brokkoli, Kohl, Pilzen und Sojasauce.",
+      "serving_size": "1 Teller (1–2 Personen)",
+      "_src": "313cd038cb"
+    },
+    "25": {
+      "name": "Gebratene Nudeln mit Rindfleisch",
+      "description": "Eiernudeln aus dem Wok mit zarten Rindfleischscheiben und knackigem Grün",
+      "ingredients": "Eiernudeln, gebraten mit zarten marinierten Rindfleischscheiben, knackigem Grün und Zwiebel.",
+      "serving_size": "1 Teller (1–2 Personen)",
+      "_src": "4ee6cafebe"
+    },
+    "26": {
+      "name": "Gebratene Nudeln mit Hähnchen",
+      "description": "Gebratene Nudeln mit Hähnchenbruststreifen und frischem Gartengemüse",
+      "ingredients": "Gelbe Nudeln, gebraten mit saftigen Hähnchenstreifen und Gartengemüse.",
+      "serving_size": "1 Teller (1–2 Personen)",
+      "_src": "3fca3158c6"
+    },
+    "27": {
+      "name": "Gebratene Nudeln mit Meeresfrüchten",
+      "description": "Gebratene Eiernudeln mit frischen Inselgarnelen, Tintenfisch und grünem Gemüse",
+      "ingredients": "Eiernudeln aus dem Wok mit Meeresgarnelen, zartem Tintenfisch und frischem grünem Gemüse.",
+      "serving_size": "1 Teller (1–2 Personen)",
+      "_src": "ff19ec804e"
+    },
+    "28": {
+      "name": "Brokkoli mit Knoblauch",
+      "description": "Frische Brokkoliröschen aus dem Wok mit goldenem Knoblauch",
+      "ingredients": "Frischer, knackiger Brokkoli aus dem Wok mit duftendem gehacktem Knoblauch.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "a41495bf5e"
+    },
+    "29": {
+      "name": "Kohl mit Knoblauch",
+      "description": "Zarter Pak Choi aus dem Wok mit goldbraun geröstetem Knoblauch",
+      "ingredients": "Zarter junger Pak Choi / Kohl, gebraten mit duftendem zerdrücktem Knoblauch.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "db5cda9c20"
+    },
+    "30": {
+      "name": "Wasserspinat mit Knoblauch",
+      "description": "Knackiger Wasserspinat aus dem Wok mit duftendem Knoblauch",
+      "ingredients": "Knackiger Wasserspinat, im Wok scharf angebraten mit reichlich duftendem Knoblauch.",
+      "serving_size": "1 Platte (2–4 Personen)",
+      "_src": "353c331d2a"
+    },
+    "31": {
+      "name": "Gekochter Wasserspinat",
+      "description": "Gekochter Wasserspinat mit Fischsaucen-Dip und saurer Limettenbrühe",
+      "ingredients": "Frisch gekochter Wasserspinat, serviert mit einer Schale erfrischender saurer Brühe.",
+      "serving_size": "1 Teller + 1 Schale saure Brühe",
+      "_src": "116244202a"
+    },
+    "32": {
+      "name": "Gekochtes Mischgemüse",
+      "description": "Gedämpftes und gekochtes Mischgemüse mit würzigem Dip",
+      "ingredients": "Gemischtes Gartengemüse (Karotten, Chayote, Brokkoli, Kürbis), bissfest gekocht.",
+      "serving_size": "1 Platte (2–3 Personen)",
+      "_src": "e207f41bc3"
+    },
+    "33": {
+      "name": "Salat",
+      "description": "Frischer Gartensalat mit gemischtem Blattgrün, Tomate, Gurke und Vinaigrette",
+      "ingredients": "Knackiges Blattgrün, Kirschtomaten, Gurken und Zwiebeln mit Vinaigrette.",
+      "serving_size": "1 Schüssel (1–2 Personen)",
+      "_src": "e56730fa60"
+    },
+    "34": {
+      "name": "Heißer Kaffee",
+      "description": "Traditioneller vietnamesischer heißer schwarzer Filterkaffee",
+      "ingredients": "Traditioneller vietnamesischer, langsam gefilterter heißer schwarzer Kaffee.",
+      "serving_size": "1 heiße Tasse",
+      "_src": "67eb1e3c7e"
+    },
+    "35": {
+      "name": "Heißer Kaffee mit Milch",
+      "description": "Heißer traditioneller Filterkaffee mit süßer Kondensmilch",
+      "ingredients": "Heißer Filterkaffee mit süßer, cremiger Kondensmilch.",
+      "serving_size": "1 heiße Tasse mit Milch",
+      "_src": "67fe2c12ea"
+    },
+    "36": {
+      "name": "Eiskaffee",
+      "description": "Erfrischender vietnamesischer schwarzer Eiskaffee",
+      "ingredients": "Kräftiger vietnamesischer Filterkaffee auf Eiswürfeln.",
+      "serving_size": "1 Glas mit Eis",
+      "_src": "d18df35fb2"
+    },
+    "37": {
+      "name": "Eiskaffee mit Milch",
+      "description": "Der berühmte vietnamesische Eiskaffee mit süßer Kondensmilch",
+      "ingredients": "Der berühmte vietnamesische Eiskaffee mit gesüßter Kondensmilch.",
+      "serving_size": "1 Glas mit Eis",
+      "_src": "8485e92f38"
+    },
+    "38": {
+      "name": "Kokos-Kaffee",
+      "description": "Kräftiger Espresso über cremigem Kokos-Eisschnee",
+      "ingredients": "Frische Kokosmilch mit Eis gemixt, gekrönt von kräftigem vietnamesischem Espresso.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "e33131de64"
+    },
+    "39": {
+      "name": "Mango-Smoothie",
+      "description": "Cremiger tropischer Mango-Smoothie aus süßen, reifen Inselmangos",
+      "ingredients": "Frische reife Mango, gemixt mit frischer Milch, Kondensmilch und Eis.",
+      "serving_size": "1 Glas 400 ml",
+      "_src": "e47c6406fe"
+    },
+    "40": {
+      "name": "Maracuja-Smoothie",
+      "description": "Erfrischend süß-säuerlicher tropischer Maracuja-Smoothie",
+      "ingredients": "Frische säuerliche Maracuja, gemixt mit cremiger Milch und Crushed Ice.",
+      "serving_size": "1 Glas 400 ml",
+      "_src": "212bc21d9c"
+    },
+    "41": {
+      "name": "Bananen-Smoothie",
+      "description": "Nahrhafter, cremiger Bananen-Smoothie mit frischer Milch",
+      "ingredients": "Reife Bananen, cremig gemixt mit Milch und Honig.",
+      "serving_size": "1 Glas 400 ml",
+      "_src": "62c7adf05f"
+    },
+    "42": {
+      "name": "Kokos-Smoothie",
+      "description": "Reichhaltiger, cremiger Smoothie aus frischem Fruchtfleisch und Wasser junger Kokosnüsse",
+      "ingredients": "Zartes Fruchtfleisch junger Kokosnüsse, gemixt mit Kokoswasser und süßer Milch.",
+      "serving_size": "1 Glas 400 ml",
+      "_src": "4e8ebe8ad8"
+    },
+    "43": {
+      "name": "Wassermelonensaft",
+      "description": "Frisch gepresster, 100 % natürlicher Saft aus roter Wassermelone",
+      "ingredients": "100 % reiner frischer Saft aus roter Wassermelone, auf Eis serviert.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "9981da3f6f"
+    },
+    "44": {
+      "name": "Karottensaft",
+      "description": "Reiner, frisch kaltgepresster Karottensaft, gekühlt serviert",
+      "ingredients": "Kaltgepresster frischer Karottensaft, reich an Vitamin A und Nährstoffen.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "604d99ce3b"
+    },
+    "45": {
+      "name": "Limonade",
+      "description": "Frisch gepresste vietnamesische Limonade, eiskalt serviert",
+      "ingredients": "Frisch gepresster Limettensaft von der Insel mit Zucker und Eis.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "c640004c64"
+    },
+    "46": {
+      "name": "Kumquat-Tee",
+      "description": "Erfrischender Eistee mit frisch gepresstem, duftendem Kumquatsaft",
+      "ingredients": "Duftender Jasmintee, geschüttelt mit frischem Kumquatsaft und Rohrzucker.",
+      "serving_size": "1 großes Glas 450 ml",
+      "_src": "97457bf6f9"
+    },
+    "47": {
+      "name": "Frische Kokosnuss",
+      "description": "Gekühlte ganze junge Inselkokosnuss mit natürlich süßem Wasser",
+      "ingredients": "Gekühlte ganze junge Kokosnuss mit süßem Wasser und zartem Fruchtfleisch.",
+      "serving_size": "1 ganze frische Kokosnuss",
+      "_src": "9246e179cc"
+    },
+    "48": {
+      "name": "Orangensaft",
+      "description": "Frisch gepresster natürlicher Orangensaft voller Vitamin C",
+      "ingredients": "100 % frisch gepresster süßer Orangensaft, kalt serviert.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "954e963308"
+    },
+    "49": {
+      "name": "Ananassaft",
+      "description": "Kaltgepresster, natürlich süßer tropischer Ananassaft",
+      "ingredients": "Kaltgepresster süßer Ananassaft, erfrischend und tropisch.",
+      "serving_size": "1 Glas 350 ml",
+      "_src": "ce372ef3fd"
+    },
+    "50": {
+      "name": "Saigon Premium",
+      "description": "Gekühltes Saigon Premium / Export Dosenbier mit einem Glas Eis",
+      "ingredients": "Gekühltes Saigon Export Dosenbier mit einem Glas Eis.",
+      "serving_size": "1 Dose 330 ml, gekühlt",
+      "_src": "be6d143d41"
+    },
+    "51": {
+      "name": "Saigon Special",
+      "description": "Gekühltes Saigon Special (grüne Dose), 100 % Gerstenmalz",
+      "ingredients": "Saigon Special in der grünen Dose, aus 100 % Gerstenmalz.",
+      "serving_size": "1 Dose 330 ml, gekühlt",
+      "_src": "14770b45eb"
+    },
+    "52": {
+      "name": "Bivina Bier",
+      "description": "Gekühltes Bivina Dosenbier, erfrischend",
+      "ingredients": "Bivina Bier, ein lokaler Küstenfavorit, eiskalt serviert.",
+      "serving_size": "1 Dose 330 ml, gekühlt",
+      "_src": "ba4abba614"
+    },
+    "53": {
+      "name": "Coca-Cola",
+      "description": "Gekühlte Coca-Cola aus der Dose mit einem Glas Eis",
+      "ingredients": "Gekühlte Coca-Cola aus der Dose mit Eis und Zitronenscheibe.",
+      "serving_size": "1 Dose 320 ml",
+      "_src": "2faeb7385e"
+    },
+    "54": {
+      "name": "7up",
+      "description": "Gekühltes 7-Up Zitrone-Limette aus der Dose mit einem Glas Eis",
+      "ingredients": "Gekühlte 7-Up Zitronen-Limetten-Limonade mit Eis.",
+      "serving_size": "1 Dose 320 ml",
+      "_src": "36283c077b"
+    },
+    "55": {
+      "name": "Soda",
+      "description": "Gekühltes Schweppes Club Soda aus der Dose mit Eis",
+      "ingredients": "Gekühltes Schweppes Club Soda aus der Dose.",
+      "serving_size": "1 Dose 320 ml",
+      "_src": "c6396e80c7"
+    },
+    "56": {
+      "name": "Tonic",
+      "description": "Gekühltes Schweppes Tonic Water aus der Dose mit Eis und Zitrone",
+      "ingredients": "Gekühltes Schweppes Tonic Water aus der Dose.",
+      "serving_size": "1 Dose 320 ml",
+      "_src": "5b51c22ca9"
+    },
+    "57": {
+      "name": "Mineralwasser",
+      "description": "Gekühlte Flasche reines natürliches Mineralwasser, 500 ml",
+      "ingredients": "Gekühltes reines Mineralwasser in der 500-ml-Flasche.",
+      "serving_size": "1 Flasche 500 ml",
+      "_src": "8e415b54e6"
+    },
+    "58": {
+      "name": "Mojito",
+      "description": "Klassischer kubanischer Mojito mit weißem Rum, frischer Minze, Limettensaft und Soda",
+      "ingredients": "Weißer Rum, zerstoßene frische Minzblätter, Limettensaft, Rohrzucker und gekühltes Soda.",
+      "serving_size": "1 Cocktailglas",
+      "_src": "9f46d7f066"
+    },
+    "59": {
+      "name": "Margarita",
+      "description": "Die legendäre Margarita mit Tequila, Triple Sec, frischer Limette und Meersalzrand",
+      "ingredients": "Premium-Tequila, Triple-Sec-Orangenlikör, frischer Limettensaft, Meersalzrand.",
+      "serving_size": "1 Glas mit Salzrand",
+      "_src": "1e48e3e00b"
+    },
+    "60": {
+      "name": "Piña Colada",
+      "description": "Tropische Piña Colada mit Rum, cremiger Kokoscreme und frischem Ananassaft",
+      "ingredients": "Weißer Rum, cremige Kokoscreme und frischer Ananassaft, mit Crushed Ice gemixt.",
+      "serving_size": "1 Tropenglas",
+      "_src": "040a547e9b"
+    },
+    "61": {
+      "name": "Gin Tonic",
+      "description": "Frischer, spritziger Gin Tonic mit Limettenspalte auf Eis",
+      "ingredients": "London Dry Gin, Premium-Tonic-Water, aromatischer Wacholder und frische Limettenscheibe.",
+      "serving_size": "1 Highball-Glas",
+      "_src": "3ccf5d2dcd"
+    },
+    "62": {
+      "name": "Kokosnuss mit Rum",
+      "description": "Ein Shot Premium-Rum direkt in eine ganze frische junge Kokosnuss gegossen",
+      "ingredients": "Ganze frische junge Inselkokosnuss mit einem Shot aromatischem Premium-Rum.",
+      "serving_size": "In einer frischen Kokosnuss serviert",
+      "_src": "afcd88443d"
+    },
+    "63": {
+      "name": "Whisky Coconut Coffee",
+      "description": "Signature-Mix aus weichem Whisky, kräftigem Filterkaffee und cremigem Kokos-Eis",
+      "ingredients": "Premium-Whisky, kräftiger vietnamesischer Filterkaffee und cremiges Kokoseis.",
+      "serving_size": "1 Signature-Cocktailglas",
+      "_src": "3ee30cd82f"
+    },
+    "64": {
+      "name": "Đà-Lạt-Wein (Glas)",
+      "description": "Ein Glas vietnamesischer Wein aus Đà Lạt (rot oder weiß nach Wahl)",
+      "ingredients": "Gekühlter vietnamesischer Đà-Lạt-Wein (rot oder weiß) im Glas.",
+      "serving_size": "1 Glas 150 ml (rot/weiß)",
+      "_src": "0697f1a1fa"
+    },
+    "65": {
+      "name": "Đà-Lạt-Wein (Flasche)",
+      "description": "Ganze 750-ml-Flasche vietnamesischer Wein aus Đà Lạt, serviert mit Eiskübel",
+      "ingredients": "Ganze 750-ml-Flasche vietnamesischer Đà-Lạt-Wein (rot oder weiß, im Eiskübel gekühlt).",
+      "serving_size": "1 Flasche 750 ml",
+      "_src": "94f03f0340"
+    },
+    "66": {
+      "name": "Chilenischer Wein G7 (Glas)",
+      "description": "Ein Glas chilenischer G7-Wein (rot oder weiß nach Wahl)",
+      "ingredients": "Ein Glas importierter chilenischer G7-Wein mit Noten reifer Früchte und Eiche.",
+      "serving_size": "1 Glas 150 ml (rot/weiß)",
+      "_src": "137f0a28e1"
+    },
+    "67": {
+      "name": "Chilenischer Wein G7 (Flasche)",
+      "description": "Ganze Flasche importierter chilenischer G7-Wein (750 ml), gekühlt im Weinkühler serviert",
+      "ingredients": "Ganze 750-ml-Flasche importierter chilenischer G7-Wein im Weinkühler.",
+      "serving_size": "1 Flasche 750 ml",
+      "_src": "678354d03c"
+    },
+    "68": {
+      "name": "Sonnenliege",
+      "description": "Sonnenliege am Strand",
+      "serving_size": "1 Portion",
+      "_src": "069a912d1a"
+    },
+    "69": {
+      "name": "Eis",
+      "serving_size": "1 Portion",
+      "_src": "c00d46e44a"
+    },
+    "70": {
+      "name": "Luxus-Eis",
+      "serving_size": "1 Portion",
+      "_src": "cde64e8754"
+    }
+  }
+}
