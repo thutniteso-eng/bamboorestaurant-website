@@ -13,12 +13,24 @@ export function computeMenuItemSrc(item) {
   return crypto.createHash('sha1').update(payload, 'utf8').digest('hex').slice(0, 10);
 }
 
+function localizeTags(tags, lang, tagsMap) {
+  if (!Array.isArray(tags)) return [];
+  if (!lang || lang === 'en' || !tagsMap || typeof tagsMap !== 'object') {
+    return [...tags];
+  }
+  return tags.map((tag) => {
+    const mapped = tagsMap[tag]?.[lang];
+    return typeof mapped === 'string' && mapped.length > 0 ? mapped : tag;
+  });
+}
+
 /**
  * Pure translation applier shared between SSG build (`menu-i18n.ts`) and Node 20+ unit tests.
  * Returns a new copied array without mutating `menu`.
- * Preserves `id`, `slug`, `name_vi`, `price_vnd`, `price_note`, `image_url`, `tags`, `available`.
+ * Preserves `id`, `slug`, `name_vi`, `price_vnd`, `price_note`, `image_url`, `available`.
+ * Translates `item.tags` across all non-EN locales (including `vi`) when `tagsMap` is supplied.
  */
-export function localizeMenuWithDict(menu, lang, dict) {
+export function localizeMenuWithDict(menu, lang, dict, tagsMap = null) {
   if (!Array.isArray(menu)) return [];
   const shouldApply = lang !== 'vi' && dict && typeof dict === 'object';
   const catMap = (shouldApply && dict.categories) || {};
@@ -37,10 +49,17 @@ export function localizeMenuWithDict(menu, lang, dict) {
 
     const localizedItems = Array.isArray(cat.items)
       ? cat.items.map((item) => {
+          const localizedTags = localizeTags(item.tags, lang, tagsMap);
           const trItem = shouldApply ? itemMap[String(item.id)] : null;
-          if (!trItem) return { ...item };
+          if (!trItem) {
+            return {
+              ...item,
+              tags: localizedTags
+            };
+          }
           return {
             ...item,
+            tags: localizedTags,
             name:
               typeof trItem.name === 'string' && trItem.name.length > 0
                 ? trItem.name

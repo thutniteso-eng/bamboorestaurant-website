@@ -133,10 +133,52 @@ test('DishDetailDialog uses localized menu.servingLabel and menu.vietnameseNameL
     const ui = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, uiDir), 'utf8'));
     assert.ok(typeof ui.menu?.servingLabel === 'string' && ui.menu.servingLabel.trim().length > 0, `${lang} menu.servingLabel`);
     assert.ok(typeof ui.menu?.vietnameseNameLabel === 'string' && ui.menu.vietnameseNameLabel.trim().length > 0, `${lang} menu.vietnameseNameLabel`);
+    assert.ok(typeof ui.menu?.categoriesNavLabel === 'string' && ui.menu.categoriesNavLabel.trim().length > 0, `${lang} menu.categoriesNavLabel`);
+    assert.ok(ui.menu?.viewDetailsAria?.includes('{name}') && ui.menu?.viewDetailsAria?.includes('{price}'), `${lang} menu.viewDetailsAria placeholders`);
+    assert.ok(typeof ui.menu?.dishPhotoAlt === 'string' && ui.menu.dishPhotoAlt.trim().length > 0, `${lang} menu.dishPhotoAlt`);
+    assert.ok(typeof ui.menu?.waFallbackDish === 'string' && ui.menu.waFallbackDish.trim().length > 0, `${lang} menu.waFallbackDish`);
+    assert.ok(ui.menu?.waAskDish?.includes('{dish}'), `${lang} menu.waAskDish {dish}`);
   }
   const dialogSrc = fs.readFileSync(new URL('../src/components/DishDetailDialog.astro', import.meta.url), 'utf8');
   assert.equal(dialogSrc.includes("'Serving: '"), false);
   assert.equal(dialogSrc.includes("'Vietnamese name: '"), false);
+  assert.equal(dialogSrc.includes("'Market price'"), false);
+  assert.equal(dialogSrc.includes("'Dish photo'"), false);
+  assert.equal(dialogSrc.includes('Close dish details'), false);
+  assert.equal(dialogSrc.includes('I%20would%20like%20to%20ask%20about'), false);
   assert.ok(dialogSrc.includes("data-serving-label={t('menu.servingLabel')}"));
   assert.ok(dialogSrc.includes("data-vi-name-label={t('menu.vietnameseNameLabel')}"));
+});
+
+test('localizeMenuWithDict translates item.tags across vi and 6 other locales while falling back unknown tags to EN', () => {
+  const tagsJson = JSON.parse(fs.readFileSync(new URL('tags.json', menuDir), 'utf8'));
+  assert.equal(Object.keys(tagsJson.tags).length, 68);
+  const sampleWithTags = [
+    {
+      ...SAMPLE_MENU[0],
+      items: [
+        {
+          ...SAMPLE_MENU[0].items[0],
+          tags: ['⭐ Classic Starter', 'Bamboo Specialty', 'Brand New Tag']
+        }
+      ]
+    }
+  ];
+  const viOut = localizeMenuWithDict(sampleWithTags, 'vi', null, tagsJson.tags);
+  assert.equal(viOut[0].items[0].name, 'Fried Spring Roll Hanoi');
+  assert.deepEqual(viOut[0].items[0].tags, [
+    tagsJson.tags['⭐ Classic Starter'].vi,
+    tagsJson.tags['Bamboo Specialty'].vi,
+    'Brand New Tag'
+  ]);
+
+  const ruOut = localizeMenuWithDict(sampleWithTags, 'ru', readDict('ru'), tagsJson.tags);
+  assert.deepEqual(ruOut[0].items[0].tags, [
+    tagsJson.tags['⭐ Classic Starter'].ru,
+    tagsJson.tags['Bamboo Specialty'].ru,
+    'Brand New Tag'
+  ]);
+
+  const enOut = localizeMenuWithDict(sampleWithTags, 'en', readDict('en'), tagsJson.tags);
+  assert.deepEqual(enOut[0].items[0].tags, ['⭐ Classic Starter', 'Bamboo Specialty', 'Brand New Tag']);
 });

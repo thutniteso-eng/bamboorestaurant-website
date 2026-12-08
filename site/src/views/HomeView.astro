@@ -218,7 +218,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       <div class="dish-grid">
         {featuredDishes.map((dish) => {
           const isMarketPrice = !dish.price_vnd;
-          const displayPrice = isMarketPrice ? t('home.marketPrice') : formatPrice(dish.price_vnd, dish.price_note);
+          const displayPrice = isMarketPrice ? t('home.marketPrice') : formatPrice(dish.price_vnd, dish.price_note, t('common.marketPrice'));
           const dishName = currentLocale === 'vi' && dish.name_vi ? dish.name_vi : dish.name;
           const isIllustrative = dish.id !== 17 && showPhoto(dish) && !isRealPhoto(dish);
           const dishData = JSON.stringify({

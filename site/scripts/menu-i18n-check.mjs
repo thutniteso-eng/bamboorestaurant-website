@@ -11,6 +11,7 @@ const MENU_I18N_DIR = path.join(SITE_DIR, 'src/i18n/menu');
 const DIST_DIR = path.join(SITE_DIR, 'dist');
 const API_BASE = process.env.PUBLIC_API_BASE || 'https://bamboorestaurant.vn/api/public/v1';
 const TRANSLATED_LANGS = ['fr', 'de', 'ru', 'ko', 'ja', 'zh'];
+const TAG_LANGS = ['vi', ...TRANSLATED_LANGS];
 
 const report = {
   generated_at: new Date().toISOString(),
@@ -20,6 +21,7 @@ const report = {
   missing: [],
   stale: [],
   missing_categories: [],
+  missing_tags: [],
   error: null
 };
 
@@ -88,10 +90,30 @@ try {
     }
   }
 
+  // Check tags.json coverage across vi + 6 languages
+  const tagsPath = path.join(MENU_I18N_DIR, 'tags.json');
+  const tagsMap = fs.existsSync(tagsPath)
+    ? (JSON.parse(fs.readFileSync(tagsPath, 'utf8'))?.tags || {})
+    : {};
+  const uniqueTags = new Set();
+  for (const item of apiItems) {
+    for (const tag of item.tags || []) {
+      if (tag) uniqueTags.add(tag);
+    }
+  }
+  for (const tag of uniqueTags) {
+    for (const lang of TAG_LANGS) {
+      if (!tagsMap[tag]?.[lang]) {
+        console.warn(`WARNING: missing tag ${lang} ${tag}`);
+        report.missing_tags.push({ lang, tag });
+      }
+    }
+  }
+
   console.log(
     `Menu i18n check: ${apiItems.length} API items x ${TRANSLATED_LANGS.length} langs -> ` +
     `${report.missing.length} missing item warning(s), ${report.stale.length} stale warning(s), ` +
-    `${report.missing_categories.length} missing category warning(s) (non-blocking).`
+    `${report.missing_categories.length} missing category warning(s), ${report.missing_tags.length} missing tag warning(s) (non-blocking).`
   );
 } catch (err) {
   report.error = String(err?.message || err);

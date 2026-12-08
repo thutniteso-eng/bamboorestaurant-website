@@ -130,7 +130,12 @@
     "servingLabel": "Serving",
     "vietnameseNameLabel": "Vietnamese name",
     "allergyNotice": "Allergies or dietary needs? Tell us when you book or order.",
-    "photoNote": "Some dish photos are illustrative. Our own photos are coming soon."
+    "photoNote": "Some dish photos are illustrative. Our own photos are coming soon.",
+    "categoriesNavLabel": "Menu categories",
+    "viewDetailsAria": "View details for {name}, {price}",
+    "dishPhotoAlt": "Dish photo",
+    "waFallbackDish": "Bamboo Restaurant menu",
+    "waAskDish": "Hi Bamboo Restaurant, I would like to ask about {dish}"
   },
   "book": {
     "metaTitle": "Book a table | Bamboo Restaurant Phu Quoc",

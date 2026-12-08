@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "36be24b13cda442946b5e97c2fe0854e3d0b49b448c8a4e57472fb793608f4fd",
+  "_source_en_sha": "cdbf5879047b1079d1e9e2a417014eaeb9addce419cdc503a067cf5672c40c50",
   "nav": {
     "home": "ホーム",
     "menu": "メニュー",
@@ -132,7 +132,12 @@
     "servingLabel": "分量",
     "vietnameseNameLabel": "ベトナム語名",
     "allergyNotice": "アレルギーやお食事のご要望がございましたら、ご予約時またはご注文時にお知らせください。",
-    "photoNote": "一部の料理写真はイメージです。当店の写真に近日差し替えます。"
+    "photoNote": "一部の料理写真はイメージです。当店の写真に近日差し替えます。",
+    "categoriesNavLabel": "メニューのカテゴリー",
+    "viewDetailsAria": "{name}（{price}）の詳細を見る",
+    "dishPhotoAlt": "料理の写真",
+    "waFallbackDish": "Bamboo Restaurant のメニュー",
+    "waAskDish": "Bamboo Restaurant 様、{dish} について質問があります"
   },
   "book": {
     "metaTitle": "テーブルを予約する | Bamboo Restaurant Phu Quoc",

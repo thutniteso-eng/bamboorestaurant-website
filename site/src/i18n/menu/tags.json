@@ -1,0 +1,617 @@
+{
+  "_note": "Menu tag translations keyed by exact EN tag from POS API (AG-023c). Missing tag -> show EN.",
+  "tags": {
+    "⭐ Classic Starter": {
+      "vi": "⭐ Khai vị kinh điển",
+      "fr": "⭐ Entrée classique",
+      "de": "⭐ Klassische Vorspeise",
+      "ru": "⭐ Классическая закуска",
+      "ko": "⭐ 클래식 애피타이저",
+      "ja": "⭐ 定番の前菜",
+      "zh": "⭐ 经典开胃菜"
+    },
+    "🔥 Charcoal Grilled": {
+      "vi": "🔥 Nướng than hoa",
+      "fr": "🔥 Grillé au charbon",
+      "de": "🔥 Vom Holzkohlegrill",
+      "ru": "🔥 На углях",
+      "ko": "🔥 숯불구이",
+      "ja": "🔥 炭火焼き",
+      "zh": "🔥 炭火烤"
+    },
+    "🧈 Butter Glazed": {
+      "vi": "🧈 Sốt bơ",
+      "fr": "🧈 Glacé au beurre",
+      "de": "🧈 In Butter glasiert",
+      "ru": "🧈 В сливочной глазури",
+      "ko": "🧈 버터 글레이즈",
+      "ja": "🧈 バター仕立て",
+      "zh": "🧈 黄油酱汁"
+    },
+    "🐚 Island Scallops": {
+      "vi": "🐚 Sò điệp đảo",
+      "fr": "🐚 Pétoncles de l'île",
+      "de": "🐚 Insel-Jakobsmuscheln",
+      "ru": "🐚 Местные гребешки",
+      "ko": "🐚 섬 가리비",
+      "ja": "🐚 島のホタテ",
+      "zh": "🐚 海岛扇贝"
+    },
+    "🍟 Crispy Snack": {
+      "vi": "🍟 Món ăn vặt giòn",
+      "fr": "🍟 Snack croustillant",
+      "de": "🍟 Knuspriger Snack",
+      "ru": "🍟 Хрустящая закуска",
+      "ko": "🍟 바삭한 스낵",
+      "ja": "🍟 サクサクスナック",
+      "zh": "🍟 香脆小吃"
+    },
+    "🌽 Sweet & Buttery": {
+      "vi": "🌽 Ngọt & thơm bơ",
+      "fr": "🌽 Doux et beurré",
+      "de": "🌽 Süß & buttrig",
+      "ru": "🌽 Сладко и сливочно",
+      "ko": "🌽 달콤 버터",
+      "ja": "🌽 甘くてバター風味",
+      "zh": "🌽 香甜黄油"
+    },
+    "🔥 Fish Sauce Glazed": {
+      "vi": "🔥 Sốt nước mắm",
+      "fr": "🔥 Laqué au nuoc-mâm",
+      "de": "🔥 Mit Fischsauce glasiert",
+      "ru": "🔥 В глазури из рыбного соуса",
+      "ko": "🔥 피시소스 글레이즈",
+      "ja": "🔥 ヌックマム仕立て",
+      "zh": "🔥 鱼露酱汁"
+    },
+    "🍗 Extra Crispy": {
+      "vi": "🍗 Siêu giòn",
+      "fr": "🍗 Extra croustillant",
+      "de": "🍗 Extra knusprig",
+      "ru": "🍗 Очень хрустящие",
+      "ko": "🍗 초바삭",
+      "ja": "🍗 超カリカリ",
+      "zh": "🍗 超酥脆"
+    },
+    "🔥 Spicy Grilled": {
+      "vi": "🔥 Nướng cay",
+      "fr": "🔥 Grillé épicé",
+      "de": "🔥 Scharf gegrillt",
+      "ru": "🔥 Острое на гриле",
+      "ko": "🔥 매콤 구이",
+      "ja": "🔥 ピリ辛焼き",
+      "zh": "🔥 香辣烤"
+    },
+    "🥢 Steamed Fresh": {
+      "vi": "🥢 Hấp tươi",
+      "fr": "🥢 Frais à la vapeur",
+      "de": "🥢 Frisch gedämpft",
+      "ru": "🥢 Свежее на пару",
+      "ko": "🥢 신선한 찜",
+      "ja": "🥢 新鮮な蒸し料理",
+      "zh": "🥢 鲜蒸"
+    },
+    "🧈 Garlic Butter": {
+      "vi": "🧈 Bơ tỏi",
+      "fr": "🧈 Beurre à l'ail",
+      "de": "🧈 Knoblauchbutter",
+      "ru": "🧈 Чесночное масло",
+      "ko": "🧈 마늘 버터",
+      "ja": "🧈 ガーリックバター",
+      "zh": "🧈 蒜香黄油"
+    },
+    "🥗 Sweet & Sour Veggies": {
+      "vi": "🥗 Rau củ chua ngọt",
+      "fr": "🥗 Légumes aigres-doux",
+      "de": "🥗 Süß-saures Gemüse",
+      "ru": "🥗 Кисло-сладкие овощи",
+      "ko": "🥗 새콤달콤 채소",
+      "ja": "🥗 甘酢野菜",
+      "zh": "🥗 酸甜蔬菜"
+    },
+    "🦐 Steamed Prawns": {
+      "vi": "🦐 Tôm hấp",
+      "fr": "🦐 Crevettes vapeur",
+      "de": "🦐 Gedämpfte Garnelen",
+      "ru": "🦐 Креветки на пару",
+      "ko": "🦐 새우찜",
+      "ja": "🦐 蒸しエビ",
+      "zh": "🦐 清蒸虾"
+    },
+    "🥥 Coconut Steamed": {
+      "vi": "🥥 Hấp nước dừa",
+      "fr": "🥥 Vapeur à la coco",
+      "de": "🥥 In Kokos gedämpft",
+      "ru": "🥥 На пару в кокосе",
+      "ko": "🥥 코코넛 찜",
+      "ja": "🥥 ココナッツ蒸し",
+      "zh": "🥥 椰汁蒸"
+    },
+    "⭐ Best Seller": {
+      "vi": "⭐ Bán chạy nhất",
+      "fr": "⭐ Le plus demandé",
+      "de": "⭐ Bestseller",
+      "ru": "⭐ Хит продаж",
+      "ko": "⭐ 베스트셀러",
+      "ja": "⭐ 一番人気",
+      "zh": "⭐ 畅销"
+    },
+    "👑 Chef Woodfire Signature": {
+      "vi": "👑 Món nướng củi đặc trưng",
+      "fr": "👑 Signature au feu de bois",
+      "de": "👑 Holzfeuer-Signature",
+      "ru": "👑 Фирменное на дровах",
+      "ko": "👑 장작구이 시그니처",
+      "ja": "👑 薪火焼きシグネチャー",
+      "zh": "👑 招牌柴火烤"
+    },
+    "🐟 Seared Tuna Slices": {
+      "vi": "🐟 Cá ngừ áp chảo",
+      "fr": "🐟 Thon mi-cuit",
+      "de": "🐟 Angebratener Thunfisch",
+      "ru": "🐟 Обжаренный тунец",
+      "ko": "🐟 겉면을 구운 참치",
+      "ja": "🐟 炙りマグロ",
+      "zh": "🐟 煎金枪鱼片"
+    },
+    "🦞 Premium Seafood - Market Price": {
+      "vi": "🦞 Hải sản cao cấp – giá thị trường",
+      "fr": "🦞 Fruits de mer premium – prix du marché",
+      "de": "🦞 Premium-Meeresfrüchte – Tagespreis",
+      "ru": "🦞 Премиальные морепродукты – по рыночной цене",
+      "ko": "🦞 프리미엄 해산물 – 시가",
+      "ja": "🦞 プレミアムシーフード・時価",
+      "zh": "🦞 高级海鲜 – 时价"
+    },
+    "⭐ Chef Favorite": {
+      "vi": "⭐ Đầu bếp gợi ý",
+      "fr": "⭐ Coup de cœur du chef",
+      "de": "⭐ Empfehlung des Kochs",
+      "ru": "⭐ Выбор шефа",
+      "ko": "⭐ 셰프 추천",
+      "ja": "⭐ シェフのおすすめ",
+      "zh": "⭐ 主厨推荐"
+    },
+    "🍗 Shredded Chicken": {
+      "vi": "🍗 Gà xé",
+      "fr": "🍗 Poulet effiloché",
+      "de": "🍗 Gezupftes Hähnchen",
+      "ru": "🍗 Рубленая курица",
+      "ko": "🍗 찢은 닭고기",
+      "ja": "🍗 裂き鶏",
+      "zh": "🍗 鸡丝"
+    },
+    "🍛 Classic Mixed": {
+      "vi": "🍛 Thập cẩm truyền thống",
+      "fr": "🍛 Mélange classique",
+      "de": "🍛 Klassisch gemischt",
+      "ru": "🍛 Классическое ассорти",
+      "ko": "🍛 클래식 모둠",
+      "ja": "🍛 定番の五目",
+      "zh": "🍛 经典什锦"
+    },
+    "🧄 Garlic & Egg": {
+      "vi": "🧄 Tỏi & trứng",
+      "fr": "🧄 Ail et œuf",
+      "de": "🧄 Knoblauch & Ei",
+      "ru": "🧄 Чеснок и яйцо",
+      "ko": "🧄 마늘 & 달걀",
+      "ja": "🧄 ニンニク＆卵",
+      "zh": "🧄 蒜香鸡蛋"
+    },
+    "🍚 Steamed Jasmine": {
+      "vi": "🍚 Cơm gạo thơm",
+      "fr": "🍚 Riz jasmin vapeur",
+      "de": "🍚 Gedämpfter Jasminreis",
+      "ru": "🍚 Жасминовый рис на пару",
+      "ko": "🍚 재스민 쌀밥",
+      "ja": "🍚 ジャスミンライス",
+      "zh": "🍚 茉莉香米饭"
+    },
+    "🥦 Vegetarian Friendly": {
+      "vi": "🥦 Phù hợp người ăn chay",
+      "fr": "🥦 Convient aux végétariens",
+      "de": "🥦 Vegetarierfreundlich",
+      "ru": "🥦 Подходит вегетарианцам",
+      "ko": "🥦 채식 가능",
+      "ja": "🥦 ベジタリアン向け",
+      "zh": "🥦 适合素食"
+    },
+    "🥩 Tender Beef": {
+      "vi": "🥩 Bò mềm",
+      "fr": "🥩 Bœuf tendre",
+      "de": "🥩 Zartes Rindfleisch",
+      "ru": "🥩 Нежная говядина",
+      "ko": "🥩 부드러운 소고기",
+      "ja": "🥩 柔らかい牛肉",
+      "zh": "🥩 嫩牛肉"
+    },
+    "🍗 Tender Chicken": {
+      "vi": "🍗 Gà mềm",
+      "fr": "🍗 Poulet tendre",
+      "de": "🍗 Zartes Hähnchen",
+      "ru": "🍗 Нежная курица",
+      "ko": "🍗 부드러운 닭고기",
+      "ja": "🍗 柔らかい鶏肉",
+      "zh": "🍗 嫩鸡肉"
+    },
+    "🦐 Ocean Seafood": {
+      "vi": "🦐 Hải sản biển",
+      "fr": "🦐 Fruits de mer",
+      "de": "🦐 Meeresfrüchte",
+      "ru": "🦐 Морепродукты",
+      "ko": "🦐 바다 해산물",
+      "ja": "🦐 海の幸",
+      "zh": "🦐 海鲜"
+    },
+    "🥦 Fresh Broccoli": {
+      "vi": "🥦 Súp lơ tươi",
+      "fr": "🥦 Brocoli frais",
+      "de": "🥦 Frischer Brokkoli",
+      "ru": "🥦 Свежая брокколи",
+      "ko": "🥦 신선한 브로콜리",
+      "ja": "🥦 新鮮なブロッコリー",
+      "zh": "🥦 新鲜西兰花"
+    },
+    "🥬 Bok Choy Garlic": {
+      "vi": "🥬 Cải chíp xào tỏi",
+      "fr": "🥬 Pak-choï à l'ail",
+      "de": "🥬 Pak Choi mit Knoblauch",
+      "ru": "🥬 Бок-чой с чесноком",
+      "ko": "🥬 마늘 청경채",
+      "ja": "🥬 チンゲン菜ニンニク炒め",
+      "zh": "🥬 蒜蓉小白菜"
+    },
+    "⭐ Classic Morning Glory": {
+      "vi": "⭐ Rau muống kinh điển",
+      "fr": "⭐ Liserons d'eau classiques",
+      "de": "⭐ Klassischer Wasserspinat",
+      "ru": "⭐ Классический водяной шпинат",
+      "ko": "⭐ 클래식 공심채",
+      "ja": "⭐ 定番の空芯菜",
+      "zh": "⭐ 经典空心菜"
+    },
+    "🍋 Boiled with Broth": {
+      "vi": "🍋 Luộc kèm nước chấm chua",
+      "fr": "🍋 Blanchi avec bouillon",
+      "de": "🍋 Gekocht mit Brühe",
+      "ru": "🍋 Отварной с бульоном",
+      "ko": "🍋 데침 & 국물",
+      "ja": "🍋 茹で＆スープ付き",
+      "zh": "🍋 白灼配汤"
+    },
+    "🥕 Steamed Garden Veggies": {
+      "vi": "🥕 Rau củ luộc",
+      "fr": "🥕 Légumes du jardin vapeur",
+      "de": "🥕 Gedämpftes Gartengemüse",
+      "ru": "🥕 Овощи на пару",
+      "ko": "🥕 찐 채소",
+      "ja": "🥕 蒸し野菜",
+      "zh": "🥕 清蒸时蔬"
+    },
+    "🥗 Fresh Garden Salad": {
+      "vi": "🥗 Salad rau tươi",
+      "fr": "🥗 Salade du jardin",
+      "de": "🥗 Frischer Gartensalat",
+      "ru": "🥗 Свежий салат",
+      "ko": "🥗 신선한 가든 샐러드",
+      "ja": "🥗 フレッシュサラダ",
+      "zh": "🥗 新鲜田园沙拉"
+    },
+    "☕ Traditional Hot Black": {
+      "vi": "☕ Cà phê đen nóng truyền thống",
+      "fr": "☕ Noir chaud traditionnel",
+      "de": "☕ Traditionell heiß & schwarz",
+      "ru": "☕ Традиционный горячий чёрный",
+      "ko": "☕ 전통 핫 블랙",
+      "ja": "☕ 伝統のホットブラック",
+      "zh": "☕ 传统热黑咖啡"
+    },
+    "☕ Hot Milk Coffee": {
+      "vi": "☕ Cà phê sữa nóng",
+      "fr": "☕ Café au lait chaud",
+      "de": "☕ Heißer Milchkaffee",
+      "ru": "☕ Горячий кофе с молоком",
+      "ko": "☕ 핫 연유 커피",
+      "ja": "☕ ホットミルクコーヒー",
+      "zh": "☕ 热炼乳咖啡"
+    },
+    "🧊 Iced Black Coffee": {
+      "vi": "🧊 Cà phê đen đá",
+      "fr": "🧊 Café noir glacé",
+      "de": "🧊 Schwarzer Eiskaffee",
+      "ru": "🧊 Чёрный кофе со льдом",
+      "ko": "🧊 아이스 블랙커피",
+      "ja": "🧊 アイスブラックコーヒー",
+      "zh": "🧊 冰黑咖啡"
+    },
+    "⭐ Famous Iced Milk Coffee": {
+      "vi": "⭐ Cà phê sữa đá nổi tiếng",
+      "fr": "⭐ Le célèbre café glacé au lait",
+      "de": "⭐ Berühmter Eiskaffee mit Milch",
+      "ru": "⭐ Знаменитый кофе со льдом и молоком",
+      "ko": "⭐ 유명한 아이스 연유 커피",
+      "ja": "⭐ 名物アイスミルクコーヒー",
+      "zh": "⭐ 著名冰炼乳咖啡"
+    },
+    "🥥 Coconut Frost Coffee": {
+      "vi": "🥥 Cà phê cốt dừa",
+      "fr": "🥥 Café coco glacé",
+      "de": "🥥 Kokos-Eiskaffee",
+      "ru": "🥥 Кокосовый кофе",
+      "ko": "🥥 코코넛 프로스트 커피",
+      "ja": "🥥 ココナッツフローズンコーヒー",
+      "zh": "🥥 椰子冰沙咖啡"
+    },
+    "🥭 Ripe Mango": {
+      "vi": "🥭 Xoài chín",
+      "fr": "🥭 Mangue mûre",
+      "de": "🥭 Reife Mango",
+      "ru": "🥭 Спелое манго",
+      "ko": "🥭 잘 익은 망고",
+      "ja": "🥭 完熟マンゴー",
+      "zh": "🥭 熟芒果"
+    },
+    "🍋 Zesty Passion Fruit": {
+      "vi": "🍋 Chanh leo chua ngọt",
+      "fr": "🍋 Passion acidulée",
+      "de": "🍋 Spritzige Maracuja",
+      "ru": "🍋 Освежающая маракуйя",
+      "ko": "🍋 상큼한 패션프루트",
+      "ja": "🍋 爽やかパッションフルーツ",
+      "zh": "🍋 清爽百香果"
+    },
+    "🍌 Creamy Banana": {
+      "vi": "🍌 Chuối béo ngậy",
+      "fr": "🍌 Banane onctueuse",
+      "de": "🍌 Cremige Banane",
+      "ru": "🍌 Нежный банан",
+      "ko": "🍌 크리미 바나나",
+      "ja": "🍌 クリーミーバナナ",
+      "zh": "🍌 绵密香蕉"
+    },
+    "🥥 Fresh Coconut Cream": {
+      "vi": "🥥 Dừa tươi béo",
+      "fr": "🥥 Crème de coco fraîche",
+      "de": "🥥 Frische Kokoscreme",
+      "ru": "🥥 Свежий кокосовый крем",
+      "ko": "🥥 신선한 코코넛 크림",
+      "ja": "🥥 フレッシュココナッツクリーム",
+      "zh": "🥥 新鲜椰浆"
+    },
+    "🍉 Fresh Watermelon": {
+      "vi": "🍉 Dưa hấu tươi",
+      "fr": "🍉 Pastèque fraîche",
+      "de": "🍉 Frische Wassermelone",
+      "ru": "🍉 Свежий арбуз",
+      "ko": "🍉 신선한 수박",
+      "ja": "🍉 フレッシュスイカ",
+      "zh": "🍉 新鲜西瓜"
+    },
+    "🥕 Fresh Carrot": {
+      "vi": "🥕 Cà rốt tươi",
+      "fr": "🥕 Carotte fraîche",
+      "de": "🥕 Frische Karotte",
+      "ru": "🥕 Свежая морковь",
+      "ko": "🥕 신선한 당근",
+      "ja": "🥕 フレッシュニンジン",
+      "zh": "🥕 新鲜胡萝卜"
+    },
+    "🍋 Fresh Lemonade": {
+      "vi": "🍋 Nước chanh tươi",
+      "fr": "🍋 Citronnade fraîche",
+      "de": "🍋 Frische Limonade",
+      "ru": "🍋 Свежий лимонад",
+      "ko": "🍋 신선한 라임에이드",
+      "ja": "🍋 フレッシュライム",
+      "zh": "🍋 鲜青柠水"
+    },
+    "🍊 Chilled Kumquat Tea": {
+      "vi": "🍊 Trà tắc mát lạnh",
+      "fr": "🍊 Thé glacé au kumquat",
+      "de": "🍊 Gekühlter Kumquat-Tee",
+      "ru": "🍊 Холодный чай с кумкватом",
+      "ko": "🍊 시원한 금귤 차",
+      "ja": "🍊 冷たい金柑ティー",
+      "zh": "🍊 冰金桔茶"
+    },
+    "🥥 Whole Fresh Coconut": {
+      "vi": "🥥 Dừa tươi nguyên trái",
+      "fr": "🥥 Noix de coco entière",
+      "de": "🥥 Ganze frische Kokosnuss",
+      "ru": "🥥 Целый свежий кокос",
+      "ko": "🥥 신선한 코코넛 한 통",
+      "ja": "🥥 ココナッツ丸ごと",
+      "zh": "🥥 整颗鲜椰子"
+    },
+    "🍊 Fresh Orange": {
+      "vi": "🍊 Cam tươi",
+      "fr": "🍊 Orange fraîche",
+      "de": "🍊 Frische Orange",
+      "ru": "🍊 Свежий апельсин",
+      "ko": "🍊 신선한 오렌지",
+      "ja": "🍊 フレッシュオレンジ",
+      "zh": "🍊 鲜橙"
+    },
+    "🍍 Tropical Pineapple": {
+      "vi": "🍍 Dứa nhiệt đới",
+      "fr": "🍍 Ananas tropical",
+      "de": "🍍 Tropische Ananas",
+      "ru": "🍍 Тропический ананас",
+      "ko": "🍍 열대 파인애플",
+      "ja": "🍍 トロピカルパイナップル",
+      "zh": "🍍 热带菠萝"
+    },
+    "🍺 Saigon Export Can": {
+      "vi": "🍺 Lon Sài Gòn Export",
+      "fr": "🍺 Canette Saigon Export",
+      "de": "🍺 Saigon Export Dose",
+      "ru": "🍺 Saigon Export в банке",
+      "ko": "🍺 사이공 엑스포트 캔",
+      "ja": "🍺 サイゴン・エクスポート缶",
+      "zh": "🍺 西贡Export罐装"
+    },
+    "🍺 100% Malt Beer": {
+      "vi": "🍺 Bia 100% mạch nha",
+      "fr": "🍺 Bière 100 % malt",
+      "de": "🍺 100 % Malzbier",
+      "ru": "🍺 Пиво из 100% солода",
+      "ko": "🍺 100% 맥아 맥주",
+      "ja": "🍺 麦芽100％ビール",
+      "zh": "🍺 100%麦芽啤酒"
+    },
+    "🍺 Island Special Beer": {
+      "vi": "🍺 Bia đặc trưng của đảo",
+      "fr": "🍺 Bière spéciale de l'île",
+      "de": "🍺 Insel-Spezialbier",
+      "ru": "🍺 Местное особое пиво",
+      "ko": "🍺 섬 스페셜 맥주",
+      "ja": "🍺 島の特別ビール",
+      "zh": "🍺 海岛特色啤酒"
+    },
+    "🥤 Coca-Cola": {
+      "vi": "🥤 Coca-Cola",
+      "fr": "🥤 Coca-Cola",
+      "de": "🥤 Coca-Cola",
+      "ru": "🥤 Coca-Cola",
+      "ko": "🥤 코카콜라",
+      "ja": "🥤 コカ・コーラ",
+      "zh": "🥤 可口可乐"
+    },
+    "🥤 7-Up Lemon": {
+      "vi": "🥤 7-Up chanh",
+      "fr": "🥤 7-Up citron",
+      "de": "🥤 7-Up Zitrone",
+      "ru": "🥤 7-Up лимон",
+      "ko": "🥤 세븐업 레몬",
+      "ja": "🥤 セブンアップ レモン",
+      "zh": "🥤 七喜柠檬"
+    },
+    "🥤 Club Soda": {
+      "vi": "🥤 Nước soda",
+      "fr": "🥤 Club soda",
+      "de": "🥤 Club Soda",
+      "ru": "🥤 Содовая",
+      "ko": "🥤 클럽소다",
+      "ja": "🥤 クラブソーダ",
+      "zh": "🥤 苏打水"
+    },
+    "🥤 Tonic Water": {
+      "vi": "🥤 Nước tonic",
+      "fr": "🥤 Eau tonique",
+      "de": "🥤 Tonic Water",
+      "ru": "🥤 Тоник",
+      "ko": "🥤 토닉워터",
+      "ja": "🥤 トニックウォーター",
+      "zh": "🥤 汤力水"
+    },
+    "💧 Pure Mineral Water": {
+      "vi": "💧 Nước khoáng tinh khiết",
+      "fr": "💧 Eau minérale pure",
+      "de": "💧 Reines Mineralwasser",
+      "ru": "💧 Чистая минеральная вода",
+      "ko": "💧 순수 미네랄워터",
+      "ja": "💧 ピュアミネラルウォーター",
+      "zh": "💧 纯净矿泉水"
+    },
+    "🍸 Classic Mojito": {
+      "vi": "🍸 Mojito cổ điển",
+      "fr": "🍸 Mojito classique",
+      "de": "🍸 Klassischer Mojito",
+      "ru": "🍸 Классический мохито",
+      "ko": "🍸 클래식 모히토",
+      "ja": "🍸 クラシックモヒート",
+      "zh": "🍸 经典莫吉托"
+    },
+    "🍸 Classic Margarita": {
+      "vi": "🍸 Margarita cổ điển",
+      "fr": "🍸 Margarita classique",
+      "de": "🍸 Klassische Margarita",
+      "ru": "🍸 Классическая маргарита",
+      "ko": "🍸 클래식 마르가리타",
+      "ja": "🍸 クラシックマルガリータ",
+      "zh": "🍸 经典玛格丽特"
+    },
+    "🥥 Tropical Colada": {
+      "vi": "🥥 Colada nhiệt đới",
+      "fr": "🥥 Colada tropicale",
+      "de": "🥥 Tropische Colada",
+      "ru": "🥥 Тропическая колада",
+      "ko": "🥥 트로피컬 콜라다",
+      "ja": "🥥 トロピカルコラーダ",
+      "zh": "🥥 热带椰林飘香"
+    },
+    "🍸 Gin & Tonic": {
+      "vi": "🍸 Gin & Tonic",
+      "fr": "🍸 Gin tonic",
+      "de": "🍸 Gin & Tonic",
+      "ru": "🍸 Джин-тоник",
+      "ko": "🍸 진토닉",
+      "ja": "🍸 ジントニック",
+      "zh": "🍸 金汤力"
+    },
+    "🥥 Rum in Coconut": {
+      "vi": "🥥 Rum trong trái dừa",
+      "fr": "🥥 Rhum dans la coco",
+      "de": "🥥 Rum in der Kokosnuss",
+      "ru": "🥥 Ром в кокосе",
+      "ko": "🥥 코코넛 속 럼",
+      "ja": "🥥 ココナッツにラム",
+      "zh": "🥥 椰子朗姆"
+    },
+    "🥃 Bamboo Signature": {
+      "vi": "🥃 Đặc trưng Bamboo",
+      "fr": "🥃 Signature Bamboo",
+      "de": "🥃 Bamboo Signature",
+      "ru": "🥃 Фирменный Bamboo",
+      "ko": "🥃 밤부 시그니처",
+      "ja": "🥃 バンブーのシグネチャー",
+      "zh": "🥃 Bamboo招牌"
+    },
+    "🍷 Dalat Wine by Glass": {
+      "vi": "🍷 Vang Đà Lạt theo ly",
+      "fr": "🍷 Vin de Đà Lạt au verre",
+      "de": "🍷 Đà-Lạt-Wein im Glas",
+      "ru": "🍷 Вино Далат бокалами",
+      "ko": "🍷 달랏 와인 잔",
+      "ja": "🍷 ダラットワイン グラス",
+      "zh": "🍷 大叻葡萄酒按杯"
+    },
+    "🍾 Dalat Wine Bottle": {
+      "vi": "🍾 Vang Đà Lạt chai",
+      "fr": "🍾 Bouteille de vin de Đà Lạt",
+      "de": "🍾 Đà-Lạt-Wein Flasche",
+      "ru": "🍾 Вино Далат бутылка",
+      "ko": "🍾 달랏 와인 병",
+      "ja": "🍾 ダラットワイン ボトル",
+      "zh": "🍾 大叻葡萄酒整瓶"
+    },
+    "🍷 G7 Chile by Glass": {
+      "vi": "🍷 Vang G7 Chile theo ly",
+      "fr": "🍷 G7 chilien au verre",
+      "de": "🍷 G7 Chile im Glas",
+      "ru": "🍷 G7 Чили бокалами",
+      "ko": "🍷 G7 칠레 잔",
+      "ja": "🍷 G7チリ グラス",
+      "zh": "🍷 G7智利按杯"
+    },
+    "🍾 G7 Chile Bottle": {
+      "vi": "🍾 Vang G7 Chile chai",
+      "fr": "🍾 Bouteille G7 chilien",
+      "de": "🍾 G7 Chile Flasche",
+      "ru": "🍾 G7 Чили бутылка",
+      "ko": "🍾 G7 칠레 병",
+      "ja": "🍾 G7チリ ボトル",
+      "zh": "🍾 G7智利整瓶"
+    },
+    "Bamboo Specialty": {
+      "vi": "Món đặc trưng Bamboo",
+      "fr": "Spécialité Bamboo",
+      "de": "Bamboo-Spezialität",
+      "ru": "Фирменное блюдо Bamboo",
+      "ko": "밤부 스페셜티",
+      "ja": "バンブーの名物",
+      "zh": "Bamboo特色菜"
+    }
+  }
+}

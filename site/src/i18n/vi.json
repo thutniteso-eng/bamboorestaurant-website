@@ -130,7 +130,12 @@
     "servingLabel": "Khẩu phần",
     "vietnameseNameLabel": "Tên tiếng Việt",
     "allergyNotice": "Bị dị ứng hoặc ăn kiêng? Hãy báo cho chúng tôi khi đặt bàn hoặc gọi món.",
-    "photoNote": "Một số ảnh món chỉ mang tính minh hoạ. Ảnh chụp thật của quán sẽ sớm được cập nhật."
+    "photoNote": "Một số ảnh món chỉ mang tính minh hoạ. Ảnh chụp thật của quán sẽ sớm được cập nhật.",
+    "categoriesNavLabel": "Nhóm món",
+    "viewDetailsAria": "Xem chi tiết {name}, {price}",
+    "dishPhotoAlt": "Ảnh món ăn",
+    "waFallbackDish": "Thực đơn Bamboo Restaurant",
+    "waAskDish": "Chào Bamboo, tôi muốn hỏi về món {dish}"
   },
   "book": {
     "metaTitle": "Đặt bàn | Bamboo Restaurant Phú Quốc",
