@@ -235,3 +235,19 @@ test('AG-024 estimates, Vietnamese POS note §3, book page prefix §4, and API s
     '21:00'
   ]);
 });
+
+test('AG-026a: festive booking bar buttons are never disabled and waEveningUnchosen exists across 8 locales', () => {
+  const festiveView = fs.readFileSync(new URL('../src/views/FestiveView.astro', import.meta.url), 'utf8');
+  assert.equal(festiveView.includes('is-disabled'), false, 'FestiveView must not contain is-disabled');
+  assert.equal(festiveView.includes('aria-disabled'), false, 'FestiveView must not contain aria-disabled');
+
+  for (const lang of ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
+    const json = JSON.parse(fs.readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
+    assert.ok(json.festive?.waEveningUnchosen?.trim(), `${lang} missing festive.waEveningUnchosen`);
+    assert.ok(json.festive?.pickEvening?.trim(), `${lang} missing festive.pickEvening`);
+  }
+  const en = JSON.parse(fs.readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
+  const vi = JSON.parse(fs.readFileSync(new URL('../src/i18n/vi.json', import.meta.url), 'utf8'));
+  assert.equal(en.festive.waEveningUnchosen, '(not chosen yet)');
+  assert.equal(vi.festive.waEveningUnchosen, '(chưa chọn)');
+});

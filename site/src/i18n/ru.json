@@ -1,6 +1,6 @@
 {
   "_review": "machine translation — needs native check",
-  "_source_en_sha": "f4c21d696d6a371f78b3b2355f48213e33d25f0e7079037e14f7b76064790563",
+  "_source_en_sha": "e4794668e3f5098b2aeea7e18c7f177e7200e3f9ccfcaf9fa33c757aa64f546c",
   "nav": {
     "home": "Главная",
     "menu": "Меню",
@@ -428,6 +428,7 @@
     "waCartHeader": "Здравствуйте, Bamboo! Хочу забронировать столик: {evening}.\nВзрослые: {adults} · Дети (до 12 лет): {kids}\nСет-меню:",
     "waCartSetLine": "- {name} × {count} гост.",
     "waCartNone": "- пока не выбрано",
+    "waEveningUnchosen": "(пока не выбрано)",
     "waCartFooter": "Имя: …\nВремя прихода: …\nЗона (песок / бамбуковый зал): …\nАллергия: …\nПожалуйста, подтвердите бронь и отправьте детали предоплаты. Спасибо!",
     "lblGuestOne": "гость",
     "waCartSetLineOne": "- {name} × {count} гость",

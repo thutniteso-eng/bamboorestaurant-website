@@ -426,6 +426,7 @@
     "waCartHeader": "Chào Bamboo! Tôi muốn đặt bàn {evening}.\nNgười lớn: {adults} · Trẻ em (dưới 12 tuổi): {kids}\nSet menu:",
     "waCartSetLine": "- {name} × {count} khách",
     "waCartNone": "- chưa chọn",
+    "waEveningUnchosen": "(chưa chọn)",
     "waCartFooter": "Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\nNhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!",
     "lblGuestOne": "khách",
     "waCartSetLineOne": "- {name} × {count} khách",

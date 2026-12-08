@@ -216,7 +216,14 @@ const faqGroups = [
 
 const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626';
 const initialDepositFormatted = formatVndByLocale(2 * 500000, currentLocale);
-const waCartDefaultUrl = waAllUrl;
+const waEveningUnchosen = t('festive.waEveningUnchosen');
+const waInitialHeader = t('festive.waCartHeader')
+  .replace('{evening}', waEveningUnchosen)
+  .replace('{adults}', '2')
+  .replace('{kids}', '0');
+const waCartDefaultUrl = `https://wa.me/84989259626?text=${encodeURIComponent(
+  `${waInitialHeader}\n${t('festive.waCartNone')}\n${t('festive.waCartFooter')}`
+)}`;
 ---
 
 <BaseLayout
@@ -431,6 +438,7 @@ const waCartDefaultUrl = waAllUrl;
           data-wa-set-line={t('festive.waCartSetLine')}
           data-wa-set-line-one={t('festive.waCartSetLineOne')}
           data-wa-none={t('festive.waCartNone')}
+          data-wa-evening-unchosen={waEveningUnchosen}
           data-wa-footer={t('festive.waCartFooter')}
           data-summary-none={t('festive.summaryNone')}
           data-summary-prefix={t('festive.summaryPrefix')}
@@ -524,11 +532,10 @@ const waCartDefaultUrl = waAllUrl;
                   {t('festive.ctaWebBook')}
                 </button>
                 <a
-                  href="#festiveBookingBar"
+                  href={waCartDefaultUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn booking-send-btn booking-wa-secondary is-disabled"
-                  aria-disabled="true"
+                  class="btn booking-send-btn booking-wa-secondary"
                   data-booking-send-wa
                 >
                   {t('festive.ctaSendWa')}
@@ -876,6 +883,7 @@ const waCartDefaultUrl = waAllUrl;
       const adultsValEl = bar.querySelector('[data-adults-val]');
       const kidsValEl = bar.querySelector('[data-kids-val]');
       const summaryEl = bar.querySelector('[data-booking-summary]');
+      const eveningPickerField = bar.querySelector('.bar-field-evening') as HTMLElement | null;
       const hintEl = bar.querySelector('[data-pick-evening-hint]') as HTMLElement | null;
       const sendBtn = bar.querySelector('[data-booking-send-wa]') as HTMLAnchorElement | null;
 
@@ -987,21 +995,16 @@ const waCartDefaultUrl = waAllUrl;
           estDepositVal.textContent = formatVndByLocale(est.depositTotalVnd, pageLang);
         }
 
-        const waUrl = selectedEveningLabel
-          ? `https://wa.me/84989259626?text=${encodeURIComponent(buildMessage(selectedEveningLabel))}`
-          : (bar!.getAttribute('data-wa-fallback-default') || '#festiveBookingBar');
+        const waEveningUnchosen = bar!.getAttribute('data-wa-evening-unchosen') || '(not chosen yet)';
+        const waUrl = `https://wa.me/84989259626?text=${encodeURIComponent(
+          buildMessage(selectedEveningLabel || waEveningUnchosen)
+        )}`;
 
         if (sendBtn) {
-          if (!selectedEveningLabel) {
-            sendBtn.classList.add('is-disabled');
-            sendBtn.setAttribute('aria-disabled', 'true');
-            sendBtn.setAttribute('href', '#festiveBookingBar');
-          } else {
-            sendBtn.classList.remove('is-disabled');
-            sendBtn.removeAttribute('aria-disabled');
-            sendBtn.setAttribute('href', waUrl);
-            if (hintEl) hintEl.hidden = true;
-          }
+          sendBtn.setAttribute('href', waUrl);
+        }
+        if (selectedEveningLabel && hintEl) {
+          hintEl.hidden = true;
         }
         if (errWaBtn) {
           errWaBtn.setAttribute('href', waUrl);
@@ -1052,22 +1055,17 @@ const waCartDefaultUrl = waAllUrl;
       if (kMinus) kMinus.addEventListener('click', () => { if (kids > 0) { kids--; render(); } });
       if (kPlus) kPlus.addEventListener('click', () => { if (kids < 20) { kids++; render(); } });
 
-      if (sendBtn) {
-        sendBtn.addEventListener('click', (e) => {
-          if (!selectedEveningLabel) {
-            e.preventDefault();
-            if (hintEl) hintEl.hidden = false;
-          }
-        });
-      }
-
       if (webToggleBtn && webFormWrap) {
         webToggleBtn.addEventListener('click', () => {
+          if (!selectedEveningDate) {
+            webFormWrap.hidden = true;
+            webToggleBtn.setAttribute('aria-expanded', 'false');
+            if (hintEl) hintEl.hidden = false;
+            (eveningPickerField || hintEl || bar).scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
           webFormWrap.hidden = false;
           webToggleBtn.setAttribute('aria-expanded', 'true');
-          if (!selectedEveningDate && hintEl) {
-            hintEl.hidden = false;
-          }
           if (webForm && !webForm.hidden && nameInput) {
             nameInput.focus();
           }
@@ -1923,13 +1921,6 @@ const waCartDefaultUrl = waAllUrl;
   .booking-send-btn.booking-wa-secondary:focus-visible {
     background: var(--foam);
     color: var(--teal-dk);
-  }
-
-  .booking-send-btn.booking-wa-secondary.is-disabled {
-    background: #F4EFE6 !important;
-    color: var(--muted) !important;
-    border-color: var(--line) !important;
-    cursor: not-allowed;
   }
 
   .bar-alt-contact {
