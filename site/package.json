@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/menu-i18n-check.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "qa": "node tests/mobile-qa.mjs",
-    "test": "node --experimental-strip-types tests/is-real-photo.test.mjs && node --test tests/sunset.test.mjs && node --test tests/reviews-check.test.mjs && node --test tests/festive-check.test.mjs",
+    "test": "node --experimental-strip-types tests/is-real-photo.test.mjs && node --test tests/sunset.test.mjs && node --test tests/reviews-check.test.mjs && node --test tests/festive-check.test.mjs && node --test tests/menu-i18n.test.mjs",
     "i18n:check": "node tests/i18n-check.mjs",
+    "menu:check": "node scripts/menu-i18n-check.mjs",
     "lhci": "lhci autorun --config=./lighthouserc.cjs"
   },
   "dependencies": {

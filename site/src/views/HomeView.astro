@@ -7,6 +7,7 @@ import FestiveHeroCard from '@/components/FestiveHeroCard.astro';
 import FestiveHomeSection from '@/components/FestiveHomeSection.astro';
 import { Image, getImage } from 'astro:assets';
 import { getMenu, formatPrice, isRealPhoto, showPhoto, type MenuItem } from '@/lib/api';
+import { localizeMenu } from '@/lib/menu-i18n';
 import { getRestaurantSchema } from '@/lib/schema';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 import { getSunsetTime, getSunsetSlot } from '@/lib/sunset.mjs';
@@ -28,8 +29,8 @@ const { lang = DEFAULT_LOCALE } = Astro.props;
 const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
 
-// Fetch menu at build time (fails loudly if API is unreachable)
-const menuCategories = await getMenu(currentLocale);
+// Fetch menu at build time (fails loudly if API is unreachable) and apply website translations
+const menuCategories = localizeMenu(await getMenu(currentLocale), currentLocale);
 
 // Find all dishes across categories
 const allItemsMap = new Map<number, MenuItem>();

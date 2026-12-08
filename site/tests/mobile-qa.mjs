@@ -37,7 +37,13 @@ const FESTIVE_QA_PAGES = [
   '/ja/festive-2026/',
   '/zh/festive-2026/'
 ];
-const PAGES = [...new Set([...basePages, ...FESTIVE_QA_PAGES])];
+const MENU_I18N_QA_PAGES = [
+  '/fr/menu/',
+  '/de/menu/',
+  '/ko/menu/',
+  '/zh/menu/'
+];
+const PAGES = [...new Set([...basePages, ...MENU_I18N_QA_PAGES, ...FESTIVE_QA_PAGES])];
 
 const failures = [];
 const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);

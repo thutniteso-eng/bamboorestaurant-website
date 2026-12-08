@@ -1,0 +1,31 @@
+{
+  "_note": "Bamboo menu translations keyed by POS id (AG-023). Fields absent here fall back to the API (English). _src is stamped by AG's script = first 10 hex of sha1(EN name|description|ingredients|serving_size).",
+  "categories": {
+    "11": {
+      "name": "Other services",
+      "description": "Other services"
+    },
+    "12": {
+      "name": "Ice Cream",
+      "description": "Ice cream"
+    }
+  },
+  "items": {
+    "2": {
+      "serving_size": "1 plate (1 guest)",
+      "_src": "2a562de973"
+    },
+    "68": {
+      "description": "Sun lounger on the beach",
+      "_src": "069a912d1a"
+    },
+    "69": {
+      "name": "Ice Cream",
+      "_src": "c00d46e44a"
+    },
+    "70": {
+      "name": "Luxury Ice Cream",
+      "_src": "cde64e8754"
+    }
+  }
+}
