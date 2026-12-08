@@ -1675,6 +1675,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     font-weight: 400;
     color: var(--ink);
     min-height: 48px;
+    min-width: 0;
+    max-width: 100%;
     padding: 10px 12px;
     border: 1px solid #B9AE95;
     border-radius: var(--radius-input);
@@ -1725,7 +1727,13 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
   @media (max-width: 480px) {
     .book-strip {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .strip-submit {
+      white-space: normal;
+      line-height: 1.25;
+      padding: 10px 16px;
+      max-width: 100%;
     }
   }
 

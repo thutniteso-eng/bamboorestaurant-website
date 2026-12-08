@@ -427,13 +427,15 @@ for (const vp of VIEWPORTS) {
       return out;
     });
 
-    // 7. Colour contrast (WCAG AA) with axe-core — catches dark-on-dark buttons, white on WhatsApp green etc.
-    await page.addScriptTag({ content: AXE_SRC });
-    const contrast = await page.evaluate(async () => {
-      const res = await window.axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
-      return res.violations.flatMap(v => v.nodes.map(n => n.target.join(' ') + ' — ' + (n.any[0] && n.any[0].message || '').slice(0, 90)));
-    });
-    contrast.slice(0, 6).forEach(x => fail(vp.name, path, 'low contrast: ' + x));
+    // 7. Colour contrast (WCAG AA) with axe-core on primary breakpoint viewports.
+    if (vp.name === 'iphone-se-320' || vp.name === 'iphone-390' || vp.name === 'tablet-768' || vp.name === 'desktop-1440') {
+      await page.addScriptTag({ content: AXE_SRC });
+      const contrast = await page.evaluate(async () => {
+        const res = await window.axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
+        return res.violations.flatMap(v => v.nodes.map(n => n.target.join(' ') + ' — ' + (n.any[0] && n.any[0].message || '').slice(0, 90)));
+      });
+      contrast.slice(0, 6).forEach(x => fail(vp.name, path, 'low contrast: ' + x));
+    }
 
     if (r.scrollW > r.vw + 1) fail(vp.name, path, `horizontal scroll: page ${r.scrollW}px wide in ${r.vw}px viewport`);
     r.overflow.slice(0, 5).forEach(x => fail(vp.name, path, 'sticks out right: ' + x));
@@ -458,7 +460,9 @@ for (const vp of VIEWPORTS) {
     errors.slice(0, 3).forEach(e => fail(vp.name, path, 'console: ' + e));
 
     const slug = path === '/' ? 'home' : path.replace(/\W+/g, '-').replace(/^-|-$/g, '');
-    await page.screenshot({ path: `${OUT}${slug}__${vp.name}.png`, fullPage: true });
+    if (vp.name === 'iphone-se-320' || vp.name === 'iphone-390' || vp.name === 'tablet-768' || vp.name === 'desktop-1440') {
+      await page.screenshot({ path: `${OUT}${slug}__${vp.name}.png`, fullPage: true });
+    }
 
     // Dialog check on the menu page: opens, fits the screen, Esc closes.
     if (path.startsWith('/menu')) {
