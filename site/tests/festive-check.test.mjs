@@ -241,8 +241,9 @@ test('AG-026a & AG-026: festive booking buttons never disabled, PDFs <= 1.5 MiB,
   assert.equal(festiveView.includes('is-disabled'), false, 'FestiveView must not contain is-disabled');
   assert.match(festiveView, /data-booking-send-wa/);
   assert.match(festiveView, /data-festive-web-submit/);
+  assert.match(festiveView, /id="festive-email"/);
 
-  // Verify the 6 festive PDFs exist and are <= 1.5 MiB (1,572,864 bytes)
+  // Verify the 6 festive PDFs exist and are <= 1.5 MiB (and all-sets.pdf <= 1.2 MB per AG-026b)
   const maxPdfBytes = Math.floor(1.5 * 1024 * 1024);
   for (const fname of [
     'bamboo-festive-2026-set1.pdf',
@@ -253,7 +254,8 @@ test('AG-026a & AG-026: festive booking buttons never disabled, PDFs <= 1.5 MiB,
     'bamboo-festive-2026-all-sets.pdf'
   ]) {
     const stat = fs.statSync(new URL(`../public/festive-2026/menus/${fname}`, import.meta.url));
-    assert.ok(stat.size > 0 && stat.size <= maxPdfBytes, `${fname} size ${stat.size} exceeds 1.5 MiB limit`);
+    const limit = fname === 'bamboo-festive-2026-all-sets.pdf' ? 1_200_000 : maxPdfBytes;
+    assert.ok(stat.size > 0 && stat.size <= limit, `${fname} size ${stat.size} exceeds limit (${limit})`);
   }
   const ogStat = fs.statSync(new URL('../public/festive-2026/festive-og.jpg', import.meta.url));
   assert.ok(ogStat.size > 10000, 'festive-og.jpg missing or too small');
@@ -265,9 +267,12 @@ test('AG-026a & AG-026: festive booking buttons never disabled, PDFs <= 1.5 MiB,
     assert.ok(json.festive?.chooseEveningBtn?.trim(), `${lang} missing festive.chooseEveningBtn`);
     assert.ok(json.festive?.estTitle?.trim(), `${lang} missing festive.estTitle`);
     assert.ok(json.festive?.stickyCta?.trim(), `${lang} missing festive.stickyCta`);
+    assert.ok(json.festive?.setsHeading?.trim(), `${lang} missing festive.setsHeading`);
   }
   const en = JSON.parse(fs.readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
   const vi = JSON.parse(fs.readFileSync(new URL('../src/i18n/vi.json', import.meta.url), 'utf8'));
   assert.equal(en.festive.waEveningUnchosen, '(not chosen yet)');
   assert.equal(vi.festive.waEveningUnchosen, '(chưa chọn)');
+  assert.equal(en.festive.setsHeading, 'Five set menus');
+  assert.equal(vi.festive.setsHeading, 'Năm set menu');
 });

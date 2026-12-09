@@ -806,6 +806,19 @@ const areaHallLabel = t('book.areaHall');
                   </div>
                 </div>
 
+                <div class="f-field">
+                  <label class="step-label" for="festive-email">{t('book.emailLabel')}</label>
+                  <input
+                    type="email"
+                    id="festive-email"
+                    name="email"
+                    class="f-input"
+                    placeholder={t('book.emailPlaceholder')}
+                    maxlength="120"
+                    autocomplete="email"
+                  />
+                </div>
+
                 <label class="f-field f-field-notes" for="festive-note">
                   <span class="step-label">{t('festive.lblNoteSimple')}</span>
                   <textarea
@@ -1370,6 +1383,7 @@ const areaHallLabel = t('book.areaHall');
           const phone = String(fd.get('phone') || '').trim();
           const area = String(fd.get('area') || 'sand').trim();
           const time = String(fd.get('time') || '17:30').trim();
+          const email = String(fd.get('email') || '').trim();
           const guestNote = String(fd.get('note') || '').trim();
           const website = String(fd.get('website') || '').trim();
 
@@ -1427,7 +1441,7 @@ const areaHallLabel = t('book.areaHall');
               body: JSON.stringify({
                 name,
                 phone,
-                email: '',
+                email,
                 date: selectedEveningDate,
                 time,
                 guests: totalGuests,
@@ -2960,8 +2974,8 @@ const areaHallLabel = t('book.areaHall');
 
     /* 9. Mobile evenings 2x2 grid */
     .sec-evenings {
-      padding-top: 16px;
-      padding-bottom: 10px;
+      padding-top: 12px;
+      padding-bottom: 8px;
     }
 
     .evenings-head {
@@ -3010,7 +3024,7 @@ const areaHallLabel = t('book.areaHall');
     /* 10. Mobile programme: 1 dark green block, 3 compact rows */
     .sec-program {
       padding-top: 4px;
-      padding-bottom: 18px;
+      padding-bottom: 12px;
     }
 
     .program-panel {
@@ -3043,7 +3057,7 @@ const areaHallLabel = t('book.areaHall');
     /* 11. Mobile horizontal compact set cards (96x96 thumbnail left, details right) */
     .sec-sets {
       padding-top: 4px;
-      padding-bottom: 18px;
+      padding-bottom: 12px;
     }
 
     .sets-head {
@@ -3194,11 +3208,11 @@ const areaHallLabel = t('book.areaHall');
 
     /* 12. Mobile booking section (compact <= 5,000px page budget) */
     .festive-booking-band {
-      padding: 20px 0;
+      padding: 14px 0;
     }
 
     .booking-heading-mob {
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .booking-cols {
@@ -3206,7 +3220,7 @@ const areaHallLabel = t('book.areaHall');
     }
 
     .booking-card-left {
-      gap: 10px;
+      gap: 8px;
     }
 
     .booking-mob-summary {
@@ -3242,7 +3256,7 @@ const areaHallLabel = t('book.areaHall');
     }
 
     .festive-web-form {
-      gap: 10px;
+      gap: 8px;
     }
 
     .step-label {
