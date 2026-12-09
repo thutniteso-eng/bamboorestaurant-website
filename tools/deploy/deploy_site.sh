@@ -32,7 +32,16 @@ DEPLOY_DIR="/home/bamboore/_deploy"
 TOKEN_FILE="${DEPLOY_DIR}/.github_token"
 LOCK_FILE="${DEPLOY_DIR}/.site_deploy.lock"
 PREVIEW_AUTH_FILE="${DEPLOY_DIR}/.preview_auth"
+DEPLOY_CONFIG_FILE="${DEPLOY_CONFIG_FILE:-${DEPLOY_DIR}/.deploy_config}"
 MIN_FREE_MB=150
+
+# Load optional server IP from config file (never hardcoded in script)
+if [ -z "${SITE_SERVER_IP:-}" ] && [ -f "$DEPLOY_CONFIG_FILE" ]; then
+    SITE_SERVER_IP=$(awk -F= '/^[[:space:]]*(SITE_SERVER_IP|SERVER_IP)[[:space:]]*=/{print $2; exit}' "$DEPLOY_CONFIG_FILE" | sed 's/#.*//' | tr -d '\r\n"[:space:]' | tr -d "'")
+fi
+if [ -z "${SITE_SERVER_IP:-}" ] && [ -f "${DEPLOY_DIR}/.server_ip" ]; then
+    SITE_SERVER_IP=$(head -n 1 "${DEPLOY_DIR}/.server_ip" | tr -d '\r\n[:space:]')
+fi
 
 # ------------------------------------------------------------------------------
 # 1. CONCURRENCY LOCK (flock)
@@ -499,6 +508,11 @@ if [ "$IS_DRY_RUN" -eq 1 ]; then
     fi
     echo "Dry-run check: Free space is ${FREE_MB} MB (>= ${MIN_FREE_MB} MB)."
     echo "Dry-run check: Target docroot is ${DOCROOT}."
+    if [ -n "${SITE_SERVER_IP:-}" ]; then
+        echo "Dry-run check: Smoke curl --resolve ${SITE_URL#https://}:443:${SITE_SERVER_IP}."
+    else
+        echo "WARNING [dry-run]: SITE_SERVER_IP is not set (configure env SITE_SERVER_IP or ${DEPLOY_CONFIG_FILE})."
+    fi
     echo "=== DRY-RUN COMPLETED SUCCESSFULLY (No changes applied) ==="
     exit 0
 fi
@@ -691,16 +705,34 @@ echo "Disk space after deployment: ${FREE_MB_AFTER} MB free."
 # SMOKE TESTS
 # ------------------------------------------------------------------------------
 SMOKE_FAILED=0
+SITE_HOST="${SITE_URL#https://}"
+SITE_HOST="${SITE_HOST%%/*}"
+CURL_RESOLVE_OPTS=()
+
+if [ -n "${SITE_SERVER_IP:-}" ]; then
+    if [[ "$SITE_SERVER_IP" =~ ^[0-9a-fA-F.:]+$ ]]; then
+        CURL_RESOLVE_OPTS=(--resolve "${SITE_HOST}:443:${SITE_SERVER_IP}")
+    else
+        echo "  FAIL: Invalid SITE_SERVER_IP '${SITE_SERVER_IP}'"
+        SMOKE_FAILED=1
+    fi
+elif [ "$TARGET" = "production" ]; then
+    echo "  FAIL: SITE_SERVER_IP is not configured (set env SITE_SERVER_IP or ${DEPLOY_CONFIG_FILE}); refusing DNS-dependent production smoke test."
+    SMOKE_FAILED=1
+fi
 
 if [ "$TARGET" = "production" ]; then
     echo "================================================================================"
-    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Clean URL checks)"
+    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Clean URL + asset checks)"
     echo "================================================================================"
+    if [ ${#CURL_RESOLVE_OPTS[@]} -gt 0 ]; then
+        echo "  Using DNS-independent curl --resolve ${SITE_HOST}:443:${SITE_SERVER_IP}"
+    fi
 
     # 1. Clean endpoint checks (HTTP 200)
-    for path in "/" "/menu/" "/book/" "/vi/" "/sitemap.xml"; do
+    for path in "/" "/menu/" "/book/" "/vi/" "/festive-2026/" "/vi/festive-2026/" "/sitemap.xml"; do
         url="${SITE_URL}${path}"
-        status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+        status=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 -o /dev/null -w "%{http_code}" "$url" || true)
         if [ "$status" = "200" ]; then
             echo "  PASS: ${url} -> HTTP 200"
         else
@@ -709,8 +741,57 @@ if [ "$TARGET" = "production" ]; then
         fi
     done
 
-    # 2. Check /robots.txt directly
-    robots_content=$(curl -s "${SITE_URL}/robots.txt" || true)
+    # 2. Check /build-meta.json HTTP 200 and exact deployed commit match
+    meta_url="${SITE_URL}/build-meta.json"
+    meta_resp=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 -w $'\n%{http_code}' "$meta_url" || true)
+    meta_status="${meta_resp##*$'\n'}"
+    meta_body="${meta_resp%$'\n'*}"
+    if [ "$meta_status" = "200" ]; then
+        meta_commit=$(printf '%s' "$meta_body" | python3 -c '
+import sys, json
+try:
+    print(str(json.load(sys.stdin).get("commit", "")).strip())
+except Exception:
+    pass
+' 2>/dev/null || true)
+        if [ "$meta_commit" = "$COMMIT_SHA" ]; then
+            echo "  PASS: ${meta_url} -> HTTP 200 (commit matches ${COMMIT_SHA})"
+        else
+            echo "  FAIL: ${meta_url} commit mismatch (got '${meta_commit}', expected '${COMMIT_SHA}')"
+            SMOKE_FAILED=1
+        fi
+    else
+        echo "  FAIL: ${meta_url} -> HTTP ${meta_status} (expected 200)"
+        SMOKE_FAILED=1
+    fi
+
+    # 3. Check festive set PDF (application/pdf) and festive-og.jpg (image/jpeg)
+    check_asset_type() {
+        local path="$1"
+        local expected_type="$2"
+        local url="${SITE_URL}${path}"
+        local hdrs status ctype
+        hdrs=$(curl -sI ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 "$url" | tr -d '\r' || true)
+        status=$(printf '%s\n' "$hdrs" | awk 'NR==1 {print $2}')
+        ctype=$(printf '%s\n' "$hdrs" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')
+        if [ "$status" = "200" ] && [[ "$ctype" == *"${expected_type}"* ]]; then
+            echo "  PASS: ${url} -> HTTP 200 (${ctype})"
+        else
+            echo "  FAIL: ${url} -> HTTP ${status:-000}, Content-Type '${ctype}' (expected 200 + ${expected_type})"
+            SMOKE_FAILED=1
+        fi
+    }
+
+    festive_html=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 "${SITE_URL}/festive-2026/" || true)
+    set_pdf_path=$(printf '%s' "$festive_html" | grep -oE '/festive-2026/menus/bamboo-festive-2026-set[0-9]+\.pdf' | head -n 1 || true)
+    if [ -z "$set_pdf_path" ]; then
+        set_pdf_path="/festive-2026/menus/bamboo-festive-2026-set1.pdf"
+    fi
+    check_asset_type "$set_pdf_path" "application/pdf"
+    check_asset_type "/festive-2026/festive-og.jpg" "image/jpeg"
+
+    # 4. Check /robots.txt directly
+    robots_content=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 "${SITE_URL}/robots.txt" || true)
     if echo "$robots_content" | grep -qE '^[[:space:]]*Allow:[[:space:]]*/[[:space:]]*$'; then
         echo "  PASS: /robots.txt contains 'Allow: /'"
     else
@@ -732,8 +813,8 @@ if [ "$TARGET" = "production" ]; then
         SMOKE_FAILED=1
     fi
 
-    # 3. Verify no noindex and correct canonical on / (native bash matching to avoid SIGPIPE)
-    site_html=$(curl -s "${SITE_URL}/" || true)
+    # 5. Verify no noindex, correct canonical on /, and one /_astro/ asset returns HTTP 200
+    site_html=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 "${SITE_URL}/" || true)
     if [[ "$site_html" == *"noindex"* ]]; then
         echo "  FAIL: / contains 'noindex'"
         SMOKE_FAILED=1
@@ -748,8 +829,22 @@ if [ "$TARGET" = "production" ]; then
         SMOKE_FAILED=1
     fi
 
-    # 4. Check /book/ API base configuration
-    book_html=$(curl -s "${SITE_URL}/book/" || true)
+    astro_asset=$(printf '%s' "$site_html" | grep -oE '/_astro/[A-Za-z0-9._/-]+' | head -n 1 || true)
+    if [ -n "$astro_asset" ]; then
+        astro_status=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 -o /dev/null -w "%{http_code}" "${SITE_URL}${astro_asset}" || true)
+        if [ "$astro_status" = "200" ]; then
+            echo "  PASS: ${SITE_URL}${astro_asset} -> HTTP 200"
+        else
+            echo "  FAIL: ${SITE_URL}${astro_asset} -> HTTP ${astro_status} (expected 200)"
+            SMOKE_FAILED=1
+        fi
+    else
+        echo "  FAIL: No /_astro/ asset reference found in ${SITE_URL}/ HTML"
+        SMOKE_FAILED=1
+    fi
+
+    # 6. Check /book/ API base configuration
+    book_html=$(curl -s ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15 "${SITE_URL}/book/" || true)
     if [[ "$book_html" == *'data-api-base="https://bamboorestaurant.vn/api/public/v1"'* ]]; then
         echo "  PASS: /book/ data-api-base correctly points to https://bamboorestaurant.vn/api/public/v1"
     else
@@ -769,13 +864,13 @@ else
     echo " RUNNING PREVIEW SMOKE TESTS"
     echo "================================================================================"
 
-    CURL_AUTH_OPTS=(-k)
+    CURL_AUTH_OPTS=(-k ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15)
     if [ -f "$PREVIEW_AUTH_FILE" ]; then
         AUTH_CRED=$(head -n 1 "$PREVIEW_AUTH_FILE" | tr -d '\r\n')
         if [ -n "$AUTH_CRED" ]; then
             # user:password -> netrc file (0600), so the password never appears on a command line
             printf 'machine preview.bamboorestaurant.vn login %s password %s\n' "${AUTH_CRED%%:*}" "${AUTH_CRED#*:}" > "$NETRC_FILE"
-            CURL_AUTH_OPTS=(-k --netrc-file "$NETRC_FILE")
+            CURL_AUTH_OPTS=(-k --netrc-file "$NETRC_FILE" ${CURL_RESOLVE_OPTS[@]+"${CURL_RESOLVE_OPTS[@]}"} --max-time 15)
         fi
         unset AUTH_CRED
     fi
