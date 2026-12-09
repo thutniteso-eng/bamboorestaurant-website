@@ -1,0 +1,540 @@
+{
+  "_note": "Bamboo menu translations keyed by POS id (AG-023). Fields absent here fall back to the API (English). _src is stamped by AG's script = first 10 hex of sha1(EN name|description|ingredients|serving_size).",
+  "categories": {
+    "1": {
+      "name": "Entrées & viandes",
+      "description": "Entrées savoureuses et viandes grillées au charbon"
+    },
+    "2": {
+      "name": "Fruits de mer",
+      "description": "Fruits de mer frais de Phú Quốc, grillés au feu de bois ou cuits à la vapeur"
+    },
+    "3": {
+      "name": "Riz & nouilles sautés",
+      "description": "Riz sautés et nouilles sautées traditionnels"
+    },
+    "4": {
+      "name": "Légumes",
+      "description": "Liserons d'eau, brocolis et salades, frais et croquants"
+    },
+    "5": {
+      "name": "Café",
+      "description": "Café vietnamien traditionnel au filtre et café coco"
+    },
+    "6": {
+      "name": "Smoothies",
+      "description": "Smoothies de fruits tropicaux frais de Phú Quốc"
+    },
+    "7": {
+      "name": "Jus & thés",
+      "description": "Jus de fruits tropicaux 100 % frais et thé glacé au kumquat"
+    },
+    "8": {
+      "name": "Bières & boissons",
+      "description": "Bières locales en canette et boissons fraîches"
+    },
+    "9": {
+      "name": "Cocktails",
+      "description": "Cocktails classiques et tropicaux, les pieds dans le sable"
+    },
+    "10": {
+      "name": "Vins",
+      "description": "Vins rouges et blancs au verre ou à la bouteille"
+    },
+    "11": {
+      "name": "Autres services",
+      "description": "Autres services"
+    },
+    "12": {
+      "name": "Glaces",
+      "description": "Glaces"
+    }
+  },
+  "items": {
+    "1": {
+      "name": "Nems frits de Hanoï",
+      "description": "Nems croustillants traditionnels de Hanoï au porc et aux fruits de mer, servis avec des herbes fraîches",
+      "ingredients": "Porc haché, crevettes de l'île, champignons noirs, vermicelles, carottes, galette de riz croustillante, sauce nuoc-mâm aigre-douce.",
+      "serving_size": "1 portion (6 rouleaux croustillants + herbes fraîches)",
+      "_src": "b901bd365f"
+    },
+    "2": {
+      "name": "Poitrine de porc grillée",
+      "description": "Poitrine de porc marinée grillée au charbon, couenne croustillante et épices parfumées",
+      "ingredients": "Poitrine de porc fraîche en tranches épaisses, marinée à la citronnelle, au miel et aux épices, grillée sur la braise.",
+      "serving_size": "1 assiette (1 personne)",
+      "_src": "2a562de973"
+    },
+    "3": {
+      "name": "Blanc de poulet frit au beurre",
+      "description": "Filets de poulet dorés, enrobés d'une sauce au beurre savoureuse",
+      "ingredients": "Blanc de poulet frais et tendre, saisi au beurre crémeux et à l'ail doré.",
+      "serving_size": "1 plat (2 personnes)",
+      "_src": "f1e4f91368"
+    },
+    "4": {
+      "name": "Coquilles Saint-Jacques grillées",
+      "description": "Pétoncles grillés à l'huile d'oignon vert et aux cacahuètes grillées",
+      "ingredients": "Pétoncles frais grillés à l'huile d'oignon vert, cacahuètes concassées et sauce au citron vert.",
+      "serving_size": "1 assiette (6 à 8 pièces)",
+      "_src": "43e6c194d6"
+    },
+    "5": {
+      "name": "Frites",
+      "description": "Frites dorées et croustillantes, servies avec leurs sauces",
+      "ingredients": "Frites de pommes de terre dorées, servies avec ketchup et sauce pimentée.",
+      "serving_size": "1 panier",
+      "_src": "48e68b691f"
+    },
+    "6": {
+      "name": "Maïs frit au beurre",
+      "description": "Grains de maïs doux croustillants, enrobés de beurre fondu",
+      "ingredients": "Grains de maïs doux enrobés d'une pâte croustillante et sautés au beurre parfumé.",
+      "serving_size": "1 assiette",
+      "_src": "928ab311aa"
+    },
+    "7": {
+      "name": "Ailes de poulet frites au nuoc-mâm",
+      "description": "Ailes de poulet croustillantes, laquées au nuoc-mâm caramélisé",
+      "ingredients": "Ailes de poulet croustillantes laquées au nuoc-mâm caramélisé de Phú Quốc.",
+      "serving_size": "1 assiette (4 à 5 ailes)",
+      "_src": "7e0df3403c"
+    },
+    "8": {
+      "name": "Ailes de poulet frites",
+      "description": "Ailes de poulet dorées, frites, servies chaudes et croustillantes",
+      "ingredients": "Ailes de poulet assaisonnées, frites jusqu'à ce qu'elles soient dorées et croustillantes.",
+      "serving_size": "1 assiette (4 à 5 ailes)",
+      "_src": "e63fd6f35d"
+    },
+    "9": {
+      "name": "Calmar grillé sel-piment",
+      "description": "Calmar frais de l'île grillé au sel de mer pimenté, sauce au piment vert",
+      "ingredients": "Calmar entier frais mariné au gros sel de mer et au piment oiseau, grillé au charbon.",
+      "serving_size": "1 assiette (350 g de calmar)",
+      "_src": "3fc21f1e5c"
+    },
+    "10": {
+      "name": "Calmar à la vapeur",
+      "description": "Calmar frais cuit à la vapeur, gingembre, citronnelle et sauce sel-poivre-citron vert",
+      "ingredients": "Calmar du jour cuit à la vapeur avec gingembre frais, citronnelle et oignon vert.",
+      "serving_size": "1 assiette (350 g)",
+      "_src": "855e8ccc90"
+    },
+    "11": {
+      "name": "Calmar frit au beurre",
+      "description": "Anneaux de calmar dorés, sautés dans une sauce beurre à l'ail",
+      "ingredients": "Anneaux de calmar croustillants sautés au beurre parfumé et à l'ail doré.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "1022583a1f"
+    },
+    "12": {
+      "name": "Calmar sauté aux légumes",
+      "description": "Calmar de l'île sauté aux légumes frais et au céleri parfumé",
+      "ingredients": "Calmar tendre sauté au wok avec ananas, céleri, oignon, tomate et poivrons.",
+      "serving_size": "1 plat",
+      "_src": "ad82ba6926"
+    },
+    "13": {
+      "name": "Crevettes à la vapeur",
+      "description": "Crevettes de mer fraîches cuites à la vapeur à la citronnelle",
+      "ingredients": "Crevettes de mer fraîches cuites à la vapeur à la citronnelle, servies avec une sauce sel-poivre-citron vert.",
+      "serving_size": "1 assiette (300 g de crevettes de mer)",
+      "_src": "63a955e41b"
+    },
+    "14": {
+      "name": "Crevettes à la vapeur à l'eau de coco",
+      "description": "Crevettes de mer cuites à la vapeur dans l'eau de coco, servies dans une vraie noix de coco",
+      "ingredients": "Crevettes de mer fraîches cuites à la vapeur dans l'eau d'une jeune noix de coco entière.",
+      "serving_size": "Servi dans une noix de coco entière",
+      "_src": "1c1bb946da"
+    },
+    "15": {
+      "name": "Crevettes grillées au beurre à l'ail",
+      "description": "Crevettes de mer grillées, nappées d'un beurre à l'ail grésillant",
+      "ingredients": "Crevettes de mer fraîches grillées avec une sauce onctueuse au beurre et à l'ail.",
+      "serving_size": "1 plat (300 g)",
+      "_src": "404577c4f3"
+    },
+    "16": {
+      "name": "Vivaneau rouge grillé au feu de bois",
+      "description": "Vivaneau rouge entier et frais, grillé au feu de bois et au charbon, sauce au piment vert",
+      "ingredients": "Vivaneau rouge entier et frais grillé sur la braise avec citronnelle et sel de mer.",
+      "serving_size": "Poisson entier (600 à 700 g)",
+      "_src": "884f9aabca"
+    },
+    "17": {
+      "name": "Tataki de thon",
+      "description": "Tranches de thon albacore saisies, sésame grillé et sauce ponzu",
+      "ingredients": "Thon frais qualité sashimi légèrement saisi, croûte de sésame, sauce ponzu au gingembre.",
+      "serving_size": "1 assiette",
+      "_src": "4becea1ef2"
+    },
+    "18": {
+      "name": "Homard (prix du marché)",
+      "description": "Homard grillé au beurre à l'ail ou cuit à la vapeur à l'eau de coco (prix du marché ; demandez à notre équipe la disponibilité du jour)",
+      "ingredients": "Homard cuit à la vapeur à l'eau de coco, ou grillé au fromage ou au beurre à l'ail.",
+      "serving_size": "Homard entier au poids (prix du marché)",
+      "_src": "1daef67db0"
+    },
+    "19": {
+      "name": "Riz sauté aux fruits de mer",
+      "description": "Riz sauté au wok avec crevettes de mer fraîches, calmar, œuf et légumes du jardin",
+      "ingredients": "Riz parfumé sauté au wok avec crevettes de mer, calmar, œuf fermier, maïs doux et oignon vert.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "152e42778c"
+    },
+    "20": {
+      "name": "Riz sauté au poulet",
+      "description": "Riz sauté parfumé au poulet effiloché tendre et aux légumes",
+      "ingredients": "Riz sauté au wok avec poulet effiloché tendre, œuf, petits pois et ail croustillant.",
+      "serving_size": "1 plat (2 personnes)",
+      "_src": "24197160f9"
+    },
+    "21": {
+      "name": "Riz sauté maison",
+      "description": "Riz sauté au porc, saucisse, crevettes, œuf et légumes croquants",
+      "ingredients": "Riz sauté classique avec saucisse vietnamienne, crevettes, porc, œuf et petits pois.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "d56dfbe183"
+    },
+    "22": {
+      "name": "Riz sauté à l'œuf et à l'ail",
+      "description": "Riz sauté doré à l'œuf, à l'ail croustillant et à l'oignon vert",
+      "ingredients": "Riz doré sauté au wok avec œuf frais, chips d'ail grillé et oignon vert.",
+      "serving_size": "1 assiette (1 à 2 personnes)",
+      "_src": "54b861a417"
+    },
+    "23": {
+      "name": "Riz blanc",
+      "description": "Bol de riz jasmin parfumé, cuit à la vapeur et servi chaud",
+      "ingredients": "Riz jasmin vietnamien parfumé, fraîchement cuit à la vapeur.",
+      "serving_size": "1 bol (1 à 2 personnes)",
+      "_src": "958d9c1ddf"
+    },
+    "24": {
+      "name": "Nouilles sautées aux légumes",
+      "description": "Nouilles aux œufs sautées avec légumes croquants et champignons",
+      "ingredients": "Nouilles jaunes aux œufs sautées au wok avec brocoli frais, chou, champignons et sauce soja.",
+      "serving_size": "1 assiette (1 à 2 personnes)",
+      "_src": "313cd038cb"
+    },
+    "25": {
+      "name": "Nouilles sautées au bœuf",
+      "description": "Nouilles aux œufs sautées au wok avec tranches de bœuf tendre et légumes verts",
+      "ingredients": "Nouilles aux œufs sautées avec tranches de bœuf mariné, légumes verts croquants et oignon.",
+      "serving_size": "1 assiette (1 à 2 personnes)",
+      "_src": "4ee6cafebe"
+    },
+    "26": {
+      "name": "Nouilles sautées au poulet",
+      "description": "Nouilles sautées au filet de poulet et aux légumes frais du jardin",
+      "ingredients": "Nouilles jaunes sautées avec tranches de poulet juteuses et légumes du jardin.",
+      "serving_size": "1 assiette (1 à 2 personnes)",
+      "_src": "3fca3158c6"
+    },
+    "27": {
+      "name": "Nouilles sautées aux fruits de mer",
+      "description": "Nouilles aux œufs sautées avec crevettes de l'île, calmar et légumes verts",
+      "ingredients": "Nouilles aux œufs sautées au wok avec crevettes de mer, calmar tendre et légumes verts frais.",
+      "serving_size": "1 assiette (1 à 2 personnes)",
+      "_src": "ff19ec804e"
+    },
+    "28": {
+      "name": "Brocoli sauté à l'ail",
+      "description": "Fleurettes de brocoli frais sautées au wok avec de l'ail doré",
+      "ingredients": "Brocoli vert frais et croquant sauté au wok avec de l'ail haché parfumé.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "a41495bf5e"
+    },
+    "29": {
+      "name": "Chou sauté à l'ail",
+      "description": "Pak-choï tendre sauté à l'ail grillé doré",
+      "ingredients": "Jeune pak-choï / chou tendre sauté à l'ail écrasé parfumé.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "db5cda9c20"
+    },
+    "30": {
+      "name": "Liserons d'eau sautés à l'ail",
+      "description": "Liserons d'eau croquants sautés au wok à l'ail parfumé",
+      "ingredients": "Liserons d'eau croquants saisis au wok avec beaucoup d'ail parfumé.",
+      "serving_size": "1 plat (2 à 4 personnes)",
+      "_src": "353c331d2a"
+    },
+    "31": {
+      "name": "Liserons d'eau blanchis",
+      "description": "Liserons d'eau blanchis, servis avec sauce nuoc-mâm et bouillon acidulé au citron vert",
+      "ingredients": "Liserons d'eau frais blanchis, servis avec un bol de bouillon acidulé rafraîchissant.",
+      "serving_size": "1 assiette + 1 bol de bouillon acidulé",
+      "_src": "116244202a"
+    },
+    "32": {
+      "name": "Légumes variés blanchis",
+      "description": "Assortiment de légumes cuits à l'eau ou à la vapeur, servis avec une sauce savoureuse",
+      "ingredients": "Assortiment de légumes du jardin (carottes, chayotte, brocoli, courge) blanchis, tendres et croquants.",
+      "serving_size": "1 plat (2 à 3 personnes)",
+      "_src": "e207f41bc3"
+    },
+    "33": {
+      "name": "Salade",
+      "description": "Salade du jardin : jeunes pousses, tomate, concombre et vinaigrette",
+      "ingredients": "Jeunes pousses croquantes, tomates cerises, concombre et oignon, vinaigrette.",
+      "serving_size": "1 bol (1 à 2 personnes)",
+      "_src": "e56730fa60"
+    },
+    "34": {
+      "name": "Café chaud",
+      "description": "Café noir vietnamien traditionnel au filtre, servi chaud",
+      "ingredients": "Café noir vietnamien traditionnel, filtré lentement, servi chaud.",
+      "serving_size": "1 tasse chaude",
+      "_src": "67eb1e3c7e"
+    },
+    "35": {
+      "name": "Café chaud au lait",
+      "description": "Café filtre traditionnel chaud au lait concentré sucré",
+      "ingredients": "Café filtre chaud au lait concentré sucré et onctueux.",
+      "serving_size": "1 tasse chaude au lait",
+      "_src": "67fe2c12ea"
+    },
+    "36": {
+      "name": "Café glacé",
+      "description": "Café noir vietnamien glacé et rafraîchissant",
+      "ingredients": "Café vietnamien filtre corsé servi sur glaçons.",
+      "serving_size": "1 verre glacé",
+      "_src": "d18df35fb2"
+    },
+    "37": {
+      "name": "Café glacé au lait",
+      "description": "Le célèbre café glacé vietnamien au lait concentré sucré",
+      "ingredients": "Le fameux café glacé vietnamien au lait concentré sucré.",
+      "serving_size": "1 verre glacé",
+      "_src": "8485e92f38"
+    },
+    "38": {
+      "name": "Café coco",
+      "description": "Expresso corsé sur une crème glacée de coco onctueuse",
+      "ingredients": "Lait de coco frais mixé avec de la glace, surmonté d'un expresso vietnamien corsé.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "e33131de64"
+    },
+    "39": {
+      "name": "Smoothie à la mangue",
+      "description": "Smoothie crémeux à la mangue tropicale, préparé avec des mangues mûres de l'île",
+      "ingredients": "Mangue fraîche bien mûre mixée avec lait frais, lait concentré et glace.",
+      "serving_size": "1 verre de 400 ml",
+      "_src": "e47c6406fe"
+    },
+    "40": {
+      "name": "Smoothie au fruit de la passion",
+      "description": "Smoothie rafraîchissant, doux et acidulé, au fruit de la passion",
+      "ingredients": "Fruit de la passion frais mixé avec du lait onctueux et de la glace pilée.",
+      "serving_size": "1 verre de 400 ml",
+      "_src": "212bc21d9c"
+    },
+    "41": {
+      "name": "Smoothie à la banane",
+      "description": "Smoothie crémeux et nourrissant à la banane et au lait frais",
+      "ingredients": "Bananes mûres mixées avec du lait onctueux et du miel.",
+      "serving_size": "1 verre de 400 ml",
+      "_src": "62c7adf05f"
+    },
+    "42": {
+      "name": "Smoothie à la noix de coco",
+      "description": "Smoothie riche et crémeux à la chair et à l'eau de jeune noix de coco",
+      "ingredients": "Chair tendre de jeune noix de coco mixée avec eau de coco et lait sucré.",
+      "serving_size": "1 verre de 400 ml",
+      "_src": "4e8ebe8ad8"
+    },
+    "43": {
+      "name": "Jus de pastèque",
+      "description": "Jus de pastèque rouge 100 % naturel, fraîchement pressé",
+      "ingredients": "Jus de pastèque rouge 100 % pur et frais, servi sur glace.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "9981da3f6f"
+    },
+    "44": {
+      "name": "Jus de carotte",
+      "description": "Jus de carotte frais pressé à froid, servi bien frais",
+      "ingredients": "Jus de carotte frais pressé à froid, riche en vitamine A et en nutriments.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "604d99ce3b"
+    },
+    "45": {
+      "name": "Citronnade",
+      "description": "Citronnade vietnamienne fraîchement pressée, servie glacée",
+      "ingredients": "Jus de citron vert de l'île fraîchement pressé, sucre et glace.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "c640004c64"
+    },
+    "46": {
+      "name": "Thé au kumquat",
+      "description": "Thé glacé rafraîchissant au jus de kumquat fraîchement pressé",
+      "ingredients": "Thé au jasmin parfumé secoué avec jus de kumquat frais et sucre de canne.",
+      "serving_size": "1 grand verre de 450 ml",
+      "_src": "97457bf6f9"
+    },
+    "47": {
+      "name": "Noix de coco fraîche",
+      "description": "Jeune noix de coco de l'île entière, bien fraîche, à l'eau naturellement sucrée",
+      "ingredients": "Jeune noix de coco entière et fraîche, eau sucrée et chair tendre.",
+      "serving_size": "1 noix de coco fraîche entière",
+      "_src": "9246e179cc"
+    },
+    "48": {
+      "name": "Jus d'orange",
+      "description": "Jus d'orange naturel fraîchement pressé, riche en vitamine C",
+      "ingredients": "Jus d'orange douce 100 % fraîchement pressé, servi frais.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "954e963308"
+    },
+    "49": {
+      "name": "Jus d'ananas",
+      "description": "Jus d'ananas tropical naturellement sucré, pressé à froid",
+      "ingredients": "Jus d'ananas doux pressé à froid, rafraîchissant et tropical.",
+      "serving_size": "1 verre de 350 ml",
+      "_src": "ce372ef3fd"
+    },
+    "50": {
+      "name": "Saigon Premium",
+      "description": "Bière Saigon Premium / Export en canette, servie fraîche avec un verre de glace",
+      "ingredients": "Bière Saigon Export en canette, servie fraîche avec un verre de glace.",
+      "serving_size": "1 canette de 330 ml, bien fraîche",
+      "_src": "be6d143d41"
+    },
+    "51": {
+      "name": "Saigon Special",
+      "description": "Bière Saigon Special (canette verte), 100 % malt d'orge, servie fraîche",
+      "ingredients": "Saigon Special en canette verte, brassée 100 % malt d'orge.",
+      "serving_size": "1 canette de 330 ml, bien fraîche",
+      "_src": "14770b45eb"
+    },
+    "52": {
+      "name": "Bière Bivina",
+      "description": "Bière Bivina en canette, fraîche et désaltérante",
+      "ingredients": "Bière Bivina, une favorite locale du littoral, servie glacée.",
+      "serving_size": "1 canette de 330 ml, bien fraîche",
+      "_src": "ba4abba614"
+    },
+    "53": {
+      "name": "Coca-Cola",
+      "description": "Coca-Cola en canette, servi frais avec un verre de glace",
+      "ingredients": "Coca-Cola en canette servi frais avec glace et une rondelle de citron.",
+      "serving_size": "1 canette de 320 ml",
+      "_src": "2faeb7385e"
+    },
+    "54": {
+      "name": "7up",
+      "description": "7-Up citron-citron vert en canette, servi frais avec un verre de glace",
+      "ingredients": "Soda 7-Up citron-citron vert servi frais avec glace.",
+      "serving_size": "1 canette de 320 ml",
+      "_src": "36283c077b"
+    },
+    "55": {
+      "name": "Soda",
+      "description": "Club soda Schweppes en canette, servi frais avec glace",
+      "ingredients": "Club soda Schweppes en canette, bien frais.",
+      "serving_size": "1 canette de 320 ml",
+      "_src": "c6396e80c7"
+    },
+    "56": {
+      "name": "Tonic",
+      "description": "Eau tonique Schweppes en canette, servie fraîche avec glace et citron",
+      "ingredients": "Eau tonique Schweppes en canette, bien fraîche.",
+      "serving_size": "1 canette de 320 ml",
+      "_src": "5b51c22ca9"
+    },
+    "57": {
+      "name": "Eau minérale",
+      "description": "Bouteille d'eau minérale naturelle fraîche de 500 ml",
+      "ingredients": "Eau minérale pure en bouteille de 500 ml, servie fraîche.",
+      "serving_size": "1 bouteille de 500 ml",
+      "_src": "8e415b54e6"
+    },
+    "58": {
+      "name": "Mojito",
+      "description": "Mojito cubain classique : rhum blanc, menthe fraîche, citron vert et eau gazeuse",
+      "ingredients": "Rhum blanc, feuilles de menthe fraîche pilées, jus de citron vert, sucre de canne et eau gazeuse fraîche.",
+      "serving_size": "1 verre à cocktail",
+      "_src": "9f46d7f066"
+    },
+    "59": {
+      "name": "Margarita",
+      "description": "La Margarita iconique : tequila, triple sec, citron vert frais et bord de sel de mer",
+      "ingredients": "Tequila premium, liqueur d'orange Triple Sec, jus de citron vert frais, bord givré au sel de mer.",
+      "serving_size": "1 verre givré au sel",
+      "_src": "1e48e3e00b"
+    },
+    "60": {
+      "name": "Piña Colada",
+      "description": "Piña Colada tropicale : rhum, crème de coco onctueuse et jus d'ananas frais",
+      "ingredients": "Rhum blanc, crème de coco onctueuse et jus d'ananas frais mixés avec de la glace pilée.",
+      "serving_size": "1 verre tropical",
+      "_src": "040a547e9b"
+    },
+    "61": {
+      "name": "Gin Tonic",
+      "description": "Gin tonic frais et désaltérant, avec un quartier de citron vert sur glace",
+      "ingredients": "London Dry Gin, eau tonique premium, notes de genièvre et rondelle de citron vert frais.",
+      "serving_size": "1 verre highball",
+      "_src": "3ccf5d2dcd"
+    },
+    "62": {
+      "name": "Noix de coco au rhum",
+      "description": "Un shot de rhum premium versé directement dans une jeune noix de coco fraîche entière",
+      "ingredients": "Jeune noix de coco fraîche entière de l'île, avec un shot de rhum premium aromatique.",
+      "serving_size": "Servi dans une noix de coco fraîche",
+      "_src": "afcd88443d"
+    },
+    "63": {
+      "name": "Whisky Coconut Coffee",
+      "description": "Mélange signature de whisky doux, café filtre corsé et crème glacée coco onctueuse",
+      "ingredients": "Whisky premium, café vietnamien filtre corsé et glace à la noix de coco onctueuse.",
+      "serving_size": "1 verre cocktail signature",
+      "_src": "3ee30cd82f"
+    },
+    "64": {
+      "name": "Vin de Đà Lạt (verre)",
+      "description": "Verre de vin vietnamien de Đà Lạt (rouge ou blanc au choix)",
+      "ingredients": "Vin vietnamien de Đà Lạt (rouge ou blanc), servi frais au verre.",
+      "serving_size": "1 verre de 150 ml (rouge/blanc)",
+      "_src": "0697f1a1fa"
+    },
+    "65": {
+      "name": "Vin de Đà Lạt (bouteille)",
+      "description": "Bouteille de 750 ml de vin vietnamien de Đà Lạt, servie avec un seau à glace",
+      "ingredients": "Bouteille de 750 ml de vin vietnamien de Đà Lạt (rouge ou blanc, rafraîchi dans un seau à glace).",
+      "serving_size": "1 bouteille de 750 ml",
+      "_src": "94f03f0340"
+    },
+    "66": {
+      "name": "Vin chilien G7 (verre)",
+      "description": "Verre de vin chilien G7 (rouge ou blanc au choix)",
+      "ingredients": "Verre de vin chilien G7 importé, notes de fruits mûrs et de chêne.",
+      "serving_size": "1 verre de 150 ml (rouge/blanc)",
+      "_src": "137f0a28e1"
+    },
+    "67": {
+      "name": "Vin chilien G7 (bouteille)",
+      "description": "Bouteille de vin chilien G7 importé (750 ml), servie fraîche en seau à glace",
+      "ingredients": "Bouteille de 750 ml de vin chilien G7 importé, servie en seau rafraîchisseur.",
+      "serving_size": "1 bouteille de 750 ml",
+      "_src": "678354d03c"
+    },
+    "68": {
+      "name": "Transat",
+      "description": "Transat sur la plage",
+      "serving_size": "1 portion",
+      "_src": "069a912d1a"
+    },
+    "69": {
+      "name": "Glace",
+      "serving_size": "1 portion",
+      "_src": "c00d46e44a"
+    },
+    "70": {
+      "name": "Glace Luxe",
+      "serving_size": "1 portion",
+      "_src": "cde64e8754"
+    }
+  }
+}

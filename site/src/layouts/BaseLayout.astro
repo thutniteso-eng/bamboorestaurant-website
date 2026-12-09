@@ -15,6 +15,9 @@ interface Props {
   isHome?: boolean;
   transparent?: boolean;
   schema?: Record<string, any>;
+  ogImageSrc?: string;
+  ogImageWidth?: number | string;
+  ogImageHeight?: number | string;
 }
 
 const {
@@ -23,7 +26,10 @@ const {
   lang = DEFAULT_LOCALE,
   isHome = false,
   transparent = isHome,
-  schema
+  schema,
+  ogImageSrc,
+  ogImageWidth,
+  ogImageHeight
 } = Astro.props;
 
 const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
@@ -35,14 +41,20 @@ const is404 = currentPath === '/404' || currentPath === '/404/' || currentPath.e
 const canonicalPath = getLocalizedPath(currentPath, currentLocale);
 const canonicalUrl = is404 ? `${siteOrigin}/404.html` : `${siteOrigin}${canonicalPath === '/' ? '' : canonicalPath}`;
 
-// OG hero image
-const ogImage = await getImage({
-  src: heroImage,
-  width: 1200,
-  height: 630,
-  format: 'jpeg'
-});
-const ogImageUrl = `${siteOrigin}${ogImage.src}`;
+// OG hero image (allow per-page override such as Festive OG 1200x900)
+const ogImage = ogImageSrc
+  ? null
+  : await getImage({
+      src: heroImage,
+      width: 1200,
+      height: 630,
+      format: 'jpeg'
+    });
+const ogImageUrl = ogImageSrc
+  ? (ogImageSrc.startsWith('http') ? ogImageSrc : `${siteOrigin}${ogImageSrc}`)
+  : `${siteOrigin}${ogImage!.src}`;
+const ogWidth = String(ogImageWidth || 1200);
+const ogHeight = String(ogImageHeight || 630);
 // Restaurant JSON-LD gets the real built hero image (the old /images/hero-sunset.jpg path does not exist).
 const jsonLd = schema && schema['@type'] === 'Restaurant' ? { ...schema, image: ogImageUrl } : schema;
 
@@ -53,7 +65,7 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
 <html lang={currentLocale}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {isPreview || is404 ? (
@@ -81,8 +93,8 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:site_name" content="Bamboo Restaurant Phu Quoc" />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content={ogWidth} />
+    <meta property="og:image:height" content={ogHeight} />
     <meta property="og:locale" content={OG_LOCALES[currentLocale] || 'en_US'} />
 
     <!-- Twitter Card -->
@@ -123,11 +135,25 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
           var grid = root.querySelector('[data-festive-cards-grid]');
           if (grid) grid.setAttribute('data-period', p);
           var finalBanner = root.querySelector('[data-festive-final-banner]');
-          if (finalBanner) finalBanner.hidden = (p !== 'p3');
+          if (finalBanner) {
+            finalBanner.hidden = (p !== 'p3');
+            var finalTxt = finalBanner.querySelector('[data-festive-final-text]');
+            if (finalTxt) finalTxt.textContent = p === 'p3' ? (finalBanner.dataset.finalMsg || '') : '';
+          }
           var ended = root.querySelector('[data-xmas-ended]');
-          if (ended) ended.hidden = (p !== 'p2');
+          if (ended) {
+            ended.hidden = (p !== 'p2');
+            ended.textContent = p === 'p2' ? (ended.dataset.endedLabel || '') : '';
+          }
           var heroActions = root.querySelector('[data-festive-hero-actions]');
           if (heroActions) heroActions.hidden = (p === 'p3');
+          var heroPrice = root.querySelector('[data-festive-hero-price]');
+          if (heroPrice) heroPrice.hidden = (p === 'p3');
+          root.querySelectorAll('[data-set-qty-row]').forEach(function (row) {
+            row.hidden = (p === 'p3');
+          });
+          var bookingBar = root.querySelector('[data-festive-booking-bar]');
+          if (bookingBar) bookingBar.hidden = (p === 'p3');
           var bottomCta = root.querySelector('[data-festive-bottom-cta]');
           if (bottomCta) bottomCta.hidden = (p === 'p3');
           var xmasCta = root.querySelector('[data-cta-scope="xmas"]');
@@ -139,6 +165,47 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
             var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
             if (targetUrl) cta.href = targetUrl;
           });
+        });
+        document.querySelectorAll('[data-festive-hero-card]').forEach(function (card) {
+          card.setAttribute('data-period', p);
+          if (p === 'p3') {
+            card.hidden = true;
+          } else {
+            card.hidden = false;
+            var titleEl = card.querySelector('[data-festive-hero-title]');
+            var nextTitle = p === 'p2' ? (card.dataset.title2 || '') : (card.dataset.title1 || '');
+            if (titleEl && nextTitle) {
+              titleEl.textContent = nextTitle;
+              card.setAttribute('aria-label', nextTitle);
+            }
+            var datesEl = card.querySelector('[data-festive-hero-dates]');
+            if (datesEl) {
+              datesEl.textContent = p === 'p2' ? (card.dataset.dates2 || '') : (card.dataset.dates1 || '');
+            }
+            card.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
+              var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
+              if (targetUrl) cta.href = targetUrl;
+            });
+          }
+        });
+        document.querySelectorAll('[data-festive-home-section]').forEach(function (sec) {
+          sec.setAttribute('data-period', p);
+          if (p === 'p3') {
+            sec.hidden = true;
+          } else {
+            sec.hidden = false;
+            var grid = sec.querySelector('[data-festive-home-grid]');
+            if (grid) grid.setAttribute('data-period', p);
+            var ended = sec.querySelector('[data-xmas-ended]');
+            if (ended) {
+              ended.hidden = (p !== 'p2');
+              ended.textContent = p === 'p2' ? (ended.dataset.endedLabel || '') : '';
+            }
+            sec.querySelectorAll('[data-festive-cta][data-cta-mode="all"]').forEach(function (cta) {
+              var targetUrl = p === 'p2' ? cta.dataset.waNyUrl : cta.dataset.waAllUrl;
+              if (targetUrl) cta.href = targetUrl;
+            });
+          }
         });
       })();
     </script>

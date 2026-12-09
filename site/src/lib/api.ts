@@ -119,14 +119,23 @@ export async function getSite(lang: string = 'en'): Promise<SiteFacts> {
   }
 }
 
-export function formatPrice(priceVnd: number | null | undefined, priceNote: string | null | undefined): string {
+export function formatPrice(
+  priceVnd: number | null | undefined,
+  priceNote: string | null | undefined,
+  marketPriceLabel: string = 'Market price'
+): string {
+  const hasVnd = typeof priceVnd === 'number' && priceVnd > 0;
   if (priceNote && priceNote.trim().length > 0) {
-    return priceNote.trim();
+    const trimmed = priceNote.trim();
+    if (!hasVnd && trimmed.toLowerCase() === 'market price') {
+      return marketPriceLabel;
+    }
+    return trimmed;
   }
-  if (typeof priceVnd === 'number' && priceVnd > 0) {
-    return priceVnd.toLocaleString('en-US') + ' ₫';
+  if (hasVnd) {
+    return (priceVnd as number).toLocaleString('en-US') + ' ₫';
   }
-  return 'Market price';
+  return marketPriceLabel;
 }
 
 /**

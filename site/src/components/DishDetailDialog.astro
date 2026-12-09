@@ -12,14 +12,25 @@ const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
 ---
 
-<dialog id="dishDialog" class="dish-dialog" aria-modal="true" aria-labelledby="dialogTitle">
+<dialog
+  id="dishDialog"
+  class="dish-dialog"
+  aria-modal="true"
+  aria-labelledby="dialogTitle"
+  data-serving-label={t('menu.servingLabel')}
+  data-vi-name-label={t('menu.vietnameseNameLabel')}
+  data-market-price={t('common.marketPrice')}
+  data-dish-photo-alt={t('menu.dishPhotoAlt')}
+  data-wa-ask-template={t('menu.waAskDish')}
+  data-wa-fallback-dish={t('menu.waFallbackDish')}
+>
   <div class="dialog-backdrop" id="dialogBackdrop"></div>
   <div class="dialog-panel" role="document">
     <div class="dialog-media">
-      <img id="dialogImg" src="" alt="" class="dialog-img" />
-      <div id="dialogPlaceholder" class="dialog-placeholder" aria-hidden="true" hidden></div>
+      <img id="dialogImg" alt="" class="dialog-img" hidden />
+      <div id="dialogPlaceholder" class="dialog-placeholder" aria-hidden="true"></div>
       <span id="dialogPhotoTag" class="dialog-photo-tag" hidden>{t('common.illustrativePhoto')}</span>
-      <button type="button" id="dialogCloseBtn" class="dialog-close-btn" aria-label="Close dish details">
+      <button type="button" id="dialogCloseBtn" class="dialog-close-btn" aria-label={t('common.close')}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17221B" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -88,17 +99,18 @@ const t = useTranslations(currentLocale);
 
       // Populate content
       if (titleEl) titleEl.textContent = data.name || '';
-      if (priceEl) priceEl.textContent = data.price || 'Market price';
+      if (priceEl) priceEl.textContent = data.price || dialog.dataset.marketPrice || '';
       if (descEl) descEl.textContent = data.description || '';
 
       if (data.image_url && imgEl && placeholderEl) {
         imgEl.src = data.image_url;
-        imgEl.alt = data.name || 'Dish photo';
+        imgEl.alt = data.name || dialog.dataset.dishPhotoAlt || '';
         imgEl.hidden = false;
         placeholderEl.hidden = true;
         if (photoTagEl) photoTagEl.hidden = !data.illustrative;
       } else if (imgEl && placeholderEl) {
         imgEl.hidden = true;
+        imgEl.removeAttribute('src');
         placeholderEl.hidden = false;
         if (photoTagEl) photoTagEl.hidden = true;
       }
@@ -132,8 +144,9 @@ const t = useTranslations(currentLocale);
       }
 
       if (servingEl) {
+        const servingLabel = (dialog.dataset.servingLabel || '').trim();
         if (data.serving_size) {
-          servingEl.textContent = 'Serving: ' + data.serving_size;
+          servingEl.textContent = (servingLabel ? servingLabel + ': ' : '') + data.serving_size;
           servingEl.hidden = false;
         } else {
           servingEl.hidden = true;
@@ -142,10 +155,11 @@ const t = useTranslations(currentLocale);
 
       // Hide Vietnamese name if empty OR identical to English name
       if (viNameEl) {
+        const viNameLabel = (dialog.dataset.viNameLabel || '').trim();
         const vi = (data.name_vi || '').trim();
         const en = (data.name || '').trim();
         if (vi && vi.toLowerCase() !== en.toLowerCase()) {
-          viNameEl.textContent = 'Vietnamese name: ' + vi;
+          viNameEl.textContent = (viNameLabel ? viNameLabel + ': ' : '') + vi;
           viNameEl.hidden = false;
         } else {
           viNameEl.hidden = true;
@@ -153,8 +167,10 @@ const t = useTranslations(currentLocale);
       }
 
       if (waBtn) {
-        const dishName = encodeURIComponent(data.name || 'Bamboo Restaurant menu');
-        waBtn.href = `https://wa.me/84989259626?text=Hi%20Bamboo%20Restaurant,%20I%20would%20like%20to%20ask%20about%20${dishName}`;
+        const dishLabel = data.name || dialog.dataset.waFallbackDish || '';
+        const askTemplate = dialog.dataset.waAskTemplate || '{dish}';
+        const waText = askTemplate.replace('{dish}', dishLabel);
+        waBtn.href = `https://wa.me/84989259626?text=${encodeURIComponent(waText)}`;
       }
 
       dialog.showModal();
@@ -219,9 +235,10 @@ const t = useTranslations(currentLocale);
     position: fixed;
     inset: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
     max-width: 100vw;
-    max-height: 100vh;
+    max-height: 100dvh;
     margin: 0;
     padding: 0;
     border: none;
@@ -229,7 +246,7 @@ const t = useTranslations(currentLocale);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: 1200;
   }
 
   .dish-dialog:not([open]) {
@@ -243,7 +260,9 @@ const t = useTranslations(currentLocale);
   .dialog-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 61, 42, 0.55);
+    background: rgba(15, 61, 42, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     z-index: 1;
   }
 
@@ -433,18 +452,19 @@ const t = useTranslations(currentLocale);
   @media (max-width: 640px) {
     .dish-dialog {
       align-items: flex-end;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     }
 
     .dialog-panel {
       width: 100vw;
       max-width: 100vw;
       border-radius: 18px 18px 0 0;
-      max-height: 88vh;
+      max-height: calc(100svh - 100px - env(safe-area-inset-bottom, 0px));
       animation: slideUp 0.25s ease-out;
     }
 
     .dialog-media {
-      height: 240px;
+      height: 220px;
     }
 
     .dialog-body {
@@ -456,7 +476,7 @@ const t = useTranslations(currentLocale);
     }
 
     .dialog-actions {
-      padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+      padding: 12px 18px 14px;
     }
   }
 

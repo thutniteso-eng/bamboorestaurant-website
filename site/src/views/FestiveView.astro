@@ -1,15 +1,18 @@
 ---
+import '@/styles/festive-theme.css';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { Image, getImage } from 'astro:assets';
 import { useTranslations, isValidLocale, DEFAULT_LOCALE, getLocalizedPath, type Locale } from '@/i18n';
 import { getFestivePeriod } from '@/lib/festive-date.mjs';
 import { getFestiveEventsSchema } from '@/lib/schema';
+import { getMenu, isRealPhoto, API_BASE, type MenuItem } from '@/lib/api';
+import {
+  FESTIVE_SET_PRICES_VND,
+  FESTIVE_BOOKING_SLOTS,
+  formatVndByLocale
+} from '@/lib/festive-booking.mjs';
 
-// Real Bamboo photos only (sunset, sand tables, hall, tuna)
-import heroSunsetImg from '@/assets/images/hero-sunset.jpg';
-import beachTablesImg from '@/assets/images/beach-tables.jpg';
-import hallSeaViewImg from '@/assets/images/hall-sea-view.jpg';
-import tunaImg from '@/assets/images/tuna-sunset.jpg';
+import heroSunsetSwingImg from '@/assets/images/sunset-string-lights-swing.jpg';
 
 interface Props {
   lang?: string;
@@ -18,17 +21,30 @@ interface Props {
 const { lang = DEFAULT_LOCALE } = Astro.props;
 const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
+const tEn = useTranslations('en');
 
 const buildPeriod = getFestivePeriod();
 
+// Menu photos lookup (Set 1-2 = ID 16 real, Set 3-4 = ID 18 illustrative, Set 5 = ID 31 illustrative)
+const menuCategories = await getMenu('en');
+const allItemsMap = new Map<number, MenuItem>();
+for (const cat of menuCategories) {
+  for (const item of cat.items) {
+    allItemsMap.set(item.id, item);
+  }
+}
+
+const dish16 = allItemsMap.get(16);
+const dish18 = allItemsMap.get(18);
+const dish31 = allItemsMap.get(31);
+
+const heroMobAvif = await getImage({ src: heroSunsetSwingImg, widths: [480, 768, 960], format: 'avif' });
+const heroMobWebp = await getImage({ src: heroSunsetSwingImg, widths: [480, 768, 960], format: 'webp' });
+const heroDeskAvif = await getImage({ src: heroSunsetSwingImg, widths: [1024, 1440, 1920], format: 'avif' });
+const heroDeskWebp = await getImage({ src: heroSunsetSwingImg, widths: [1024, 1440, 1920], format: 'webp' });
+
 const siteOrigin = 'https://bamboorestaurant.vn';
-const schemaImg = await getImage({
-  src: heroSunsetImg,
-  width: 1200,
-  height: 630,
-  format: 'jpeg'
-});
-const schemaImageUrl = `${siteOrigin}${schemaImg.src}`;
+const schemaImageUrl = `${siteOrigin}/festive-2026/festive-og.jpg`;
 
 const eventsSchema = getFestiveEventsSchema({
   lang: currentLocale,
@@ -60,48 +76,220 @@ const eventsSchema = getFestiveEventsSchema({
 
 const waHref = (msg: string) => `https://wa.me/84989259626?text=${encodeURIComponent(msg)}`;
 const waAllUrl = waHref(t('festive.waAll'));
-const waXmasUrl = waHref(t('festive.waXmas'));
 const waNyUrl = waHref(t('festive.waNy'));
 
-const sets = [
-  { title: t('festive.set1Title'), price: t('festive.set1Price'), desc: t('festive.set1Desc') },
-  { title: t('festive.set2Title'), price: t('festive.set2Price'), desc: t('festive.set2Desc') },
-  { title: t('festive.set3Title'), price: t('festive.set3Price'), desc: t('festive.set3Desc') },
-  { title: t('festive.set4Title'), price: t('festive.set4Price'), desc: t('festive.set4Desc') },
-  { title: t('festive.set5Title'), price: t('festive.set5Price'), desc: t('festive.set5Desc') }
-];
+// Keep coastal phrase in Playfair italic 400 matching the desktop/mobile mockups
+const fullHeroTitle = t('festive.title');
+const italicMatch = fullHeroTitle.match(/(by the Sea|bên biển[^,]*|au bord de la mer|am Meer|у моря)/i);
+const heroTitleBefore =
+  italicMatch && italicMatch.index !== undefined ? fullHeroTitle.slice(0, italicMatch.index) : fullHeroTitle;
+const heroTitleItalic = italicMatch ? italicMatch[0] : '';
+const heroTitleAfter =
+  italicMatch && italicMatch.index !== undefined
+    ? fullHeroTitle.slice(italicMatch.index + italicMatch[0].length)
+    : '';
 
-const cancelRows = [
+const included14 = t('festive.setIncluded14');
+const cleanEnSetTitle = (s: string) => s.replace(/\s*\(min\.\s*2\s*guests\)/i, '').trim();
+const cleanDisplaySetName = (s: string) =>
+  s
+    .replace(/^[^–—]+[–—]\s*/, '')
+    .replace(/\s*\([^)]*\)\s*$/i, '')
+    .trim();
+
+const sets = [
   {
-    evening: t('festive.cancelRow1Evening'),
-    fullRefund: t('festive.cancelRow1FullRefund'),
-    nonRefund: t('festive.cancelRow1NonRefund')
+    no: 1,
+    id: 'set1',
+    title: t('festive.set1Title'),
+    shortName: cleanDisplaySetName(t('festive.set1Title')),
+    enTitle: cleanEnSetTitle(tEn('festive.set1Title')),
+    price: t('festive.set1Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set1,
+    mainShort: t('festive.set1MainShort'),
+    mainFull: t('festive.set1Main'),
+    included: included14,
+    drink: t('festive.set1Drink'),
+    portionShort: t('festive.set1Portion'),
+    portionFull: t('festive.set1Portion'),
+    dish: dish16,
+    illustrative: Boolean(dish16 && dish16.image_url && !isRealPhoto(dish16)),
+    minGuests: 1,
+    stepFromZero: 1,
+    pdfUrl: '/festive-2026/menus/bamboo-festive-2026-set1.pdf'
   },
   {
-    evening: t('festive.cancelRow2Evening'),
-    fullRefund: t('festive.cancelRow2FullRefund'),
-    nonRefund: t('festive.cancelRow2NonRefund')
+    no: 2,
+    id: 'set2',
+    title: t('festive.set2Title'),
+    shortName: cleanDisplaySetName(t('festive.set2Title')),
+    enTitle: cleanEnSetTitle(tEn('festive.set2Title')),
+    price: t('festive.set2Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set2,
+    mainShort: t('festive.set2MainShort'),
+    mainFull: t('festive.set2Main'),
+    included: included14,
+    drink: t('festive.set2Drink'),
+    portionShort: t('festive.set2Portion'),
+    portionFull: t('festive.set2Portion'),
+    dish: dish16,
+    illustrative: Boolean(dish16 && dish16.image_url && !isRealPhoto(dish16)),
+    minGuests: 1,
+    stepFromZero: 1,
+    pdfUrl: '/festive-2026/menus/bamboo-festive-2026-set2.pdf'
   },
   {
-    evening: t('festive.cancelRow3Evening'),
-    fullRefund: t('festive.cancelRow3FullRefund'),
-    nonRefund: t('festive.cancelRow3NonRefund')
+    no: 3,
+    id: 'set3',
+    title: t('festive.set3Title'),
+    shortName: cleanDisplaySetName(t('festive.set3Title')),
+    enTitle: cleanEnSetTitle(tEn('festive.set3Title')),
+    price: t('festive.set3Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set3,
+    mainShort: t('festive.set3MainShort'),
+    mainFull: t('festive.set3Main'),
+    included: included14,
+    drink: t('festive.set3Drink'),
+    portionShort: t('festive.set3PortionShort'),
+    portionFull: t('festive.set3Portion'),
+    dish: dish18,
+    illustrative: Boolean(dish18 && dish18.image_url && !isRealPhoto(dish18)),
+    minGuests: 2,
+    stepFromZero: 2,
+    pdfUrl: '/festive-2026/menus/bamboo-festive-2026-set3.pdf'
   },
   {
-    evening: t('festive.cancelRow4Evening'),
-    fullRefund: t('festive.cancelRow4FullRefund'),
-    nonRefund: t('festive.cancelRow4NonRefund')
+    no: 4,
+    id: 'set4',
+    title: t('festive.set4Title'),
+    shortName: cleanDisplaySetName(t('festive.set4Title')),
+    enTitle: cleanEnSetTitle(tEn('festive.set4Title')),
+    price: t('festive.set4Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set4,
+    mainShort: t('festive.set4MainShort'),
+    mainFull: t('festive.set4Main'),
+    included: included14,
+    drink: t('festive.set4Drink'),
+    portionShort: t('festive.set4Portion'),
+    portionFull: t('festive.set4Portion'),
+    dish: dish18,
+    illustrative: Boolean(dish18 && dish18.image_url && !isRealPhoto(dish18)),
+    minGuests: 1,
+    stepFromZero: 1,
+    pdfUrl: '/festive-2026/menus/bamboo-festive-2026-set4.pdf'
+  },
+  {
+    no: 5,
+    id: 'set5',
+    title: t('festive.set5Title'),
+    shortName: cleanDisplaySetName(t('festive.set5Title')),
+    enTitle: cleanEnSetTitle(tEn('festive.set5Title')),
+    price: t('festive.set5Price'),
+    priceVnd: FESTIVE_SET_PRICES_VND.set5,
+    mainShort: t('festive.set5MainShort'),
+    mainFull: t('festive.set5Main'),
+    included: t('festive.set5Included'),
+    drink: t('festive.set5Drink'),
+    portionShort: t('festive.set5Portion'),
+    portionFull: t('festive.set5Portion'),
+    dish: dish31,
+    illustrative: Boolean(dish31 && dish31.image_url && !isRealPhoto(dish31)),
+    minGuests: 1,
+    stepFromZero: 1,
+    pdfUrl: '/festive-2026/menus/bamboo-festive-2026-set5.pdf'
   }
 ];
 
-const faqs = [
+const evenings = [
+  {
+    date: '2026-12-24',
+    shortDate: '24/12',
+    kind: t('festive.evKindXmas'),
+    dayNum: '24',
+    monthDesk: t('festive.evMonthDec'),
+    monthMob: t('festive.evMonthDecShort'),
+    weekday: t('festive.evWeekdayThu'),
+    noteDesk: t('festive.evNote24'),
+    noteMob: t('festive.evNoteMob24'),
+    label: t('festive.optEvening24'),
+    chipLabel: t('festive.evChip24'),
+    isXmas: true
+  },
+  {
+    date: '2026-12-25',
+    shortDate: '25/12',
+    kind: t('festive.evKindXmas'),
+    dayNum: '25',
+    monthDesk: t('festive.evMonthDec'),
+    monthMob: t('festive.evMonthDecShort'),
+    weekday: t('festive.evWeekdayFri'),
+    noteDesk: t('festive.evNote25'),
+    noteMob: t('festive.evNoteMob25'),
+    label: t('festive.optEvening25'),
+    chipLabel: t('festive.evChip25'),
+    isXmas: true
+  },
+  {
+    date: '2026-12-31',
+    shortDate: '31/12',
+    kind: t('festive.evKindNy'),
+    dayNum: '31',
+    monthDesk: t('festive.evMonthDec'),
+    monthMob: t('festive.evMonthDecShort'),
+    weekday: t('festive.evWeekdayThu'),
+    noteDesk: t('festive.evNote31'),
+    noteMob: t('festive.evNoteMob31'),
+    label: t('festive.optEvening31'),
+    chipLabel: t('festive.evChip31'),
+    isXmas: false
+  },
+  {
+    date: '2027-01-01',
+    shortDate: '01/01',
+    kind: t('festive.evKindNewYear'),
+    dayNum: '01',
+    monthDesk: t('festive.evMonthJan'),
+    monthMob: t('festive.evMonthJanShort'),
+    weekday: t('festive.evWeekdayFri'),
+    noteDesk: t('festive.evNote01'),
+    noteMob: t('festive.evNoteMob01'),
+    label: t('festive.optEvening01'),
+    chipLabel: t('festive.evChip01'),
+    isXmas: false
+  }
+];
+
+const cancelPills = [
+  { date: '24/12', text: t('festive.cancelPill24'), isXmas: true },
+  { date: '25/12', text: t('festive.cancelPill25'), isXmas: true },
+  { date: '31/12', text: t('festive.cancelPill31'), isXmas: false },
+  { date: '01/01', text: t('festive.cancelPill01'), isXmas: false }
+];
+
+const faqItems = [
   { q: t('festive.faq1Q'), a: t('festive.faq1A') },
-  { q: t('festive.faq2Q'), a: t('festive.faq2A') },
-  { q: t('festive.faq3Q'), a: t('festive.faq3A') },
   { q: t('festive.faq4Q'), a: t('festive.faq4A') },
   { q: t('festive.faq5Q'), a: t('festive.faq5A') },
-  { q: t('festive.faq6Q'), a: t('festive.faq6A') }
+  { q: t('festive.faq6Q'), a: t('festive.faq6A') },
+  { q: t('festive.faq2Q'), a: t('festive.faq2A') },
+  { q: t('festive.faq3Q'), a: t('festive.faq3A') }
 ];
+
+const phoneDisplay = currentLocale === 'vi' ? '0989 259 626' : '+84 989 259 626';
+const initialDepositFormatted = formatVndByLocale(2 * 500000, currentLocale);
+const waEveningUnchosen = t('festive.waEveningUnchosen');
+const waInitialHeader = t('festive.waCartHeader')
+  .replace('{evening}', waEveningUnchosen)
+  .replace('{adults}', '2')
+  .replace('{kids}', '0');
+const waCartDefaultUrl = `https://wa.me/84989259626?text=${encodeURIComponent(
+  `${waInitialHeader}\n${t('festive.waCartNone')}\n${t('festive.waCartFooter')}`
+)}`;
+const initialGuestsSummary = t('festive.estGuestsLine')
+  .replace('{adults}', '2')
+  .replace('{kids}', '0');
+const areaSandDefault = t('book.areaSand');
+const areaHallLabel = t('book.areaHall');
 ---
 
 <BaseLayout
@@ -110,815 +298,3106 @@ const faqs = [
   lang={currentLocale}
   transparent={false}
   schema={eventsSchema}
+  ogImageSrc="/festive-2026/festive-og.jpg"
+  ogImageWidth="1200"
+  ogImageHeight="900"
 >
-  <div class="festive-page" data-festive-root data-period={buildPeriod}>
-    <!-- 1. HERO -->
-    <section class="festive-hero">
-      <div class="container festive-hero-grid">
+  <div class="festive-page festive-theme" data-festive-root data-period={buildPeriod}>
+    <!-- 1. HERO (Matches desktop 620px left-scrim & mobile ~560px bottom-scrim mockups) -->
+    <section class="festive-hero" aria-labelledby="festiveHeroHeading">
+      <div class="festive-hero-bg" aria-hidden="true">
+        <picture class="festive-hero-pic">
+          <source media="(max-width: 768px)" type="image/avif" srcset={heroMobAvif.srcSet.attribute} sizes="100vw" />
+          <source media="(max-width: 768px)" type="image/webp" srcset={heroMobWebp.srcSet.attribute} sizes="100vw" />
+          <source media="(min-width: 769px)" type="image/avif" srcset={heroDeskAvif.srcSet.attribute} sizes="100vw" />
+          <source media="(min-width: 769px)" type="image/webp" srcset={heroDeskWebp.srcSet.attribute} sizes="100vw" />
+          <img
+            src={heroDeskWebp.src}
+            alt=""
+            class="festive-hero-img"
+            loading="eager"
+            fetchpriority="high"
+            width="1920"
+            height="1280"
+          />
+        </picture>
+        <div class="festive-hero-scrim"></div>
+      </div>
+
+      <div class="f-container festive-hero-inner">
         <div class="festive-hero-copy">
-          <h1 class="festive-title">{t('festive.title')}</h1>
+          <p class="festive-kicker">{t('festive.heroKicker')}</p>
+          <h1 id="festiveHeroHeading" class="festive-title">
+            {heroTitleBefore}{heroTitleItalic && <em class="festive-title-em">{heroTitleItalic}</em>}{heroTitleAfter}
+          </h1>
           <p class="festive-subtitle">{t('festive.subtitle')}</p>
 
-          <div class="festive-dates-list">
-            <p class="festive-date-line">{t('festive.datesXmas')}</p>
-            <p class="festive-date-line">{t('festive.datesNy')}</p>
+          <!-- Desktop 1-row dates + price summary -->
+          <div class="hero-meta-desk" data-festive-hero-dates>
+            <div class="hero-meta-item" hidden={buildPeriod === 'p2'} data-hero-xmas-chip>
+              <b class="hero-meta-gold">{t('festive.heroXmasLabel')}</b> · {t('festive.heroXmasDates')}
+            </div>
+            <div class="hero-meta-item">
+              <b class="hero-meta-gold">{t('festive.heroNyLabel')}</b> · {t('festive.heroNyDates')}
+            </div>
+            <div class="hero-meta-item" hidden={buildPeriod === 'p3'} data-festive-hero-price>
+              {t('festive.heroFromPrefix')} <b class="hero-meta-white">{t('festive.heroFromPrice')}</b>{t('festive.heroPerGuest')}
+            </div>
           </div>
 
-          <div class="festive-hero-actions" data-festive-hero-actions hidden={buildPeriod === 'p3'}>
+          <!-- Mobile 2 compact lines matching mobile mockup -->
+          <div class="hero-meta-mob" data-festive-hero-mob-dates>
+            <div class="hero-mob-dates">
+              {buildPeriod === 'p2' ? t('festive.heroMobDatesP2') : t('festive.heroMobDates')}
+            </div>
+            <div class="hero-mob-price" hidden={buildPeriod === 'p3'} data-festive-hero-mob-price>
+              {t('festive.heroFromPrefix').replace(/^[^·]*·\s*/, '')} <b class="hero-meta-gold">{t('festive.heroFromPrice')}</b>{t('festive.heroPerGuest')}
+            </div>
+          </div>
+
+          <div class="festive-hero-actions" hidden={buildPeriod === 'p3'} data-festive-hero-actions>
+            <a href="#festiveEvenings" class="festive-hero-primary">
+              {t('festive.heroCtaScroll')}
+            </a>
             <a
               href={buildPeriod === 'p2' ? waNyUrl : waAllUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn-primary festive-cta-btn"
+              class="festive-hero-wa-link"
               data-festive-cta
               data-cta-mode="all"
               data-wa-all-url={waAllUrl}
               data-wa-ny-url={waNyUrl}
             >
-              {t('festive.btnBook')}
+              {t('festive.heroWaLink')}
             </a>
           </div>
-        </div>
-
-        <div class="festive-hero-media">
-          <Image
-            src={heroSunsetImg}
-            alt={t('festive.title')}
-            width={800}
-            height={533}
-            loading="eager"
-            fetchpriority="high"
-            class="festive-hero-photo"
-          />
         </div>
       </div>
     </section>
 
-    <div class="container festive-content">
-      <!-- Period 3 Final Banner (>= 02/01/2027 00:00) -->
+    <!-- Period 3 Final Banner -->
+    <div class="f-container">
       <section
         class="festive-final-banner"
         aria-live="polite"
         hidden={buildPeriod !== 'p3'}
         data-festive-final-banner
+        data-final-msg={t('festive.msgFinal')}
       >
-        <p class="festive-final-text">{t('festive.msgFinal')}</p>
+        <p class="festive-final-text" data-festive-final-text></p>
       </section>
+    </div>
 
-      <!-- 2. TWO PROGRAMME CARDS -->
-      <section class="festive-programmes" aria-label={t('festive.title')}>
-        <div class="festive-cards-grid" data-festive-cards-grid data-period={buildPeriod}>
-          <!-- Card 1: Christmas -->
-          <article class="programme-card" data-card-xmas>
-            <div class="programme-photo-wrap">
-              <Image
-                src={beachTablesImg}
-                alt={t('festive.card1Title')}
-                width={720}
-                height={480}
-                loading="lazy"
-                class="programme-photo"
-              />
-            </div>
-            <div class="programme-body">
-              <div class="programme-head-row">
-                <h2 class="programme-title">{t('festive.card1Title')}</h2>
-                <span class="ended-badge" hidden={buildPeriod !== 'p2'} data-xmas-ended>
-                  {t('festive.lblEnded')}
-                </span>
-              </div>
-              <p class="programme-intro">{t('festive.card1Intro')}</p>
-              <ul class="programme-timeline">
-                <li>{t('festive.card1Slot1')}</li>
-                <li>{t('festive.card1Slot2')}</li>
-                <li>{t('festive.card1Slot3')}</li>
-              </ul>
-              <div class="programme-cta-wrap" hidden={buildPeriod !== 'p1'} data-festive-cta data-cta-scope="xmas">
-                <a
-                  href={waXmasUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-primary festive-cta-btn"
-                >
-                  {t('festive.btnBook')}
-                </a>
-              </div>
-            </div>
-          </article>
+    <!-- 2. FOUR EVENINGS BY THE SEA -->
+    <section id="festiveEvenings" class="f-container sec-evenings" aria-labelledby="festiveEveningsHeading">
+      <div class="evenings-head">
+        <h2 id="festiveEveningsHeading" class="f-sec-title">{t('festive.eveningsHeading')}</h2>
+        <p class="evenings-sub">{t('festive.eveningsSub')}</p>
+      </div>
 
-          <!-- Card 2: New Year -->
-          <article class="programme-card" data-card-ny>
-            <div class="programme-photo-wrap">
-              <Image
-                src={hallSeaViewImg}
-                alt={t('festive.card2Title')}
-                width={720}
-                height={480}
-                loading="lazy"
-                class="programme-photo"
-              />
-            </div>
-            <div class="programme-body">
-              <div class="programme-head-row">
-                <h2 class="programme-title">{t('festive.card2Title')}</h2>
+      <div
+        class="evenings-grid"
+        data-festive-cards-grid
+        data-period={buildPeriod}
+        data-choose-label={t('festive.chooseEveningBtn')}
+        data-chosen-label={t('festive.chosenEveningBtn')}
+        data-ended-label={t('festive.lblEnded')}
+      >
+        {evenings.map((ev) => {
+          const initiallyEnded = buildPeriod === 'p3' || (buildPeriod === 'p2' && ev.isXmas);
+          return (
+            <article
+              class={`evening-card ${initiallyEnded ? 'is-ended' : ''}`}
+              data-evening-card={ev.date}
+              data-evening-label={ev.label}
+              data-short-date={ev.shortDate}
+              data-is-xmas={ev.isXmas ? 'true' : 'false'}
+              data-card-xmas={ev.date === '2026-12-24' ? '' : undefined}
+              data-card-ny={ev.date === '2026-12-31' ? '' : undefined}
+            >
+              <div class="evening-kind-row">
+                <span class="evening-kind">{ev.kind}</span>
+                {ev.date === '2026-12-24' && (
+                  <span
+                    class="ended-badge"
+                    hidden={buildPeriod !== 'p2'}
+                    data-xmas-ended
+                    data-ended-label={t('festive.lblEnded')}
+                  ></span>
+                )}
               </div>
-              <p class="programme-intro">{t('festive.card2Intro')}</p>
-              <ul class="programme-timeline">
-                <li>{t('festive.card2Slot1')}</li>
-                <li>{t('festive.card2Slot2')}</li>
-                <li>{t('festive.card2Slot3')}</li>
-              </ul>
-              <div class="programme-cta-wrap" hidden={buildPeriod === 'p3'} data-festive-cta data-cta-scope="ny">
-                <a
-                  href={waNyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-primary festive-cta-btn"
-                >
-                  {t('festive.btnBook')}
-                </a>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
 
-      <!-- 3. SHARED FESTIVE SET MENUS -->
-      <section class="festive-sets" aria-labelledby="festiveSetsHeading">
-        <div class="sets-header-grid">
-          <div class="sets-header-text">
-            <h2 id="festiveSetsHeading" class="section-heading">{t('festive.setsHeading')}</h2>
-            <p class="sets-intro">{t('festive.setsIntro')}</p>
-          </div>
-          <div class="sets-feature-photo-wrap">
-            <Image
-              src={tunaImg}
-              alt="Seared Tuna Tataki at Bamboo Restaurant, Ong Lang Beach"
-              width={640}
-              height={480}
-              loading="lazy"
-              class="sets-feature-photo"
-            />
-          </div>
-        </div>
-
-        <div class="sets-grid">
-          {sets.map((s) => (
-            <article class="set-card">
-              <div class="set-card-head">
-                <h3 class="set-card-title">{s.title}</h3>
-                <span class="set-card-price">{s.price}</span>
+              <div class="evening-day-num">
+                {ev.dayNum}<span class="evening-month desk-only">{ev.monthDesk}</span><span class="evening-month mob-only">{ev.monthMob}</span>
               </div>
-              <p class="set-card-desc">{s.desc}</p>
+
+              <div class="evening-weekday desk-only">{ev.weekday} · 17:00–22:00</div>
+              <p class="evening-note desk-only">{ev.noteDesk}</p>
+              <p class="evening-note mob-only">{ev.noteMob}</p>
+
+              <button
+                type="button"
+                class="evening-card-btn"
+                data-choose-evening-btn={ev.date}
+                disabled={initiallyEnded}
+                aria-disabled={initiallyEnded ? 'true' : undefined}
+              >
+                {initiallyEnded ? t('festive.lblEnded') : t('festive.chooseEveningBtn')}
+              </button>
             </article>
-          ))}
-        </div>
+          );
+        })}
+      </div>
+    </section>
 
-        <p class="kids-note">{t('festive.kidsNote')}</p>
-      </section>
-
-      <!-- 4. BOOKING, DEPOSIT & CANCELLATION -->
-      <section class="festive-booking" aria-labelledby="festiveBookingHeading">
-        <h2 id="festiveBookingHeading" class="section-heading">{t('festive.bookingSectionTitle')}</h2>
-        <div class="booking-copy-card">
-          <p class="booking-p">{t('festive.bookingText')}</p>
-          <p class="booking-p">{t('festive.depositText')}</p>
-
-          <h3 class="cancel-heading">{t('festive.cancelHeading')}</h3>
-          <div class="cancel-table-wrap">
-            <table class="cancel-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t('festive.cancelColEvening')}</th>
-                  <th scope="col">{t('festive.cancelColFullRefund')}</th>
-                  <th scope="col">{t('festive.cancelColNonRefund')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cancelRows.map((row) => (
-                  <tr>
-                    <th scope="row">{row.evening}</th>
-                    <td>{row.fullRefund}</td>
-                    <td>{row.nonRefund}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <!-- 3. ONE DARK FOREST-GREEN PROGRAMME BLOCK (3 cols desktop / 3 rows mobile) -->
+    <section class="f-container sec-program" aria-label={t('festive.programTitle')}>
+      <div class="program-panel">
+        <div class="program-col">
+          <div class="program-head-inline">
+            <span class="program-time">17:00</span>
+            <span class="program-title">{t('festive.prog1Title')}</span>
           </div>
+          <p class="program-desc desk-only">{t('festive.prog1Desc')}</p>
+          <p class="program-desc mob-only">{t('festive.prog1MobSub')}</p>
         </div>
-      </section>
 
-      <!-- 5. GETTING HERE & CONTACT -->
-      <section class="festive-contact" aria-label={t('festive.contactText')}>
-        <div class="contact-box">
-          <p class="contact-line">{t('festive.gettingHereText')}</p>
-          <p class="contact-line contact-strong">
-            <a href="https://wa.me/84989259626" target="_blank" rel="noopener noreferrer" class="contact-wa-link">
-              {t('festive.contactText')}
-            </a>
-            {' · '}
-            <a href={getLocalizedPath('/getting-here/', currentLocale)} class="contact-gh-link">
-              {t('nav.gettingHere')} →
+        <div class="program-col">
+          <div class="program-head-inline">
+            <span class="program-time">18:00</span>
+            <span class="program-title">{t('festive.prog2Title')}</span>
+          </div>
+          <p class="program-desc desk-only">{t('festive.prog2Desc')}</p>
+        </div>
+
+        <div class="program-col">
+          <div class="program-head-inline">
+            <span class="program-time">20:30</span>
+            <span class="program-title desk-only">{t('festive.prog3Title')}</span>
+            <span class="program-title mob-only">{t('festive.prog3MobTitle')}</span>
+          </div>
+          <p class="program-desc desk-only">{t('festive.prog3Desc')}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FIVE SET MENUS (5-col compact cards desktop / 96px horizontal rows mobile) -->
+    <section id="sets" class="f-container sec-sets" aria-labelledby="festiveSetsHeading">
+      <div class="sets-head">
+        <div class="sets-head-copy">
+          <h2 id="festiveSetsHeading" class="f-sec-title">{t('festive.setsHeading')}</h2>
+          <p class="sets-sub desk-only">{t('festive.setsSubDesk')}</p>
+          <p class="sets-sub mob-only">
+            {t('festive.setsSubMobPrefix')} ·{' '}
+            <a href="/festive-2026/menus/bamboo-festive-2026-all-sets.pdf" target="_blank" rel="noopener noreferrer" class="sets-all-link">
+              {t('festive.downloadAllPdf')}
             </a>
           </p>
         </div>
-      </section>
+        <a
+          href="/festive-2026/menus/bamboo-festive-2026-all-sets.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="sets-all-link desk-only"
+        >
+          {t('festive.downloadAllPdf')}
+        </a>
+      </div>
 
-      <!-- 6. FAQ -->
-      <section class="festive-faq" aria-labelledby="festiveFaqHeading">
-        <h2 id="festiveFaqHeading" class="section-heading">{t('festive.faqTitle')}</h2>
-        <div class="faq-list">
-          {faqs.map((item, idx) => (
-            <details class="faq-item" open={idx === 0}>
-              <summary class="faq-summary">
-                <span class="faq-question">{item.q}</span>
-                <span class="faq-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </span>
+      <div class="sets-grid">
+        {sets.map((s) => (
+          <article
+            class="set-card"
+            data-set-card
+            data-set-id={s.id}
+            data-set-no={s.no}
+            data-set-title={s.title}
+            data-set-en-title={s.enTitle}
+            data-set-price-vnd={s.priceVnd}
+            data-min-guests={s.minGuests}
+            data-step-zero={s.stepFromZero}
+            data-max-guests="30"
+          >
+            <div class="set-main-flex">
+              <div class="set-photo-box">
+                {s.dish && s.dish.image_url ? (
+                  <>
+                    <Image
+                      src={s.dish.image_url}
+                      alt={s.title}
+                      width={480}
+                      height={360}
+                      loading="lazy"
+                      class="set-photo-img"
+                    />
+                    {s.illustrative && (
+                      <span class="set-photo-tag badge-illustrative" aria-hidden="true">{t('festive.photoIllustrative')}</span>
+                    )}
+                  </>
+                ) : (
+                  <div class="set-photo-fallback">
+                    <span>{s.title}</span>
+                  </div>
+                )}
+              </div>
+
+              <div class="set-card-content">
+                <div class="set-no-kicker desk-only">Set {s.no}</div>
+                <h3 class="set-name">
+                  <span class="mob-only">{s.no} · </span>{s.shortName}
+                </h3>
+                <div class="set-price-line">
+                  <span class="set-price-val">{s.price}</span>
+                  <span class="set-price-unit"> {t('festive.setUnitShort')}</span>
+                </div>
+                <p class="set-dishes-short">{s.mainShort}</p>
+                <p class="set-portion desk-only">{s.portionShort}</p>
+
+                <!-- Shared footer: Desktop = stepper row above links (column-reverse); Mobile = links left + stepper right -->
+                <div class="set-card-footer">
+                  <div class="set-links-inline">
+                    <button
+                      type="button"
+                      class="set-detail-btn"
+                      data-set-detail-toggle
+                      aria-expanded="false"
+                    >
+                      <span class="desk-only">{t('festive.viewDetails')}</span>
+                      <span class="mob-only">{t('festive.setDetailsShort')}</span>
+                    </button>
+                    <span class="set-link-dot" aria-hidden="true">·</span>
+                    <a
+                      href={s.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="set-pdf-inline"
+                    >
+                      <span class="desk-only">{t('festive.downloadPdf')}</span>
+                      <span class="mob-only">{t('festive.setPdfShort')}</span>
+                    </a>
+                  </div>
+
+                  <div class="set-stepper" hidden={buildPeriod === 'p3'} data-set-qty-row>
+                    <button
+                      type="button"
+                      class="qty-btn"
+                      data-qty-minus
+                      aria-label={`− ${s.title}`}
+                    >
+                      −
+                    </button>
+                    <span class="qty-label">
+                      <output class="qty-val" data-qty-val>0</output>
+                      <span class="qty-unit-desk"> {t('festive.lblGuests')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      class="qty-btn qty-btn-fill"
+                      data-qty-plus
+                      aria-label={`+ ${s.title}`}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Expandable full details drawer inside card -->
+            <div class="set-details-drawer" hidden data-set-details-drawer>
+              <dl class="set-details-dl">
+                <div class="set-detail-item">
+                  <dt>{t('festive.lblMain')}</dt>
+                  <dd>{s.mainFull}</dd>
+                </div>
+                <div class="set-detail-item">
+                  <dt>{t('festive.lblIncluded')}</dt>
+                  <dd>{s.included}</dd>
+                </div>
+                <div class="set-detail-item">
+                  <dt>{t('festive.lblDrink')}</dt>
+                  <dd>{s.drink}</dd>
+                </div>
+                <div class="set-detail-item">
+                  <dt>{t('festive.lblPortion')}</dt>
+                  <dd>{s.portionFull}</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- 5. FULL-BLEED SAND BOOKING SECTION (#efe5d0): Left Form Card + Right Sticky Dark-Green Estimate -->
+    <section id="festiveBookingSection" class="festive-booking-band" hidden={buildPeriod === 'p3'}>
+      <div
+        class="f-container festive-booking-wrap"
+        id="festiveBookingBar"
+        hidden={buildPeriod === 'p3'}
+        data-festive-booking-bar
+        data-wa-header={t('festive.waCartHeader')}
+        data-wa-set-line={t('festive.waCartSetLine')}
+        data-wa-set-line-one={t('festive.waCartSetLineOne')}
+        data-wa-none={t('festive.waCartNone')}
+        data-wa-evening-unchosen={waEveningUnchosen}
+        data-wa-footer={t('festive.waCartFooter')}
+        data-summary-none={t('festive.summaryNone')}
+        data-summary-prefix={t('festive.summaryPrefix')}
+        data-lbl-guests={t('festive.lblGuests')}
+        data-lbl-guest-one={t('festive.lblGuestOne')}
+        data-guests-tpl={t('festive.estGuestsLine')}
+        data-deposit-tpl={t('festive.estDepositLineTpl')}
+        data-sticky-tpl={t('festive.stickySummaryTpl')}
+        data-sticky-prefix={t('festive.stickyEstPrefix')}
+        data-sticky-empty={t('festive.stickyEmptyPrice')}
+        data-api-base={API_BASE}
+        data-lang={currentLocale}
+        data-err-generic={t('festive.errorGeneric')}
+        data-err-name={t('book.errorName')}
+        data-err-phone={t('book.errorPhone')}
+        data-cta-submit={t('festive.ctaWebBook')}
+        data-cta-submitting={t('book.submitting')}
+        data-wa-fallback-default={waCartDefaultUrl}
+      >
+        <h2 class="booking-heading-mob mob-only">{t('festive.barTitle')}</h2>
+
+        <div class="booking-cols">
+          <!-- LEFT COLUMN (Desktop white rounded 20px card, always-visible form) -->
+          <div class="booking-card-left">
+            <h2 class="booking-heading-desk desk-only">{t('festive.barTitle')}</h2>
+
+            <!-- Compact selection summary strip (highlighted in mobile card) -->
+            <div class="booking-mob-summary mob-only" aria-live="polite">
+              <div class="mob-sum-top" data-mob-summary-top>{waEveningUnchosen} · {initialGuestsSummary}</div>
+              <div class="mob-sum-sets" data-mob-summary-sets>{t('festive.summaryNone')}</div>
+            </div>
+
+            <!-- 1 · Evening chips -->
+            <div class="bar-field-evening">
+              <span class="step-label">{t('festive.stepEvening')}</span>
+              <div class="evening-chips" role="radiogroup" aria-label={t('festive.lblEvening')}>
+                {evenings.map((ev) => (
+                  <button
+                    type="button"
+                    class="evening-chip"
+                    role="radio"
+                    aria-checked="false"
+                    data-evening-option
+                    data-evening-date={ev.date}
+                    data-evening-label={ev.label}
+                    data-short-date={ev.shortDate}
+                    data-is-xmas={ev.isXmas ? 'true' : 'false'}
+                    hidden={buildPeriod === 'p2' && ev.isXmas}
+                  >
+                    {ev.chipLabel}
+                  </button>
+                ))}
+              </div>
+              <p class="pick-evening-hint" data-pick-evening-hint hidden>
+                {t('festive.pickEvening')}
+              </p>
+            </div>
+
+            <!-- 2 · Adults & Kids -->
+            <div class="bar-counters-grid">
+              <div class="bar-counter-item">
+                <span class="step-label">{t('festive.stepAdults')}</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="qty-btn qty-btn-lg" data-adults-minus aria-label={`− ${t('festive.lblAdults')}`}>−</button>
+                  <b class="counter-num" data-adults-val>2</b>
+                  <button type="button" class="qty-btn qty-btn-lg" data-adults-plus aria-label={`+ ${t('festive.lblAdults')}`}>+</button>
+                </div>
+              </div>
+              <div class="bar-counter-item">
+                <span class="step-label">{t('festive.stepKids')}</span>
+                <div class="counter-ctrl">
+                  <button type="button" class="qty-btn qty-btn-lg" data-kids-minus aria-label={`− ${t('festive.lblKids')}`}>−</button>
+                  <b class="counter-num" data-kids-val>0</b>
+                  <button type="button" class="qty-btn qty-btn-lg" data-kids-plus aria-label={`+ ${t('festive.lblKids')}`}>+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Form (ALWAYS VISIBLE BY DEFAULT per AG-026c) -->
+            <div id="festiveWebBookingWrap" class="festive-web-form-wrap" data-festive-web-form-wrap>
+              <div class="festive-web-error" hidden aria-live="assertive" data-festive-form-error>
+                <p class="festive-web-error-msg" data-festive-error-msg>{t('festive.errorGeneric')}</p>
+                <div class="contact-chips">
+                  <a
+                    href={waCartDefaultUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="contact-chip"
+                    data-festive-error-wa
+                  >
+                    WhatsApp
+                  </a>
+                  <a
+                    href="https://zalo.me/0989259626"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="contact-chip"
+                  >
+                    Zalo
+                  </a>
+                  <a href="tel:+84989259626" class="contact-chip">
+                    {phoneDisplay}
+                  </a>
+                </div>
+              </div>
+
+              <form id="festiveWebForm" class="festive-web-form" data-festive-web-form novalidate>
+                <div style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;" aria-hidden="true">
+                  <input type="text" name="website" tabindex="-1" autocomplete="off" />
+                </div>
+
+                <div class="f-two-col">
+                  <label class="f-field" for="festive-area">
+                    <span class="step-label">{t('festive.stepArea')}</span>
+                    <select id="festive-area" name="area" class="f-select" required>
+                      <option value="sand" selected>{areaSandDefault}</option>
+                      <option value="hall">{areaHallLabel}</option>
+                    </select>
+                  </label>
+                  <label class="f-field" for="festive-time">
+                    <span class="step-label">{t('festive.stepTime')}</span>
+                    <select id="festive-time" name="time" class="f-select" required>
+                      {FESTIVE_BOOKING_SLOTS.map((slot) => (
+                        <option value={slot} selected={slot === '17:30'}>
+                          {slot === '17:30' ? t('festive.timeSunsetHint') : slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div class="f-two-col">
+                  <div class="f-field">
+                    <label class="step-label" for="festive-name">{t('festive.stepName')}</label>
+                    <input
+                      type="text"
+                      id="festive-name"
+                      name="name"
+                      class="f-input"
+                      placeholder={t('book.namePlaceholder')}
+                      minlength="2"
+                      maxlength="120"
+                      autocomplete="name"
+                      required
+                    />
+                    <span class="festive-field-err" hidden data-festive-err-name>{t('book.errorName')}</span>
+                  </div>
+                  <div class="f-field">
+                    <label class="step-label" for="festive-phone">{t('festive.stepPhone')}</label>
+                    <input
+                      type="tel"
+                      id="festive-phone"
+                      name="phone"
+                      class="f-input"
+                      placeholder={t('book.phonePlaceholder')}
+                      minlength="8"
+                      maxlength="25"
+                      autocomplete="tel"
+                      required
+                    />
+                    <span class="festive-field-err" hidden data-festive-err-phone>{t('book.errorPhone')}</span>
+                  </div>
+                </div>
+
+                <div class="f-field">
+                  <label class="step-label" for="festive-email">{t('book.emailLabel')}</label>
+                  <input
+                    type="email"
+                    id="festive-email"
+                    name="email"
+                    class="f-input"
+                    placeholder={t('book.emailPlaceholder')}
+                    maxlength="120"
+                    autocomplete="email"
+                  />
+                </div>
+
+                <label class="f-field f-field-notes" for="festive-note">
+                  <span class="step-label">{t('festive.lblNoteSimple')}</span>
+                  <textarea
+                    id="festive-note"
+                    name="note"
+                    class="f-textarea"
+                    rows="2"
+                    maxlength="400"
+                    placeholder={t('festive.noteSimplePlaceholder')}
+                  ></textarea>
+                </label>
+              </form>
+
+              <div class="festive-web-success" hidden aria-live="polite" data-festive-web-success>
+                <h4 class="festive-success-title">{t('festive.successTitle')}</h4>
+                <p class="festive-success-code-line" hidden data-festive-success-code-wrap>
+                  <span>{t('book.codeLabel')}</span>
+                  <strong class="festive-success-code" data-festive-success-code></strong>
+                </p>
+                <p class="festive-success-body">{t('festive.successBody')}</p>
+                <p class="festive-success-deposit" data-festive-success-deposit>
+                  <span>{t('festive.estDeposit')}:</span>
+                  <strong data-festive-success-deposit-val>{initialDepositFormatted}</strong>
+                </p>
+                <p class="festive-success-after-hours" hidden data-festive-after-hours>
+                  {t('festive.successAfterHours')}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (Desktop Sticky Dark-Green Aside / Mobile Inner Box + Buttons) -->
+          <aside class="booking-aside-dark booking-estimate-desktop" aria-label={t('festive.estTitle')}>
+            <div class="aside-inner-green">
+              <div class="aside-title desk-only">{t('festive.estTitle')}</div>
+              <div class="aside-meta desk-only" data-est-meta-desk>
+                <span data-est-evening-val>{waEveningUnchosen}</span><br />
+                <span data-est-guests-val>{initialGuestsSummary}</span> · <span data-est-area-val>{areaSandDefault}</span> · <span data-est-time-val>17:30</span>
+              </div>
+
+              <div class="aside-sets-section">
+                <div class="aside-sets-list" data-est-sets-list></div>
+                <div class="aside-subtotal-row" data-est-food-row hidden>
+                  <span>{t('festive.estSetsSubtotal')}</span>
+                  <strong data-est-food-val>0₫</strong>
+                </div>
+              </div>
+
+              <div class="aside-deposit-box">
+                <span data-est-deposit-label>{t('festive.estDepositLineTpl').replace('{adults}', '2')}</span>
+                <b class="aside-deposit-num" data-est-deposit-val>{initialDepositFormatted}</b>
+              </div>
+
+              <p class="aside-note desk-only">{t('festive.estNoteDeskCompact')}</p>
+              <p class="aside-note mob-only">{t('festive.estNoteMobCompact')}</p>
+            </div>
+
+            <div class="aside-actions">
+              <button
+                type="submit"
+                form="festiveWebForm"
+                class="aside-btn-submit"
+                data-festive-web-submit
+              >
+                {t('festive.ctaWebBook')}
+              </button>
+              <a
+                href={waCartDefaultUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="aside-btn-wa"
+                data-booking-send-wa
+              >
+                {t('festive.estSendWaShort')}
+              </a>
+              <div class="aside-links">
+                <a href="https://zalo.me/0989259626" target="_blank" rel="noopener noreferrer">Zalo</a>
+                <a href="tel:+84989259626">{t('festive.estCallShort')}</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BOTTOM TWO COLUMNS: DEPOSIT & CANCEL + FAQ -->
+    <section id="festiveBottomInfo" class="f-container sec-bottom-grid" aria-labelledby="festiveDepositHeading">
+      <div class="bottom-col-deposit">
+        <h2 id="festiveDepositHeading" class="bottom-heading">{t('festive.depositCancelHeading')}</h2>
+        <p class="deposit-lead">{t('festive.depositCancelLead')}</p>
+        <div class="cancel-pills-grid">
+          {cancelPills.map((c) => (
+            <div
+              class="cancel-pill"
+              data-cancel-xmas={c.isXmas ? 'true' : undefined}
+              hidden={buildPeriod === 'p2' && c.isXmas}
+            >
+              <b>{c.date}</b> · {c.text}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="bottom-col-faq">
+        <h2 id="festiveFaqHeading" class="bottom-heading">{t('festive.faqTitle')}</h2>
+        <div class="faq-stack">
+          {faqItems.map((item) => (
+            <details class="faq-pill">
+              <summary class="faq-pill-sum">
+                <span>{item.q}</span>
+                <span class="faq-chevron" aria-hidden="true">▾</span>
               </summary>
-              <div class="faq-answer">
+              <div class="faq-pill-ans">
                 <p>{item.a}</p>
               </div>
             </details>
           ))}
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- 7. REPEATED BOTTOM BOOK BUTTON -->
-      <section class="festive-bottom-cta" hidden={buildPeriod === 'p3'} data-festive-bottom-cta>
-        <a
-          href={buildPeriod === 'p2' ? waNyUrl : waAllUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-primary festive-cta-btn"
-          data-festive-cta
-          data-cta-mode="all"
-          data-wa-all-url={waAllUrl}
-          data-wa-ny-url={waNyUrl}
-        >
-          {t('festive.btnBook')}
-        </a>
-      </section>
+    <!-- Compact 1-line Getting Here & Contact strip -->
+    <section class="f-container sec-contact-line" aria-label={t('festive.contactLabel')}>
+      <div class="contact-strip">
+        <span class="contact-strip-text">{t('festive.gettingHereText')}</span>
+        <div class="contact-strip-links">
+          <a href={getLocalizedPath('/getting-here/', currentLocale)} class="contact-gh-link">
+            {t('nav.gettingHere')} →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Sticky Bottom Summary Bar -->
+    <div
+      id="festiveMobileStickyBar"
+      class="festive-sticky-bar"
+      hidden
+      role="region"
+      aria-label={t('festive.estTitle')}
+      data-festive-sticky-bar
+    >
+      <div class="sticky-bar-info">
+        <div class="sticky-bar-top" data-sticky-summary-line></div>
+        <div class="sticky-bar-sub" data-sticky-estimate-line></div>
+      </div>
+      <a href="#festiveBookingBar" class="sticky-bar-cta" data-sticky-jump-book>
+        {t('festive.stickyContinue')}
+      </a>
     </div>
   </div>
+
+  <script>
+    import {
+      buildFestivePosNote,
+      calculateFestiveEstimates,
+      formatVndByLocale,
+      isVietnamAfterHours
+    } from '@/lib/festive-booking.mjs';
+
+    (function () {
+      const rootEl = document.querySelector('[data-festive-root]') as HTMLElement | null;
+      const bar = document.getElementById('festiveBookingBar');
+      const stickyBar = document.getElementById('festiveMobileStickyBar') as HTMLElement | null;
+      if (!bar || !rootEl) return;
+
+      const period = (window as any).__BAMBOO_FESTIVE_PERIOD || 'p1';
+      rootEl.setAttribute('data-period', period);
+      const qtyRows = document.querySelectorAll('[data-set-qty-row]');
+      const bookingSection = document.getElementById('festiveBookingSection');
+
+      // Current time in Asia/Ho_Chi_Minh (UTC+7)
+      const nowDate = new Date();
+      const vnDate = new Date(nowDate.getTime() + (nowDate.getTimezoneOffset() + 7 * 60) * 60000);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const vnToday = `${vnDate.getFullYear()}-${pad(vnDate.getMonth() + 1)}-${pad(vnDate.getDate())}`;
+
+      // Period p2/p3 sync for evening cards + cancel pills
+      const eveningsGrid = document.querySelector('[data-festive-cards-grid]');
+      const chooseLabel = eveningsGrid?.getAttribute('data-choose-label') || 'Choose this evening';
+      const chosenLabel = eveningsGrid?.getAttribute('data-chosen-label') || 'Selected';
+      const endedLabel = eveningsGrid?.getAttribute('data-ended-label') || 'Ended';
+      const eveningCards = Array.from(document.querySelectorAll('[data-evening-card]')) as HTMLElement[];
+
+      eveningCards.forEach((card) => {
+        const evDate = card.getAttribute('data-evening-card') || '';
+        const isXmas = card.getAttribute('data-is-xmas') === 'true';
+        const ended = period === 'p3' || (period === 'p2' && isXmas) || Boolean(evDate && evDate < vnToday);
+        const btn = card.querySelector('[data-choose-evening-btn]') as HTMLButtonElement | null;
+        if (ended) {
+          card.classList.add('is-ended');
+          if (btn) {
+            btn.disabled = true;
+            btn.setAttribute('aria-disabled', 'true');
+            btn.textContent = endedLabel;
+          }
+        }
+      });
+
+      if (period === 'p2') {
+        document.querySelectorAll('[data-cancel-xmas]').forEach((el) => {
+          (el as HTMLElement).hidden = true;
+        });
+      }
+
+      if (period === 'p3') {
+        bar.hidden = true;
+        if (bookingSection) bookingSection.hidden = true;
+        qtyRows.forEach((r) => ((r as HTMLElement).hidden = true));
+        if (stickyBar) stickyBar.hidden = true;
+        document.body.classList.remove('festive-sticky-active');
+        return;
+      }
+
+      bar.hidden = false;
+      if (bookingSection) bookingSection.hidden = false;
+      qtyRows.forEach((r) => ((r as HTMLElement).hidden = false));
+
+      const pageLang = bar.getAttribute('data-lang') || 'en';
+      const apiBase = (bar.getAttribute('data-api-base') || '').trim();
+
+      const eveningBtns = Array.from(bar.querySelectorAll('[data-evening-option]')) as HTMLButtonElement[];
+      eveningBtns.forEach((btn) => {
+        const evDate = btn.getAttribute('data-evening-date') || '';
+        const isXmas = btn.getAttribute('data-is-xmas') === 'true';
+        const hideByPeriod = period === 'p2' && isXmas;
+        const hideByPast = Boolean(evDate && evDate < vnToday);
+        btn.hidden = hideByPeriod || hideByPast;
+      });
+
+      let selectedEveningDate = '';
+      let selectedEveningLabel = '';
+      let selectedShortDate = '';
+      let adults = 2;
+      let kids = 0;
+      let bookingBarInView = false;
+
+      const setCards = Array.from(document.querySelectorAll('[data-set-card]'));
+      const setState = setCards.map((card) => ({
+        card: card as HTMLElement,
+        id: card.getAttribute('data-set-id') || '',
+        no: card.getAttribute('data-set-no') || '',
+        title: card.getAttribute('data-set-title') || '',
+        enTitle: card.getAttribute('data-set-en-title') || '',
+        priceVnd: parseInt(card.getAttribute('data-set-price-vnd') || '0', 10) || 0,
+        minGuests: parseInt(card.getAttribute('data-min-guests') || '1', 10) || 1,
+        stepZero: parseInt(card.getAttribute('data-step-zero') || '1', 10) || 1,
+        maxGuests: parseInt(card.getAttribute('data-max-guests') || '30', 10) || 30,
+        qty: 0,
+        valEl: card.querySelector('[data-qty-val]')
+      }));
+
+      // Detail drawers on set cards
+      setState.forEach((s) => {
+        const dBtn = s.card.querySelector('[data-set-detail-toggle]') as HTMLButtonElement | null;
+        const drawer = s.card.querySelector('[data-set-details-drawer]') as HTMLElement | null;
+        if (dBtn && drawer) {
+          dBtn.addEventListener('click', () => {
+            const opening = drawer.hidden;
+            drawer.hidden = !opening;
+            dBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+          });
+        }
+      });
+
+      const adultsValEl = bar.querySelector('[data-adults-val]');
+      const kidsValEl = bar.querySelector('[data-kids-val]');
+      const mobSummaryTopEl = bar.querySelector('[data-mob-summary-top]');
+      const mobSummarySetsEl = bar.querySelector('[data-mob-summary-sets]');
+      const eveningPickerField = bar.querySelector('.bar-field-evening') as HTMLElement | null;
+      const hintEl = bar.querySelector('[data-pick-evening-hint]') as HTMLElement | null;
+      const sendBtn = bar.querySelector('[data-booking-send-wa]') as HTMLAnchorElement | null;
+
+      // Aside Estimates DOM
+      const estEveningEl = bar.querySelector('[data-est-evening-val]');
+      const estGuestsEl = bar.querySelector('[data-est-guests-val]');
+      const estAreaEl = bar.querySelector('[data-est-area-val]');
+      const estTimeEl = bar.querySelector('[data-est-time-val]');
+      const estSetsListEl = bar.querySelector('[data-est-sets-list]') as HTMLElement | null;
+      const estFoodRow = bar.querySelector('[data-est-food-row]') as HTMLElement | null;
+      const estFoodVal = bar.querySelector('[data-est-food-val]');
+      const estDepositLabel = bar.querySelector('[data-est-deposit-label]');
+      const estDepositVal = bar.querySelector('[data-est-deposit-val]');
+
+      // Sticky bar DOM
+      const stickySummaryLine = stickyBar?.querySelector('[data-sticky-summary-line]');
+      const stickyEstimateLine = stickyBar?.querySelector('[data-sticky-estimate-line]');
+      const stickyJumpBtn = stickyBar?.querySelector('[data-sticky-jump-book]') as HTMLAnchorElement | null;
+
+      // Inline web form DOM
+      const webForm = bar.querySelector('#festiveWebForm') as HTMLFormElement | null;
+      const webSubmitBtn = bar.querySelector('[data-festive-web-submit]') as HTMLButtonElement | null;
+      const errBanner = bar.querySelector('[data-festive-form-error]') as HTMLElement | null;
+      const errBannerMsg = bar.querySelector('[data-festive-error-msg]');
+      const errWaBtn = bar.querySelector('[data-festive-error-wa]') as HTMLAnchorElement | null;
+      const nameInput = bar.querySelector('#festive-name') as HTMLInputElement | null;
+      const phoneInput = bar.querySelector('#festive-phone') as HTMLInputElement | null;
+      const areaSelect = bar.querySelector('#festive-area') as HTMLSelectElement | null;
+      const timeSelect = bar.querySelector('#festive-time') as HTMLSelectElement | null;
+      const errNameEl = bar.querySelector('[data-festive-err-name]') as HTMLElement | null;
+      const errPhoneEl = bar.querySelector('[data-festive-err-phone]') as HTMLElement | null;
+
+      // Success DOM
+      const successBox = bar.querySelector('[data-festive-web-success]') as HTMLElement | null;
+      const successCodeWrap = bar.querySelector('[data-festive-success-code-wrap]') as HTMLElement | null;
+      const successCodeEl = bar.querySelector('[data-festive-success-code]');
+      const successDepositVal = bar.querySelector('[data-festive-success-deposit-val]');
+      const successAfterHoursEl = bar.querySelector('[data-festive-after-hours]') as HTMLElement | null;
+
+      function buildMessage(eveningText: string) {
+        const hdrTpl = bar!.getAttribute('data-wa-header') || '';
+        const lineTplMany = bar!.getAttribute('data-wa-set-line') || '';
+        const lineTplOne = bar!.getAttribute('data-wa-set-line-one') || lineTplMany;
+        const noneText = bar!.getAttribute('data-wa-none') || '- not chosen yet';
+        const ftrTpl = bar!.getAttribute('data-wa-footer') || '';
+
+        const header = hdrTpl
+          .replace('{evening}', eveningText)
+          .replace('{adults}', String(adults))
+          .replace('{kids}', String(kids));
+
+        const chosen = setState.filter((s) => s.qty > 0);
+        const lines = chosen.length
+          ? chosen.map((s) => {
+              const lineTpl = s.qty === 1 ? lineTplOne : lineTplMany;
+              return lineTpl.replace('{name}', s.enTitle).replace('{count}', String(s.qty));
+            })
+          : [noneText];
+
+        return `${header}\n${lines.join('\n')}\n${ftrTpl}`;
+      }
+
+      function syncEveningSlots() {
+        if (!timeSelect) return;
+        const isTodaySelected = selectedEveningDate === vnToday;
+        const curH = vnDate.getHours();
+        const curM = vnDate.getMinutes();
+        let firstOpen: string | null = null;
+        let currentBlocked = false;
+        Array.from(timeSelect.options).forEach((opt) => {
+          const [sh, sm] = opt.value.split(':').map(Number);
+          const past = isTodaySelected && (sh < curH || (sh === curH && sm <= curM));
+          opt.disabled = past;
+          if (!past && !firstOpen) firstOpen = opt.value;
+          if (opt.selected && past) currentBlocked = true;
+        });
+        if (currentBlocked && firstOpen) {
+          timeSelect.value = firstOpen;
+        }
+      }
+
+      function syncStickyVisibility(hasSelection: boolean) {
+        if (!stickyBar) return;
+        const isMobile = window.matchMedia('(max-width: 959px)').matches;
+        const shouldShow = isMobile && hasSelection && !bookingBarInView;
+        stickyBar.hidden = !shouldShow;
+        document.body.classList.toggle('festive-sticky-active', shouldShow);
+      }
+
+      function render() {
+        setState.forEach((s) => {
+          if (s.valEl) s.valEl.textContent = String(s.qty);
+          s.card.classList.toggle('is-chosen', s.qty > 0);
+        });
+        if (adultsValEl) adultsValEl.textContent = String(adults);
+        if (kidsValEl) kidsValEl.textContent = String(kids);
+
+        eveningCards.forEach((card) => {
+          const cDate = card.getAttribute('data-evening-card') || '';
+          const btn = card.querySelector('[data-choose-evening-btn]') as HTMLButtonElement | null;
+          if (card.classList.contains('is-ended')) return;
+          const isMatch = Boolean(selectedEveningDate && cDate === selectedEveningDate);
+          card.classList.toggle('is-selected', isMatch);
+          if (btn) btn.textContent = isMatch ? chosenLabel : chooseLabel;
+        });
+
+        eveningBtns.forEach((btn) => {
+          const bDate = btn.getAttribute('data-evening-date') || '';
+          const isMatch = Boolean(selectedEveningDate && bDate === selectedEveningDate);
+          btn.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+          btn.classList.toggle('is-selected', isMatch);
+        });
+
+        const chosen = setState.filter((s) => s.qty > 0);
+        const waEveningUnchosen = bar!.getAttribute('data-wa-evening-unchosen') || '(not chosen yet)';
+        const displayEvening = selectedEveningLabel || waEveningUnchosen;
+        const guestsTpl = bar!.getAttribute('data-guests-tpl') || '{adults} adults · {kids} kids';
+        const guestsText = guestsTpl.replace('{adults}', String(adults)).replace('{kids}', String(kids));
+
+        if (estEveningEl) estEveningEl.textContent = displayEvening;
+        if (estGuestsEl) estGuestsEl.textContent = guestsText;
+        if (estAreaEl && areaSelect) {
+          estAreaEl.textContent = areaSelect.options[areaSelect.selectedIndex]?.text || areaSelect.value;
+        }
+        if (estTimeEl && timeSelect) {
+          estTimeEl.textContent = timeSelect.value || '17:30';
+        }
+
+        if (mobSummaryTopEl) {
+          mobSummaryTopEl.textContent = `${displayEvening} · ${guestsText}`;
+        }
+        if (mobSummarySetsEl) {
+          mobSummarySetsEl.textContent = chosen.length
+            ? chosen.map((s) => `Set ${s.no} × ${s.qty}`).join(' · ')
+            : bar!.getAttribute('data-summary-none') || '';
+        }
+
+        // Populate set line-items inside dark Tạm tính aside
+        if (estSetsListEl) {
+          estSetsListEl.innerHTML = '';
+          chosen.forEach((s) => {
+            const row = document.createElement('div');
+            row.className = 'aside-set-row';
+            const left = document.createElement('span');
+            left.textContent = `${s.enTitle} × ${s.qty}`;
+            const right = document.createElement('span');
+            right.textContent = formatVndByLocale(s.priceVnd * s.qty, pageLang);
+            row.appendChild(left);
+            row.appendChild(right);
+            estSetsListEl.appendChild(row);
+          });
+        }
+
+        const est = calculateFestiveEstimates(chosen, adults);
+        const foodFormatted = est.hasSets ? formatVndByLocale(est.foodTotalVnd, pageLang) : '';
+        const depositFormatted = formatVndByLocale(est.depositTotalVnd, pageLang);
+
+        if (estFoodRow && estFoodVal) {
+          if (est.hasSets) {
+            estFoodVal.textContent = foodFormatted;
+            estFoodRow.hidden = false;
+          } else {
+            estFoodRow.hidden = true;
+          }
+        }
+        if (estDepositLabel) {
+          const depTpl = bar!.getAttribute('data-deposit-tpl') || 'Deposit {adults} adults × 500,000₫';
+          estDepositLabel.textContent = depTpl.replace('{adults}', String(adults));
+        }
+        if (estDepositVal) estDepositVal.textContent = depositFormatted;
+
+        const waUrl = `https://wa.me/84989259626?text=${encodeURIComponent(
+          buildMessage(selectedEveningLabel || waEveningUnchosen)
+        )}`;
+        if (sendBtn) sendBtn.setAttribute('href', waUrl);
+        if (errWaBtn) errWaBtn.setAttribute('href', waUrl);
+        if (selectedEveningLabel && hintEl) hintEl.hidden = true;
+
+        // Mobile Sticky Bottom Summary Bar
+        const totalSetsCount = chosen.reduce((acc, s) => acc + s.qty, 0);
+        const hasSelection = Boolean(selectedEveningDate || totalSetsCount > 0);
+        if (stickySummaryLine && stickyEstimateLine) {
+          const sTpl = bar!.getAttribute('data-sticky-tpl') || '{shortDate} · {totalGuests} guests';
+          const dateToken = selectedShortDate || waEveningUnchosen;
+          stickySummaryLine.textContent = sTpl
+            .replace('{shortDate}', dateToken)
+            .replace('{totalGuests}', String(adults + kids));
+          const prefix = bar!.getAttribute('data-sticky-prefix') || 'Est.';
+          stickyEstimateLine.textContent = est.hasSets
+            ? `${prefix} ${foodFormatted}`
+            : `${prefix} ${depositFormatted}`;
+        }
+        syncStickyVisibility(hasSelection);
+      }
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            bookingBarInView = entries.some((entry) => entry.isIntersecting);
+            const totalSetsCount = setState.reduce((acc, s) => acc + s.qty, 0);
+            syncStickyVisibility(Boolean(selectedEveningDate || totalSetsCount > 0));
+          },
+          { threshold: 0.05 }
+        );
+        obs.observe(bar);
+      }
+
+      window.addEventListener('resize', () => {
+        const totalSetsCount = setState.reduce((acc, s) => acc + s.qty, 0);
+        syncStickyVisibility(Boolean(selectedEveningDate || totalSetsCount > 0));
+      });
+
+      if (stickyJumpBtn) {
+        stickyJumpBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      function selectEvening(evDate: string, evLabel: string, shortDate: string, shouldScrollToBar: boolean) {
+        selectedEveningDate = evDate;
+        selectedEveningLabel = evLabel;
+        selectedShortDate = shortDate;
+        syncEveningSlots();
+        render();
+        if (shouldScrollToBar) {
+          bar!.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      eveningCards.forEach((card) => {
+        const btn = card.querySelector('[data-choose-evening-btn]') as HTMLButtonElement | null;
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+          if (card.classList.contains('is-ended') || btn.disabled) return;
+          const evDate = card.getAttribute('data-evening-card') || '';
+          const evLabel = card.getAttribute('data-evening-label') || '';
+          const shortDate = card.getAttribute('data-short-date') || '';
+          selectEvening(evDate, evLabel, shortDate, true);
+        });
+      });
+
+      eveningBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const evDate = btn.getAttribute('data-evening-date') || '';
+          const evLabel = btn.getAttribute('data-evening-label') || '';
+          const shortDate = btn.getAttribute('data-short-date') || '';
+          selectEvening(evDate, evLabel, shortDate, false);
+        });
+      });
+
+      setState.forEach((s) => {
+        const onMinus = () => {
+          if (s.qty <= 0) return;
+          if (s.qty <= s.minGuests) s.qty = 0;
+          else s.qty -= 1;
+          render();
+        };
+        const onPlus = () => {
+          if (s.qty === 0) s.qty = s.stepZero;
+          else if (s.qty < s.maxGuests) s.qty += 1;
+          render();
+        };
+        s.card.querySelector('[data-qty-minus]')?.addEventListener('click', onMinus);
+        s.card.querySelector('[data-qty-plus]')?.addEventListener('click', onPlus);
+      });
+
+      bar.querySelector('[data-adults-minus]')?.addEventListener('click', () => { if (adults > 1) { adults--; render(); } });
+      bar.querySelector('[data-adults-plus]')?.addEventListener('click', () => { if (adults < 30) { adults++; render(); } });
+      bar.querySelector('[data-kids-minus]')?.addEventListener('click', () => { if (kids > 0) { kids--; render(); } });
+      bar.querySelector('[data-kids-plus]')?.addEventListener('click', () => { if (kids < 20) { kids++; render(); } });
+      areaSelect?.addEventListener('change', render);
+      timeSelect?.addEventListener('change', render);
+
+      if (webForm) {
+        webForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (errBanner) errBanner.hidden = true;
+          if (errNameEl) errNameEl.hidden = true;
+          if (errPhoneEl) errPhoneEl.hidden = true;
+          nameInput?.classList.remove('is-invalid');
+          phoneInput?.classList.remove('is-invalid');
+
+          if (!selectedEveningDate) {
+            if (hintEl) hintEl.hidden = false;
+            (eveningPickerField || hintEl || bar).scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
+
+          const fd = new FormData(webForm);
+          const name = String(fd.get('name') || '').trim();
+          const phone = String(fd.get('phone') || '').trim();
+          const area = String(fd.get('area') || 'sand').trim();
+          const time = String(fd.get('time') || '17:30').trim();
+          const email = String(fd.get('email') || '').trim();
+          const guestNote = String(fd.get('note') || '').trim();
+          const website = String(fd.get('website') || '').trim();
+
+          let firstBad: HTMLElement | null = null;
+          if (!name || name.length < 2) {
+            nameInput?.classList.add('is-invalid');
+            if (errNameEl) errNameEl.hidden = false;
+            firstBad = firstBad || nameInput;
+          }
+          const phoneDigits = phone.replace(/\D/g, '');
+          if (!phone || phoneDigits.length < 8) {
+            phoneInput?.classList.add('is-invalid');
+            if (errPhoneEl) errPhoneEl.hidden = false;
+            firstBad = firstBad || phoneInput;
+          }
+          if (firstBad) {
+            firstBad.focus();
+            return;
+          }
+
+          const ctaLabel = bar.getAttribute('data-cta-submit') || 'Send booking request';
+          const submittingLabel = bar.getAttribute('data-cta-submitting') || 'Sending...';
+          const fallbackErr = bar.getAttribute('data-err-generic') || 'Could not send request.';
+
+          if (!apiBase) {
+            if (errBannerMsg) errBannerMsg.textContent = fallbackErr;
+            if (errBanner) errBanner.hidden = false;
+            return;
+          }
+
+          const chosen = setState.filter((s) => s.qty > 0);
+          const totalGuests = adults + kids;
+          const posNote = buildFestivePosNote({
+            date: selectedEveningDate,
+            adults,
+            kids,
+            chosenSets: chosen,
+            lang: pageLang,
+            guestNote
+          });
+
+          if (webSubmitBtn) {
+            webSubmitBtn.disabled = true;
+            webSubmitBtn.textContent = submittingLabel;
+          }
+          webForm.setAttribute('aria-busy', 'true');
+
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+
+          try {
+            const res = await fetch(`${apiBase}/reservation`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                name,
+                phone,
+                email,
+                date: selectedEveningDate,
+                time,
+                guests: totalGuests,
+                adults,
+                kids,
+                area,
+                note: posNote,
+                website,
+                lang: pageLang
+              }),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            const data = await res.json();
+
+            if (!res.ok || !data?.ok) {
+              if (errBannerMsg) errBannerMsg.textContent = data?.message ? String(data.message) : fallbackErr;
+              if (errBanner) errBanner.hidden = false;
+              errBanner?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              return;
+            }
+
+            const rawCode = String(data.code || data.reservation?.code || '').trim();
+            if (successCodeWrap && successCodeEl) {
+              if (rawCode) {
+                successCodeEl.textContent = rawCode.startsWith('#') ? rawCode : `#${rawCode}`;
+                successCodeWrap.hidden = false;
+              } else {
+                successCodeWrap.hidden = true;
+              }
+            }
+
+            const apiDeposit = Number(data.deposit_amount);
+            const depositToShow =
+              Number.isFinite(apiDeposit) && apiDeposit > 0
+                ? apiDeposit
+                : calculateFestiveEstimates(chosen, adults).depositTotalVnd;
+            if (successDepositVal) {
+              successDepositVal.textContent = formatVndByLocale(depositToShow, pageLang);
+            }
+
+            if (successAfterHoursEl) {
+              successAfterHoursEl.hidden = !isVietnamAfterHours();
+            }
+
+            webForm.hidden = true;
+            if (successBox) {
+              successBox.hidden = false;
+              successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          } catch (_err) {
+            clearTimeout(timer);
+            if (errBannerMsg) errBannerMsg.textContent = fallbackErr;
+            if (errBanner) errBanner.hidden = false;
+            errBanner?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } finally {
+            webForm.setAttribute('aria-busy', 'false');
+            if (webSubmitBtn) {
+              webSubmitBtn.disabled = false;
+              webSubmitBtn.textContent = ctaLabel;
+            }
+          }
+        });
+      }
+
+      render();
+    })();
+  </script>
 </BaseLayout>
 
 <style>
   .festive-page {
-    background: var(--bg);
-    color: var(--ink);
+    background: var(--f-cream);
+    color: var(--f-ink);
+    font-family: var(--f-sans);
+    padding-bottom: 0;
   }
 
-  /* Hero */
+  .f-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px;
+    box-sizing: border-box;
+  }
+
+  .f-sec-title {
+    margin: 0;
+    font-family: var(--f-serif);
+    font-weight: 600;
+    font-size: 44px;
+    line-height: 1.1;
+    color: var(--f-forest);
+  }
+
+  .desk-only {
+    display: block;
+  }
+  .mob-only {
+    display: none;
+  }
+  span.desk-only {
+    display: inline;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* 1. HERO: Desktop 620px left-scrim; Mobile ~560px bottom-scrim */
   .festive-hero {
-    background: var(--teal-dk);
+    position: relative;
+    min-height: 620px;
+    display: flex;
+    align-items: flex-end;
+    background: var(--f-forest);
     color: #FFFFFF;
-    padding: 48px 0 44px;
+    overflow: hidden;
   }
 
-  .festive-hero-grid {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    gap: 36px;
-    align-items: center;
+  .festive-hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .festive-hero-pic,
+  .festive-hero-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .festive-hero-img {
+    object-fit: cover;
+    object-position: 60% 55%;
+  }
+
+  .festive-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(10, 30, 18, 0.82) 0%,
+      rgba(10, 30, 18, 0.45) 45%,
+      rgba(10, 30, 18, 0) 75%
+    );
+  }
+
+  .festive-hero-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding-bottom: 72px;
+    padding-top: 40px;
   }
 
   .festive-hero-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    color: #FFFFFF;
+  }
+
+  .festive-kicker {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--f-gold);
+    max-width: none;
   }
 
   .festive-title {
-    font-family: var(--font-display);
-    font-size: clamp(30px, 4.5vw, 52px);
+    font-family: var(--f-serif);
     font-weight: 600;
-    line-height: 1.12;
-    margin: 0;
+    font-size: clamp(44px, 5.2vw, 76px);
+    line-height: 1.02;
+    margin: 16px 0 18px;
+    max-width: 720px;
     color: #FFFFFF;
+  }
+
+  .festive-title-em {
+    font-style: italic;
+    font-weight: 400;
   }
 
   .festive-subtitle {
-    font-size: clamp(16px, 2.2vw, 19px);
-    line-height: 1.5;
-    color: #CFE7E4;
-    margin: 0;
+    font-family: var(--f-serif);
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.35;
+    margin: 0 0 22px;
+    max-width: 620px;
+    color: rgba(255, 255, 255, 0.96);
   }
 
-  .festive-dates-list {
+  .hero-meta-desk {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border-left: 3px solid var(--wood);
-    padding-left: 14px;
+    gap: 28px;
+    flex-wrap: wrap;
+    font-size: 16px;
+    margin-bottom: 28px;
+    color: #FFFFFF;
   }
 
-  .festive-date-line {
-    font-size: 15px;
-    line-height: 1.45;
+  .hero-meta-item {
+    white-space: nowrap;
+  }
+
+  .hero-meta-gold {
+    color: var(--f-gold);
+    font-weight: 600;
+  }
+
+  .hero-meta-white {
     color: #FFFFFF;
-    font-weight: 500;
-    margin: 0;
-    max-width: none;
+    font-weight: 600;
+  }
+
+  .hero-meta-mob {
+    display: none;
   }
 
   .festive-hero-actions {
-    margin-top: 6px;
-  }
-
-  .festive-hero-actions[hidden] {
-    display: none !important;
-  }
-
-  .festive-cta-btn {
-    background: var(--teal) !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    min-height: 48px;
-    padding: 12px 26px;
-    font-size: 16px;
-  }
-
-  .festive-cta-btn:hover,
-  .festive-cta-btn:focus-visible {
-    background: #0F8484 !important;
-  }
-
-  .festive-hero-media {
-    border-radius: var(--radius-card, 16px);
-    overflow: hidden;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-  }
-
-  .festive-hero-photo {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    display: block;
-  }
-
-  /* Main content */
-  .festive-content {
-    padding-top: 48px;
-    padding-bottom: 72px;
     display: flex;
-    flex-direction: column;
-    gap: 52px;
-  }
-
-  .section-heading {
-    font-family: var(--font-display);
-    font-size: clamp(24px, 3.2vw, 34px);
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--teal-dk);
-    margin: 0 0 16px;
-  }
-
-  /* Period 3 final banner */
-  .festive-final-banner {
-    background: var(--foam);
-    border: 1.5px solid var(--teal);
-    border-radius: var(--radius-card);
-    padding: 24px;
-    text-align: center;
-  }
-
-  .festive-final-banner[hidden] {
-    display: none !important;
-  }
-
-  .festive-final-text {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--teal-dk);
-    margin: 0 auto;
-  }
-
-  /* Programme cards */
-  .festive-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
-    align-items: stretch;
-  }
-
-  .festive-cards-grid[data-period="p2"] [data-card-ny] {
-    order: -1;
-  }
-
-  .programme-card {
-    background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .programme-photo-wrap {
-    width: 100%;
-    overflow: hidden;
-    background: var(--foam);
-  }
-
-  .programme-photo {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    display: block;
-  }
-
-  .programme-body {
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    flex: 1;
-  }
-
-  .programme-head-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 20px;
+    align-items: center;
     flex-wrap: wrap;
   }
 
-  .programme-title {
-    font-family: var(--font-display);
-    font-size: 24px;
-    font-weight: 600;
-    line-height: 1.25;
-    color: var(--teal-dk);
-    margin: 0;
-  }
-
-  .ended-badge {
+  .festive-hero-primary {
     display: inline-flex;
     align-items: center;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--wood-lt, #EFE2CC);
-    color: var(--ink, #1C2B2B);
-    font-size: 13px;
+    justify-content: center;
+    min-height: 54px;
+    background: var(--f-gold);
+    color: var(--f-forest);
+    text-decoration: none;
+    padding: 15px 30px;
+    border-radius: 28px;
     font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .ended-badge[hidden] {
-    display: none !important;
-  }
-
-  .programme-intro {
-    font-size: 15.5px;
-    line-height: 1.6;
-    color: var(--ink);
-    margin: 0;
-  }
-
-  .programme-timeline {
-    list-style: none;
-    padding: 0;
-    margin: 4px 0 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-  }
-
-  .programme-timeline li {
-    font-size: 14.5px;
-    line-height: 1.5;
-    color: var(--ink);
-    padding-left: 16px;
-    position: relative;
-  }
-
-  .programme-timeline li::before {
-    content: "•";
-    color: var(--teal);
-    font-weight: 700;
-    position: absolute;
-    left: 0;
-  }
-
-  .programme-cta-wrap {
-    margin-top: auto;
-    padding-top: 8px;
-  }
-
-  .programme-cta-wrap[hidden] {
-    display: none !important;
-  }
-
-  .programme-card .festive-cta-btn {
-    border: none;
-  }
-
-  /* Set menus */
-  .sets-header-grid {
-    display: grid;
-    grid-template-columns: 1.3fr 1fr;
-    gap: 28px;
-    align-items: center;
-    margin-bottom: 24px;
-  }
-
-  .sets-intro {
-    font-size: 16px;
-    line-height: 1.6;
-    color: var(--ink);
-    margin: 0;
-  }
-
-  .sets-feature-photo-wrap {
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    border: 1px solid var(--line);
-  }
-
-  .sets-feature-photo {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    display: block;
-  }
-
-  .sets-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-  }
-
-  .set-card {
-    background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .set-card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 10px;
-  }
-
-  .set-card-title {
-    font-family: var(--font-display);
-    font-size: 19px;
-    font-weight: 600;
-    color: var(--teal-dk);
-    margin: 0;
-  }
-
-  .set-card-price {
     font-size: 17px;
-    font-weight: 700;
-    color: var(--teal);
-    white-space: nowrap;
+    line-height: 1.2;
+    box-sizing: border-box;
   }
 
-  .set-card-desc {
-    font-size: 15px;
-    line-height: 1.55;
-    color: var(--ink);
-    margin: 0;
-  }
-
-  .kids-note {
-    margin-top: 16px;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  /* Booking, Deposit & Cancellation */
-  .booking-copy-card {
+  .festive-hero-primary:hover,
+  .festive-hero-primary:focus-visible {
     background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    color: var(--f-forest);
   }
 
-  .booking-p {
-    font-size: 15.5px;
-    line-height: 1.6;
-    color: var(--ink);
-    margin: 0;
-    max-width: none;
-  }
-
-  .cancel-heading {
-    font-family: var(--font-display);
-    font-size: 19px;
-    font-weight: 600;
-    color: var(--teal-dk);
-    margin: 6px 0 0;
-  }
-
-  .cancel-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-  }
-
-  .cancel-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 14.5px;
-  }
-
-  .cancel-table th,
-  .cancel-table td {
-    text-align: left;
-    padding: 12px 10px;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-    overflow-wrap: break-word;
-  }
-
-  .cancel-table thead th {
-    background: var(--foam);
-    color: var(--teal-dk);
-    font-weight: 600;
-  }
-
-  .cancel-table tbody th {
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  /* Contact */
-  .contact-box {
-    background: var(--foam);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    padding: 20px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .contact-line {
-    font-size: 15.5px;
-    line-height: 1.55;
-    color: var(--ink);
-    margin: 0;
-    max-width: none;
-  }
-
-  .contact-strong {
-    font-weight: 600;
-    color: var(--teal-dk);
-  }
-
-  .contact-wa-link,
-  .contact-gh-link {
-    display: inline-block;
-    padding: 4px 0;
-    min-height: 24px;
-    color: var(--teal-dk);
-    font-weight: 600;
+  .festive-hero-wa-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    color: #FFFFFF;
+    font-size: 16px;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  /* FAQ */
-  .faq-list {
+  .festive-hero-wa-link:hover,
+  .festive-hero-wa-link:focus-visible {
+    color: var(--f-gold);
+  }
+
+  .festive-final-banner {
+    margin: 32px 0 0;
+    background: var(--f-cream-dk);
+    border: 1px solid var(--f-line);
+    border-left: 4px solid var(--f-green);
+    border-radius: 16px;
+    padding: 20px 24px;
+  }
+
+  .festive-final-text {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--f-forest);
+  }
+
+  /* 2. FOUR EVENINGS */
+  .sec-evenings {
+    padding-top: 80px;
+    padding-bottom: 40px;
+  }
+
+  .evenings-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+
+  .evenings-sub {
+    margin: 0;
+    color: var(--f-muted);
+    font-size: 16px;
+  }
+
+  .evenings-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .evening-card {
+    background: #FFFFFF;
+    border: 1px solid var(--f-line);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .evening-card.is-selected {
+    border-width: 1.5px;
+    border-color: var(--f-forest);
+  }
+
+  .evening-card.is-ended {
+    opacity: 0.72;
+  }
+
+  .evening-kind-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .evening-kind {
+    font-size: 13px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--f-green);
+  }
+
+  .ended-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--f-muted);
+  }
+
+  .ended-badge:not([hidden])::before {
+    content: attr(data-ended-label);
+  }
+
+  .evening-day-num {
+    font-family: var(--f-serif);
+    font-size: 56px;
+    line-height: 1;
+    color: var(--f-forest);
+  }
+
+  .evening-month {
+    font-size: 20px;
+    margin-left: 6px;
+    font-weight: 400;
+  }
+
+  .evening-weekday {
+    font-size: 15px;
+    color: var(--f-ink);
+  }
+
+  .evening-note {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--f-muted);
+    min-height: 42px;
+  }
+
+  .evening-card-btn {
+    margin-top: auto;
+    min-height: 44px;
+    border: 1.5px solid var(--f-forest);
+    background: #FFFFFF;
+    color: var(--f-forest);
+    border-radius: 28px;
+    padding: 11px 16px;
+    font-family: var(--f-sans);
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .evening-card-btn:hover,
+  .evening-card-btn:focus-visible {
+    background: var(--f-cream);
+  }
+
+  .evening-card.is-selected .evening-card-btn {
+    background: var(--f-forest);
+    color: #FFFFFF;
+  }
+
+  .evening-card.is-ended .evening-card-btn {
+    border-color: var(--f-line);
+    color: var(--f-muted);
+    cursor: not-allowed;
+  }
+
+  /* 3. PROGRAMME PANEL (ONE dark-green box, 3 cols desktop) */
+  .sec-program {
+    padding-top: 24px;
+    padding-bottom: 64px;
+  }
+
+  .program-panel {
+    background: var(--f-forest);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 40px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .program-col {
+    min-width: 0;
+  }
+
+  .program-head-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .program-time {
+    font-family: var(--f-serif);
+    font-size: 30px;
+    line-height: 1.1;
+    color: var(--f-gold);
+    font-weight: 500;
+  }
+
+  .program-title {
+    font-weight: 600;
+    font-size: 16px;
+    color: #FFFFFF;
+  }
+
+  .program-desc {
+    margin: 0;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.5;
+  }
+
+  /* 4. SET MENUS (5 cols desktop / 96px horizontal mobile) */
+  .sec-sets {
+    padding-top: 16px;
+    padding-bottom: 64px;
+  }
+
+  .sets-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .sets-head-copy {
+    flex: 1 1 760px;
+    min-width: 0;
+  }
+
+  .sets-sub {
+    margin: 8px 0 0;
+    color: var(--f-muted);
+    font-size: 16px;
+    line-height: 1.5;
+    max-width: none;
+  }
+
+  .sets-all-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--f-forest);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .sets-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .set-card {
+    background: #FFFFFF;
+    border: 1.5px solid var(--f-line);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .set-card.is-chosen {
+    border-color: var(--f-forest);
+  }
+
+  .set-main-flex {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .set-photo-box {
+    position: relative;
+    width: 100%;
+    height: 150px;
+    background: var(--f-cream-dk);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .set-photo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .set-photo-tag {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(18, 61, 36, 0.85);
+    color: #FFFFFF;
+    line-height: 1.3;
+  }
+
+  .set-photo-fallback {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--f-muted);
+    text-align: center;
+  }
+
+  .set-card-content {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .set-no-kicker {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--f-muted);
+  }
+
+  .set-name {
+    margin: 0;
+    font-family: var(--f-serif);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--f-forest);
+    line-height: 1.15;
+  }
+
+  .set-price-line {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--f-price);
+    line-height: 1.2;
+  }
+
+  .set-price-unit {
+    font-size: 13px;
+    color: var(--f-muted);
+    font-weight: 400;
+  }
+
+  .set-dishes-short {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--f-ink);
+    flex: 1;
+  }
+
+  .set-portion {
+    margin: 0;
+    font-size: 13px;
+    color: var(--f-muted);
+    line-height: 1.35;
+  }
+
+  .set-card-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+
+  .set-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--f-cream-dk);
+    padding-top: 12px;
+    margin-top: 4px;
+    gap: 6px;
+  }
+
+  .qty-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid var(--f-forest);
+    background: #FFFFFF;
+    color: var(--f-forest);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .qty-btn-fill {
+    background: var(--f-forest);
+    color: #FFFFFF;
+    border-color: var(--f-forest);
+  }
+
+  .qty-btn-lg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .qty-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--f-ink);
+    white-space: nowrap;
+  }
+
+  .set-links-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .set-detail-btn {
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 500 13px var(--f-sans);
+    color: var(--f-forest);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .set-pdf-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 13px;
+    color: var(--f-forest);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+  }
+
+  .set-link-dot {
+    color: var(--f-muted);
+    font-size: 13px;
+  }
+
+  .set-details-drawer {
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--f-cream-dk);
+    background: var(--f-cream);
+  }
+
+  .set-details-dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .set-detail-item dt {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--f-muted);
+  }
+
+  .set-detail-item dd {
+    margin: 2px 0 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--f-ink);
+  }
+
+  /* 5. FULL-BLEED SAND BOOKING BAND */
+  .festive-booking-band {
+    background: var(--f-cream-dk);
+    padding: 72px 0;
+  }
+
+  .booking-cols {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 32px;
+    align-items: flex-start;
+  }
+
+  .booking-card-left {
+    flex: 1 1 560px;
+    min-width: 0;
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    box-sizing: border-box;
+  }
+
+  .booking-heading-desk {
+    font-family: var(--f-serif);
+    font-weight: 600;
+    font-size: 40px;
+    line-height: 1.1;
+    color: var(--f-forest);
+    margin: 0;
+  }
+
+  .step-label {
+    display: block;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--f-ink);
+    margin-bottom: 10px;
+  }
+
+  .evening-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .evening-chip {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1.5px solid var(--f-forest);
+    background: #FFFFFF;
+    color: var(--f-forest);
+    font-family: var(--f-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .evening-chip.is-selected {
+    background: var(--f-forest);
+    color: #FFFFFF;
+  }
+
+  .pick-evening-hint {
+    margin: 10px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--f-price);
+  }
+
+  .bar-counters-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .counter-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .counter-num {
+    font-size: 20px;
+    color: var(--f-ink);
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .festive-web-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .f-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .f-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .f-field .step-label {
+    margin-bottom: 8px;
+  }
+
+  .f-input,
+  .f-select {
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cbbd9f;
+    padding: 0 14px;
+    font: 16px var(--f-sans);
+    color: var(--f-ink);
+    background-color: #FFFFFF;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .f-select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 0 30px 0 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23123d24' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px 16px;
+    cursor: pointer;
+  }
+
+  .f-textarea {
+    height: 84px;
+    border-radius: 12px;
+    border: 1px solid #cbbd9f;
+    padding: 12px 14px;
+    font: 16px var(--f-sans);
+    color: var(--f-ink);
+    background: #FFFFFF;
+    resize: vertical;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .f-input.is-invalid {
+    border-color: #DC2626;
+  }
+
+  .festive-field-err {
+    margin-top: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #B91C1C;
+  }
+
+  .festive-web-error {
+    margin-bottom: 16px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .festive-web-error-msg {
+    margin: 0 0 10px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #991B1B;
+  }
+
+  .contact-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .contact-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 28px;
+    border: 1.5px solid var(--f-forest);
+    background: #FFFFFF;
+    color: var(--f-forest);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .festive-web-success {
+    background: var(--f-cream);
+    border: 1.5px solid var(--f-green);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .festive-success-title {
+    margin: 0 0 8px;
+    font-family: var(--f-serif);
+    font-size: 24px;
+    color: var(--f-forest);
+  }
+
+  .festive-success-code-line,
+  .festive-success-body,
+  .festive-success-deposit,
+  .festive-success-after-hours {
+    margin: 6px 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* RIGHT DARK STICKY ASIDE */
+  .booking-aside-dark {
+    flex: 0 0 388px;
+    min-width: 0;
+    position: sticky;
+    top: 24px;
+    background: var(--f-forest);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+  }
+
+  .aside-inner-green {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .aside-title {
+    font-family: var(--f-serif);
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 500;
+    color: #FFFFFF;
+  }
+
+  .aside-meta {
+    font-size: 15px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .aside-sets-section {
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+  }
+
+  .aside-sets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .aside-sets-list:empty {
+    display: none;
+  }
+
+  .aside-sets-section :global(.aside-set-row) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: #FFFFFF;
+  }
+
+  .aside-subtotal-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 17px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    padding-top: 10px;
+    color: #FFFFFF;
+  }
+
+  .aside-deposit-box {
+    background: rgba(243, 215, 156, 0.14);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    font-size: 15px;
+  }
+
+  .aside-deposit-num {
+    font-size: 22px;
+    color: var(--f-gold);
+    white-space: nowrap;
+  }
+
+  .aside-note {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.5;
+  }
+
+  .aside-actions {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
 
-  .faq-item {
+  .aside-btn-submit {
+    height: 54px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--f-gold);
+    color: var(--f-forest);
+    font-family: var(--f-sans);
+    font-weight: 600;
+    font-size: 17px;
+    cursor: pointer;
+  }
+
+  .aside-btn-submit:hover,
+  .aside-btn-submit:focus-visible {
     background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
+  }
+
+  .aside-btn-wa {
+    height: 54px;
+    border: 1.5px solid var(--f-gold);
+    border-radius: 28px;
+    background: transparent;
+    color: #FFFFFF;
+    font-family: var(--f-sans);
+    font-weight: 600;
+    font-size: 17px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .aside-btn-wa:hover,
+  .aside-btn-wa:focus-visible {
+    background: rgba(243, 215, 156, 0.14);
+  }
+
+  .aside-links {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 15px;
+  }
+
+  .aside-links a {
+    color: var(--f-gold);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* 6. BOTTOM TWO COLUMNS: DEPOSIT & CANCEL + FAQ */
+  .sec-bottom-grid {
+    padding-top: 72px;
+    padding-bottom: 36px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .bottom-heading {
+    font-family: var(--f-serif);
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 1.15;
+    color: var(--f-forest);
+    margin: 0 0 16px;
+  }
+
+  .deposit-lead {
+    margin: 0 0 16px;
+    line-height: 1.6;
+    font-size: 15.5px;
+    color: var(--f-ink);
+  }
+
+  .cancel-pills-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .cancel-pill {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--f-ink);
+  }
+
+  .faq-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .faq-pill {
+    background: #FFFFFF;
+    border-radius: 12px;
     overflow: hidden;
   }
 
-  .faq-item[open] {
-    border-color: var(--teal);
-  }
-
-  .faq-summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 16.5px;
-    color: var(--teal-dk);
+  .faq-pill-sum {
     list-style: none;
+    cursor: pointer;
+    padding: 14px 18px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--f-ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     min-height: 44px;
-    gap: 14px;
-    user-select: none;
+    box-sizing: border-box;
   }
 
-  .faq-summary::-webkit-details-marker {
+  .faq-pill-sum::-webkit-details-marker {
     display: none;
   }
 
-  .faq-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--teal-dk);
-    flex-shrink: 0;
+  .faq-chevron {
     transition: transform 0.2s ease;
+    color: var(--f-forest);
+    flex-shrink: 0;
   }
 
-  .faq-item[open] .faq-icon {
+  .faq-pill[open] .faq-chevron {
     transform: rotate(180deg);
   }
 
-  .faq-answer {
-    padding: 14px 20px 18px;
-    border-top: 1px solid var(--line);
+  .faq-pill-ans {
+    padding: 0 18px 14px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--f-muted);
   }
 
-  .faq-answer p {
-    font-size: 15.5px;
-    line-height: 1.6;
+  .faq-pill-ans p {
     margin: 0;
-    max-width: none;
   }
 
-  /* Bottom CTA */
-  .festive-bottom-cta {
+  /* Compact 1-line Getting Here & Contact strip */
+  .sec-contact-line {
+    padding-bottom: 48px;
+  }
+
+  .contact-strip {
+    background: #FFFFFF;
+    border: 1px solid var(--f-line);
+    border-radius: 12px;
+    padding: 12px 18px;
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--f-muted);
   }
 
-  .festive-bottom-cta[hidden] {
-    display: none !important;
+  .contact-strip-links {
+    display: flex;
+    gap: 16px;
+    align-items: center;
   }
 
-  .festive-bottom-cta .festive-cta-btn {
-    border: none;
+  .contact-gh-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--f-forest);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
   }
 
-  @media (max-width: 900px) {
-    .festive-hero-grid,
-    .sets-header-grid {
-      grid-template-columns: 1fr;
-      gap: 24px;
+  /* Tablet 768..1099px */
+  @media (max-width: 1099px) {
+    .sets-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qty-btn {
+      width: 44px;
+      height: 44px;
+    }
+    .booking-aside-dark {
+      flex: 0 0 340px;
+    }
+  }
+
+  /* Mobile Sticky Bottom Bar (<= 959px) */
+  .festive-sticky-bar {
+    display: none;
+  }
+
+  @media (max-width: 959px) {
+    .booking-cols {
+      flex-direction: column;
+      gap: 0;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 18px;
     }
 
-    .festive-cards-grid,
+    .booking-heading-mob {
+      display: block;
+      font-family: var(--f-serif);
+      font-weight: 600;
+      font-size: 30px;
+      color: var(--f-forest);
+      margin: 0 0 16px;
+    }
+
+    .booking-card-left {
+      flex: none;
+      width: 100%;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      gap: 16px;
+    }
+
+    .booking-aside-dark {
+      position: static;
+      flex: none;
+      width: 100%;
+      margin-top: 16px;
+      background: transparent;
+      color: var(--f-ink);
+      padding: 0;
+      border-radius: 0;
+      gap: 12px;
+    }
+
+    .aside-inner-green {
+      background: var(--f-forest);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 14px;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .aside-sets-list {
+      display: none;
+    }
+
+    .aside-sets-section {
+      border-top: 0;
+      padding-top: 0;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    .aside-subtotal-row {
+      border-top: 0;
+      padding-top: 0;
+      font-size: 14px;
+    }
+
+    .aside-deposit-box {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      font-size: 14px;
+    }
+
+    .aside-deposit-num {
+      font-size: 15px;
+    }
+
+    .aside-note {
+      font-size: 12px;
+    }
+
+    .aside-btn-submit {
+      height: 52px;
+      background: var(--f-forest);
+      color: #FFFFFF;
+      font-size: 16px;
+    }
+
+    .aside-btn-submit:hover,
+    .aside-btn-submit:focus-visible {
+      background: var(--f-green);
+    }
+
+    .aside-btn-wa {
+      height: 52px;
+      border: 1.5px solid var(--f-forest);
+      background: #FFFFFF;
+      color: var(--f-forest);
+      font-size: 16px;
+    }
+
+    .aside-links {
+      font-size: 14px;
+    }
+
+    .aside-links a {
+      color: var(--f-forest);
+    }
+
+    .festive-sticky-bar {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 950;
+      background: #FFFFFF;
+      border-top: 1px solid var(--f-line);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 -4px 16px rgba(18, 61, 36, 0.08);
+    }
+
+    .sticky-bar-info {
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--f-ink);
+    }
+
+    .sticky-bar-top {
+      font-weight: 700;
+      color: var(--f-forest);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sticky-bar-sub {
+      color: var(--f-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sticky-bar-cta {
+      flex-shrink: 0;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--f-forest);
+      color: #FFFFFF;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 28px;
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+  }
+
+  /* Mobile <= 767px exact mockup adaptation (total height <= 5,000px) */
+  @media (max-width: 767px) {
+    .desk-only,
+    span.desk-only {
+      display: none !important;
+    }
+
+    .mob-only {
+      display: block;
+    }
+
+    span.mob-only,
+    a.mob-only {
+      display: inline;
+    }
+
+    .f-container {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    .f-sec-title {
+      font-size: 30px;
+    }
+
+    /* 8. Mobile hero: height ~500px at 844, clamped on short WebKit 664 */
+    .festive-hero {
+      min-height: 410px;
+      height: clamp(410px, 62svh, 500px);
+    }
+
+    .festive-hero-img {
+      object-position: 62% 50%;
+    }
+
+    .festive-hero-scrim {
+      background: linear-gradient(
+        180deg,
+        rgba(10, 30, 18, 0) 25%,
+        rgba(10, 30, 18, 0.85) 78%
+      );
+    }
+
+    .festive-hero-inner {
+      padding: 0 20px 22px;
+    }
+
+    .festive-kicker {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+
+    .festive-title {
+      font-size: 42px;
+      line-height: 1.05;
+      margin: 8px 0 8px;
+    }
+
+    .festive-subtitle {
+      display: none;
+    }
+
+    .hero-meta-desk {
+      display: none;
+    }
+
+    .hero-meta-mob {
+      display: block;
+      font-size: 15px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      color: #FFFFFF;
+    }
+
+    .hero-mob-dates {
+      margin-bottom: 4px;
+    }
+
+    .festive-hero-actions {
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .festive-hero-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    .festive-hero-wa-link {
+      font-size: 15px;
+      min-height: 44px;
+      text-align: center;
+    }
+
+    /* 9. Mobile evenings 2x2 grid */
+    .sec-evenings {
+      padding-top: 12px;
+      padding-bottom: 8px;
+    }
+
+    .evenings-head {
+      margin-bottom: 10px;
+    }
+
+    .evenings-sub {
+      display: none;
+    }
+
+    .evenings-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .evening-card {
+      padding: 12px;
+      gap: 4px;
+    }
+
+    .evening-kind {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+    }
+
+    .evening-day-num {
+      font-size: 40px;
+    }
+
+    .evening-month {
+      font-size: 15px;
+      margin-left: 4px;
+    }
+
+    .evening-note {
+      font-size: 13px;
+      min-height: 28px;
+    }
+
+    .evening-card-btn {
+      height: 44px;
+      padding: 0 10px;
+      font-size: 14px;
+    }
+
+    /* 10. Mobile programme: 1 dark green block, 3 compact rows */
+    .sec-program {
+      padding-top: 4px;
+      padding-bottom: 12px;
+    }
+
+    .program-panel {
+      border-radius: 16px;
+      padding: 16px;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .program-head-inline {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+
+    .program-time {
+      font-size: 22px;
+    }
+
+    .program-title {
+      font-size: 15px;
+    }
+
+    .program-desc {
+      margin-top: 2px;
+      font-size: 13.5px;
+    }
+
+    /* 11. Mobile horizontal compact set cards (96x96 thumbnail left, details right) */
+    .sec-sets {
+      padding-top: 4px;
+      padding-bottom: 12px;
+    }
+
+    .sets-head {
+      margin-bottom: 10px;
+    }
+
+    .sets-sub {
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .sets-all-link {
+      font-size: 14px;
+      white-space: normal;
+      min-height: 24px;
+    }
+
     .sets-grid {
       grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .festive-hero {
-      padding: 32px 0 32px;
+      gap: 8px;
     }
 
-    .festive-content {
-      padding-top: 32px;
-      gap: 36px;
+    .set-main-flex {
+      flex-direction: row;
+      padding: 10px;
+      gap: 10px;
+      align-items: flex-start;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
     }
 
-    .programme-body,
-    .set-card,
-    .booking-copy-card,
-    .contact-box {
-      padding: 18px 16px;
+    .set-photo-box {
+      width: 96px;
+      height: 96px;
+      border-radius: 12px;
     }
 
-    .cancel-table {
+    .set-photo-tag {
+      font-size: 10px;
+      padding: 1px 4px;
+      left: 4px;
+      right: 4px;
+      bottom: 4px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .set-card-content {
+      padding: 0;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 0%;
+    }
+
+    .set-name {
+      font-size: 18px;
+    }
+
+    .set-price-line {
+      font-size: 15px;
+    }
+
+    .set-price-unit {
+      font-size: 12px;
+    }
+
+    .set-dishes-short {
+      font-size: 12.5px;
+      line-height: 1.35;
+      flex: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .set-card-footer {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 6px;
+      margin-top: 2px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .set-links-inline {
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .set-stepper {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0;
+      gap: 4px;
+      justify-content: flex-end;
+      margin-left: auto;
+      flex-shrink: 0;
+      max-width: 100%;
+    }
+
+    .set-stepper .qty-btn {
+      width: 40px;
+      height: 40px;
+      font-size: 18px;
+    }
+
+    .qty-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+    }
+
+    .qty-unit-desk {
+      display: none;
+    }
+
+    .set-detail-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 2px;
       font-size: 13px;
     }
 
-    .cancel-table th,
-    .cancel-table td {
-      padding: 10px 6px;
+    .set-pdf-inline {
+      min-height: 40px;
+      min-width: 0;
+      padding: 0 2px;
+      font-size: 13px;
     }
 
-    .festive-hero-actions .festive-cta-btn,
-    .programme-cta-wrap .festive-cta-btn,
-    .festive-bottom-cta .festive-cta-btn {
-      width: 100%;
+    .qty-val {
+      width: 24px;
+      min-width: 24px;
+      display: inline-block;
+      text-align: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--f-forest);
+    }
+
+    /* 12. Mobile booking section (compact <= 5,000px page budget) */
+    .festive-booking-band {
+      padding: 14px 0;
+    }
+
+    .booking-heading-mob {
+      margin-bottom: 8px;
+    }
+
+    .booking-cols {
+      padding: 14px;
+    }
+
+    .booking-card-left {
+      gap: 8px;
+    }
+
+    .booking-mob-summary {
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .mob-sum-top {
+      font-weight: 700;
+      color: var(--f-ink);
+    }
+
+    .mob-sum-sets {
+      color: var(--f-muted);
+    }
+
+    .bar-counters-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .counter-ctrl {
+      gap: 8px;
+    }
+
+    .f-two-col {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .f-two-col:first-of-type {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .festive-web-form {
+      gap: 8px;
+    }
+
+    .step-label {
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .f-input,
+    .f-select {
+      height: 44px;
+    }
+
+    .evening-chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .evening-chip {
+      min-height: 44px;
+      padding: 6px 8px;
+      font-size: 13px;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .f-textarea {
+      height: 46px;
+      padding: 10px 12px;
+    }
+
+    .booking-aside-dark {
+      margin-top: 10px;
+      gap: 8px;
+    }
+
+    .aside-inner-green {
+      padding: 12px;
+      gap: 6px;
+    }
+
+    .aside-actions {
+      gap: 8px;
+    }
+
+    .aside-btn-submit,
+    .aside-btn-wa {
+      height: 48px;
+    }
+
+    /* Bottom columns stacked cleanly on mobile */
+    .sec-bottom-grid {
+      padding-top: 14px;
+      padding-bottom: 8px;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .bottom-heading {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .deposit-lead {
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .cancel-pills-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .cancel-pill {
+      padding: 8px 10px;
+    }
+
+    .faq-stack {
+      gap: 5px;
+    }
+
+    .faq-pill-sum {
+      padding: 8px 12px;
+      font-size: 13.5px;
+      line-height: 1.25;
+    }
+
+    .sec-contact-line {
+      padding-bottom: 6px;
+    }
+
+    .contact-strip {
+      padding: 8px 12px;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .contact-gh-link {
+      min-height: 44px;
+    }
+  }
+
+  /* Extra-narrow phones (320px): keep 44x44 tap targets without squeezing utility row */
+  @media (max-width: 359px) {
+    .set-photo-box {
+      width: 78px;
+      height: 78px;
+    }
+
+    .set-card-footer {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+  }
+
+  /* Short viewports (390x664 iPhone 12 Safari URL bar, <= 700px tall): fit hero CTA above QuickActionBar */
+  @media (max-width: 767px) and (max-height: 700px) {
+    .festive-hero {
+      min-height: 410px;
+      height: calc(100svh - 190px);
+    }
+
+    .festive-hero-inner {
+      padding-bottom: 16px;
+    }
+
+    .festive-title {
+      font-size: 36px;
+      margin: 6px 0;
+    }
+
+    .hero-meta-mob {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .festive-hero-actions {
+      gap: 4px;
     }
   }
 </style>
