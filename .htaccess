@@ -15,6 +15,49 @@
 
     RewriteEngine On
 
+    # --- AG-014: new static site (files in /site/). Only the paths listed here go there;
+    # --- everything else (/t/, /pos, /admin, /bamboo/, /api/, /images/, /download/, ...)
+    # --- falls through to Laravel exactly as before.
+
+    # A1. Never expose the internal folder: external /site/... -> clean URL (301).
+    #     THE_REQUEST is the original request line, so internal rewrites below do not loop.
+    RewriteCond %{THE_REQUEST} \s/site/index\.html[\s?] [NC]
+    RewriteRule ^site/index\.html$ / [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/site/(.+/)index\.html[\s?] [NC]
+    RewriteRule ^site/(.+/)index\.html$ /$1 [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/site/
+    RewriteRule ^site/(.*)$ /$1 [R=301,L]
+
+    # A2. Old one-page URLs: /?lang=xx -> /xx/ ; /?lang=en -> /
+    RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$) [NC]
+    RewriteRule ^$ /? [R=301,L]
+    RewriteCond %{QUERY_STRING} (^|&)lang=(vi|fr|de|ru|ko|ja|zh)(&|$) [NC]
+    RewriteRule ^$ /%2/? [R=301,L]
+
+    # A3. Trailing slash ONLY for the new pages (never for app routes).
+    RewriteRule ^(menu|book|beach|family|getting-here|questions|privacy|festive-2026)$ /$1/ [R=301,L]
+    RewriteRule ^(vi|fr|de|ru|ko|ja|zh)$ /$1/ [R=301,L]
+    RewriteRule ^(vi|fr|de|ru|ko|ja|zh)/(menu|book|beach|family|getting-here|questions|privacy|festive-2026)$ /$1/$2/ [R=301,L]
+
+    # A4. Internal rewrites (URL in the browser does not change). GET/HEAD only, so any
+    #     old POST to "/" (old storefront booking) still reaches Laravel.
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^$ site/index.html [L]
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^(menu|book|beach|family|getting-here|questions|privacy|festive-2026)/$ site/$1/index.html [L]
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^(vi|fr|de|ru|ko|ja|zh)/$ site/$1/index.html [L]
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteRule ^(vi|fr|de|ru|ko|ja|zh)/(menu|book|beach|family|getting-here|questions|privacy|festive-2026)/$ site/$1/$2/index.html [L]
+    RewriteRule ^_astro/(.+)$ site/_astro/$1 [L]
+    RewriteRule ^brand/(.+)$ site/brand/$1 [L]
+    RewriteCond %{DOCUMENT_ROOT}/site/festive-2026/$1 -f
+    RewriteRule ^festive-2026/(.+)$ site/festive-2026/$1 [L]
+    RewriteRule ^robots\.txt$ site/robots.txt [L]
+    RewriteRule ^sitemap\.xml$ site/sitemap.xml [L]
+    RewriteRule ^build-meta\.json$ site/build-meta.json [L]
+    # --- end AG-014
+
     # Block direct access to sensitive files and internal directories
     RewriteRule ^(\.env|composer\.(json|lock)|artisan|bamboo_production\.sql)$ - [F,L,NC]
     RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests)(/|$) - [F,L,NC]
