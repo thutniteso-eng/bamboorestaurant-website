@@ -447,14 +447,11 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           timeSelect.value = firstValidSlot;
         }
 
-        // Festive dates: show festive notice + link, hide Email / 9am-9pm hint / free-no-deposit text
+        // Festive dates: show festive notice + link, hide 9am-9pm hint / free-no-deposit text (keep optional Email enabled)
         if (festiveNotice) festiveNotice.hidden = !festiveDay;
         if (timeHint) timeHint.hidden = festiveDay;
         if (freeNoDepEl) freeNoDepEl.hidden = festiveDay;
-        if (emailGroup) {
-          emailGroup.hidden = festiveDay;
-          if (festiveDay && emailInput) emailInput.value = '';
-        }
+        if (emailGroup) emailGroup.hidden = false;
 
         // Check rainy season notice
         if (isRainySeason(selectedDate)) {
@@ -546,7 +543,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         const festiveDay = isFestiveDate(date);
         const name = (formData.get('name') as string || '').trim();
         const phone = (formData.get('phone') as string || '').trim();
-        const email = festiveDay ? '' : (formData.get('email') as string || '').trim();
+        const email = (formData.get('email') as string || '').trim();
         const time = (formData.get('time') as string || '').trim();
         const guests = parseInt(formData.get('guests') as string, 10) || 2;
         const area = (formData.get('area') as string || 'sand').trim();

@@ -754,7 +754,8 @@ for (const vp of VIEWPORTS) {
         timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
         areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
         submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
-        emailHidden: !!document.querySelector('[data-field-group="email"]')?.hidden,
+        emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+        emailOptional: !document.querySelector('#booking-email')?.hasAttribute('required'),
         timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
         freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
         noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
@@ -770,7 +771,8 @@ for (const vp of VIEWPORTS) {
       !state.timeVisible ||
       !state.areaVisible ||
       !state.submitVisible ||
-      !state.emailHidden ||
+      !state.emailVisible ||
+      !state.emailOptional ||
       !state.timeHintHidden ||
       !state.freeNoDepHidden ||
       !state.noticeVisible ||
@@ -854,11 +856,14 @@ for (const vp of VIEWPORTS) {
       fail('festive-cart', cartCase.url, `Estimates mismatch: food=${estFoodActual}, dep=${estDepActual}`);
     }
 
-    const formState = await fPage.evaluate(() => ({
-      visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
-      hasEmail: !!document.querySelector('[data-festive-web-form] input[name="email"], [data-festive-web-form] input[type="email"]')
-    }));
-    if (!formState.visible || formState.hasEmail) {
+    const formState = await fPage.evaluate(() => {
+      const emailEl = document.querySelector('[data-festive-web-form] input[name="email"]');
+      return {
+        visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
+        hasOptionalEmail: !!emailEl && !emailEl.hasAttribute('required') && getComputedStyle(emailEl).display !== 'none'
+      };
+    });
+    if (!formState.visible || !formState.hasOptionalEmail) {
       fail('festive-cart', cartCase.url, `Web booking form check failed: ${JSON.stringify(formState)}`);
     }
 
