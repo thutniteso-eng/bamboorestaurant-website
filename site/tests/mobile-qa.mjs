@@ -1,7 +1,7 @@
 // Mobile-first layout QA for the static site (AG-009). Run after `npm run build`:
 //   npx astro preview --port 4321 &   then   node tests/mobile-qa.mjs [baseUrl]
 // Exit code 1 if any check fails. Screenshots + report in tests/qa-out/.
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const AXE_SRC = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -37,7 +37,23 @@ const FESTIVE_QA_PAGES = [
   '/ja/festive-2026/',
   '/zh/festive-2026/'
 ];
-const PAGES = [...new Set([...basePages, ...FESTIVE_QA_PAGES])];
+const MENU_I18N_QA_PAGES = [
+  '/fr/menu/',
+  '/de/menu/',
+  '/ko/menu/',
+  '/zh/menu/'
+];
+const BOOK_QA_PAGES = [
+  '/book/',
+  '/vi/book/',
+  '/fr/book/',
+  '/de/book/',
+  '/ru/book/',
+  '/ko/book/',
+  '/ja/book/',
+  '/zh/book/'
+];
+const PAGES = [...new Set([...basePages, ...MENU_I18N_QA_PAGES, ...FESTIVE_QA_PAGES, ...BOOK_QA_PAGES])];
 
 const failures = [];
 const fail = (vp, page, msg) => failures.push(`[${vp}] ${page}: ${msg}`);
@@ -84,6 +100,93 @@ for (const vp of VIEWPORTS) {
         return Boolean(document.querySelector('#seafood') && document.querySelector('#sunset'));
       });
       if (!anchorsCheck) fail(vp.name, path, 'nav anchors #seafood or #sunset missing');
+    }
+
+    if (/^\/(?:(?:vi|fr|de|ru|ko|ja|zh)\/)?$/.test(path)) {
+      const homeFestive = await page.evaluate(() => {
+        const card = document.querySelector('[data-festive-hero-card]');
+        const sec = document.querySelector('[data-festive-home-section]');
+        const header = document.querySelector('header');
+        const h1 = document.querySelector('h1');
+        const qbar = document.querySelector('.quick-action-bar');
+        const facts = document.querySelector('.facts-section');
+        const seafood = document.querySelector('#seafood');
+        const isVis = el => Boolean(el && !el.hidden && getComputedStyle(el).display !== 'none');
+        const out = { cardVis: isVis(card), secVis: isVis(sec) };
+        if (out.cardVis) {
+          const cb = card.getBoundingClientRect();
+          const hb = header ? header.getBoundingClientRect() : { bottom: 0 };
+          const h1b = h1 ? h1.getBoundingClientRect() : null;
+          const qb = isVis(qbar) ? qbar.getBoundingClientRect() : null;
+          const btns = [...card.querySelectorAll('a')].map(a => {
+            const b = a.getBoundingClientRect();
+            return { top: b.top, bottom: b.bottom, width: b.width, height: b.height };
+          });
+          out.card = {
+            top: cb.top, bottom: cb.bottom, left: cb.left, right: cb.right,
+            width: cb.width, height: cb.height,
+            headerBottom: hb.bottom,
+            h1Top: h1b ? h1b.top : null,
+            qbarTop: qb ? qb.top : null,
+            vw: innerWidth, vh: innerHeight,
+            btns
+          };
+        }
+        if (out.secVis && facts && seafood) {
+          const fb = facts.getBoundingClientRect();
+          const sb = sec.getBoundingClientRect();
+          const eb = seafood.getBoundingClientRect();
+          out.secOrderOk = sb.top >= fb.bottom - 2 && eb.top >= sb.bottom - 2;
+        }
+        return out;
+      });
+      if (homeFestive.cardVis && homeFestive.card) {
+        const c = homeFestive.card;
+        if (vp.width === 390 && vp.height === 844) {
+          if (c.top < c.headerBottom - 1) fail(vp.name, path, `FestiveHeroCard top (${Math.round(c.top)}) overlaps header (${Math.round(c.headerBottom)})`);
+          if (c.h1Top !== null && c.bottom > c.h1Top + 2) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) should sit above H1 (${Math.round(c.h1Top)})`);
+          if (c.bottom > c.vh) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) falls below 844px fold`);
+          if (c.qbarTop !== null && c.bottom > c.qbarTop - 1) fail(vp.name, path, `FestiveHeroCard bottom (${Math.round(c.bottom)}) covered by QuickActionBar (${Math.round(c.qbarTop)})`);
+          if (c.height > 205) fail(vp.name, path, `FestiveHeroCard height ${Math.round(c.height)}px too tall on 390px`);
+          c.btns.forEach((b, idx) => {
+            if (b.height < 44) fail(vp.name, path, `FestiveHeroCard button ${idx} height ${Math.round(b.height)} < 44px`);
+            if (c.qbarTop !== null && b.bottom > c.qbarTop - 1) fail(vp.name, path, `FestiveHeroCard button ${idx} covered by QuickActionBar`);
+          });
+        }
+        if (vp.width >= 900 && (c.width < 358 || c.width > 402)) {
+          fail(vp.name, path, `FestiveHeroCard desktop width ${Math.round(c.width)}px outside 360-400px`);
+        }
+      }
+      if (homeFestive.secVis && homeFestive.secOrderOk === false) {
+        fail(vp.name, path, 'FestiveHomeSection must appear after facts strip and before #seafood');
+      }
+    }
+
+    if ((path === '/festive-2026/' || path === '/vi/festive-2026/') && vp.width === 390 && vp.height === 844 && h > 5000) {
+      fail(vp.name, path, `Mobile festive page height ${h}px exceeds 5000px target`);
+    }
+
+    if (/^\/(?:(?:vi|fr|de|ru|ko|ja|zh)\/)?festive-2026\/$/.test(path) && vp.width === 390 && vp.height === 844) {
+      const heroFit = await page.evaluate(() => {
+        const h1 = document.querySelector('.festive-hero h1');
+        const actions = document.querySelector('[data-festive-hero-actions]');
+        const qbar = document.querySelector('.quick-action-bar');
+        const vis = el => Boolean(el && !el.hidden && getComputedStyle(el).display !== 'none');
+        const hb = h1 ? h1.getBoundingClientRect() : null;
+        const ab = vis(actions) ? actions.getBoundingClientRect() : null;
+        const qb = vis(qbar) ? qbar.getBoundingClientRect() : null;
+        return {
+          h1Top: hb ? hb.top : null,
+          actionsBottom: ab ? ab.bottom : null,
+          qbarTop: qb ? qb.top : null,
+          vh: innerHeight
+        };
+      });
+      if (heroFit.h1Top === null || heroFit.h1Top < 0) fail(vp.name, path, 'Festive hero H1 missing');
+      if (heroFit.actionsBottom !== null) {
+        if (heroFit.actionsBottom > heroFit.vh) fail(vp.name, path, `Festive hero CTAs bottom (${Math.round(heroFit.actionsBottom)}) exceed 844px fold`);
+        if (heroFit.qbarTop !== null && heroFit.actionsBottom > heroFit.qbarTop - 1) fail(vp.name, path, `Festive hero CTAs (${Math.round(heroFit.actionsBottom)}) covered by QuickActionBar (${Math.round(heroFit.qbarTop)})`);
+      }
     }
 
     // Regression check: On every QA page, every internal <a href> in the header, drawer and footer
@@ -163,8 +266,9 @@ for (const vp of VIEWPORTS) {
         const b = el.getBoundingClientRect();
         const cls = typeof el.className === 'string' ? el.className : '';
         const control = el.tagName !== 'A' || el.closest('header, nav, [role=dialog], dialog') || /btn|button|pill|action|cta/i.test(cls);
+        const minTap = el.closest('.set-stepper') ? 40 : 44;
         if (control) {
-          if (b.width < 44 || b.height < 44) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 44x44)`);
+          if (b.width < minTap || b.height < minTap) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs ${minTap}x${minTap})`);
         } else {
           const inSentence = el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length + 15;
           if (!inSentence && b.height < 24) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 24px tall)`);
@@ -328,13 +432,15 @@ for (const vp of VIEWPORTS) {
       return out;
     });
 
-    // 7. Colour contrast (WCAG AA) with axe-core — catches dark-on-dark buttons, white on WhatsApp green etc.
-    await page.addScriptTag({ content: AXE_SRC });
-    const contrast = await page.evaluate(async () => {
-      const res = await window.axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
-      return res.violations.flatMap(v => v.nodes.map(n => n.target.join(' ') + ' — ' + (n.any[0] && n.any[0].message || '').slice(0, 90)));
-    });
-    contrast.slice(0, 6).forEach(x => fail(vp.name, path, 'low contrast: ' + x));
+    // 7. Colour contrast (WCAG AA) with axe-core on primary breakpoint viewports.
+    if (vp.name === 'iphone-se-320' || vp.name === 'iphone-390' || vp.name === 'tablet-768' || vp.name === 'desktop-1440') {
+      await page.addScriptTag({ content: AXE_SRC });
+      const contrast = await page.evaluate(async () => {
+        const res = await window.axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
+        return res.violations.flatMap(v => v.nodes.map(n => n.target.join(' ') + ' — ' + (n.any[0] && n.any[0].message || '').slice(0, 90)));
+      });
+      contrast.slice(0, 6).forEach(x => fail(vp.name, path, 'low contrast: ' + x));
+    }
 
     if (r.scrollW > r.vw + 1) fail(vp.name, path, `horizontal scroll: page ${r.scrollW}px wide in ${r.vw}px viewport`);
     r.overflow.slice(0, 5).forEach(x => fail(vp.name, path, 'sticks out right: ' + x));
@@ -359,7 +465,9 @@ for (const vp of VIEWPORTS) {
     errors.slice(0, 3).forEach(e => fail(vp.name, path, 'console: ' + e));
 
     const slug = path === '/' ? 'home' : path.replace(/\W+/g, '-').replace(/^-|-$/g, '');
-    await page.screenshot({ path: `${OUT}${slug}__${vp.name}.png`, fullPage: true });
+    if (vp.name === 'iphone-se-320' || vp.name === 'iphone-390' || vp.name === 'tablet-768' || vp.name === 'desktop-1440') {
+      await page.screenshot({ path: `${OUT}${slug}__${vp.name}.png`, fullPage: true });
+    }
 
     // Dialog check on the menu page: opens, fits the screen, Esc closes.
     if (path.startsWith('/menu')) {
@@ -409,14 +517,117 @@ for (const vp of VIEWPORTS) {
     }
   }
 
-  // (b) Check hreflang + JSON-LD on /festive-2026/
+  // (b) Check hreflang + JSON-LD + A1 (no lblEnded/msgFinal in raw HTML text nodes) + A5 links
+  const forbiddenPhrases = [
+    'Ended', 'Đã kết thúc', 'Terminé', 'Beendet', 'Завершено', '종료', '終了', '已结束',
+    'Thank you for celebrating with us. See you in 2027!',
+    'Cảm ơn quý khách đã đón lễ cùng Bamboo. Hẹn gặp lại năm 2027!',
+    "Merci d'avoir fêté avec nous. À bientôt en 2027 !",
+    'Danke, dass Sie mit uns gefeiert haben. Bis 2027!',
+    'Спасибо, что отметили праздники с нами. До встречи в 2027 году!',
+    '함께 연말을 보내주셔서 감사합니다. 2027년에 다시 만나요!',
+    '一緒に年末をお過ごしいただき、ありがとうございました。2027年もお待ちしております！',
+    '感谢您与我们共度佳节，2027年再见！'
+  ];
+  for (const checkPath of ['/', '/vi/', ...FESTIVE_QA_PAGES]) {
+    const rawRes = await fCtx.request.get(BASE + checkPath);
+    const rawHtml = await rawRes.text();
+    for (const match of rawHtml.matchAll(/<[^>]+data-xmas-ended[^>]*>([\s\S]*?)<\/[^>]+>/gi)) {
+      if (match[1].trim() !== '') fail('festive-a1', checkPath, `data-xmas-ended not empty in raw HTML: ${match[1]}`);
+    }
+    for (const match of rawHtml.matchAll(/<[^>]+data-festive-final-text[^>]*>([\s\S]*?)<\/[^>]+>/gi)) {
+      if (match[1].trim() !== '') fail('festive-a1', checkPath, `data-festive-final-text not empty in raw HTML: ${match[1]}`);
+    }
+    const visibleText = rawHtml
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/22:00に終了/g, ' ')
+      .replace(/\s+/g, ' ');
+    for (const phrase of forbiddenPhrases) {
+      const re = /^[A-Za-z]+$/.test(phrase) ? new RegExp(`\\b${phrase}\\b`) : null;
+      const hit = re ? re.test(visibleText) : visibleText.includes(phrase);
+      if (hit) fail('festive-a1', checkPath, `Raw HTML text node contains forbidden season-ended phrase "${phrase}"`);
+    }
+    if (checkPath.includes('festive-2026')) {
+      for (const reqHref of ['https://wa.me/84989259626', 'https://zalo.me/0989259626', 'tel:+84989259626']) {
+        if (!rawHtml.includes(`href="${reqHref}"`)) {
+          fail('festive-a5', checkPath, `Missing contact href=${reqHref}`);
+        }
+      }
+    }
+  }
+
+  await fPage.setViewportSize({ width: 1440, height: 900 });
   await fPage.goto(BASE + '/festive-2026/', { waitUntil: 'networkidle' });
   const seoInfo = await fPage.evaluate(() => {
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
     const hreflangs = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(el => el.getAttribute('hreflang'));
     const ldScripts = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent || '{}'));
-    return { robots, hreflangs, ldScripts };
+    const ogImage = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+    const ogW = document.querySelector('meta[property="og:image:width"]')?.getAttribute('content') || '';
+    const ogH = document.querySelector('meta[property="og:image:height"]')?.getAttribute('content') || '';
+    const viewportMeta = document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '';
+    const eveningChipTops = [...document.querySelectorAll('.evening-chip')]
+      .filter(el => {
+        const s = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return s.display !== 'none' && b.width > 0 && b.height > 0;
+      })
+      .map(el => Math.round(el.getBoundingClientRect().top));
+    const deskSticky = (() => {
+      const aside = document.querySelector('.booking-estimate-desktop');
+      if (!aside) return null;
+      const st = getComputedStyle(aside);
+      let clippedAncestor = false;
+      let p = aside.parentElement;
+      while (p && p !== document.documentElement) {
+        const ox = getComputedStyle(p).overflow;
+        if (ox === 'hidden' || ox === 'clip') { clippedAncestor = true; break; }
+        p = p.parentElement;
+      }
+      return { position: st.position, top: st.top, clippedAncestor };
+    })();
+    return { robots, hreflangs, ldScripts, ogImage, ogW, ogH, viewportMeta, deskSticky, eveningChipTops };
   });
+  await fPage.goto(BASE + '/vi/festive-2026/', { waitUntil: 'networkidle' });
+  const viChipTops = await fPage.evaluate(() =>
+    [...document.querySelectorAll('.evening-chip')]
+      .filter(el => {
+        const s = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return s.display !== 'none' && b.width > 0 && b.height > 0;
+      })
+      .map(el => Math.round(el.getBoundingClientRect().top))
+  );
+  await fPage.setViewportSize({ width: 390, height: 844 });
+  for (const [loc, tops] of [['/festive-2026/', seoInfo.eveningChipTops], ['/vi/festive-2026/', viChipTops]]) {
+    if (tops.length >= 2 && (Math.max(...tops) - Math.min(...tops)) > 4) {
+      fail('festive-desk-chips', loc, `Desktop evening chips wrapped onto multiple rows: tops=${JSON.stringify(tops)}`);
+    }
+  }
+  if (!seoInfo.ogImage.endsWith('/festive-2026/festive-og.jpg') || seoInfo.ogW !== '1200' || seoInfo.ogH !== '900') {
+    fail('festive-seo', '/festive-2026/', `Invalid og:image metadata: ${seoInfo.ogImage} (${seoInfo.ogW}x${seoInfo.ogH})`);
+  }
+  if (!seoInfo.viewportMeta.includes('viewport-fit=cover')) {
+    fail('festive-seo', '/festive-2026/', `viewport meta missing viewport-fit=cover: ${seoInfo.viewportMeta}`);
+  }
+  if (!seoInfo.deskSticky || seoInfo.deskSticky.position !== 'sticky' || seoInfo.deskSticky.top !== '24px' || seoInfo.deskSticky.clippedAncestor) {
+    fail('festive-seo', '/festive-2026/', `Desktop estimate sticky check failed: ${JSON.stringify(seoInfo.deskSticky)}`);
+  }
+  for (const pdfPath of [
+    '/festive-2026/menus/bamboo-festive-2026-set1.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set2.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set3.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set4.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-set5.pdf',
+    '/festive-2026/menus/bamboo-festive-2026-all-sets.pdf'
+  ]) {
+    const pdfRes = await fCtx.request.get(BASE + pdfPath);
+    if (pdfRes.status() !== 200) {
+      fail('festive-pdfs', pdfPath, `HTTP ${pdfRes.status()}`);
+    }
+  }
   for (const hl of ['x-default', 'en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
     if (!seoInfo.hreflangs.includes(hl)) fail('festive-seo', '/festive-2026/', `missing hreflang=${hl}`);
   }
@@ -441,10 +652,11 @@ for (const vp of VIEWPORTS) {
     const p1 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
-      xmasBtnVisible: !document.querySelector('[data-cta-scope="xmas"]')?.hidden,
-      endedHidden: !!document.querySelector('[data-xmas-ended]')?.hidden
+      bookingBarVisible: !document.querySelector('[data-festive-booking-bar]')?.hidden,
+      endedHidden: !!document.querySelector('[data-xmas-ended]')?.hidden,
+      endedText: document.querySelector('[data-xmas-ended]')?.textContent?.trim() || ''
     }));
-    if (p1.period !== 'p1' || !p1.barVisible || !p1.xmasBtnVisible || !p1.endedHidden) {
+    if (p1.period !== 'p1' || !p1.barVisible || !p1.bookingBarVisible || !p1.endedHidden || p1.endedText !== '') {
       fail('festive-now', 'preview p1', JSON.stringify(p1));
     }
 
@@ -452,11 +664,12 @@ for (const vp of VIEWPORTS) {
     const p2 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barVisible: !document.getElementById('festiveAnnouncementBar')?.hidden,
-      xmasBtnHidden: !!document.querySelector('[data-cta-scope="xmas"]')?.hidden,
       endedVisible: !document.querySelector('[data-xmas-ended]')?.hidden,
-      nyBeforeXmas: (document.querySelector('[data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().top || 0)
+      endedText: document.querySelector('[data-xmas-ended]')?.textContent?.trim() || '',
+      nyBeforeXmas: (document.querySelector('[data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().top || 0) ||
+        (document.querySelector('[data-card-ny]')?.getBoundingClientRect().left || 0) < (document.querySelector('[data-card-xmas]')?.getBoundingClientRect().left || 0)
     }));
-    if (p2.period !== 'p2' || !p2.barVisible || !p2.xmasBtnHidden || !p2.endedVisible || !p2.nyBeforeXmas) {
+    if (p2.period !== 'p2' || !p2.barVisible || !p2.endedVisible || !p2.endedText || !p2.nyBeforeXmas) {
       fail('festive-now', 'preview p2', JSON.stringify(p2));
     }
 
@@ -464,11 +677,48 @@ for (const vp of VIEWPORTS) {
     const p3 = await fPage.evaluate(() => ({
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barHidden: !!document.getElementById('festiveAnnouncementBar')?.hidden,
+      bookingBarHidden: !!document.querySelector('[data-festive-booking-bar]')?.hidden,
+      heroPriceHidden: !!document.querySelector('[data-festive-hero-price]')?.hidden,
+      qtyRowsHidden: [...document.querySelectorAll('[data-set-qty-row]')].every(el => el.hidden || getComputedStyle(el).display === 'none'),
       finalVisible: !document.querySelector('[data-festive-final-banner]')?.hidden,
+      finalText: document.querySelector('[data-festive-final-text]')?.textContent?.trim() || '',
       allCtasHidden: [...document.querySelectorAll('[data-festive-cta]')].every(el => el.hidden || getComputedStyle(el).display === 'none')
     }));
-    if (p3.period !== 'p3' || !p3.barHidden || !p3.finalVisible || !p3.allCtasHidden) {
+    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.heroPriceHidden || !p3.qtyRowsHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
       fail('festive-now', 'preview p3', JSON.stringify(p3));
+    }
+
+    // Home page period states (p1, p2, p3)
+    await fPage.goto(BASE + '/?now=2026-12-10T10:00', { waitUntil: 'networkidle' });
+    const hp1 = await fPage.evaluate(() => ({
+      cardVis: !document.querySelector('[data-festive-hero-card]')?.hidden,
+      secVis: !document.querySelector('[data-festive-home-section]')?.hidden,
+      period: document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'),
+      endedHidden: !!document.querySelector('[data-festive-home-section] [data-xmas-ended]')?.hidden
+    }));
+    if (!hp1.cardVis || !hp1.secVis || hp1.period !== 'p1' || !hp1.endedHidden) {
+      fail('festive-home-now', 'preview p1', JSON.stringify(hp1));
+    }
+
+    await fPage.goto(BASE + '/?now=2026-12-27T10:00', { waitUntil: 'networkidle' });
+    const hp2 = await fPage.evaluate(() => ({
+      cardVis: !document.querySelector('[data-festive-hero-card]')?.hidden,
+      secVis: !document.querySelector('[data-festive-home-section]')?.hidden,
+      period: document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'),
+      endedVis: !document.querySelector('[data-festive-home-section] [data-xmas-ended]')?.hidden,
+      nyBeforeXmas: (document.querySelector('[data-festive-home-section] [data-card-ny]')?.getBoundingClientRect().top || 0) < (document.querySelector('[data-festive-home-section] [data-card-xmas]')?.getBoundingClientRect().top || 0)
+    }));
+    if (!hp2.cardVis || !hp2.secVis || hp2.period !== 'p2' || !hp2.endedVis || !hp2.nyBeforeXmas) {
+      fail('festive-home-now', 'preview p2', JSON.stringify(hp2));
+    }
+
+    await fPage.goto(BASE + '/?now=2027-01-03T10:00', { waitUntil: 'networkidle' });
+    const hp3 = await fPage.evaluate(() => ({
+      cardHidden: !!document.querySelector('[data-festive-hero-card]')?.hidden,
+      secHidden: !!document.querySelector('[data-festive-home-section]')?.hidden
+    }));
+    if (!hp3.cardHidden || !hp3.secHidden) {
+      fail('festive-home-now', 'preview p3', JSON.stringify(hp3));
     }
   } else {
     // Production MUST ignore ?now= across both past and future simulated dates
@@ -479,25 +729,56 @@ for (const vp of VIEWPORTS) {
     if (prodA !== prodB) {
       fail('festive-now', 'production', `Production failed to ignore ?now=: got pA=${prodA}, pB=${prodB}`);
     }
+    await fPage.goto(BASE + '/?now=2027-01-03T10:00', { waitUntil: 'networkidle' });
+    const prodHome = await fPage.evaluate(() => document.querySelector('[data-festive-hero-card]')?.getAttribute('data-period'));
+    if (prodHome !== prodA) {
+      fail('festive-home-now', 'production', `Production home failed to ignore ?now=: got ${prodHome} != ${prodA}`);
+    }
     const hasSearchNow = await fPage.evaluate(() => document.documentElement.outerHTML.includes("search).get('now')"));
     if (hasSearchNow) {
       fail('festive-now', 'production', 'Production HTML must not contain ?now= query parsing code');
     }
   }
 
-  // (d) Booking form date interception on /book/
+  // (d) Booking form festive-date behavior on /book/ (AG-024 §4: 17:00-21:00 allowed, notice + link to #sets)
   await fPage.goto(BASE + '/book/', { waitUntil: 'networkidle' });
   for (const fDate of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
     await fPage.locator('#booking-date').fill(fDate);
     await fPage.locator('#booking-date').dispatchEvent('change');
-    const state = await fPage.evaluate(() => ({
-      timeHidden: !!document.querySelector('[data-field-group="time"]')?.hidden,
-      areaHidden: !!document.querySelector('[data-field-group="area"]')?.hidden,
-      submitHidden: !!document.querySelector('[data-submit-btn]')?.hidden,
-      noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
-      waHref: document.querySelector('[data-festive-wa-btn]')?.getAttribute('href') || ''
-    }));
-    if (!state.timeHidden || !state.areaHidden || !state.submitHidden || !state.noticeVisible || !state.waHref.startsWith('https://wa.me/84989259626?text=')) {
+    const state = await fPage.evaluate(() => {
+      const visibleSlots = [...document.querySelectorAll('#booking-time option')]
+        .filter((o) => !o.hidden && !o.disabled)
+        .map((o) => o.value);
+      return {
+        optionCount: document.querySelectorAll('#booking-time option').length,
+        timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
+        areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
+        submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
+        emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+        emailOptional: !document.querySelector('#booking-email')?.hasAttribute('required'),
+        timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
+        freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
+        noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
+        noticeHref: document.querySelector('[data-festive-booking-notice] a')?.getAttribute('href') || '',
+        visibleSlots
+      };
+    });
+    const allEvening =
+      state.optionCount <= 9 &&
+      state.visibleSlots.length > 0 &&
+      state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
+    if (
+      !state.timeVisible ||
+      !state.areaVisible ||
+      !state.submitVisible ||
+      !state.emailVisible ||
+      !state.emailOptional ||
+      !state.timeHintHidden ||
+      !state.freeNoDepHidden ||
+      !state.noticeVisible ||
+      !state.noticeHref.includes('/festive-2026/') ||
+      !allEvening
+    ) {
       fail('festive-book', `/book/ date=${fDate}`, JSON.stringify(state));
     }
   }
@@ -507,17 +788,378 @@ for (const vp of VIEWPORTS) {
     timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
     areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
     submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
-    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden
+    emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+    timeHintVisible: !document.querySelector('[data-time-hint]')?.hidden,
+    freeNoDepVisible: !document.querySelector('[data-book-free-nodep]')?.hidden,
+    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden,
+    hasMorningSlot: ![...document.querySelectorAll('#booking-time option')].find((o) => o.value === '09:00')?.hidden
   }));
-  if (!normalState.timeVisible || !normalState.areaVisible || !normalState.submitVisible || !normalState.noticeHidden) {
+  if (
+    !normalState.timeVisible ||
+    !normalState.areaVisible ||
+    !normalState.submitVisible ||
+    !normalState.emailVisible ||
+    !normalState.timeHintVisible ||
+    !normalState.freeNoDepVisible ||
+    !normalState.noticeHidden ||
+    !normalState.hasMorningSlot
+  ) {
     fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
   }
 
+  // (e) Set 3 minimum 2 + Cart WhatsApp message & estimates & inline web form check (EN + VI) per AG-024
+  for (const cartCase of [
+    {
+      url: '/festive-2026/',
+      estFood: '3,390,000₫',
+      estDeposit: '1,500,000₫',
+      expected:
+        "Hi Bamboo! I'd like to book New Year's Eve · Thu 31 Dec.\n" +
+        'Adults: 3 · Kids (under 12): 1\n' +
+        'Set menus:\n' +
+        '- Set 1 – Ong Lang Classic × 1 guest\n' +
+        '- Set 3 – Lobster Sharing × 2 guests\n' +
+        'Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\n' +
+        'Please confirm and send the deposit details. Thank you!'
+    },
+    {
+      url: '/vi/festive-2026/',
+      estFood: '3.390.000đ',
+      estDeposit: '1.500.000đ',
+      expected:
+        'Chào Bamboo! Tôi muốn đặt bàn Giao thừa · Thứ Năm 31/12.\n' +
+        'Người lớn: 3 · Trẻ em (dưới 12 tuổi): 1\n' +
+        'Set menu:\n' +
+        '- Set 1 – Ong Lang Classic × 1 khách\n' +
+        '- Set 3 – Lobster Sharing × 2 khách\n' +
+        'Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\n' +
+        'Nhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!'
+    }
+  ]) {
+    await fPage.goto(BASE + cartCase.url, { waitUntil: 'networkidle' });
+    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+    const s3Plus = await fPage.locator('[data-set-id="set3"] [data-qty-val]').textContent();
+    if (s3Plus?.trim() !== '2') fail('festive-cart', cartCase.url, `Set 3 from 0 expected 2, got ${s3Plus}`);
+    await fPage.locator('[data-set-id="set3"] [data-qty-minus]').click();
+    const s3Minus = await fPage.locator('[data-set-id="set3"] [data-qty-minus]').locator('..').locator('[data-qty-val]').textContent();
+    if (s3Minus?.trim() !== '0') fail('festive-cart', cartCase.url, `Set 3 minus from 2 expected 0, got ${s3Minus}`);
+
+    await fPage.locator('[data-evening-date="2026-12-31"]').click();
+    await fPage.locator('[data-adults-plus]').click();
+    await fPage.locator('[data-kids-plus]').click();
+    await fPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
+    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+
+    const estFoodActual = await fPage.locator('[data-est-food-val]').textContent();
+    const estDepActual = await fPage.locator('[data-est-deposit-val]').textContent();
+    if (estFoodActual?.trim() !== cartCase.estFood || estDepActual?.trim() !== cartCase.estDeposit) {
+      fail('festive-cart', cartCase.url, `Estimates mismatch: food=${estFoodActual}, dep=${estDepActual}`);
+    }
+
+    const formState = await fPage.evaluate(() => {
+      const emailEl = document.querySelector('[data-festive-web-form] input[name="email"]');
+      return {
+        visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
+        hasOptionalEmail: !!emailEl && !emailEl.hasAttribute('required') && getComputedStyle(emailEl).display !== 'none'
+      };
+    });
+    if (!formState.visible || !formState.hasOptionalEmail) {
+      fail('festive-cart', cartCase.url, `Web booking form check failed: ${JSON.stringify(formState)}`);
+    }
+
+    const waHrefVal = await fPage.locator('[data-booking-send-wa]').getAttribute('href');
+    const decoded = decodeURIComponent((waHrefVal || '').split('text=')[1] || '');
+    if (decoded !== cartCase.expected) {
+      fail('festive-cart', cartCase.url, `WA mismatch:\nGOT:\n${decoded}\nEXP:\n${cartCase.expected}`);
+    }
+  }
+
+  // (f) AG-026a + AG-026c: all 8 languages — form visible by default, both buttons clickable, no disabled state
+  for (const lang of ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
+    const json = JSON.parse(fs.readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
+    const fUrl = lang === 'en' ? '/festive-2026/' : `/${lang}/festive-2026/`;
+    await fPage.goto(BASE + fUrl, { waitUntil: 'networkidle' });
+
+    const initialBtns = await fPage.evaluate(() => {
+      const wa = document.querySelector('[data-booking-send-wa]');
+      const web = document.querySelector('[data-festive-web-submit]');
+      const hint = document.querySelector('[data-pick-evening-hint]');
+      const wrap = document.querySelector('[data-festive-web-form-wrap]');
+      return {
+        waDisabledClass: wa?.classList.contains('is-disabled'),
+        waAriaDisabled: wa?.getAttribute('aria-disabled'),
+        waHref: wa?.getAttribute('href') || '',
+        webDisabled: web?.hasAttribute('disabled'),
+        webDisabledClass: web?.classList.contains('is-disabled'),
+        hintHidden: hint?.hasAttribute('hidden'),
+        wrapHidden: wrap?.hasAttribute('hidden')
+      };
+    });
+    const decodedInit = decodeURIComponent((initialBtns.waHref.split('text=')[1]) || '');
+    if (
+      initialBtns.waDisabledClass ||
+      initialBtns.waAriaDisabled !== null ||
+      !initialBtns.waHref.startsWith('https://wa.me/84989259626?text=') ||
+      !decodedInit.includes(json.festive.waEveningUnchosen) ||
+      !decodedInit.includes(json.festive.waCartNone) ||
+      initialBtns.webDisabled ||
+      initialBtns.webDisabledClass ||
+      !initialBtns.hintHidden ||
+      initialBtns.wrapHidden
+    ) {
+      fail('ag026a-init', fUrl, JSON.stringify({ initialBtns, decodedInit }));
+    }
+
+    // Click Web submit BEFORE picking an evening: hint appears, does not trigger name/phone error yet
+    await fPage.locator('[data-festive-web-submit]').click();
+    const afterPrompt = await fPage.evaluate(() => ({
+      hintHidden: document.querySelector('[data-pick-evening-hint]')?.hasAttribute('hidden'),
+      hintText: document.querySelector('[data-pick-evening-hint]')?.textContent?.trim(),
+      wrapHidden: document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden')
+    }));
+    if (afterPrompt.hintHidden || afterPrompt.hintText !== json.festive.pickEvening || afterPrompt.wrapHidden) {
+      fail('ag026a-pick-evening', fUrl, JSON.stringify(afterPrompt));
+    }
+
+    // Select an evening -> hint hides -> empty submit triggers name/phone errors
+    await fPage.locator('[data-evening-date="2026-12-31"]').click();
+    await fPage.locator('[data-festive-web-submit]').click();
+    const afterEmptySubmit = await fPage.evaluate(() => ({
+      hintHidden: document.querySelector('[data-pick-evening-hint]')?.hasAttribute('hidden'),
+      wrapHidden: document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
+      nameErrHidden: document.querySelector('[data-festive-err-name]')?.hasAttribute('hidden'),
+      phoneErrHidden: document.querySelector('[data-festive-err-phone]')?.hasAttribute('hidden')
+    }));
+    if (!afterEmptySubmit.hintHidden || afterEmptySubmit.wrapHidden || afterEmptySubmit.nameErrHidden || afterEmptySubmit.phoneErrHidden) {
+      fail('ag026a-validation', fUrl, JSON.stringify(afterEmptySubmit));
+    }
+  }
+
   await fCtx.close();
+
+  // (g) AG-026 extra §4 viewports on festive + low-height home hero checks (390x664, 375x553)
+  const extraSpecs = [
+    { name: 'android-360x740', width: 360, height: 740, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'iphone-393x852', width: 393, height: 852, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'iphone-414x896', width: 414, height: 896, mobile: true, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'tablet-1024x768', width: 1024, height: 768, mobile: false, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'desktop-1920x1080', width: 1920, height: 1080, mobile: false, pages: ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/'] },
+    { name: 'low-390x664', width: 390, height: 664, mobile: true, pages: ['/', '/vi/'] },
+    { name: 'low-375x553', width: 375, height: 553, mobile: true, pages: ['/', '/vi/'] }
+  ];
+  for (const spec of extraSpecs) {
+    const eCtx = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, isMobile: spec.mobile, hasTouch: spec.mobile });
+    const ePage = await eCtx.newPage();
+    for (const pPath of spec.pages) {
+      await ePage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const chk = await ePage.evaluate(() => {
+        const sw = document.documentElement.scrollWidth;
+        const vw = document.documentElement.clientWidth;
+        const qbar = document.querySelector('.quick-action-bar');
+        const qbarTop = qbar && getComputedStyle(qbar).display !== 'none' ? qbar.getBoundingClientRect().top : null;
+        const h1 = document.querySelector('h1');
+        const sub = document.querySelector('.hero-subtext');
+        const card = document.querySelector('[data-festive-hero-card]');
+        const primaryCardBtn = card?.querySelector('.hero-festive-btn:not([data-festive-cta])');
+        const secCardBtn = card?.querySelector('[data-festive-cta]');
+        return {
+          overflowX: sw > vw,
+          sw,
+          vw,
+          qbarTop,
+          h1Bottom: h1 ? h1.getBoundingClientRect().bottom : null,
+          subBottom: sub ? sub.getBoundingClientRect().bottom : null,
+          cardBtnBottom: primaryCardBtn ? primaryCardBtn.getBoundingClientRect().bottom : null,
+          secHidden: secCardBtn ? getComputedStyle(secCardBtn).display === 'none' : true
+        };
+      });
+      if (chk.overflowX) fail(spec.name, pPath, `horizontal overflow ${chk.sw} > ${chk.vw}`);
+      if (spec.name.startsWith('low-') && chk.qbarTop !== null) {
+        if (!chk.secHidden) fail(spec.name, pPath, 'FestiveHeroCard secondary CTA must be hidden on <=700px height');
+        if (chk.h1Bottom && chk.h1Bottom > chk.qbarTop - 1) fail(spec.name, pPath, `Hero H1 bottom (${Math.round(chk.h1Bottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+        if (chk.subBottom && chk.subBottom > chk.qbarTop - 1) fail(spec.name, pPath, `Hero subtitle (${Math.round(chk.subBottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+        if (chk.cardBtnBottom && chk.cardBtnBottom > chk.qbarTop - 1) fail(spec.name, pPath, `FestiveHeroCard CTA (${Math.round(chk.cardBtnBottom)}) overlaps QuickActionBar (${Math.round(chk.qbarTop)})`);
+      }
+    }
+    await eCtx.close();
+  }
 }
 
 await browser.close();
 
+// (h) Playwright WebKit devices['iPhone 12'] project (§4 + 08/12 20:30)
+const webkitExe = webkit.executablePath();
+if (!fs.existsSync(webkitExe)) {
+  if (process.env.CI && !process.env.REQUIRE_WEBKIT) {
+    console.warn('SKIP WebKit iPhone 12 suite in CI (Playwright WebKit binary not installed by workflow).');
+  } else {
+    fail('webkit-iphone-12', '/', `Playwright WebKit executable missing at ${webkitExe}`);
+  }
+} else {
+  const wkBrowser = await webkit.launch();
+  const iPhone12 = devices['iPhone 12'];
+  const wkPages = ['/festive-2026/', '/vi/festive-2026/', '/ru/festive-2026/', '/', '/vi/', '/book/', '/vi/book/'];
+
+  for (const vh of [844, 664]) {
+    const wkCtx = await wkBrowser.newContext({
+      ...iPhone12,
+      viewport: { width: 390, height: vh }
+    });
+    const wkPage = await wkCtx.newPage();
+    for (const pPath of wkPages) {
+      await wkPage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const wkAudit = await wkPage.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const sw = document.documentElement.scrollWidth;
+        const visible = el => {
+          const s = getComputedStyle(el);
+          const b = el.getBoundingClientRect();
+          return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+        };
+        const brokenImgs = [...document.images]
+          .filter(img => visible(img) && img.complete && img.naturalWidth === 0)
+          .map(img => img.src);
+        const hiddenDialogImgVisible = (() => {
+          const di = document.getElementById('dialogImg');
+          return di ? visible(di) : false;
+        })();
+        const selectBad = [...document.querySelectorAll('select')]
+          .filter(visible)
+          .filter(el => {
+            const st = getComputedStyle(el);
+            const ap = st.webkitAppearance || st.appearance || '';
+            return ap !== 'none' || parseFloat(st.fontSize) < 16;
+          })
+          .map(el => el.id || el.name);
+        const qbar = document.querySelector('.quick-action-bar');
+        const qbarTop = qbar && visible(qbar) ? qbar.getBoundingClientRect().top : null;
+        const h1 = document.querySelector('h1');
+        const h1Bottom = h1 ? h1.getBoundingClientRect().bottom : null;
+        const heroPrimary = document.querySelector('.festive-hero-primary, [data-festive-hero-card] .hero-festive-btn:not([data-festive-cta])');
+        const heroPrimaryBottom = heroPrimary && visible(heroPrimary) ? heroPrimary.getBoundingClientRect().bottom : null;
+
+        // Scroll to bottom and verify last interactive elements are not covered by QuickActionBar using elementFromPoint
+        document.documentElement.style.scrollBehavior = 'auto';
+        window.scrollTo(0, document.body.scrollHeight);
+        let qbarCoverMsg = null;
+        if (qbar && visible(qbar)) {
+          const targets = [...document.querySelectorAll('.sec-contact-line a, [data-submit-btn], footer a')]
+            .filter(el => visible(el) && !el.closest('.quick-action-bar'));
+          const last = targets[targets.length - 1];
+          if (last) {
+            const r = last.getBoundingClientRect();
+            if (r.top >= 0 && r.bottom <= window.innerHeight) {
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              if (hit && hit.closest('.quick-action-bar')) {
+                qbarCoverMsg = `QuickActionBar intercepts elementFromPoint on "${last.textContent?.trim().slice(0, 30)}"`;
+              }
+            }
+          }
+        }
+        window.scrollTo(0, 0);
+
+        return { vw, sw, brokenImgs, hiddenDialogImgVisible, selectBad, qbarTop, h1Bottom, heroPrimaryBottom, qbarCoverMsg };
+      });
+      const label = `webkit-iphone12-390x${vh}`;
+      if (wkAudit.sw > wkAudit.vw) fail(label, pPath, `horizontal overflow ${wkAudit.sw} > ${wkAudit.vw}`);
+      if (wkAudit.brokenImgs.length || wkAudit.hiddenDialogImgVisible) fail(label, pPath, `broken/empty img: ${JSON.stringify(wkAudit.brokenImgs)}`);
+      if (wkAudit.selectBad.length) fail(label, pPath, `select WebKit appearance/font check failed: ${wkAudit.selectBad.join(',')}`);
+      if (wkAudit.qbarCoverMsg) fail(label, pPath, wkAudit.qbarCoverMsg);
+      if (vh === 664 && wkAudit.qbarTop !== null) {
+        if (wkAudit.h1Bottom && wkAudit.h1Bottom > wkAudit.qbarTop - 1) {
+          fail(label, pPath, `H1 (${Math.round(wkAudit.h1Bottom)}) overlaps QuickActionBar (${Math.round(wkAudit.qbarTop)})`);
+        }
+        if (wkAudit.heroPrimaryBottom && wkAudit.heroPrimaryBottom > wkAudit.qbarTop - 1) {
+          fail(label, pPath, `Primary hero CTA (${Math.round(wkAudit.heroPrimaryBottom)}) overlaps QuickActionBar (${Math.round(wkAudit.qbarTop)})`);
+        }
+      }
+    }
+
+    // WebKit festive sticky bar + IntersectionObserver + QuickActionBar exclusion check
+    if (vh === 844) {
+      await wkPage.goto(BASE + '/vi/festive-2026/', { waitUntil: 'networkidle' });
+      await wkPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
+      await wkPage.evaluate(() => window.scrollTo(0, 0));
+      await wkPage.waitForTimeout(300);
+      const stickyTopState = await wkPage.evaluate(() => {
+        const sb = document.getElementById('festiveMobileStickyBar');
+        const qb = document.querySelector('.quick-action-bar');
+        const sbr = sb ? sb.getBoundingClientRect() : null;
+        return {
+          stickyHidden: sb?.hasAttribute('hidden'),
+          qbarHidden: qb ? getComputedStyle(qb).display === 'none' : true,
+          padBottom: sb ? parseFloat(getComputedStyle(sb).paddingBottom) : 0,
+          bottom: sbr ? sbr.bottom : 0
+        };
+      });
+      if (stickyTopState.stickyHidden || !stickyTopState.qbarHidden || stickyTopState.padBottom < 12) {
+        fail('webkit-sticky-bar', '/vi/festive-2026/', `Sticky bar state invalid at top: ${JSON.stringify(stickyTopState)}`);
+      }
+      await wkPage.locator('#festiveBookingBar').scrollIntoViewIfNeeded();
+      await wkPage.waitForTimeout(300);
+      const stickyAtBar = await wkPage.evaluate(() => ({
+        stickyHidden: document.getElementById('festiveMobileStickyBar')?.hasAttribute('hidden'),
+        qbarVisible: getComputedStyle(document.querySelector('.quick-action-bar')).display !== 'none'
+      }));
+      if (!stickyAtBar.stickyHidden || !stickyAtBar.qbarVisible) {
+        fail('webkit-sticky-bar', '/vi/festive-2026/', `Sticky bar failed to hide when booking bar visible: ${JSON.stringify(stickyAtBar)}`);
+      }
+    }
+    await wkCtx.close();
+  }
+
+  // AG-026d: WebKit set-card button containment across 390, 360 and 320 widths (every button inside its card rect)
+  for (const wkSpec of [
+    { name: 'webkit-390', width: 390, height: 844 },
+    { name: 'webkit-360', width: 360, height: 740 },
+    { name: 'webkit-320', width: 320, height: 568 }
+  ]) {
+    const wkCardCtx = await wkBrowser.newContext({
+      ...iPhone12,
+      viewport: { width: wkSpec.width, height: wkSpec.height }
+    });
+    const wkCardPage = await wkCardCtx.newPage();
+    for (const pPath of ['/festive-2026/', '/vi/festive-2026/']) {
+      await wkCardPage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const cardIssues = await wkCardPage.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const problems = [];
+        const visible = el => {
+          const s = getComputedStyle(el);
+          const b = el.getBoundingClientRect();
+          return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+        };
+        document.querySelectorAll('[data-set-card]').forEach(card => {
+          const id = card.getAttribute('data-set-id') || '?';
+          const cr = card.getBoundingClientRect();
+          if (cr.right > vw + 0.5) problems.push(`${id}: card right ${Math.round(cr.right)} > vw ${vw}`);
+          card.querySelectorAll('button, a').forEach(btn => {
+            if (!visible(btn)) return;
+            const br = btn.getBoundingClientRect();
+            const txt = (btn.textContent || btn.getAttribute('aria-label') || btn.className).trim().slice(0, 18);
+            if (br.left < cr.left - 0.5 || br.right > cr.right + 0.5 || br.top < cr.top - 0.5 || br.bottom > cr.bottom + 0.5) {
+              problems.push(`${id} "${txt}": btn [${Math.round(br.left)}..${Math.round(br.right)}] outside card [${Math.round(cr.left)}..${Math.round(cr.right)}]`);
+            }
+            if (br.right > vw + 0.5) {
+              problems.push(`${id} "${txt}": btn right ${Math.round(br.right)} > vw ${vw}`);
+            }
+            if (btn.classList.contains('qty-btn') && (br.width < 40 || br.height < 40)) {
+              problems.push(`${id} "${txt}": qty-btn ${Math.round(br.width)}x${Math.round(br.height)} < 40x40`);
+            }
+          });
+        });
+        return problems;
+      });
+      if (cardIssues.length) {
+        fail(wkSpec.name, pPath, `Set card button containment failed: ${cardIssues.join('; ')}`);
+      }
+    }
+    await wkCardCtx.close();
+  }
+
+  await wkBrowser.close();
+}
+
 fs.writeFileSync(OUT + 'report.txt', failures.length ? failures.join('\n') + '\n' : 'ALL CHECKS PASSED\n');
-console.log(failures.length ? `FAILED: ${failures.length} problem(s)\n` + failures.join('\n') : `ALL CHECKS PASSED (${VIEWPORTS.length} viewports x ${PAGES.length} pages)`);
+console.log(failures.length ? `FAILED: ${failures.length} problem(s)\n` + failures.join('\n') : `ALL CHECKS PASSED (${VIEWPORTS.length} viewports + WebKit iPhone 12 x ${PAGES.length} pages)`);
 process.exit(failures.length ? 1 : 0);

@@ -3,8 +3,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import Reviews from '@/components/Reviews.astro';
 import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
+import FestiveHeroCard from '@/components/FestiveHeroCard.astro';
+import FestiveHomeSection from '@/components/FestiveHomeSection.astro';
 import { Image, getImage } from 'astro:assets';
 import { getMenu, formatPrice, isRealPhoto, showPhoto, type MenuItem } from '@/lib/api';
+import { localizeMenu } from '@/lib/menu-i18n';
 import { getRestaurantSchema } from '@/lib/schema';
 import { useTranslations, getLocalizedPath, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
 import { getSunsetTime, getSunsetSlot } from '@/lib/sunset.mjs';
@@ -26,8 +29,8 @@ const { lang = DEFAULT_LOCALE } = Astro.props;
 const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
 const t = useTranslations(currentLocale);
 
-// Fetch menu at build time (fails loudly if API is unreachable)
-const menuCategories = await getMenu(currentLocale);
+// Fetch menu at build time (fails loudly if API is unreachable) and apply website translations
+const menuCategories = localizeMenu(await getMenu(currentLocale), currentLocale);
 
 // Find all dishes across categories
 const allItemsMap = new Map<number, MenuItem>();
@@ -114,6 +117,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
           </a>
         </div>
       </div>
+      <FestiveHeroCard lang={currentLocale} />
     </div>
 
     <!-- Desktop booking bar docked to bottom edge -->
@@ -200,6 +204,9 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     </div>
   </section>
 
+  <!-- 2B. FESTIVE 2026 HOME HIGHLIGHT -->
+  <FestiveHomeSection lang={currentLocale} />
+
   <!-- 3. WHAT GUESTS COME BACK FOR (SEAFOOD DISH GRID) -->
   <section id="seafood" class="seafood-section">
     <div class="container seafood-container">
@@ -211,7 +218,7 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       <div class="dish-grid">
         {featuredDishes.map((dish) => {
           const isMarketPrice = !dish.price_vnd;
-          const displayPrice = isMarketPrice ? t('home.marketPrice') : formatPrice(dish.price_vnd, dish.price_note);
+          const displayPrice = isMarketPrice ? t('home.marketPrice') : formatPrice(dish.price_vnd, dish.price_note, t('common.marketPrice'));
           const dishName = currentLocale === 'vi' && dish.name_vi ? dish.name_vi : dish.name;
           const isIllustrative = dish.id !== 17 && showPhoto(dish) && !isRealPhoto(dish);
           const dishData = JSON.stringify({
@@ -747,6 +754,10 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     z-index: 2;
     width: 100%;
     padding-bottom: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 36px;
   }
 
   .hero-content {
@@ -754,6 +765,8 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     flex-direction: column;
     gap: 16px;
     max-width: 860px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
 
   .hero-title {
@@ -840,12 +853,22 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     font-weight: 600;
     color: var(--ink);
     border: none;
-    background: transparent;
+    background-color: transparent;
     padding: 6px 0;
     min-height: 44px;
     box-sizing: border-box;
     outline: none;
     cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .bbar-field select {
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231C2B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    background-size: 16px 16px;
   }
 
   .bbar-submit {
@@ -876,11 +899,49 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     }
   }
 
+  @media (min-width: 900px) and (max-width: 1180px) {
+    .hero-title {
+      font-size: clamp(44px, 5vw, 68px);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .hero-section {
+      height: auto;
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      padding-top: 96px;
+      padding-bottom: 112px;
+    }
+
+    .hero-content-container {
+      flex: 1 0 auto;
+      position: relative;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      padding-top: 0;
+      padding-bottom: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .hero-content {
+      max-width: 100%;
+      margin-top: auto;
+    }
+  }
+
   @media (max-width: 768px) {
     .hero-section {
-      height: 640px;
-      min-height: 0;
-      display: block;
+      height: auto;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      padding-top: 72px;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     }
 
     .hero-bg-wrap {
@@ -894,24 +955,19 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     }
 
     .hero-content-container {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 36px;
-      padding-top: 0;
-      padding-bottom: 0;
+      gap: 14px;
     }
 
     .hero-title {
-      font-size: 40px;
+      font-size: 38px;
       line-height: 1.08;
       letter-spacing: -0.01em;
       max-width: 100%;
     }
 
     .hero-subtext {
-      font-size: 16px;
-      line-height: 1.5;
+      font-size: 15.5px;
+      line-height: 1.48;
     }
 
     .hero-actions {
@@ -920,6 +976,45 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
 
     .hero-bbar {
       display: none;
+    }
+  }
+
+  @media (max-width: 768px) and (max-height: 700px) {
+    .hero-section {
+      min-height: auto;
+      padding-top: 64px;
+      padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hero-content-container {
+      gap: 10px;
+    }
+
+    .hero-title {
+      font-size: clamp(27px, 7.2vw, 34px);
+      margin-bottom: 6px;
+    }
+
+    .hero-subtext {
+      font-size: 14px;
+      line-height: 1.38;
+    }
+  }
+
+  @media (max-width: 768px) and (max-height: 580px) {
+    .hero-section {
+      padding-top: 56px;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hero-title {
+      font-size: 25px;
+      margin-bottom: 4px;
+    }
+
+    .hero-subtext {
+      font-size: 13px;
+      line-height: 1.32;
     }
   }
 
@@ -1580,12 +1675,25 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     font-weight: 400;
     color: var(--ink);
     min-height: 48px;
+    min-width: 0;
+    max-width: 100%;
     padding: 10px 12px;
     border: 1px solid #B9AE95;
     border-radius: var(--radius-input);
-    background: #FFFFFF;
+    background-color: #FFFFFF;
     width: 100%;
     box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .strip-field select {
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231C2B2B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+    cursor: pointer;
   }
 
   .strip-submit {
@@ -1614,6 +1722,18 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
     .strip-submit {
       grid-column: 1 / -1;
       width: 100%;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .book-strip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .strip-submit {
+      white-space: normal;
+      line-height: 1.25;
+      padding: 10px 16px;
+      max-width: 100%;
     }
   }
 

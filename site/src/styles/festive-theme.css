@@ -1,0 +1,56 @@
+@import '@fontsource/playfair-display/400.css';
+@import '@fontsource/playfair-display/400-italic.css';
+@import '@fontsource/playfair-display/500.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/be-vietnam-pro/300.css';
+
+/* AG-026 Festive visual identity tokens (scoped strictly to .festive-theme containers) */
+.festive-theme {
+  --f-forest: #123d24;
+  --f-green: #1d6a37;
+  --f-cream: #f8f2e6;
+  --f-cream-dk: #efe5d0;
+  --f-gold: #f3d79c;
+  --f-price: #9a3f1a;
+  --f-ink: #1d2a22;
+  --f-muted: #5f6b62;
+  --f-line: #e3d8c2;
+
+  --f-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --f-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+
+  /* Map base variables cleanly inside festive surfaces */
+  --teal: var(--f-green);
+  --teal-dk: var(--f-forest);
+  --bg: var(--f-cream);
+  --foam: var(--f-cream-dk);
+  --wood: var(--f-gold);
+  --ink: var(--f-ink);
+  --muted: var(--f-muted);
+  --line: var(--f-line);
+  --font-display: var(--f-serif);
+  --font-body: var(--f-sans);
+
+  font-family: var(--f-sans);
+  color: var(--f-ink);
+}
+
+html[lang='ru'] .festive-theme {
+  --f-serif: 'Playfair Display', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --f-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+html[lang='ko'] .festive-theme {
+  --f-serif: 'Playfair Display', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --f-sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+html[lang='ja'] .festive-theme {
+  --f-serif: 'Playfair Display', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --f-sans: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+}
+
+html[lang='zh'] .festive-theme {
+  --f-serif: 'Playfair Display', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --f-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}

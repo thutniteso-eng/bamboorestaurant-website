@@ -131,7 +131,7 @@ const { googleMapsUrl, tripadvisorUrl } = reviewsData;
 
   @media (max-width: 768px) {
     .site-footer {
-      padding-bottom: 120px; /* Safe clearance for fixed bottom quick action bar */
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); /* Safe clearance for fixed bottom quick action bar + safe area */
     }
   }
 

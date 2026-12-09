@@ -1,0 +1,282 @@
+---
+import '@/styles/festive-theme.css';
+import { Image } from 'astro:assets';
+import { getLocalizedPath, useTranslations, isValidLocale, DEFAULT_LOCALE, type Locale } from '@/i18n';
+import { getFestivePeriod } from '@/lib/festive-date.mjs';
+import beachTablesImg from '@/assets/images/beach-tables.jpg';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = DEFAULT_LOCALE } = Astro.props;
+const currentLocale: Locale = isValidLocale(lang) ? lang : DEFAULT_LOCALE;
+const t = useTranslations(currentLocale);
+
+const buildPeriod = getFestivePeriod();
+const festiveUrl = getLocalizedPath('/festive-2026/', currentLocale);
+const waHref = (msg: string) => `https://wa.me/84989259626?text=${encodeURIComponent(msg)}`;
+const waAllUrl = waHref(t('festive.waAll'));
+const waNyUrl = waHref(t('festive.waNy'));
+---
+
+<section
+  id="festive"
+  class="festive-home-section festive-theme"
+  aria-labelledby="festive-home-heading"
+  hidden={buildPeriod === 'p3'}
+  data-festive-home-section
+  data-period={buildPeriod}
+>
+  <div class="container festive-home-grid">
+    <div class="festive-home-media">
+      <Image
+        src={beachTablesImg}
+        alt={t('festive.title')}
+        width={720}
+        height={540}
+        loading="lazy"
+        class="festive-home-photo"
+      />
+    </div>
+
+    <div class="festive-home-body">
+      <h2 id="festive-home-heading" class="festive-home-heading">{t('festive.title')}</h2>
+      <p class="festive-home-subtitle">{t('festive.subtitle')}</p>
+
+      <div class="festive-mini-grid" data-festive-home-grid data-period={buildPeriod}>
+        <article class="festive-mini-card" data-card-xmas>
+          <div class="festive-mini-head">
+            <h3 class="festive-mini-title">{t('festive.card1Title')}</h3>
+            <span
+              class="festive-mini-ended"
+              hidden={buildPeriod !== 'p2'}
+              data-xmas-ended
+              data-ended-label={t('festive.lblEnded')}
+            ></span>
+          </div>
+          <p class="festive-mini-dates">{t('festive.datesXmas')}</p>
+        </article>
+
+        <article class="festive-mini-card" data-card-ny>
+          <div class="festive-mini-head">
+            <h3 class="festive-mini-title">{t('festive.card2Title')}</h3>
+          </div>
+          <p class="festive-mini-dates">{t('festive.datesNy')}</p>
+        </article>
+      </div>
+
+      <p class="festive-home-price">{t('festive.homeCardPrice')}</p>
+
+      <div class="festive-home-actions">
+        <a href={festiveUrl} class="btn btn-primary festive-home-btn">
+          {t('festive.homeCardCta')}
+        </a>
+        <a
+          href={buildPeriod === 'p2' ? waNyUrl : waAllUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-line festive-home-btn"
+          data-festive-cta
+          data-cta-mode="all"
+          data-wa-all-url={waAllUrl}
+          data-wa-ny-url={waNyUrl}
+        >
+          {t('festive.btnBook')}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .festive-home-section {
+    padding: 72px 0;
+    background: var(--f-cream-dk);
+    border-bottom: 1px solid var(--f-line);
+  }
+
+  .festive-home-section[hidden] {
+    display: none !important;
+  }
+
+  .festive-home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 44px;
+    align-items: center;
+  }
+
+  .festive-home-media {
+    width: 100%;
+  }
+
+  .festive-home-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    box-shadow: 0 8px 24px rgba(18, 61, 36, 0.14);
+    display: block;
+  }
+
+  .festive-home-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .festive-home-heading {
+    margin: 0;
+    font-family: var(--f-serif);
+    font-weight: 600;
+    font-size: 38px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--f-forest);
+  }
+
+  .festive-home-subtitle {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--f-ink);
+  }
+
+  .festive-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 2px;
+  }
+
+  .festive-mini-grid[data-period="p2"] [data-card-ny] {
+    order: -1;
+  }
+
+  .festive-mini-grid[data-period="p2"] [data-card-xmas] {
+    background: #FFFFFF;
+    opacity: 0.68;
+  }
+
+  .festive-mini-grid[data-period="p2"] [data-card-xmas] .festive-mini-title,
+  .festive-mini-grid[data-period="p2"] [data-card-xmas] .festive-mini-dates {
+    color: #000000;
+  }
+
+  .festive-mini-grid[data-period="p2"] [data-card-xmas] .festive-mini-ended {
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #7A5C30;
+  }
+
+  .festive-mini-card {
+    background: var(--f-cream);
+    border: 1px solid var(--f-line);
+    border-top: 3px solid var(--f-gold);
+    border-radius: var(--radius-card);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+  }
+
+  .festive-mini-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .festive-mini-title {
+    margin: 0;
+    font-family: var(--f-serif);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--f-forest);
+  }
+
+  .festive-mini-ended {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--f-cream-dk);
+    color: var(--f-ink);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .festive-mini-ended[hidden] {
+    display: none !important;
+  }
+
+  .festive-mini-dates {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--f-ink);
+  }
+
+  .festive-home-price {
+    margin: 2px 0 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--f-price);
+  }
+
+  .festive-home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .festive-home-actions .festive-home-btn {
+    min-height: 48px;
+    height: auto;
+    padding: 10px 24px;
+    font-size: 16px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    border-radius: var(--radius-input);
+  }
+
+  @media (max-width: 900px) {
+    .festive-home-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .festive-home-heading {
+      font-size: 30px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .festive-home-section {
+      padding: 52px 0;
+    }
+
+    .festive-mini-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .festive-home-actions {
+      flex-direction: column;
+    }
+
+    .festive-home-actions .festive-home-btn {
+      width: 100%;
+    }
+  }
+</style>
