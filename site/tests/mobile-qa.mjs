@@ -162,6 +162,10 @@ for (const vp of VIEWPORTS) {
       }
     }
 
+    if ((path === '/festive-2026/' || path === '/vi/festive-2026/') && vp.width === 390 && vp.height === 844 && h > 5000) {
+      fail(vp.name, path, `Mobile festive page height ${h}px exceeds 5000px target`);
+    }
+
     if (/^\/(?:(?:vi|fr|de|ru|ko|ja|zh)\/)?festive-2026\/$/.test(path) && vp.width === 390 && vp.height === 844) {
       const heroFit = await page.evaluate(() => {
         const h1 = document.querySelector('.festive-hero h1');
@@ -553,6 +557,7 @@ for (const vp of VIEWPORTS) {
     }
   }
 
+  await fPage.setViewportSize({ width: 1440, height: 900 });
   await fPage.goto(BASE + '/festive-2026/', { waitUntil: 'networkidle' });
   const seoInfo = await fPage.evaluate(() => {
     const robots = document.querySelector('meta[name="robots"]')?.getAttribute('content') || '';
@@ -577,6 +582,7 @@ for (const vp of VIEWPORTS) {
     })();
     return { robots, hreflangs, ldScripts, ogImage, ogW, ogH, viewportMeta, deskSticky };
   });
+  await fPage.setViewportSize({ width: 390, height: 844 });
   if (!seoInfo.ogImage.endsWith('/festive-2026/festive-og.jpg') || seoInfo.ogW !== '1200' || seoInfo.ogH !== '900') {
     fail('festive-seo', '/festive-2026/', `Invalid og:image metadata: ${seoInfo.ogImage} (${seoInfo.ogW}x${seoInfo.ogH})`);
   }
@@ -825,7 +831,6 @@ for (const vp of VIEWPORTS) {
       fail('festive-cart', cartCase.url, `Estimates mismatch: food=${estFoodActual}, dep=${estDepActual}`);
     }
 
-    await fPage.locator('[data-web-book-toggle]').click();
     const formState = await fPage.evaluate(() => ({
       visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
       hasEmail: !!document.querySelector('[data-festive-web-form] input[name="email"], [data-festive-web-form] input[type="email"]')
@@ -841,7 +846,7 @@ for (const vp of VIEWPORTS) {
     }
   }
 
-  // (f) AG-026a: all 8 languages — both festive booking buttons always clickable, no grey disabled state
+  // (f) AG-026a + AG-026c: all 8 languages — form visible by default, both buttons clickable, no disabled state
   for (const lang of ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
     const json = JSON.parse(fs.readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
     const fUrl = lang === 'en' ? '/festive-2026/' : `/${lang}/festive-2026/`;
@@ -849,7 +854,7 @@ for (const vp of VIEWPORTS) {
 
     const initialBtns = await fPage.evaluate(() => {
       const wa = document.querySelector('[data-booking-send-wa]');
-      const web = document.querySelector('[data-web-book-toggle]');
+      const web = document.querySelector('[data-festive-web-submit]');
       const hint = document.querySelector('[data-pick-evening-hint]');
       const wrap = document.querySelector('[data-festive-web-form-wrap]');
       return {
@@ -872,26 +877,24 @@ for (const vp of VIEWPORTS) {
       initialBtns.webDisabled ||
       initialBtns.webDisabledClass ||
       !initialBtns.hintHidden ||
-      !initialBtns.wrapHidden
+      initialBtns.wrapHidden
     ) {
       fail('ag026a-init', fUrl, JSON.stringify({ initialBtns, decodedInit }));
     }
 
-    // Click Web book BEFORE picking an evening: form stays closed, hint appears, does not submit
-    await fPage.locator('[data-web-book-toggle]').click();
+    // Click Web submit BEFORE picking an evening: hint appears, does not trigger name/phone error yet
+    await fPage.locator('[data-festive-web-submit]').click();
     const afterPrompt = await fPage.evaluate(() => ({
       hintHidden: document.querySelector('[data-pick-evening-hint]')?.hasAttribute('hidden'),
       hintText: document.querySelector('[data-pick-evening-hint]')?.textContent?.trim(),
-      wrapHidden: document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
-      expanded: document.querySelector('[data-web-book-toggle]')?.getAttribute('aria-expanded')
+      wrapHidden: document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden')
     }));
-    if (afterPrompt.hintHidden || afterPrompt.hintText !== json.festive.pickEvening || !afterPrompt.wrapHidden || afterPrompt.expanded !== 'false') {
+    if (afterPrompt.hintHidden || afterPrompt.hintText !== json.festive.pickEvening || afterPrompt.wrapHidden) {
       fail('ag026a-pick-evening', fUrl, JSON.stringify(afterPrompt));
     }
 
-    // Select an evening -> hint hides -> click Web book -> form opens -> empty submit triggers name/phone errors
+    // Select an evening -> hint hides -> empty submit triggers name/phone errors
     await fPage.locator('[data-evening-date="2026-12-31"]').click();
-    await fPage.locator('[data-web-book-toggle]').click();
     await fPage.locator('[data-festive-web-submit]').click();
     const afterEmptySubmit = await fPage.evaluate(() => ({
       hintHidden: document.querySelector('[data-pick-evening-hint]')?.hasAttribute('hidden'),
@@ -1012,7 +1015,7 @@ if (!fs.existsSync(webkitExe)) {
         window.scrollTo(0, document.body.scrollHeight);
         let qbarCoverMsg = null;
         if (qbar && visible(qbar)) {
-          const targets = [...document.querySelectorAll('[data-festive-bottom-cta] a, [data-submit-btn], footer a')]
+          const targets = [...document.querySelectorAll('.sec-contact-line a, [data-submit-btn], footer a')]
             .filter(el => visible(el) && !el.closest('.quick-action-bar'));
           const last = targets[targets.length - 1];
           if (last) {
