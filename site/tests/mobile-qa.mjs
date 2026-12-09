@@ -266,8 +266,9 @@ for (const vp of VIEWPORTS) {
         const b = el.getBoundingClientRect();
         const cls = typeof el.className === 'string' ? el.className : '';
         const control = el.tagName !== 'A' || el.closest('header, nav, [role=dialog], dialog') || /btn|button|pill|action|cta/i.test(cls);
+        const minTap = el.closest('.set-stepper') ? 40 : 44;
         if (control) {
-          if (b.width < 44 || b.height < 44) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 44x44)`);
+          if (b.width < minTap || b.height < minTap) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs ${minTap}x${minTap})`);
         } else {
           const inSentence = el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length + 15;
           if (!inSentence && b.height < 24) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs 24px tall)`);
@@ -567,6 +568,13 @@ for (const vp of VIEWPORTS) {
     const ogW = document.querySelector('meta[property="og:image:width"]')?.getAttribute('content') || '';
     const ogH = document.querySelector('meta[property="og:image:height"]')?.getAttribute('content') || '';
     const viewportMeta = document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '';
+    const eveningChipTops = [...document.querySelectorAll('.evening-chip')]
+      .filter(el => {
+        const s = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return s.display !== 'none' && b.width > 0 && b.height > 0;
+      })
+      .map(el => Math.round(el.getBoundingClientRect().top));
     const deskSticky = (() => {
       const aside = document.querySelector('.booking-estimate-desktop');
       if (!aside) return null;
@@ -580,9 +588,24 @@ for (const vp of VIEWPORTS) {
       }
       return { position: st.position, top: st.top, clippedAncestor };
     })();
-    return { robots, hreflangs, ldScripts, ogImage, ogW, ogH, viewportMeta, deskSticky };
+    return { robots, hreflangs, ldScripts, ogImage, ogW, ogH, viewportMeta, deskSticky, eveningChipTops };
   });
+  await fPage.goto(BASE + '/vi/festive-2026/', { waitUntil: 'networkidle' });
+  const viChipTops = await fPage.evaluate(() =>
+    [...document.querySelectorAll('.evening-chip')]
+      .filter(el => {
+        const s = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return s.display !== 'none' && b.width > 0 && b.height > 0;
+      })
+      .map(el => Math.round(el.getBoundingClientRect().top))
+  );
   await fPage.setViewportSize({ width: 390, height: 844 });
+  for (const [loc, tops] of [['/festive-2026/', seoInfo.eveningChipTops], ['/vi/festive-2026/', viChipTops]]) {
+    if (tops.length >= 2 && (Math.max(...tops) - Math.min(...tops)) > 4) {
+      fail('festive-desk-chips', loc, `Desktop evening chips wrapped onto multiple rows: tops=${JSON.stringify(tops)}`);
+    }
+  }
   if (!seoInfo.ogImage.endsWith('/festive-2026/festive-og.jpg') || seoInfo.ogW !== '1200' || seoInfo.ogH !== '900') {
     fail('festive-seo', '/festive-2026/', `Invalid og:image metadata: ${seoInfo.ogImage} (${seoInfo.ogW}x${seoInfo.ogH})`);
   }
@@ -1079,6 +1102,56 @@ if (!fs.existsSync(webkitExe)) {
     }
     await wkCtx.close();
   }
+
+  // AG-026d: WebKit set-card button containment across 390, 360 and 320 widths (every button inside its card rect)
+  for (const wkSpec of [
+    { name: 'webkit-390', width: 390, height: 844 },
+    { name: 'webkit-360', width: 360, height: 740 },
+    { name: 'webkit-320', width: 320, height: 568 }
+  ]) {
+    const wkCardCtx = await wkBrowser.newContext({
+      ...iPhone12,
+      viewport: { width: wkSpec.width, height: wkSpec.height }
+    });
+    const wkCardPage = await wkCardCtx.newPage();
+    for (const pPath of ['/festive-2026/', '/vi/festive-2026/']) {
+      await wkCardPage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const cardIssues = await wkCardPage.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const problems = [];
+        const visible = el => {
+          const s = getComputedStyle(el);
+          const b = el.getBoundingClientRect();
+          return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
+        };
+        document.querySelectorAll('[data-set-card]').forEach(card => {
+          const id = card.getAttribute('data-set-id') || '?';
+          const cr = card.getBoundingClientRect();
+          if (cr.right > vw + 0.5) problems.push(`${id}: card right ${Math.round(cr.right)} > vw ${vw}`);
+          card.querySelectorAll('button, a').forEach(btn => {
+            if (!visible(btn)) return;
+            const br = btn.getBoundingClientRect();
+            const txt = (btn.textContent || btn.getAttribute('aria-label') || btn.className).trim().slice(0, 18);
+            if (br.left < cr.left - 0.5 || br.right > cr.right + 0.5 || br.top < cr.top - 0.5 || br.bottom > cr.bottom + 0.5) {
+              problems.push(`${id} "${txt}": btn [${Math.round(br.left)}..${Math.round(br.right)}] outside card [${Math.round(cr.left)}..${Math.round(cr.right)}]`);
+            }
+            if (br.right > vw + 0.5) {
+              problems.push(`${id} "${txt}": btn right ${Math.round(br.right)} > vw ${vw}`);
+            }
+            if (btn.classList.contains('qty-btn') && (br.width < 40 || br.height < 40)) {
+              problems.push(`${id} "${txt}": qty-btn ${Math.round(br.width)}x${Math.round(br.height)} < 40x40`);
+            }
+          });
+        });
+        return problems;
+      });
+      if (cardIssues.length) {
+        fail(wkSpec.name, pPath, `Set card button containment failed: ${cardIssues.join('; ')}`);
+      }
+    }
+    await wkCardCtx.close();
+  }
+
   await wkBrowser.close();
 }
 

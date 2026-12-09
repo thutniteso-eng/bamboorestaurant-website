@@ -2216,19 +2216,19 @@ const areaHallLabel = t('book.areaHall');
 
   .evening-chips {
     display: flex;
-    gap: 10px;
+    gap: 6px;
     flex-wrap: wrap;
   }
 
   .evening-chip {
     min-height: 44px;
-    padding: 10px 16px;
+    padding: 8px 10px;
     border-radius: 12px;
     border: 1.5px solid var(--f-forest);
     background: #FFFFFF;
     color: var(--f-forest);
     font-family: var(--f-sans);
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -3071,6 +3071,9 @@ const areaHallLabel = t('book.areaHall');
       padding: 10px;
       gap: 10px;
       align-items: flex-start;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .set-photo-box {
@@ -3094,6 +3097,8 @@ const areaHallLabel = t('book.areaHall');
     .set-card-content {
       padding: 0;
       gap: 2px;
+      min-width: 0;
+      flex: 1 1 0%;
     }
 
     .set-name {
@@ -3120,38 +3125,66 @@ const areaHallLabel = t('book.areaHall');
 
     .set-card-footer {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 4px 6px;
       margin-top: 2px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .set-links-inline {
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .set-stepper {
       border-top: 0;
       padding-top: 0;
       margin-top: 0;
-      gap: 8px;
+      gap: 4px;
       justify-content: flex-end;
+      margin-left: auto;
+      flex-shrink: 0;
+      max-width: 100%;
     }
 
     .set-stepper .qty-btn {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       font-size: 18px;
+    }
+
+    .qty-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
     }
 
     .qty-unit-desk {
       display: none;
     }
 
-    .set-detail-btn,
-    .set-pdf-inline {
+    .set-detail-btn {
       min-height: 44px;
+      min-width: 44px;
+      padding: 0 2px;
+      font-size: 13px;
+    }
+
+    .set-pdf-inline {
+      min-height: 40px;
+      min-width: 0;
+      padding: 0 2px;
       font-size: 13px;
     }
 
     .qty-val {
-      min-width: 16px;
+      width: 24px;
+      min-width: 24px;
       display: inline-block;
       text-align: center;
       font-weight: 700;
