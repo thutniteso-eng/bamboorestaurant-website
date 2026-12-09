@@ -240,7 +240,7 @@ test('AG-026a & AG-026: festive booking buttons never disabled, PDFs <= 1.5 MiB,
   const festiveView = fs.readFileSync(new URL('../src/views/FestiveView.astro', import.meta.url), 'utf8');
   assert.equal(festiveView.includes('is-disabled'), false, 'FestiveView must not contain is-disabled');
   assert.match(festiveView, /data-booking-send-wa/);
-  assert.match(festiveView, /data-web-book-toggle/);
+  assert.match(festiveView, /data-festive-web-submit/);
 
   // Verify the 6 festive PDFs exist and are <= 1.5 MiB (1,572,864 bytes)
   const maxPdfBytes = Math.floor(1.5 * 1024 * 1024);
