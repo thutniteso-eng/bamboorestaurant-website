@@ -1120,7 +1120,6 @@
         };
         if (isJson) h['Content-Type'] = 'application/json';
         if (STAFF_TOKEN) {
-            h['Authorization'] = 'Bearer ' + STAFF_TOKEN;
             h['X-Bamboo-Token'] = STAFF_TOKEN;
         }
         return h;

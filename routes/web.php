@@ -123,6 +123,7 @@ Route::prefix('bamboo/api')->group(function () {
         ->group(function () {
             Route::get('/auth/staff-directory', [BambooMobilePosApiController::class, 'staffDirectory']);
             Route::post('/auth/login', [BambooMobilePosApiController::class, 'login']);
+            Route::post('/auth/logout', [BambooMobilePosApiController::class, 'logout']);
             Route::get('/auth/me', [BambooMobilePosApiController::class, 'me']);
 
             Route::get('/bootstrap', [BambooMobilePosApiController::class, 'bootstrap']);
@@ -147,6 +148,7 @@ Route::prefix('bamboo/api')->group(function () {
             Route::get('/staff/list', [BambooMobilePosApiController::class, 'staffList']);
             Route::post('/staff/save', [BambooMobilePosApiController::class, 'saveStaff']);
             Route::post('/staff/toggle-status', [BambooMobilePosApiController::class, 'toggleStaffStatus']);
+            Route::post('/staff/unlock-pin', [BambooMobilePosApiController::class, 'unlockStaffPin']);
             Route::post('/staff/shift', [BambooMobilePosApiController::class, 'handleShift']);
 
             Route::get('/reports/daily', [BambooMobilePosApiController::class, 'dailyReports']);
