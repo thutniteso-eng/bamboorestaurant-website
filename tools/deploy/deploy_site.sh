@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
 # tools/deploy/deploy_site.sh
-# Deployment script for static site (AG-009 PR 6 / AG-014 Phase B)
+# Deployment script for static site (AG-009 PR 6 / AG-014 Phase B / TLB mode AG-018)
 # Location on server: /home/bamboore/_deploy/deploy_site.sh
 # Mode: 700
 #
 # Usage:
 #   ./deploy_site.sh <preview|production> <commit_sha|latest-main> [--dry-run]
+#   ./deploy_site.sh <preview|production> <commit_sha> --local-zip <path> [--dry-run]
 #   ./deploy_site.sh rollback <preview|production>
 #
 
@@ -16,7 +17,13 @@ ACTION="${1:-}"
 
 if [ -z "$ACTION" ]; then
     echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+    echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
     echo "       $0 rollback <preview|production>"
+    exit 1
+fi
+
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && { [ "$ACTION" = "production" ] || [ "${2:-}" = "production" ]; }; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
     exit 1
 fi
 
@@ -103,31 +110,72 @@ if [ "$ACTION" = "rollback" ]; then
 fi
 
 # ------------------------------------------------------------------------------
-# DEPLOYMENT
+# DEPLOYMENT ARGUMENT PARSING
 # ------------------------------------------------------------------------------
 TARGET="$ACTION"
 COMMIT_SHA="${2:-}"
-DRY_RUN="${3:-}"
 
 if [ "$TARGET" != "preview" ] && [ "$TARGET" != "production" ]; then
     echo "ERROR: Invalid target '$TARGET'. Must be 'preview' or 'production'."
     exit 1
 fi
 
-if [ "$COMMIT_SHA" = "latest-main" ]; then
-    if [ "$TARGET" != "production" ]; then
-        echo "ERROR: 'latest-main' is only valid for target 'production'."
-        exit 1
-    fi
-elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "ERROR: commit SHA must be the full 40-character hex SHA or 'latest-main'."
-    echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+if [ "${FORCE_SMOKE_FAIL:-0}" = "1" ] && [ "$TARGET" = "production" ]; then
+    echo "FATAL: FORCE_SMOKE_FAIL is preview-only. It is strictly forbidden on production."
     exit 1
 fi
 
+LOCAL_ZIP_PATH=""
 IS_DRY_RUN=0
-if [ "$DRY_RUN" = "--dry-run" ]; then
-    IS_DRY_RUN=1
+
+# Parse optional arguments starting from argument 3
+shift 2 || true
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --local-zip)
+            if [ -z "${2:-}" ]; then
+                echo "FATAL: --local-zip requires a file path argument."
+                exit 1
+            fi
+            LOCAL_ZIP_PATH="$2"
+            shift 2
+            ;;
+        --dry-run)
+            IS_DRY_RUN=1
+            shift
+            ;;
+        *)
+            echo "FATAL: Unknown option '$1'."
+            echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+            echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
+            exit 1
+            ;;
+    esac
+done
+
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    if [ "$COMMIT_SHA" = "latest-main" ]; then
+        echo "FATAL: --local-zip requires an explicit commit SHA, not 'latest-main'."
+        exit 1
+    elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "FATAL: In --local-zip mode, commit SHA must be the full 40-character hex SHA."
+        exit 1
+    fi
+else
+    if [ "$COMMIT_SHA" = "latest-main" ]; then
+        if [ "$TARGET" != "production" ]; then
+            echo "ERROR: 'latest-main' is only valid for target 'production'."
+            exit 1
+        fi
+    elif ! [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "ERROR: commit SHA must be the full 40-character hex SHA or 'latest-main'."
+        echo "Usage: $0 <preview|production> <commit_sha|latest-main> [--dry-run]"
+        echo "       $0 <preview|production> <commit_sha> --local-zip <path> [--dry-run]"
+        exit 1
+    fi
+fi
+
+if [ "$IS_DRY_RUN" -eq 1 ]; then
     echo "=== RUNNING IN DRY-RUN MODE (No changes will be applied) ==="
 fi
 
@@ -162,19 +210,158 @@ if [ -z "$TOKEN" ]; then
     echo "FATAL: GitHub token file is empty."
     exit 1
 fi
+
 # Keep secrets out of the process list: curl reads headers / credentials from 0600 temp files.
 umask 077
 HDR_FILE=$(mktemp "${DEPLOY_DIR}/.gh_hdr_XXXXXX")
 NETRC_FILE=$(mktemp "${DEPLOY_DIR}/.netrc_XXXXXX")
-TMP_ZIP=""
-cleanup() { rm -f "$HDR_FILE" "$NETRC_FILE" ${TMP_ZIP:+"$TMP_ZIP"}; }
+TMP_DOWNLOAD_ZIP=""
+cleanup() { rm -f "$HDR_FILE" "$NETRC_FILE" ${TMP_DOWNLOAD_ZIP:+"$TMP_DOWNLOAD_ZIP"}; }
 trap cleanup EXIT
 printf 'Authorization: Bearer %s\nAccept: application/vnd.github+json\nUser-Agent: Bamboo-Deploy-Site\n' "$TOKEN" > "$HDR_FILE"
 unset TOKEN
 umask 022   # back to normal so the published files stay readable by the web server
 
-# Resolve artifact
-if [ "$COMMIT_SHA" = "latest-main" ]; then
+# ------------------------------------------------------------------------------
+# RESOLVE ARTIFACT / VERIFY LOCAL ZIP
+# ------------------------------------------------------------------------------
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo "================================================================================"
+    echo " VERIFYING LOCAL BUILD (TLB)"
+    echo "================================================================================"
+
+    # 1. Verify local zip file exists
+    if [ ! -f "$LOCAL_ZIP_PATH" ]; then
+        echo "FATAL: Local zip file not found at '${LOCAL_ZIP_PATH}'."
+        exit 1
+    fi
+
+    # 2. Checksum verification (<path>.sha256)
+    SHA_FILE="${LOCAL_ZIP_PATH}.sha256"
+    if [ ! -f "$SHA_FILE" ]; then
+        echo "FATAL: Checksum file '${SHA_FILE}' not found next to local zip."
+        exit 1
+    fi
+
+    EXPECTED_HASH=$(awk '{print $1}' "$SHA_FILE" | tr -d '\r\n[:space:]')
+    if [ -z "$EXPECTED_HASH" ]; then
+        echo "FATAL: Checksum file '${SHA_FILE}' is empty."
+        exit 1
+    fi
+
+    ACTUAL_HASH=$(sha256sum "$LOCAL_ZIP_PATH" | awk '{print $1}' | tr -d '\r\n[:space:]')
+    if [ "$EXPECTED_HASH" != "$ACTUAL_HASH" ]; then
+        echo "FATAL: Checksum mismatch for local zip '${LOCAL_ZIP_PATH}'."
+        echo "  Expected: ${EXPECTED_HASH}"
+        echo "  Actual:   ${ACTUAL_HASH}"
+        exit 1
+    fi
+    echo "Verified checksum of local zip matches ${SHA_FILE} (${ACTUAL_HASH})."
+
+    # 3. Verify zip integrity and build-meta.json
+    if ! unzip -tq "$LOCAL_ZIP_PATH" >/dev/null 2>&1; then
+        echo "FATAL: Local zip file '${LOCAL_ZIP_PATH}' is corrupted or invalid."
+        exit 1
+    fi
+
+    META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" build-meta.json 2>/dev/null || true)
+    if [ -z "$META_JSON" ]; then
+        META_JSON=$(unzip -p "$LOCAL_ZIP_PATH" "./build-meta.json" 2>/dev/null || true)
+    fi
+    if [ -z "$META_JSON" ]; then
+        echo "FATAL: build-meta.json not found inside '${LOCAL_ZIP_PATH}'."
+        exit 1
+    fi
+
+    META_INFO=$(echo "$META_JSON" | python3 -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    commit = str(data.get("commit", "")).strip()
+    builder = str(data.get("builder", "")).strip()
+    env = str(data.get("env", "")).strip()
+    print(f"{commit}\t{builder}\t{env}")
+except Exception:
+    pass
+' 2>/dev/null || true)
+
+    META_COMMIT=$(echo "$META_INFO" | cut -f1)
+    META_BUILDER=$(echo "$META_INFO" | cut -f2)
+    META_ENV=$(echo "$META_INFO" | cut -f3)
+
+    if [ "$META_BUILDER" != "local-tlb" ]; then
+        echo "FATAL: build-meta.json 'builder' must be 'local-tlb', got '${META_BUILDER}'."
+        exit 1
+    fi
+
+    if [ "$META_COMMIT" != "$COMMIT_SHA" ]; then
+        echo "FATAL: build-meta.json commit (${META_COMMIT}) differs from target argument (${COMMIT_SHA})."
+        exit 1
+    fi
+
+    if [ "$TARGET" = "production" ] && [ "$META_ENV" != "production" ]; then
+        echo "FATAL: Target is 'production' but build-meta.json 'env' is '${META_ENV}'. Refusing deployment."
+        exit 1
+    elif [ "$TARGET" = "preview" ] && [ "$META_ENV" != "preview" ]; then
+        echo "FATAL: Target is 'preview' but build-meta.json 'env' is '${META_ENV}'. Refusing deployment."
+        exit 1
+    fi
+    echo "Verified build-meta.json inside zip: commit ${META_COMMIT}, builder ${META_BUILDER}, env ${META_ENV}."
+
+    # 4. GitHub API provenance check: verify commit is on required branch
+    # One call only: base = COMMIT_SHA, head = REQUIRED_BRANCH
+    # REQUIRED_BRANCH contains COMMIT_SHA if and only if status is "identical" or ("ahead" and behind_by == 0).
+    echo "Checking GitHub API provenance: verifying commit ${COMMIT_SHA} is on '${REQUIRED_BRANCH}'..."
+    COMPARE_URL="https://api.github.com/repos/${REPO}/compare/${COMMIT_SHA}...${REQUIRED_BRANCH}"
+    COMPARE_RESP=$(curl -s -f -H @"$HDR_FILE" "$COMPARE_URL" || true)
+
+    if [ -z "$COMPARE_RESP" ]; then
+        echo "FATAL: Failed to query GitHub compare API at '${COMPARE_URL}'. Ensure GitHub token on '${REPO}' has read permissions and commit '${COMMIT_SHA}' exists."
+        exit 1
+    fi
+
+    BRANCH_CHECK=$(echo "$COMPARE_RESP" | python3 -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    status = data.get("status", "")
+    ahead = data.get("ahead_by", -1)
+    behind = data.get("behind_by", -1)
+    # base = COMMIT_SHA, head = REQUIRED_BRANCH
+    # REQUIRED_BRANCH contains COMMIT_SHA if and only if:
+    # 1) status is "identical" (branch head is exactly at this commit)
+    # 2) status is "ahead" and behind_by == 0 (branch is ahead of this commit, commit is ancestor)
+    is_valid = (status == "identical") or (status == "ahead" and behind == 0)
+    print(f"{status}\t{ahead}\t{behind}\t{1 if is_valid else 0}")
+except Exception:
+    pass
+' 2>/dev/null || true)
+
+    COMPARE_STATUS=$(echo "$BRANCH_CHECK" | cut -f1)
+    COMPARE_AHEAD=$(echo "$BRANCH_CHECK" | cut -f2)
+    COMPARE_BEHIND=$(echo "$BRANCH_CHECK" | cut -f3)
+    IS_VALID_BRANCH=$(echo "$BRANCH_CHECK" | cut -f4)
+
+    if [ "$IS_VALID_BRANCH" != "1" ]; then
+        echo "FATAL: Commit ${COMMIT_SHA} is NOT on branch '${REQUIRED_BRANCH}'!"
+        echo "  GitHub compare (${COMMIT_SHA}...${REQUIRED_BRANCH}) status: '${COMPARE_STATUS}', ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND}"
+        echo "  Only commits merged into '${REQUIRED_BRANCH}' may be deployed to '${TARGET}'."
+        exit 1
+    fi
+    echo "GitHub provenance check passed: commit ${COMMIT_SHA} is verified on '${REQUIRED_BRANCH}' (status: ${COMPARE_STATUS}, ahead_by: ${COMPARE_AHEAD}, behind_by: ${COMPARE_BEHIND})."
+
+    ARTIFACT_ID="local-tlb"
+    ARTIFACT_NAME="local-zip"
+    WORKFLOW_BRANCH="${REQUIRED_BRANCH}"
+    WORKFLOW_SHA="${COMMIT_SHA}"
+    RELEASE_PATH="${RELEASES_DIR}/${COMMIT_SHA}"
+
+    CURRENT_DEPLOYED=$(tr -d '\r\n[:space:]' < "$MARKER_FILE" 2>/dev/null || echo "")
+    if [ "$CURRENT_DEPLOYED" = "$COMMIT_SHA" ]; then
+        echo "Notice: Target environment ${TARGET} is already at commit ${COMMIT_SHA}. Re-deploying release."
+    fi
+
+elif [ "$COMMIT_SHA" = "latest-main" ]; then
     echo "Resolving latest successful artifact from 'main' branch..."
     API_URL="https://api.github.com/repos/${REPO}/actions/artifacts?per_page=50"
     RESP=$(curl -s -f -H @"$HDR_FILE" "$API_URL" || true)
@@ -268,51 +455,70 @@ fi
 
 echo "================================================================================"
 echo " BAMBOO RESTAURANT - STATIC SITE DEPLOYMENT"
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo " Mode:               LOCAL BUILD (TLB)"
+    echo " Local Zip:          ${LOCAL_ZIP_PATH}"
+    echo " Checksum SHA256:    ${ACTUAL_HASH}"
+    echo " Builder:            ${META_BUILDER}"
+else
+    echo " Mode:               CI ARTIFACT"
+    echo " Found Artifact ID:  ${ARTIFACT_ID} (${ARTIFACT_NAME})"
+    echo " Workflow Branch:    ${WORKFLOW_BRANCH}"
+fi
 echo " Target Environment: ${TARGET} (${DOCROOT})"
 echo " Required Branch:    ${REQUIRED_BRANCH}"
 echo " Target Commit SHA:  ${COMMIT_SHA}"
-echo " Found Artifact ID:  ${ARTIFACT_ID} (${ARTIFACT_NAME})"
-echo " Workflow Branch:    ${WORKFLOW_BRANCH}"
 echo " Free Disk Space:    ${FREE_MB} MB"
 echo " Date & Time:        $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "================================================================================"
 
-# Check: workflow_run commit sha match
-if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
-    echo "FATAL: Artifact workflow_run.head_sha '${WORKFLOW_SHA}' does not match target commit '${COMMIT_SHA}'."
-    exit 1
-fi
-
-# Check: only deploy artifacts built from required branch (staging for preview, main for production)
-if [ "$WORKFLOW_BRANCH" != "$REQUIRED_BRANCH" ]; then
-    if [ "$IS_DRY_RUN" -eq 1 ]; then
-        echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not '${REQUIRED_BRANCH}'."
-        echo "                  Real deployment requires branch '${REQUIRED_BRANCH}'."
-    else
-        echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected '${REQUIRED_BRANCH}'. Only artifacts built from ${REQUIRED_BRANCH} may be deployed."
+# Check: workflow_run commit sha match (for CI mode)
+if [ -z "$LOCAL_ZIP_PATH" ]; then
+    if [ "$WORKFLOW_SHA" != "$COMMIT_SHA" ]; then
+        echo "FATAL: Artifact workflow_run.head_sha '${WORKFLOW_SHA}' does not match target commit '${COMMIT_SHA}'."
         exit 1
+    fi
+
+    # Check: only deploy artifacts built from required branch (staging for preview, main for production)
+    if [ "$WORKFLOW_BRANCH" != "$REQUIRED_BRANCH" ]; then
+        if [ "$IS_DRY_RUN" -eq 1 ]; then
+            echo "WARNING [dry-run]: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', not '${REQUIRED_BRANCH}'."
+            echo "                  Real deployment requires branch '${REQUIRED_BRANCH}'."
+        else
+            echo "FATAL: Artifact '${ARTIFACT_NAME}' was built from branch '${WORKFLOW_BRANCH}', expected '${REQUIRED_BRANCH}'. Only artifacts built from ${REQUIRED_BRANCH} may be deployed."
+            exit 1
+        fi
     fi
 fi
 
 if [ "$IS_DRY_RUN" -eq 1 ]; then
-    echo "Dry-run check: Artifact exists and can be fetched."
+    if [ -n "$LOCAL_ZIP_PATH" ]; then
+        echo "Dry-run check: Local zip verified (checksum, build-meta.json and GitHub provenance match)."
+    else
+        echo "Dry-run check: Artifact exists and can be fetched."
+    fi
     echo "Dry-run check: Free space is ${FREE_MB} MB (>= ${MIN_FREE_MB} MB)."
     echo "Dry-run check: Target docroot is ${DOCROOT}."
     echo "=== DRY-RUN COMPLETED SUCCESSFULLY (No changes applied) ==="
     exit 0
 fi
 
-# Download artifact
-TMP_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
+# Obtain zip for release unpack
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    TMP_ZIP="$LOCAL_ZIP_PATH"
+    echo "Using verified local artifact: ${TMP_ZIP}"
+else
+    TMP_DOWNLOAD_ZIP=$(mktemp "/home/bamboore/_deploy/artifact_${COMMIT_SHA}_XXXXXX.zip")
+    TMP_ZIP="$TMP_DOWNLOAD_ZIP"
+    echo "Downloading artifact from GitHub Actions..."
+    DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
+    curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
 
-echo "Downloading artifact from GitHub Actions..."
-DOWNLOAD_URL="https://api.github.com/repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip"
-curl -sL -f -H @"$HDR_FILE" "$DOWNLOAD_URL" -o "$TMP_ZIP"
-
-# Verify zip
-if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
-    echo "FATAL: Downloaded artifact zip is corrupted or invalid."
-    exit 1
+    # Verify zip
+    if ! unzip -tq "$TMP_ZIP" >/dev/null 2>&1; then
+        echo "FATAL: Downloaded artifact zip is corrupted or invalid."
+        exit 1
+    fi
 fi
 
 # Clean release dir before unpack (item 4)
@@ -326,6 +532,108 @@ if [ ! -f "${RELEASE_PATH}/index.html" ] || [ ! -f "${RELEASE_PATH}/robots.txt" 
     echo "FATAL: Unpacked release is missing index.html or robots.txt."
     rm -rf "$RELEASE_PATH"
     exit 1
+fi
+
+if [ ! -f "${RELEASE_PATH}/build-meta.json" ]; then
+    echo "FATAL: Unpacked release is missing build-meta.json."
+    rm -rf "$RELEASE_PATH"
+    exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# PRE-SWITCH UNPACK GUARDS
+# Verify build environment, indexability, and API configuration before modifying docroot
+# ------------------------------------------------------------------------------
+RELEASE_ENV=$(python3 -c '
+import sys, json
+try:
+    with open(sys.argv[1]) as f:
+        data = json.load(f)
+    print(str(data.get("env", "")).strip())
+except Exception:
+    pass
+' "${RELEASE_PATH}/build-meta.json" 2>/dev/null || true)
+
+if [ "$TARGET" = "production" ]; then
+    # 1. Environment check
+    if [ "$RELEASE_ENV" != "production" ]; then
+        echo "FATAL: Target is 'production' but release build-meta.json 'env' is '${RELEASE_ENV}' (expected 'production'). Refusing switch."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 2. Robots.txt indexability checks
+    if ! grep -qE '^[[:space:]]*Allow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt does not contain 'Allow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt contains root 'Disallow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qi "Sitemap:" "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Production release robots.txt is missing 'Sitemap:' directive."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 3. Index HTML indexability & canonical checks
+    if grep -qi "noindex" "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Production release index.html contains 'noindex'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -q 'rel="canonical" href="https://bamboorestaurant.vn' "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Production release index.html canonical link does not point to https://bamboorestaurant.vn."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    # 4. API endpoint checks (booking form and links)
+    if [ ! -f "${RELEASE_PATH}/book/index.html" ]; then
+        echo "FATAL: Production release is missing book/index.html."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -q 'data-api-base="https://bamboorestaurant.vn/api/public/v1"' "${RELEASE_PATH}/book/index.html"; then
+        echo "FATAL: Production release book/index.html does not point data-api-base to production API (https://bamboorestaurant.vn/api/public/v1)."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if grep -rq "staging\.bamboorestaurant\.vn/api" "${RELEASE_PATH}"; then
+        echo "FATAL: Production release files contain references to staging API (staging.bamboorestaurant.vn/api)."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+    echo "Pre-switch production release guards passed (env=production, indexable, valid canonical, production API)."
+
+else
+    # Preview environment checks
+    if [ "$RELEASE_ENV" != "preview" ]; then
+        echo "FATAL: Target is 'preview' but release build-meta.json 'env' is '${RELEASE_ENV}' (expected 'preview'). Refusing switch."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$' "${RELEASE_PATH}/robots.txt"; then
+        echo "FATAL: Preview release robots.txt does not contain root 'Disallow: /'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+
+    if ! grep -qi "noindex" "${RELEASE_PATH}/index.html"; then
+        echo "FATAL: Preview release index.html does not contain 'noindex'."
+        rm -rf "$RELEASE_PATH"
+        exit 1
+    fi
+    echo "Pre-switch preview release guards passed (env=preview, disallow root, noindex)."
 fi
 
 # Refuse server-executable or config files in release (item 3)
@@ -386,49 +694,74 @@ SMOKE_FAILED=0
 
 if [ "$TARGET" = "production" ]; then
     echo "================================================================================"
-    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Direct /site/ check)"
+    echo " RUNNING PRODUCTION SITE SMOKE TESTS (Clean URL checks)"
     echo "================================================================================"
 
-    # 1. Check direct /site/index.html (must return HTTP 200)
-    direct_url="${SITE_URL}/site/index.html"
-    status=$(curl -s -o /dev/null -w "%{http_code}" "$direct_url" || true)
-    if [ "$status" = "200" ]; then
-        echo "  PASS: ${direct_url} -> HTTP 200"
+    # 1. Clean endpoint checks (HTTP 200)
+    for path in "/" "/menu/" "/book/" "/vi/" "/sitemap.xml"; do
+        url="${SITE_URL}${path}"
+        status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+        if [ "$status" = "200" ]; then
+            echo "  PASS: ${url} -> HTTP 200"
+        else
+            echo "  FAIL: ${url} -> HTTP ${status} (expected 200)"
+            SMOKE_FAILED=1
+        fi
+    done
+
+    # 2. Check /robots.txt directly
+    robots_content=$(curl -s "${SITE_URL}/robots.txt" || true)
+    if echo "$robots_content" | grep -qE '^[[:space:]]*Allow:[[:space:]]*/[[:space:]]*$'; then
+        echo "  PASS: /robots.txt contains 'Allow: /'"
     else
-        echo "  FAIL: ${direct_url} -> HTTP ${status} (expected 200)"
+        echo "  FAIL: /robots.txt does not contain 'Allow: /'"
         SMOKE_FAILED=1
     fi
 
-    # 2. Check /site/robots.txt directly
-    robots_content=$(curl -s "${SITE_URL}/site/robots.txt" || true)
-    if echo "$robots_content" | grep -q "Allow: /"; then
-        echo "  PASS: /site/robots.txt contains 'Allow: /'"
-    else
-        echo "  FAIL: /site/robots.txt does not contain 'Allow: /'"
-        SMOKE_FAILED=1
-    fi
-    if echo "$robots_content" | grep -q "Disallow: /"; then
-        echo "  FAIL: /site/robots.txt contains 'Disallow: /' in production"
+    if echo "$robots_content" | grep -qE '^[[:space:]]*Disallow:[[:space:]]*/[[:space:]]*$'; then
+        echo "  FAIL: /robots.txt contains root 'Disallow: /' in production"
         SMOKE_FAILED=1
     else
-        echo "  PASS: /site/robots.txt does not contain 'Disallow: /'"
+        echo "  PASS: /robots.txt does not contain root 'Disallow: /'"
     fi
 
-    # 3. Verify no noindex in /site/index.html HTML
-    site_html=$(curl -s "${direct_url}" || true)
-    if echo "$site_html" | grep -i -q "noindex"; then
-        echo "  FAIL: /site/index.html contains 'noindex'"
-        SMOKE_FAILED=1
+    if echo "$robots_content" | grep -qi "Sitemap:"; then
+        echo "  PASS: /robots.txt contains 'Sitemap:' directive"
     else
-        echo "  PASS: /site/index.html contains NO 'noindex'"
+        echo "  FAIL: /robots.txt missing 'Sitemap:' directive"
+        SMOKE_FAILED=1
     fi
 
-    # 4. Check canonical domain on bamboorestaurant.vn
-    if echo "$site_html" | grep -q 'rel="canonical" href="https://bamboorestaurant.vn'; then
+    # 3. Verify no noindex and correct canonical on / (native bash matching to avoid SIGPIPE)
+    site_html=$(curl -s "${SITE_URL}/" || true)
+    if [[ "$site_html" == *"noindex"* ]]; then
+        echo "  FAIL: / contains 'noindex'"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: / contains NO 'noindex'"
+    fi
+
+    if [[ "$site_html" == *'rel="canonical" href="https://bamboorestaurant.vn'* ]]; then
         echo "  PASS: Canonical link correctly points to https://bamboorestaurant.vn"
     else
         echo "  FAIL: Canonical link does not point to https://bamboorestaurant.vn"
         SMOKE_FAILED=1
+    fi
+
+    # 4. Check /book/ API base configuration
+    book_html=$(curl -s "${SITE_URL}/book/" || true)
+    if [[ "$book_html" == *'data-api-base="https://bamboorestaurant.vn/api/public/v1"'* ]]; then
+        echo "  PASS: /book/ data-api-base correctly points to https://bamboorestaurant.vn/api/public/v1"
+    else
+        echo "  FAIL: /book/ data-api-base does not point to production API"
+        SMOKE_FAILED=1
+    fi
+
+    if [[ "$book_html" == *"staging.bamboorestaurant.vn/api"* ]]; then
+        echo "  FAIL: /book/ contains references to staging API"
+        SMOKE_FAILED=1
+    else
+        echo "  PASS: /book/ contains NO references to staging API"
     fi
 
 else
@@ -476,17 +809,48 @@ else
         echo "  FAIL: X-Robots-Tag header missing or does not contain 'noindex'"
         SMOKE_FAILED=1
     fi
+
+    # Test hook for verifying automatic rollback on preview (FORCE_SMOKE_FAIL=1)
+    if [ "${FORCE_SMOKE_FAIL:-0}" -eq 1 ]; then
+        echo "  FAIL [FORCED]: Simulated smoke test failure on ${TARGET} for rollback verification (FORCE_SMOKE_FAIL=1)"
+        SMOKE_FAILED=1
+    fi
 fi
 
 if [ "$SMOKE_FAILED" -ne 0 ]; then
     echo "================================================================================"
     echo " ERROR: One or more smoke tests failed!"
     echo "================================================================================"
+    echo "=== INITIATING AUTOMATIC ROLLBACK OF ${TARGET} ==="
+    PREV_RELEASE=$(ls -dt "${RELEASES_DIR}"/*/ 2>/dev/null | grep -v -F "${RELEASE_PATH}" | head -n 1 || true)
+    if [ -n "$PREV_RELEASE" ] && [ -d "$PREV_RELEASE" ]; then
+        PREV_SHA=$(basename "$PREV_RELEASE")
+        echo "Rolling back to previous release: ${PREV_SHA}..."
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a --delete \
+                  --exclude='.htaccess' \
+                  --exclude='.htpasswd' \
+                  "${PREV_RELEASE}/" "${DOCROOT}/"
+        else
+            find "${DOCROOT}" -mindepth 1 -maxdepth 1 ! -name '.ht*' -exec rm -rf {} +
+            cp -a "${PREV_RELEASE}/." "${DOCROOT}/"
+        fi
+        echo "$PREV_SHA" > "$MARKER_FILE"
+        echo "Removing failed release ${RELEASE_PATH}..."
+        rm -rf "$RELEASE_PATH"
+        echo "Automatic rollback of ${TARGET} to ${PREV_SHA} completed successfully."
+    else
+        echo "CRITICAL: Automatic rollback failed - no previous release found in ${RELEASES_DIR}!"
+    fi
     exit 1
 fi
 
 echo "================================================================================"
-echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
+if [ -n "$LOCAL_ZIP_PATH" ]; then
+    echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY [LOCAL BUILD (TLB)]"
+else
+    echo " DEPLOYMENT & SMOKE TESTS COMPLETED SUCCESSFULLY"
+fi
 echo " Target: ${TARGET}"
 echo " Commit: ${COMMIT_SHA}"
 echo " Marker: $(cat "$MARKER_FILE")"
