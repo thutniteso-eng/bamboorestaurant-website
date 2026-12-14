@@ -176,6 +176,14 @@ class GuestEmailContentTest extends TestCase
             $this->assertStringNotContainsString('2026-12-24', $text);
             $this->assertStringNotContainsString('TABLE RESERVATION CONFIRMED', $html);
             $this->assertStringNotContainsString('XÁC NHẬN ĐẶT BÀN THÀNH CÔNG', $html);
+            $this->assertStringNotContainsString('15–20', $html);
+            $this->assertStringNotContainsString('15 – 20', $html);
+            $this->assertStringNotContainsString('15〜20', $html);
+            $this->assertStringNotContainsString('15~20', $html);
+            $this->assertStringNotContainsString('15 à 20', $html);
+            $this->assertStringNotContainsString('15–20', $text);
+            $this->assertStringNotContainsString('15 – 20', $text);
+            $this->assertStringNotContainsString('15 à 20', $text);
             $this->assertStringNotContainsString('Estimated total is for reference only', $html);
             $this->assertStringNotContainsString('Chi tiết đặt trước', $html);
         }

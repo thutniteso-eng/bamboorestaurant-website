@@ -1401,8 +1401,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => 'None',
                 'estNote' => 'Estimated total is for reference only; extra food or drinks ordered at the restaurant will be added to your final bill. No online payment.',
                 'noticeTitle' => '📌 Important Notes for Your Visit:',
-                'notice1Html' => '<strong>Table Hold (After Confirmation):</strong> Once confirmed, your table will be held with priority for <strong>15 – 20 minutes</strong> from your reserved arrival time. If your schedule changes, please message us on WhatsApp or call early.',
-                'notice1Plain' => 'Once confirmed, your table will be held with priority for 15–20 minutes from your reserved arrival time.',
                 'notice2Html' => '<strong>Best Sunset Timing:</strong> For our Beach Sand dining area, the most breathtaking sunset over Ong Lang Beach takes place between <strong>17:15 and 18:30</strong>.',
                 'notice2Plain' => 'For our Beach Sand dining area, the best sunset timing over Ong Lang Beach is 17:15 – 18:30.',
                 'contactBoxTitle' => '🎋 DIRECT CONTACT & LOCATION ASSISTANCE',
@@ -1439,8 +1437,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => 'Không có yêu cầu đặc biệt',
                 'estNote' => 'Tổng tạm tính chỉ để tham khảo; món/đồ uống gọi thêm tính vào hóa đơn; không thanh toán online.',
                 'noticeTitle' => '📌 Lưu ý dành cho Quý khách:',
-                'notice1Html' => '<strong>Giữ bàn sau khi xác nhận:</strong> Sau khi nhân viên xác nhận, nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng <strong>15 – 20 phút</strong> so với giờ hẹn. Nếu có thay đổi, vui lòng liên hệ qua WhatsApp hoặc Hotline.',
-                'notice1Plain' => 'Sau khi nhân viên xác nhận, nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng 15–20 phút so với giờ hẹn.',
                 'notice2Html' => '<strong>Ngắm hoàng hôn bãi biển:</strong> Nếu Quý khách chọn khu vực bãi cát, thời điểm hoàng hôn đẹp nhất tại biển Ông Lang là từ <strong>17:15 đến 18:30</strong>.',
                 'notice2Plain' => 'Thời điểm ngắm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.',
                 'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP',
@@ -1477,8 +1473,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => 'Нет особых пожеланий',
                 'estNote' => 'Предварительная сумма указана только для справки; дополнительно заказанные блюда и напитки включаются в итоговый счёт в ресторане; онлайн-оплата не требуется.',
                 'noticeTitle' => '📌 Важная информация для визита:',
-                'notice1Html' => '<strong>Удержание стола (после подтверждения):</strong> После подтверждения столик закрепляется за вами на <strong>15–20 минут</strong> от указанного времени. Если ваши планы изменятся, сообщите нам в WhatsApp или по телефону.',
-                'notice1Plain' => 'После подтверждения столик закрепляется за вами на 15–20 минут от указанного времени.',
                 'notice2Html' => '<strong>Закат на пляже:</strong> Самый красивый закат на пляже Онг Ланг проходит с <strong>17:15 до 18:30</strong>.',
                 'notice2Plain' => 'Самый красивый закат на пляже Онг Ланг проходит с 17:15 до 18:30.',
                 'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
@@ -1515,8 +1509,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => 'Keine',
                 'estNote' => 'Die geschätzte Gesamtsumme dient nur zur Orientierung; zusätzlich bestellte Speisen und Getränke werden der Rechnung im Restaurant hinzugefügt; keine Online-Zahlung.',
                 'noticeTitle' => '📌 Wichtige Hinweise für Ihren Besuch:',
-                'notice1Html' => '<strong>Tischfreihaltung (nach Bestätigung):</strong> Nach unserer Bestätigung wird Ihr Tisch für <strong>15 – 20 Minuten</strong> freigehalten. Bei Verspätung informieren Sie uns bitte kurz via WhatsApp oder Telefon.',
-                'notice1Plain' => 'Nach unserer Bestätigung wird Ihr Tisch für 15–20 Minuten ab der reservierten Zeit freigehalten.',
                 'notice2Html' => '<strong>Sonnenuntergang am Strand:</strong> Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen <strong>17:15 und 18:30 Uhr</strong> statt.',
                 'notice2Plain' => 'Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen 17:15 und 18:30 Uhr statt.',
                 'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
@@ -1553,8 +1545,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => '特になし',
                 'estNote' => '概算合計は参考金額です。追加でご注文されたお料理・お飲み物は現地のお会計に加算されます（オンライン決済不要）。',
                 'noticeTitle' => '📌 ご来店時のご案内：',
-                'notice1Html' => '<strong>お席の確保（確定後）：</strong>ご予約確定後、予定時刻から<strong>15〜20分間</strong>優先的にお席を確保いたします。ご変更の際はWhatsAppまたはお電話にてご連絡ください。',
-                'notice1Plain' => 'ご予約確定後、予定時刻から15〜20分間優先的にお席を確保いたします。',
                 'notice2Html' => '<strong>オンランビーチの夕日：</strong>砂浜エリアでの最も美しいサンセットタイムは<strong>17:15〜18:30</strong>です。',
                 'notice2Plain' => '砂浜エリアでの最も美しいサンセットタイムは17:15〜18:30です。',
                 'contactBoxTitle' => '🎋 店舗連絡先・アクセス',
@@ -1591,8 +1581,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => '없음',
                 'estNote' => '예상 합계는 참고용이며, 현장에서 추가 주문하신 음식 및 음료는 최종 계산서에 합산됩니다 (온라인 결제 없음).',
                 'noticeTitle' => '📌 방문 시 유의 사항 안내:',
-                'notice1Html' => '<strong>좌석 유지 시간 (확정 후):</strong> 예약 확정 후 방문 예정 시간으로부터 <strong>15~20분간</strong> 우선 유지됩니다. 일정 변경 시 WhatsApp 또는 전화로 연락 부탁드립니다.',
-                'notice1Plain' => '예약 확정 후 방문 예정 시간으로부터 15~20분간 좌석이 우선 유지됩니다.',
                 'notice2Html' => '<strong>옹랑 해변 석양 감상:</strong> 모래사장 야외 구역의 가장 아름다운 노을 시간은 <strong>17:15~18:30</strong>입니다.',
                 'notice2Plain' => '모래사장 야외 구역의 가장 아름다운 노을 시간은 17:15~18:30입니다.',
                 'contactBoxTitle' => '🎋 매장 문의 및 오시는 길',
@@ -1629,8 +1617,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => 'Aucune',
                 'estNote' => "Le total estimatif est donné à titre indicatif ; les plats ou boissons commandés en plus seront ajoutés à l'addition finale ; aucun paiement en ligne.",
                 'noticeTitle' => '📌 Remarques Importantes pour Votre Visite :',
-                'notice1Html' => '<strong>Maintien de la table (après confirmation) :</strong> Une fois confirmée, votre table est gardée pendant <strong>15 à 20 minutes</strong>. En cas de retard, contactez-nous via WhatsApp ou par téléphone.',
-                'notice1Plain' => 'Une fois confirmée, votre table vous est réservée pendant 15 à 20 minutes après l’heure convenue.',
                 'notice2Html' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
                 'notice2Plain' => 'Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.',
                 'contactBoxTitle' => '🎋 CONTACT & ACCÈS DIRECT',
@@ -1667,8 +1653,6 @@ class BambooSystemController extends Controller
                 'noneNotes' => '无特殊要求',
                 'estNote' => '预估总额仅供参考；额外加点的菜品与饮品将计入最终账单；无需在线支付。',
                 'noticeTitle' => '📌 到店温馨提示：',
-                'notice1Html' => '<strong>留座时间（确认后）：</strong>工作人员确认您的预订后，餐厅将优先保留座位 <strong>15 – 20 分钟</strong>。若行程有变请提前通过 WhatsApp 或致电告知。',
-                'notice1Plain' => '工作人员确认您的预订后，餐厅将优先保留座位 15–20 分钟。',
                 'notice2Html' => '<strong>海滩日落最佳时间：</strong>翁郎沙滩区观赏日落最佳时段为 <strong>17:15 至 18:30</strong>。',
                 'notice2Plain' => '翁郎沙滩区观赏日落最佳时段为 17:15 至 18:30。',
                 'contactBoxTitle' => '🎋 餐厅联系方式与导航',
@@ -1825,7 +1809,6 @@ class BambooSystemController extends Controller
         $lblZone = $v['lblZone'];
         $lblNotes = $v['lblNotes'];
         $noticeTitle = $v['noticeTitle'];
-        $notice1 = $v['notice1Html'];
         $notice2 = $v['notice2Html'];
         $contactBoxTitle = $v['contactBoxTitle'];
         $closing = $v['closing'];
@@ -1939,10 +1922,7 @@ class BambooSystemController extends Controller
             <!-- IMPORTANT GUEST GUIDELINES -->
             <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
                 <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$noticeTitle}</div>
-                <ul style='margin: 0; padding-left: 18px; line-height: 1.65;'>
-                    <li>{$notice1}</li>
-                    <li>{$notice2}</li>
-                </ul>
+                <div style='line-height: 1.65;'>{$notice2}</div>
             </div>
 
             <!-- RESTAURANT CONTACT & SUPPORT INFORMATION -->
@@ -2110,8 +2090,7 @@ class BambooSystemController extends Controller
             . "• {$v['lblNotes']} " . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n"
             . $preOrderPlain . "\n"
             . "{$v['noticeTitle']}\n"
-            . "1. {$v['notice1Plain']}\n"
-            . "2. {$v['notice2Plain']}\n\n"
+            . "• {$v['notice2Plain']}\n\n"
             . "{$v['contactBoxTitle']}:\n"
             . "• {$v['lblZalo']} {$cmsInfo['zalo_url']} ({$cmsInfo['zalo_display']})\n"
             . "• {$v['lblWhatsapp']} {$cmsInfo['whatsapp_url']} ({$cmsInfo['whatsapp']})\n"
