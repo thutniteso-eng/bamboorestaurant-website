@@ -39,11 +39,11 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_vi' => 'Không gian trong nhà thoáng mát với mái tre truyền thống, ánh đèn lồng ấm cúng và làn gió biển mát lành. Lựa chọn lý tưởng cho bữa tối gia đình, nhóm bạn và những ngày trời mưa.',
             'zone_beach_title_vi' => 'Khu Bàn Ăn Bãi Cát Hoàng Hôn Biển Ông Lang (20 Bàn)',
             'zone_beach_desc_vi' => 'Các bàn tiệc đặt trực tiếp trên bãi cát mềm dưới ánh đèn dây lung linh và gió biển du dương. Không gian tuyệt vời nhất để ngắm hoàng hôn rực rỡ, thưởng thức cocktail và hải sản nướng củi.',
-            'address_vi' => 'Dinh Bà, Bãi biển Ông Lang, Đảo Phú Quốc, Kiên Giang',
-            'restaurant_address_vi' => 'Dinh Bà, Bãi biển Ông Lang, Đảo Phú Quốc, Kiên Giang, Việt Nam',
-            'landmark_directions_vi' => 'Tọa lạc tại khu vực Dinh Bà, bãi biển Ông Lang, Cửa Dương, Phú Quốc. Xe taxi, ô tô và xe máy đi thẳng tới tận cổng, bãi đỗ xe rộng rãi.',
+            'address_vi' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang',
+            'restaurant_address_vi' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang (khu vực Dinh Bà – Bãi biển Ông Lang)',
+            'landmark_directions_vi' => 'Tọa lạc tại khu vực Dinh Bà, bãi biển Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang. Xe taxi, ô tô và xe máy đi thẳng tới tận cổng, bãi đỗ xe rộng rãi.',
             'reservation_note_vi' => 'Đặt bàn hoàn toàn miễn phí (không cần đặt cọc hay thanh toán trước). Nhà hàng giữ bàn ưu tiên cho quý khách trong 20 phút so với giờ hẹn.',
-            'open_hours_vi' => '10:00 – 23:00 (Mở cửa hàng ngày)',
+            'open_hours_vi' => '09:00 – 23:00 (Mở cửa hàng ngày)',
 
             // ENGLISH (EN)
             'hero_badge_en' => 'DINH BA, ONG LANG BEACH • PHU QUOC ISLAND',
@@ -55,11 +55,11 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_en' => 'Spacious dining hall with traditional bamboo roof, warm ambient lanterns, and cool tropical airflow. Perfect for intimate dinners, family reunions, and rainy-day comfort.',
             'zone_beach_title_en' => 'Sunset Beachside & Sand Dining Area (20 Tables)',
             'zone_beach_desc_en' => 'Tables set directly by the sandy shoreline under glowing fairy lights, kissed by refreshing ocean breezes. The ideal spot for sunset cocktails, cold beers, and woodfire barbecue.',
-            'address_en' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island, Kien Giang',
-            'restaurant_address_en' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island, Kien Giang, Vietnam',
-            'landmark_directions_en' => 'Located on Dinh Ba road, Ong Lang Beach, Cua Duong, Phu Quoc. Directly accessible by car, taxi, and scooter with ample parking space.',
+            'address_en' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam',
+            'restaurant_address_en' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam (Dinh Ba – Ong Lang Beach area)',
+            'landmark_directions_en' => 'Located on Dinh Ba road, Ong Lang Beach, Cua Duong, Phu Quoc Special Zone, An Giang. Directly accessible by car, taxi, and scooter with ample parking space.',
             'reservation_note_en' => 'Table reservation is 100% free (no prepayment or deposit required). We hold your table with priority for up to 20 minutes from your selected time.',
-            'open_hours_en' => '10:00 AM – 11:00 PM (Open Daily)',
+            'open_hours_en' => '9:00 AM – 11:00 PM (Open Daily)',
 
             // RUSSIAN (RU) - Tiếng Nga
             'hero_badge_ru' => 'ДИНЬ БА, ПЛЯЖ ОНГ ЛАНГ • ОСТРОВ ФУКУОК',
@@ -71,10 +71,10 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_ru' => 'Просторный зал под бамбуковой крышей, теплое освещение фонарей и свежий морской воздух. Идеально для семейных обедов и комфортного отдыха в любую погоду.',
             'zone_beach_title_ru' => 'Столики на песчаном берегу с видом на закат (20 столов)',
             'zone_beach_desc_ru' => 'Столы прямо на мягком песке под гирляндами огней под шум прибоя. Лучшее место на острове для коктейлей на закате и морепродуктов на дровах.',
-            'restaurant_address_ru' => 'Динь Ба, пляж Онг Ланг, остров Фукуок, Кьензянг, Вьетнам',
+            'restaurant_address_ru' => 'Группа 5, квартал Онг Ланг, Куа Зыонг, особая зона Фукуок, провинция Анзянг, Вьетнам (район Динь Ба – пляж Онг Ланг)',
             'landmark_directions_ru' => 'Расположен на дороге Динь Ба, пляж Онг Ланг, Куазыонг, Фукуок. Удобный подъезд на такси, авто и скутере, просторная парковка.',
             'reservation_note_ru' => 'Бронирование стола на 100% бесплатно (без предоплаты и депозита). Мы держим бронь до 20 минут от выбранного времени.',
-            'open_hours_ru' => '10:00 – 23:00 (Ежедневно)',
+            'open_hours_ru' => '09:00 – 23:00 (Ежедневно)',
 
             // GERMAN (DE) - Tiếng Đức
             'hero_badge_de' => 'DINH BA, ONG LANG STRAND • INSEL PHU QUOC',
@@ -86,10 +86,10 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_de' => 'Geräumiger Speisesaal unter natürlichem Bambusdach mit warmer Laternenbeleuchtung und tropischer Brise. Ideal für Familien und entspannte Abende.',
             'zone_beach_title_de' => 'Strandtische im Sand mit Sonnenuntergangsblick (20 Tische)',
             'zone_beach_desc_de' => 'Tische direkt im weichen Sand unter romantischen Lichterketten und Meeresrauschen. Der perfekte Ort für Sundowner-Cocktails und Meeresfrüchte vom Holzfeuer.',
-            'restaurant_address_de' => 'Dinh Ba, Ong Lang Beach, Insel Phu Quoc, Kien Giang, Vietnam',
+            'restaurant_address_de' => 'Gruppe 5, Viertel Ong Lang, Cua Duong, Sonderzone Phu Quoc, Provinz An Giang, Vietnam (Bereich Dinh Ba – Ong Lang Beach)',
             'landmark_directions_de' => 'An der Dinh Ba Straße, Ong Lang Beach, Cua Duong, Phu Quoc. Bequem mit Taxi, Pkw oder Roller erreichbar, mit großem Parkplatz.',
             'reservation_note_de' => 'Tischreservierung ist 100% kostenlos (keine Vorauszahlung oder Kaution erforderlich). Wir halten Ihren Tisch bis zu 20 Minuten ab der gewählten Zeit frei.',
-            'open_hours_de' => '10:00 – 23:00 Uhr (Täglich geöffnet)',
+            'open_hours_de' => '09:00 – 23:00 Uhr (Täglich geöffnet)',
 
             // JAPANESE (JA) - Tiếng Nhật
             'hero_badge_ja' => 'ディンバ、オンランビーチ • フーコック島',
@@ -101,10 +101,10 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_ja' => '伝統的な竹葺き屋根と温かい提灯の灯り、涼やかな海風が通る心地よい空間。ご家族のディナーや雨天時にも安心してお寛ぎいただけます。',
             'zone_beach_title_ja' => '夕日を望むオンランビーチの砂浜ダイニング（20卓）',
             'zone_beach_desc_ja' => '柔らかな砂浜に直接並ぶテーブル席。波の音とライトアップ、美しいサンセットと共に味わうカクテルや炭火焼きシーフードは格別です。',
-            'restaurant_address_ja' => 'ベトナム・キエンザン省フーコック島オンランビーチ・ディンバ通り',
+            'restaurant_address_ja' => 'ベトナム・アンザン省フーコック特区 クアズオン オンラン地区 第5組（ディンバ・オンランビーチ周辺）',
             'landmark_directions_ja' => 'フーコック島クアドゥオン、オンランビーチ・ディンバ通り沿い。タクシー・車・バイクで直接お越しいただけ、広い駐車場もございます。',
             'reservation_note_ja' => 'お席の予約は完全無料です（前払い・デポジット不要）。ご予約時間から20分間優先的にお席を確保いたします。',
-            'open_hours_ja' => '10:00 – 23:00（毎日営業）',
+            'open_hours_ja' => '09:00 – 23:00（毎日営業）',
 
             // KOREAN (KO) - Tiếng Hàn
             'hero_badge_ko' => '딘바, 옹랑 해변 • 푸꾸옥 섬',
@@ -116,10 +116,10 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_ko' => '전통 대나무 지붕과 은은한 랜턴 조명, 시원한 바닷바람이 통하는 쾌적한 실내 홀입니다. 가족 모임이나 날씨에 구애받지 않는 편안한 식사에 제격입니다.',
             'zone_beach_title_ko' => '옹랑 비치 노을을 감상하는 해변 모래사장 야외석 (20석)',
             'zone_beach_desc_ko' => '고운 모래사장 위 로맨틱한 조명과 파도 소리를 즐길 수 있는 야외 테이블. 푸꾸옥 환상적인 선셋과 함께 즐기는 칵테일과 참나무 바비큐를 추천합니다.',
-            'restaurant_address_ko' => '베트남 끼엔장성 푸꾸옥 섬 옹랑 비치 딘바(Dinh Ba)',
+            'restaurant_address_ko' => '베트남 안장성 푸꾸옥 특구 끄어즈엉 옹랑 구역 5조 (딘바 – 옹랑 비치 인근)',
             'landmark_directions_ko' => '푸꾸옥 쿠아즈엉, 옹랑 비치 딘바(Dinh Ba) 길목에 위치해 있습니다. 택시, 승용차, 오토바이로 바로 진입 가능하며 전용 주차장이 완비되어 있습니다.',
             'reservation_note_ko' => '테이블 예약은 100% 무료입니다 (선결제 및 예약금 없음). 예약 시간으로부터 최대 20분간 좌석이 유지됩니다.',
-            'open_hours_ko' => '10:00 - 23:00 (연중무휴)',
+            'open_hours_ko' => '09:00 - 23:00 (매일 영업)',
 
             // FRENCH (FR) - Tiếng Pháp
             'hero_badge_fr' => 'DINH BA, PLAGE D’ONG LANG • ÎLE DE PHU QUOC',
@@ -131,10 +131,14 @@ class BambooSystemController extends Controller
             'zone_indoor_desc_fr' => 'Grande salle aérée avec toiture traditionnelle en bambou, éclairage tamisé aux lampions et brise marine. Parfait pour les dîners de famille et les soirées conviviales.',
             'zone_beach_title_fr' => 'Espace Dîner sur le Sable & Coucher de Soleil (20 Tables)',
             'zone_beach_desc_fr' => 'Tables installées directement sur le sable doux sous des guirlandes lumineuses au son des vagues. L’endroit idéal pour admirer le coucher de soleil avec un cocktail et des grillades.',
-            'restaurant_address_fr' => 'Dinh Ba, Plage d’Ong Lang, Île de Phu Quoc, Kien Giang, Vietnam',
+            'restaurant_address_fr' => 'Groupe 5, Quartier d’Ong Lang, Cua Duong, Zone spéciale de Phu Quoc, Province d’An Giang, Vietnam (secteur Dinh Ba – plage d’Ong Lang)',
             'landmark_directions_fr' => 'Situé sur la route de Dinh Ba, plage d’Ong Lang, Cua Duong, Phu Quoc. Facilement accessible en taxi, voiture et scooter avec un grand parking.',
             'reservation_note_fr' => 'La réservation de table est 100% gratuite (aucun prépaiement ni acompte requis). Nous gardons votre table en priorité jusqu\'à 20 minutes après l\'heure choisie.',
-            'open_hours_fr' => '10h00 – 23h00 (Ouvert tous les jours)',
+            'open_hours_fr' => '09h00 – 23h00 (Ouvert tous les jours)',
+
+            // CHINESE (ZH) - Tiếng Trung
+            'restaurant_address_zh' => '越南安江省富国特区 门阳（Cua Duong）翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
+            'open_hours_zh' => '09:00 – 23:00（每日营业）',
 
             // SUNSET MODAL & DEPOSIT MULTILINGUAL CONTENT (7 LANGUAGES)
             // VI
@@ -217,7 +221,7 @@ class BambooSystemController extends Controller
             'zalo_link' => 'https://zalo.me/0989259626',
             'email' => 'bamboorestaurant.vn@gmail.com',
             'restaurant_email' => 'bamboorestaurant.vn@gmail.com',
-            'opening_hours' => '10:00 AM – 11:00 PM (Open Daily / Mở cửa mỗi ngày)',
+            'opening_hours' => '09:00 AM – 11:00 PM (Open Daily / Mở cửa mỗi ngày)',
             'google_maps_embed' => 'https://maps.google.com/maps?q=10.2485472,103.9448954+(Bamboo+Restaurant)&hl=en&z=17&output=embed',
             'google_maps_embed_url' => 'https://maps.google.com/maps?q=10.2485472,103.9448954+(Bamboo+Restaurant)&hl=en&z=17&output=embed',
             'google_maps_direction_url' => 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9',
@@ -540,6 +544,11 @@ class BambooSystemController extends Controller
             ? $request->input('preferred_zone')
             : 'beach';
         $notes = trim((string) ($request->input('special_request') ?: $request->input('notes', '')));
+        $guestSummary = str_replace(["\r\n", "\r"], "\n", trim((string) $request->input('guest_summary', '')));
+        if (mb_strlen($guestSummary) > 1000) {
+            $guestSummary = mb_substr($guestSummary, 0, 999) . '…';
+        }
+        $isFestive = filter_var($request->input('is_festive', false), FILTER_VALIDATE_BOOLEAN);
         $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
         $locale = strtolower(trim((string) $request->input('locale', 'en')));
         if (!in_array($locale, $supportedLocales, true)) {
@@ -696,6 +705,8 @@ class BambooSystemController extends Controller
             'preferred_zone' => $zone,
             'preferred_zone_label' => $zoneLabel,
             'special_request' => $notes,
+            'guest_summary' => $guestSummary,
+            'is_festive' => $isFestive,
             'locale' => $locale,
             'deposit_required' => $isDepositRequired ? 1 : 0,
             'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
@@ -822,30 +833,14 @@ class BambooSystemController extends Controller
     public function sendCustomerReservationConfirmation(string $customerEmail, array $data, string $locale = 'en'): array
     {
         $resCode = $data['reservation_code'] ?? '';
-        $resTime = $data['reservation_time'] ?? '';
-        $resDate = $data['reservation_date'] ?? '';
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = in_array(strtolower(trim($locale)), $supportedLocales, true) ? strtolower(trim($locale)) : 'en';
 
         $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
         if ($isDepositRequired) {
-            $effectiveLocale = ($locale === 'vi') ? 'vi' : 'en';
-            $fmtDep = EventDepositService::formatVnd((float) $data['deposit_amount']);
-            $subject = ($effectiveLocale === 'vi')
-                ? "Bamboo Restaurant Phú Quốc: Yêu cầu đặt bàn #{$resCode} — Chờ cọc {$fmtDep} ({$resTime}, {$resDate})"
-                : "Bamboo Restaurant Phu Quoc: Reservation Request #{$resCode} — Deposit Required {$fmtDep} ({$resTime}, {$resDate})";
-            $locale = $effectiveLocale;
-        } else {
-            $subjects = [
-                'en' => "Bamboo Restaurant Phu Quoc: Table Reservation Confirmed #{$resCode} ({$resTime}, {$resDate})",
-                'vi' => "Bamboo Restaurant Phú Quốc: Xác nhận đặt bàn thành công #{$resCode} ({$resTime} ngày {$resDate})",
-                'ru' => "Bamboo Restaurant Phu Quoc: Подтверждение бронирования стола #{$resCode} ({$resTime}, {$resDate})",
-                'de' => "Bamboo Restaurant Phu Quoc: Tischreservierung bestätigt #{$resCode} ({$resTime}, {$resDate})",
-                'ja' => "Bamboo Restaurant Phu Quoc: お席のご予約確認 #{$resCode} ({$resDate} {$resTime})",
-                'ko' => "Bamboo Restaurant Phu Quoc: 테이블 예약 확정 안내 #{$resCode} ({$resDate} {$resTime})",
-                'fr' => "Bamboo Restaurant Phu Quoc: Confirmation de Réservation de Table #{$resCode} ({$resDate}, {$resTime})",
-                'zh' => "Bamboo Restaurant Phu Quoc: 订座确认通知 #{$resCode} ({$resDate} {$resTime})",
-            ];
-            $subject = $subjects[$locale] ?? $subjects['en'];
+            $locale = ($locale === 'vi') ? 'vi' : 'en';
         }
+        $subject = $this->buildCustomerReservationEmailSubject($data, $locale);
         $fromName = ($locale === 'vi') ? 'Bamboo Restaurant Phú Quốc' : 'Bamboo Restaurant Phu Quoc';
 
         $html = $this->buildCustomerReservationEmailHtml($data, $locale);
@@ -860,6 +855,42 @@ class BambooSystemController extends Controller
             $plainText,
             $resCode
         );
+    }
+
+    /**
+     * Build localized subject line for guest booking request / deposit email.
+     */
+    public function buildCustomerReservationEmailSubject(array $data, string $locale = 'en'): string
+    {
+        $resCode = $data['reservation_code'] ?? '';
+        $resTime = $data['reservation_time'] ?? '';
+        $resDate = $data['reservation_date'] ?? '';
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = in_array(strtolower(trim($locale)), $supportedLocales, true) ? strtolower(trim($locale)) : 'en';
+
+        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
+        if ($isDepositRequired) {
+            $effectiveLocale = ($locale === 'vi') ? 'vi' : 'en';
+            $shortDate = $this->formatReservationDateByLocale((string) $resDate, $effectiveLocale, true);
+            $fmtDep = EventDepositService::formatVnd((float) $data['deposit_amount']);
+            return ($effectiveLocale === 'vi')
+                ? "Bamboo Restaurant Phú Quốc: Yêu cầu đặt bàn #{$resCode} — Chờ cọc {$fmtDep} ({$resTime}, {$shortDate})"
+                : "Bamboo Restaurant Phu Quoc: Reservation Request #{$resCode} — Deposit Required {$fmtDep} ({$resTime}, {$shortDate})";
+        }
+
+        $shortDate = $this->formatReservationDateByLocale((string) $resDate, $locale, true);
+        $subjects = [
+            'en' => "Bamboo Restaurant – Booking request received #{$resCode} ({$resTime}, {$shortDate})",
+            'vi' => "Bamboo Restaurant – Đã nhận yêu cầu đặt bàn #{$resCode} ({$resTime}, {$shortDate})",
+            'ru' => "Bamboo Restaurant – Запрос на бронирование получен #{$resCode} ({$resTime}, {$shortDate})",
+            'de' => "Bamboo Restaurant – Reservierungsanfrage erhalten #{$resCode} ({$resTime}, {$shortDate})",
+            'ja' => "Bamboo Restaurant – ご予約リクエストを受付ました #{$resCode} ({$shortDate} {$resTime})",
+            'ko' => "Bamboo Restaurant – 예약 요청이 접수되었습니다 #{$resCode} ({$shortDate} {$resTime})",
+            'fr' => "Bamboo Restaurant – Demande de réservation reçue #{$resCode} ({$resTime}, {$shortDate})",
+            'zh' => "Bamboo Restaurant – 已收到订座申请 #{$resCode} ({$shortDate} {$resTime})",
+        ];
+
+        return $subjects[$locale] ?? $subjects['en'];
     }
 
     /**
@@ -1085,26 +1116,279 @@ class BambooSystemController extends Controller
      * Build luxurious, mobile-responsive HTML Email template for Guest Confirmation.
      * Full language support: English (Default) or Vietnamese based on guest selection.
      */
-    protected function buildCustomerReservationEmailHtml(array $data, string $locale = 'en'): string
+    /**
+     * Format YYYY-MM-DD reservation date cleanly in the guest's language.
+     */
+    protected function formatReservationDateByLocale(string $dateYmd, string $locale = 'en', bool $short = false): string
     {
-        $resCode = htmlspecialchars($data['reservation_code'] ?? 'BB-00000');
-        $custName = htmlspecialchars($data['customer_name'] ?? 'Valued Guest');
-        $custPhone = htmlspecialchars($data['customer_phone'] ?? '');
-        $resDate = htmlspecialchars($data['reservation_date'] ?? date('Y-m-d'));
-        $resTime = htmlspecialchars($data['reservation_time'] ?? '18:30');
-        $guests = (int) ($data['guest_count'] ?? 2);
-        $zoneLabel = htmlspecialchars($data['preferred_zone_label'] ?? 'Beach Area');
-        $specialReq = htmlspecialchars($data['special_request'] ?? '');
+        $clean = trim($dateYmd);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $clean)) {
+            return $clean;
+        }
+
+        try {
+            $c = \Carbon\Carbon::createFromFormat('Y-m-d', $clean, 'Asia/Ho_Chi_Minh');
+        } catch (\Throwable $e) {
+            return $clean;
+        }
+
+        $w = (int) $c->dayOfWeek; // 0 (Sun) .. 6 (Sat)
+        $m = (int) $c->month;     // 1 .. 12
+        $d = (int) $c->day;
+        $y = $c->format('Y');
+
+        if ($short) {
+            return match ($locale) {
+                'vi' => $c->format('d/m/Y'),
+                'ru', 'de' => $c->format('d.m.Y'),
+                'fr' => $d . ' ' . (['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][$m] ?? $c->format('m')) . ' ' . $y,
+                'ja', 'zh' => "{$y}年{$m}月{$d}日",
+                'ko' => "{$y}년 {$m}월 {$d}일",
+                default => $c->format('j M Y'),
+            };
+        }
+
+        return match ($locale) {
+            'vi' => (['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][$w] ?? '') . ', ' . $c->format('d/m/Y'),
+            'ru' => (['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'][$w] ?? '') . ', ' . $c->format('d.m.Y'),
+            'de' => (['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][$w] ?? '') . ', ' . $c->format('d.m.Y'),
+            'fr' => (['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'][$w] ?? '') . ', ' . $d . ' ' . (['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][$m] ?? $c->format('m')) . ' ' . $y,
+            'ja' => "{$y}年{$m}月{$d}日（" . (['日', '月', '火', '水', '木', '金', '土'][$w] ?? '') . '）',
+            'ko' => "{$y}년 {$m}월 {$d}일 (" . (['일', '월', '화', '수', '목', '금', '토'][$w] ?? '') . ')',
+            'zh' => "{$y}年{$m}月{$d}日（" . (['周日', '周一', '周二', '周三', '周四', '周五', '周六'][$w] ?? '') . '）',
+            default => $c->format('l, j M Y'),
+        };
+    }
+
+    /**
+     * Extract only the guest-authored note from special_request, stripping internal POS/staff lines.
+     */
+    protected function extractGuestSpecialRequest(string $rawNote, bool $hasGuestSummary): string
+    {
+        $normalized = str_replace(["\r\n", "\r"], "\n", trim($rawNote));
+        if ($normalized === '') {
+            return '';
+        }
+
+        if ($hasGuestSummary) {
+            // When guest_summary is present (AG-029d), never display raw internal POS note;
+            // only keep the explicit "Ghi chú khách:" section if provided.
+            if (preg_match('/(?:^|\n)\s*Ghi chú khách\s*:\s*(.*)$/uis', $normalized, $matches)) {
+                $candidate = trim((string) ($matches[1] ?? ''));
+                $lines = preg_split("/\n/", $candidate) ?: [];
+                $kept = [];
+                foreach ($lines as $line) {
+                    $t = trim($line);
+                    if ($t === '') {
+                        continue;
+                    }
+                    if (preg_match('/^(?:\[LỄ HỘI|NL\s*:|TE[\s:(]|Ngôn ngữ(\s+khách)?\s*:|Set\s*:|Món\s*:|Trang trí\s*:|Tạm tính\s*:|Cọc\s*:)/ui', $t)) {
+                        break;
+                    }
+                    $kept[] = $t;
+                }
+                return implode("\n", $kept);
+            }
+
+            // If no internal markers appear at all, treat short plain text as a direct guest note.
+            if (!preg_match('/(?:\[LỄ HỘI|^\s*(?:NL|TE|Set|Món|Trang trí|Tạm tính|Cọc|Ngôn ngữ(?:\s+khách)?)\b)/imu', $normalized)) {
+                return $normalized;
+            }
+
+            return '';
+        }
+
+        // Legacy / non-summary path: keep guest note but strip internal POS metadata lines.
+        $lines = preg_split("/\n/", $normalized) ?: [];
+        $kept = [];
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t === '') {
+                continue;
+            }
+            if (preg_match('/^(?:\[LỄ HỘI|NL\s*:|TE[\s:(]|Ngôn ngữ(\s+khách)?\s*:|Set\s*:\s*chưa chọn\s*$)/ui', $t)) {
+                continue;
+            }
+            if (preg_match('/^Ghi chú khách\s*:\s*(.*)$/ui', $t, $m)) {
+                $t = trim((string) ($m[1] ?? ''));
+                if ($t === '') {
+                    continue;
+                }
+            }
+            $kept[] = $t;
+        }
+
+        return implode("\n", $kept);
+    }
+
+    /**
+     * Determine whether a reservation is for a festive evening (even when event deposits are disabled).
+     */
+    protected function isFestiveReservationEmail(array $data, array $cms): bool
+    {
+        if (!empty($data['is_festive'])) {
+            return true;
+        }
+        if (trim((string) ($data['guest_summary'] ?? '')) !== '') {
+            return true;
+        }
+        if (str_contains((string) ($data['special_request'] ?? ''), '[LỄ HỘI')) {
+            return true;
+        }
+
+        $date = trim((string) ($data['reservation_date'] ?? ''));
+        $time = substr(trim((string) ($data['reservation_time'] ?? '18:00')), 0, 5);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return false;
+        }
+
+        $rawJson = isset($cms['deposit_events_json']) && is_string($cms['deposit_events_json'])
+            ? $cms['deposit_events_json']
+            : null;
+        foreach (EventDepositService::parseEvents($rawJson) as $ev) {
+            if (in_array($date, $ev['dates'] ?? [], true)
+                && $time >= ($ev['time_start'] ?? '17:00')
+                && $time <= ($ev['time_end'] ?? '22:00')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve localized address, opening hours, contact links from CMS settings with FACTS fallbacks.
+     *
+     * @return array<string, string>
+     */
+    protected function resolveCustomerEmailCmsInfo(string $locale, array $cms): array
+    {
+        $addressFallbacks = [
+            'vi' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang (khu vực Dinh Bà – Bãi biển Ông Lang)',
+            'en' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam (Dinh Ba – Ong Lang Beach area)',
+            'ru' => 'Группа 5, квартал Онг Ланг, Куа Зыонг, особая зона Фукуок, провинция Анзянг, Вьетнам (район Динь Ба – пляж Онг Ланг)',
+            'de' => 'Gruppe 5, Viertel Ong Lang, Cua Duong, Sonderzone Phu Quoc, Provinz An Giang, Vietnam (Bereich Dinh Ba – Ong Lang Beach)',
+            'ja' => 'ベトナム・アンザン省フーコック特区 クアズオン オンラン地区 第5組（ディンバ・オンランビーチ周辺）',
+            'ko' => '베트남 안장성 푸꾸옥 특구 끄어즈엉 옹랑 구역 5조 (딘바 – 옹랑 비치 인근)',
+            'fr' => 'Groupe 5, Quartier d’Ong Lang, Cua Duong, Zone spéciale de Phu Quoc, Province d’An Giang, Vietnam (secteur Dinh Ba – plage d’Ong Lang)',
+            'zh' => '越南安江省富国特区 门阳（Cua Duong）翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
+        ];
+        $hoursFallbacks = [
+            'vi' => '09:00 – 23:00 (Mở cửa hàng ngày)',
+            'en' => '9:00 AM – 11:00 PM (Open Daily)',
+            'ru' => '09:00 – 23:00 (Ежедневно)',
+            'de' => '09:00 – 23:00 Uhr (Täglich geöffnet)',
+            'ja' => '09:00 – 23:00（毎日営業）',
+            'ko' => '09:00 - 23:00 (매일 영업)',
+            'fr' => '09h00 – 23h00 (Ouvert tous les jours)',
+            'zh' => '09:00 – 23:00（每日营业）',
+        ];
+
+        $rawAddress = trim((string) ($cms["restaurant_address_{$locale}"] ?? ''));
+        if ($rawAddress === '' || str_contains($rawAddress, 'Kiên Giang') || str_contains($rawAddress, 'Kien Giang') || str_contains($rawAddress, 'Кьензянг') || str_contains($rawAddress, 'キエンザン') || str_contains($rawAddress, '끼엔장')) {
+            $address = $addressFallbacks[$locale] ?? $addressFallbacks['en'];
+        } else {
+            $address = $rawAddress;
+        }
+
+        $rawHours = trim((string) ($cms["open_hours_{$locale}"] ?? ''));
+        if ($rawHours === '' || str_contains($rawHours, '10:00') || str_contains($rawHours, '10h00')) {
+            $hours = $hoursFallbacks[$locale] ?? $hoursFallbacks['en'];
+        } else {
+            $hours = $rawHours;
+        }
+
+        $phone = trim((string) ($cms['restaurant_phone'] ?? '')) ?: '+84 989 259 626';
+        $whatsapp = trim((string) ($cms['restaurant_whatsapp'] ?? '')) ?: '+84 989 259 626';
+        $zaloRaw = trim((string) ($cms['restaurant_zalo'] ?? '')) ?: '0989 259 626';
+        $zaloDigits = preg_replace('/[^0-9]/', '', $zaloRaw) ?: '0989259626';
+        if (str_starts_with($zaloDigits, '84') && strlen($zaloDigits) === 11) {
+            $zaloDigits = '0' . substr($zaloDigits, 2);
+        }
+        $zaloDisplay = ($zaloDigits === '0989259626') ? '0989 259 626' : $zaloRaw;
+        $waDigits = preg_replace('/[^0-9]/', '', $whatsapp) ?: '84989259626';
+        if (str_starts_with($waDigits, '0')) {
+            $waDigits = '84' . substr($waDigits, 1);
+        }
+        $telHref = '+' . ltrim((string) (preg_replace('/[^0-9]/', '', $phone) ?: '84989259626'), '+');
+        if (str_starts_with($telHref, '+0')) {
+            $telHref = '+84' . substr($telHref, 2);
+        }
+        $email = trim((string) ($cms['restaurant_email'] ?? '')) ?: 'bamboorestaurant.vn@gmail.com';
+        $mapsUrl = trim((string) ($cms['google_maps_directions_url'] ?? '')) ?: 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9';
+        $zaloUrl = trim((string) ($cms['zalo_link'] ?? '')) ?: "https://zalo.me/{$zaloDigits}";
+
+        return [
+            'address' => $address,
+            'hours' => $hours,
+            'phone' => $phone,
+            'tel_href' => $telHref,
+            'whatsapp' => $whatsapp,
+            'whatsapp_url' => "https://wa.me/{$waDigits}",
+            'zalo_display' => $zaloDisplay,
+            'zalo_url' => $zaloUrl,
+            'email' => $email,
+            'maps_url' => $mapsUrl,
+        ];
+    }
+
+    /**
+     * Build unified localized context for both HTML and plain-text guest booking emails.
+     *
+     * @return array<string, mixed>
+     */
+    protected function prepareCustomerReservationEmailContext(array $data, string $locale = 'en'): array
+    {
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = in_array(strtolower(trim($locale)), $supportedLocales, true) ? strtolower(trim($locale)) : 'en';
+
+        $cms = [];
+        if (isset($data['cms']) && is_array($data['cms'])) {
+            $cms = $data['cms'];
+        } else {
+            try {
+                $cms = $this->getCmsSettings();
+            } catch (\Throwable $e) {
+                $cms = [];
+            }
+        }
+
+        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
+        $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
+
+        $resCode = (string) ($data['reservation_code'] ?? 'BB-00000');
+        $custName = (string) ($data['customer_name'] ?? ($effectiveLocale === 'vi' ? 'Quý Khách' : 'Valued Guest'));
+        $custPhone = (string) ($data['customer_phone'] ?? '');
+        $rawDate = (string) ($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = (string) ($data['reservation_time'] ?? '18:30');
+        $guests = max(1, (int) ($data['guest_count'] ?? 2));
+        $zoneLabel = (string) ($data['preferred_zone_label'] ?? ($effectiveLocale === 'vi' ? 'Khu Bãi Cát (Bàn 11 – 30)' : 'Sunset Beach Sand Area (Tables 11 – 30)'));
+
+        $resDateFormatted = $this->formatReservationDateByLocale($rawDate, $effectiveLocale, false);
+
+        $guestSummary = str_replace(["\r\n", "\r"], "\n", trim((string) ($data['guest_summary'] ?? '')));
+        if (mb_strlen($guestSummary) > 1000) {
+            $guestSummary = mb_substr($guestSummary, 0, 999) . '…';
+        }
+        $hasGuestSummary = ($guestSummary !== '');
+        $sanitizedSpecialReq = $this->extractGuestSpecialRequest((string) ($data['special_request'] ?? ''), $hasGuestSummary);
+        $isFestive = $this->isFestiveReservationEmail($data, $cms);
+
+        $cmsInfo = $this->resolveCustomerEmailCmsInfo($effectiveLocale, $cms);
+
+        $custNameHtml = htmlspecialchars($custName, ENT_QUOTES, 'UTF-8');
 
         $dict = [
             'en' => [
-                'emailTitle' => 'TABLE RESERVATION CONFIRMED',
+                'emailTitle' => 'BOOKING REQUEST RECEIVED',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • PHU QUOC ISLAND',
                 'subtitle' => 'WOODFIRE SEAFOOD & SUNSET DINING • ONG LANG BEACH',
-                'greeting' => "Dear Valued Guest <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
-                'intro' => "Thank you for choosing <strong>Bamboo Restaurant Phu Quoc</strong> for your upcoming dining experience. Your table reservation has been received and confirmed with the following details:",
-                'codeLabel' => 'Reservation Booking Code',
-                'statusBadge' => '✅ CONFIRMED & RESERVED',
+                'greetingHtml' => "Dear Valued Guest <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Dear Valued Guest {$custName},",
+                'introHtml' => 'Thank you for choosing <strong>Bamboo Restaurant Phu Quoc</strong>. We have received your booking request below. Our staff will contact you on WhatsApp or by phone within 2 hours (9:00–21:00) to confirm your table.',
+                'introPlain' => 'Thank you for choosing Bamboo Restaurant Phu Quoc. We have received your booking request below. Our staff will contact you on WhatsApp or by phone within 2 hours (9:00–21:00) to confirm your table.',
+                'codeLabel' => 'Booking Request Code',
+                'statusBadge' => "📩 REQUEST RECEIVED – WE'LL CONFIRM WITHIN 2 HOURS",
                 'lblGuest' => '👤 Guest Name:',
                 'lblPhone' => '📞 Phone Number:',
                 'lblDate'  => '📅 Dining Date:',
@@ -1112,47 +1396,75 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 Party Size:',
                 'partyValue' => "{$guests} guests",
                 'lblZone'  => '🌴 Seating Area:',
+                'lblPreOrder' => '🍽️ Pre-order Details:',
                 'lblNotes' => '📝 Special Request:',
                 'noneNotes' => 'None',
+                'estNote' => 'Estimated total is for reference only; extra food or drinks ordered at the restaurant will be added to your final bill. No online payment.',
                 'noticeTitle' => '📌 Important Notes for Your Visit:',
-                'notice1' => '<strong>Table Hold Guarantee:</strong> Your table will be held with priority for <strong>15 – 20 minutes</strong> from your reserved arrival time. If your schedule changes or you need help finding us, please message us on WhatsApp or call our hotline early.',
-                'notice2' => '<strong>Best Sunset Timing:</strong> For our Beach Sand dining area, the most breathtaking sunset over Ong Lang Beach takes place between <strong>17:15 and 18:30</strong>.',
+                'notice1Html' => '<strong>Table Hold (After Confirmation):</strong> Once confirmed, your table will be held with priority for <strong>15 – 20 minutes</strong> from your reserved arrival time. If your schedule changes, please message us on WhatsApp or call early.',
+                'notice1Plain' => 'Once confirmed, your table will be held with priority for 15–20 minutes from your reserved arrival time.',
+                'notice2Html' => '<strong>Best Sunset Timing:</strong> For our Beach Sand dining area, the most breathtaking sunset over Ong Lang Beach takes place between <strong>17:15 and 18:30</strong>.',
+                'notice2Plain' => 'For our Beach Sand dining area, the best sunset timing over Ong Lang Beach is 17:15 – 18:30.',
                 'contactBoxTitle' => '🎋 DIRECT CONTACT & LOCATION ASSISTANCE',
+                'lblHotline' => '📞 Hotline / Phone:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ Email:',
+                'lblAddress' => '📍 Address:',
+                'lblHours' => '🕒 Hours:',
+                'btnMaps' => '🗺️ Google Maps Directions',
                 'closing' => 'We warmly look forward to welcoming you and offering you an unforgettable island dining experience at Bamboo Restaurant Phu Quoc!',
-                'disclaimer' => 'This is an automated confirmation of your table reservation at Bamboo Restaurant Phu Quoc. If you did not make this request, please disregard this email.'
+                'disclaimer' => 'This is an automated acknowledgment of your booking request at Bamboo Restaurant Phu Quoc. If you did not make this request, please disregard this email.',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'vi' => [
-                'emailTitle' => 'XÁC NHẬN ĐẶT BÀN GIỮ CHỖ',
+                'emailTitle' => 'ĐÃ NHẬN YÊU CẦU ĐẶT BÀN',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • PHÚ QUỐC',
                 'subtitle' => 'HẢI SẢN NƯỚNG CỦI & NGẮM HOÀNG HÔN BÃI BIỂN ÔNG LANG',
-                'greeting' => "Kính gửi Quý khách <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
-                'intro' => "<strong>Bamboo Restaurant Phú Quốc</strong> xin chân thành cảm ơn Quý khách đã tin tưởng và lựa chọn nhà hàng cho bữa ăn sắp tới. Yêu cầu đặt bàn của Quý khách đã được tiếp nhận thành công với thông tin chi tiết dưới đây:",
-                'codeLabel' => 'Mã phiếu giữ chỗ • Booking Code',
-                'statusBadge' => '✅ ĐÃ TIẾP NHẬN & GIỮ CHỖ THÀNH CÔNG',
-                'lblGuest' => '👤 Khách hàng / Guest:',
-                'lblPhone' => '📞 Số điện thoại / Phone:',
-                'lblDate'  => '📅 Ngày dùng bữa / Date:',
-                'lblTime'  => '⏰ Giờ hẹn / Time:',
-                'lblParty' => '👥 Số lượng khách / Party:',
+                'greetingHtml' => "Kính gửi Quý khách <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Kính gửi Quý khách {$custName},",
+                'introHtml' => '<strong>Bamboo Restaurant Phú Quốc</strong> xin cảm ơn Quý khách. Chúng tôi đã nhận yêu cầu đặt bàn dưới đây. Nhân viên sẽ liên hệ qua WhatsApp hoặc điện thoại trong 2 giờ (9:00–21:00) để xác nhận bàn.',
+                'introPlain' => 'Bamboo Restaurant Phú Quốc xin cảm ơn Quý khách. Chúng tôi đã nhận yêu cầu đặt bàn dưới đây. Nhân viên sẽ liên hệ qua WhatsApp hoặc điện thoại trong 2 giờ (9:00–21:00) để xác nhận bàn.',
+                'codeLabel' => 'Mã yêu cầu đặt bàn • Booking Code',
+                'statusBadge' => '📩 ĐÃ NHẬN YÊU CẦU – NHÂN VIÊN SẼ XÁC NHẬN TRONG 2 GIỜ',
+                'lblGuest' => '👤 Khách hàng:',
+                'lblPhone' => '📞 Số điện thoại:',
+                'lblDate'  => '📅 Ngày dùng bữa:',
+                'lblTime'  => '⏰ Giờ hẹn:',
+                'lblParty' => '👥 Số lượng khách:',
                 'partyValue' => "{$guests} người",
-                'lblZone'  => '🌴 Khu vực bàn / Seating:',
+                'lblZone'  => '🌴 Khu vực bàn:',
+                'lblPreOrder' => '🍽️ Chi tiết đặt trước:',
                 'lblNotes' => '📝 Yêu cầu đặc biệt:',
                 'noneNotes' => 'Không có yêu cầu đặc biệt',
+                'estNote' => 'Tổng tạm tính chỉ để tham khảo; món/đồ uống gọi thêm tính vào hóa đơn; không thanh toán online.',
                 'noticeTitle' => '📌 Lưu ý dành cho Quý khách:',
-                'notice1' => '<strong>Giữ bàn:</strong> Nhà hàng sẽ giữ bàn ưu tiên cho Quý khách trong vòng <strong>15 – 20 phút</strong> so với giờ hẹn. Nếu có thay đổi giờ đến hoặc số lượng người, Quý khách vui lòng liên hệ sớm qua Hotline hoặc WhatsApp để được phục vụ chu đáo nhất.',
-                'notice2' => '<strong>Ngắm hoàng hôn bãi biển:</strong> Nếu Quý khách chọn bàn khu vực ngoài bãi cát, thời điểm hoàng hôn đẹp nhất tại biển Ông Lang là từ <strong>17:15 đến 18:30</strong>.',
+                'notice1Html' => '<strong>Giữ bàn sau khi xác nhận:</strong> Sau khi nhân viên xác nhận, nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng <strong>15 – 20 phút</strong> so với giờ hẹn. Nếu có thay đổi, vui lòng liên hệ qua WhatsApp hoặc Hotline.',
+                'notice1Plain' => 'Sau khi nhân viên xác nhận, nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng 15–20 phút so với giờ hẹn.',
+                'notice2Html' => '<strong>Ngắm hoàng hôn bãi biển:</strong> Nếu Quý khách chọn khu vực bãi cát, thời điểm hoàng hôn đẹp nhất tại biển Ông Lang là từ <strong>17:15 đến 18:30</strong>.',
+                'notice2Plain' => 'Thời điểm ngắm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.',
                 'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP',
+                'lblHotline' => '📞 Hotline / Điện thoại:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ Email:',
+                'lblAddress' => '📍 Địa chỉ:',
+                'lblHours' => '🕒 Giờ mở cửa:',
+                'btnMaps' => '🗺️ Chỉ đường Google Maps',
                 'closing' => 'Bamboo Restaurant rất hân hạnh được đón tiếp và mang đến cho Quý khách trải nghiệm ẩm thực trọn vẹn tại đảo ngọc Phú Quốc!',
-                'disclaimer' => 'Thư điện tử xác nhận tự động từ hệ thống Bamboo Restaurant Phú Quốc. Nếu Quý khách không thực hiện đặt bàn này, vui lòng bỏ qua thư.'
+                'disclaimer' => 'Thư điện tử thông báo đã tiếp nhận yêu cầu đặt bàn từ hệ thống Bamboo Restaurant Phú Quốc. Nếu Quý khách không thực hiện yêu cầu này, vui lòng bỏ qua thư.',
+                'footerBrand' => 'Bamboo Restaurant Phú Quốc',
             ],
             'ru' => [
-                'emailTitle' => 'ПОДТВЕРЖДЕНИЕ БРОНИРОВАНИЯ СТОЛА',
+                'emailTitle' => 'ЗАПРОС НА БРОНИРОВАНИЕ ПОЛУЧЕН',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
                 'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
-                'greeting' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
-                'intro' => "Благодарим вас за выбор <strong>Bamboo Restaurant Phu Quoc</strong>. Ваше бронирование стола успешно подтверждено со следующими деталями:",
-                'codeLabel' => 'Код бронирования • Booking Code',
-                'statusBadge' => '✅ ПОДТВЕРЖДЕНО И ЗАБРОНИРОВАНО',
+                'greetingHtml' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Здравствуйте, уважаемый гость {$custName},",
+                'introHtml' => 'Благодарим вас за выбор <strong>Bamboo Restaurant Phu Quoc</strong>. Мы получили ваш запрос на бронирование ниже. Наш сотрудник свяжется с вами в WhatsApp или по телефону в течение 2 часов (9:00–21:00) для подтверждения столика.',
+                'introPlain' => 'Благодарим вас за выбор Bamboo Restaurant Phu Quoc. Мы получили ваш запрос на бронирование ниже. Наш сотрудник свяжется с вами в WhatsApp или по телефону в течение 2 часов (9:00–21:00) для подтверждения столика.',
+                'codeLabel' => 'Код запроса • Booking Code',
+                'statusBadge' => '📩 ЗАПРОС ПОЛУЧЕН – ПОДТВЕРДИМ В ТЕЧЕНИЕ 2 ЧАСОВ',
                 'lblGuest' => '👤 Имя гостя:',
                 'lblPhone' => '📞 Телефон:',
                 'lblDate'  => '📅 Дата визита:',
@@ -1160,23 +1472,37 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 Количество гостей:',
                 'partyValue' => "{$guests} чел.",
                 'lblZone'  => '🌴 Зона стола:',
+                'lblPreOrder' => '🍽️ Детали предзаказа:',
                 'lblNotes' => '📝 Пожелания:',
                 'noneNotes' => 'Нет особых пожеланий',
+                'estNote' => 'Предварительная сумма указана только для справки; дополнительно заказанные блюда и напитки включаются в итоговый счёт в ресторане; онлайн-оплата не требуется.',
                 'noticeTitle' => '📌 Важная информация для визита:',
-                'notice1' => '<strong>Удержание стола:</strong> Забронированный стол ожидает вас в течение <strong>15–20 минут</strong> от назначенного времени. Если ваш график изменится, свяжитесь с нами по WhatsApp или телефону.',
-                'notice2' => '<strong>Закат на пляже:</strong> Самый красивый закат на пляже Онг Ланг проходит с <strong>17:15 до 18:30</strong>.',
+                'notice1Html' => '<strong>Удержание стола (после подтверждения):</strong> После подтверждения столик закрепляется за вами на <strong>15–20 минут</strong> от указанного времени. Если ваши планы изменятся, сообщите нам в WhatsApp или по телефону.',
+                'notice1Plain' => 'После подтверждения столик закрепляется за вами на 15–20 минут от указанного времени.',
+                'notice2Html' => '<strong>Закат на пляже:</strong> Самый красивый закат на пляже Онг Ланг проходит с <strong>17:15 до 18:30</strong>.',
+                'notice2Plain' => 'Самый красивый закат на пляже Онг Ланг проходит с 17:15 до 18:30.',
                 'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
+                'lblHotline' => '📞 Телефон / Горячая линия:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ Эл. почта:',
+                'lblAddress' => '📍 Адрес:',
+                'lblHours' => '🕒 Часы работы:',
+                'btnMaps' => '🗺️ Маршрут на Google Картах',
                 'closing' => 'Команда Bamboo Restaurant с нетерпением ждет встречи с вами на острове Фукуок!',
-                'disclaimer' => 'Это автоматическое подтверждение бронирования стола в Bamboo Restaurant Phu Quoc.'
+                'disclaimer' => 'Это автоматическое уведомление о получении запроса на бронирование в Bamboo Restaurant Phu Quoc.',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'de' => [
-                'emailTitle' => 'TISCHRESERVIERUNG BESTÄTIGT',
+                'emailTitle' => 'RESERVIERUNGSANFRAGE ERHALTEN',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • INSEL PHU QUOC',
                 'subtitle' => 'HOLZFEUER-MEERESFRÜCHTE & DINNER BEI SONNENUNTERGANG • ONG LANG STRAND',
-                'greeting' => "Sehr geehrte(r) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
-                'intro' => "Herzlichen Dank, dass Sie sich für das <strong>Bamboo Restaurant Phu Quoc</strong> entschieden haben. Ihre Tischreservierung wurde erfolgreich bestätigt:",
-                'codeLabel' => 'Reservierungscode • Booking Code',
-                'statusBadge' => '✅ BESTÄTIGT & RESERVIERT',
+                'greetingHtml' => "Sehr geehrte(r) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Sehr geehrte(r) {$custName},",
+                'introHtml' => 'Herzlichen Dank, dass Sie sich für das <strong>Bamboo Restaurant Phu Quoc</strong> entschieden haben. Wir haben Ihre folgende Reservierungsanfrage erhalten. Unser Team kontaktiert Sie innerhalb von 2 Stunden (9:00–21:00 Uhr) per WhatsApp oder Telefon zur Bestätigung.',
+                'introPlain' => 'Herzlichen Dank, dass Sie sich für das Bamboo Restaurant Phu Quoc entschieden haben. Wir haben Ihre folgende Reservierungsanfrage erhalten. Unser Team kontaktiert Sie innerhalb von 2 Stunden (9:00–21:00 Uhr) per WhatsApp oder Telefon zur Bestätigung.',
+                'codeLabel' => 'Anfragecode • Booking Code',
+                'statusBadge' => '📩 ANFRAGE ERHALTEN – BESTÄTIGUNG INNERHALB VON 2 STUNDEN',
                 'lblGuest' => '👤 Gast:',
                 'lblPhone' => '📞 Telefon:',
                 'lblDate'  => '📅 Datum:',
@@ -1184,23 +1510,37 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 Personenanzahl:',
                 'partyValue' => "{$guests} Personen",
                 'lblZone'  => '🌴 Sitzbereich:',
+                'lblPreOrder' => '🍽️ Vorauswahl & Details:',
                 'lblNotes' => '📝 Besondere Wünsche:',
                 'noneNotes' => 'Keine',
+                'estNote' => 'Die geschätzte Gesamtsumme dient nur zur Orientierung; zusätzlich bestellte Speisen und Getränke werden der Rechnung im Restaurant hinzugefügt; keine Online-Zahlung.',
                 'noticeTitle' => '📌 Wichtige Hinweise für Ihren Besuch:',
-                'notice1' => '<strong>Freihaltezeit:</strong> Ihr Tisch wird für <strong>15 – 20 Minuten</strong> nach Reservierungszeit für Sie freigehalten. Bei Verzögerungen benachrichtigen Sie uns bitte via WhatsApp oder Telefon.',
-                'notice2' => '<strong>Sonnenuntergang am Strand:</strong> Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen <strong>17:15 und 18:30 Uhr</strong> statt.',
+                'notice1Html' => '<strong>Tischfreihaltung (nach Bestätigung):</strong> Nach unserer Bestätigung wird Ihr Tisch für <strong>15 – 20 Minuten</strong> freigehalten. Bei Verspätung informieren Sie uns bitte kurz via WhatsApp oder Telefon.',
+                'notice1Plain' => 'Nach unserer Bestätigung wird Ihr Tisch für 15–20 Minuten ab der reservierten Zeit freigehalten.',
+                'notice2Html' => '<strong>Sonnenuntergang am Strand:</strong> Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen <strong>17:15 und 18:30 Uhr</strong> statt.',
+                'notice2Plain' => 'Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen 17:15 und 18:30 Uhr statt.',
                 'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
+                'lblHotline' => '📞 Telefon / Hotline:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ E-Mail:',
+                'lblAddress' => '📍 Adresse:',
+                'lblHours' => '🕒 Öffnungszeiten:',
+                'btnMaps' => '🗺️ Google Maps Route',
                 'closing' => 'Das Team des Bamboo Restaurant freut sich sehr darauf, Sie bei uns auf der Insel Phu Quoc begrüßen zu dürfen!',
-                'disclaimer' => 'Dies ist eine automatische Bestätigung Ihrer Tischreservierung im Bamboo Restaurant Phu Quoc.'
+                'disclaimer' => 'Dies ist eine automatische Eingangsbestätigung Ihrer Reservierungsanfrage im Bamboo Restaurant Phu Quoc.',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'ja' => [
-                'emailTitle' => 'お席のご予約確認完了',
+                'emailTitle' => 'ご予約リクエスト受付',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
                 'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
-                'greeting' => "<strong>{$custName}</strong> 様、",
-                'intro' => "この度は<strong>バンブーレストラン・フーコック</strong>をご予約いただき誠にありがとうございます。以下の内容でお席を確保いたしました：",
-                'codeLabel' => 'ご予約番号 • Booking Code',
-                'statusBadge' => '✅ 予約受付完了・お席確保済み',
+                'greetingHtml' => "<strong>{$custNameHtml}</strong> 様、",
+                'greetingPlain' => "{$custName} 様、",
+                'introHtml' => 'この度は<strong>Bamboo Restaurant Phu Quoc</strong>をお選びいただきありがとうございます。下記のご予約リクエストを受付いたしました。2時間以内（9:00–21:00）にスタッフよりWhatsAppまたはお電話にてお席のご確認をご連絡いたします。',
+                'introPlain' => 'この度はBamboo Restaurant Phu Quocをお選びいただきありがとうございます。下記のご予約リクエストを受付いたしました。2時間以内（9:00–21:00）にスタッフよりWhatsAppまたはお電話にてお席のご確認をご連絡いたします。',
+                'codeLabel' => 'リクエスト番号 • Booking Code',
+                'statusBadge' => '📩 リクエスト受付済み – 2時間以内に確認のご連絡をいたします',
                 'lblGuest' => '👤 お客様名:',
                 'lblPhone' => '📞 お電話番号:',
                 'lblDate'  => '📅 ご来店日:',
@@ -1208,23 +1548,37 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 ご利用人数:',
                 'partyValue' => "{$guests} 名様",
                 'lblZone'  => '🌴 お席のエリア:',
+                'lblPreOrder' => '🍽️ 事前注文・ご希望内容:',
                 'lblNotes' => '📝 ご要望・備考:',
                 'noneNotes' => '特になし',
+                'estNote' => '概算合計は参考金額です。追加でご注文されたお料理・お飲み物は現地のお会計に加算されます（オンライン決済不要）。',
                 'noticeTitle' => '📌 ご来店時のご案内：',
-                'notice1' => '<strong>お席の確保時間：</strong>ご予約のお席は予定時刻から<strong>15〜20分間</strong>優先確保いたします。遅れる場合はWhatsAppまたはお電話にてご連絡ください。',
-                'notice2' => '<strong>オンランビーチの夕日：</strong>砂浜エリアでの最も美しいサンセットタイムは<strong>17:15〜18:30</strong>です。',
+                'notice1Html' => '<strong>お席の確保（確定後）：</strong>ご予約確定後、予定時刻から<strong>15〜20分間</strong>優先的にお席を確保いたします。ご変更の際はWhatsAppまたはお電話にてご連絡ください。',
+                'notice1Plain' => 'ご予約確定後、予定時刻から15〜20分間優先的にお席を確保いたします。',
+                'notice2Html' => '<strong>オンランビーチの夕日：</strong>砂浜エリアでの最も美しいサンセットタイムは<strong>17:15〜18:30</strong>です。',
+                'notice2Plain' => '砂浜エリアでの最も美しいサンセットタイムは17:15〜18:30です。',
                 'contactBoxTitle' => '🎋 店舗連絡先・アクセス',
+                'lblHotline' => '📞 お電話:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ メール:',
+                'lblAddress' => '📍 住所:',
+                'lblHours' => '🕒 営業時間:',
+                'btnMaps' => '🗺️ Googleマップ案内',
                 'closing' => 'バンブーレストラン一同、お客様のご来店を心よりお待ち申し上げております。',
-                'disclaimer' => '本メールはバンブーレストラン・フーコックの自動送信予約確認メールです。'
+                'disclaimer' => '本メールは Bamboo Restaurant Phu Quoc の予約リクエスト自動受付メールです。',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'ko' => [
-                'emailTitle' => '테이블 예약 확정 안내',
+                'emailTitle' => '예약 요청 접수',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
                 'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
-                'greeting' => "<strong>{$custName}</strong> 고객님,",
-                'intro' => "<strong>푸꾸옥 밤부 레스토랑</strong>을 찾아주셔서 진심으로 감사드립니다. 고객님의 테이블 예약이 성공적으로 접수되어 아래와 같이 확정되었습니다:",
-                'codeLabel' => '예약 확인 번호 • Booking Code',
-                'statusBadge' => '✅ 접수 완료 및 좌석 확보',
+                'greetingHtml' => "<strong>{$custNameHtml}</strong> 고객님,",
+                'greetingPlain' => "{$custName} 고객님,",
+                'introHtml' => '<strong>Bamboo Restaurant Phu Quoc</strong>을 선택해 주셔서 감사합니다. 아래 예약 요청이 접수되었습니다. 직원이 2시간 이내(9:00–21:00)에 WhatsApp 또는 전화로 테이블 확정을 안내해 드립니다.',
+                'introPlain' => 'Bamboo Restaurant Phu Quoc을 선택해 주셔서 감사합니다. 아래 예약 요청이 접수되었습니다. 직원이 2시간 이내(9:00–21:00)에 WhatsApp 또는 전화로 테이블 확정을 안내해 드립니다.',
+                'codeLabel' => '예약 요청 번호 • Booking Code',
+                'statusBadge' => '📩 요청 접수 완료 – 2시간 이내에 확정 안내드리겠습니다',
                 'lblGuest' => '👤 고객 성함:',
                 'lblPhone' => '📞 연락처:',
                 'lblDate'  => '📅 방문 날짜:',
@@ -1232,23 +1586,37 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 방문 인원:',
                 'partyValue' => "{$guests} 명",
                 'lblZone'  => '🌴 좌석 구역:',
+                'lblPreOrder' => '🍽️ 사전 선택 내역:',
                 'lblNotes' => '📝 요청 사항:',
                 'noneNotes' => '없음',
+                'estNote' => '예상 합계는 참고용이며, 현장에서 추가 주문하신 음식 및 음료는 최종 계산서에 합산됩니다 (온라인 결제 없음).',
                 'noticeTitle' => '📌 방문 시 유의 사항 안내:',
-                'notice1' => '<strong>좌석 유지 시간:</strong> 예약하신 테이블은 방문 예정 시간으로부터 <strong>15~20분간</strong> 우선 유지됩니다. 일정 변경 시 WhatsApp 또는 전화로 연락 부탁드립니다.',
-                'notice2' => '<strong>옹랑 해변 석양 감상:</strong> 모래사장 야외 구역의 가장 아름다운 노을 시간은 <strong>17:15~18:30</strong>입니다.',
+                'notice1Html' => '<strong>좌석 유지 시간 (확정 후):</strong> 예약 확정 후 방문 예정 시간으로부터 <strong>15~20분간</strong> 우선 유지됩니다. 일정 변경 시 WhatsApp 또는 전화로 연락 부탁드립니다.',
+                'notice1Plain' => '예약 확정 후 방문 예정 시간으로부터 15~20분간 좌석이 우선 유지됩니다.',
+                'notice2Html' => '<strong>옹랑 해변 석양 감상:</strong> 모래사장 야외 구역의 가장 아름다운 노을 시간은 <strong>17:15~18:30</strong>입니다.',
+                'notice2Plain' => '모래사장 야외 구역의 가장 아름다운 노을 시간은 17:15~18:30입니다.',
                 'contactBoxTitle' => '🎋 매장 문의 및 오시는 길',
+                'lblHotline' => '📞 전화번호:',
+                'lblZalo' => '💬 Zalo:',
+                'lblWhatsapp' => '💬 WhatsApp:',
+                'lblEmail' => '✉️ 이메일:',
+                'lblAddress' => '📍 주소:',
+                'lblHours' => '🕒 영업시간:',
+                'btnMaps' => '🗺️ Google 지도 길찾기',
                 'closing' => '밤부 레스토랑에서 잊지 못할 푸꾸옥의 미식 여행을 경험하시기 바랍니다!',
-                'disclaimer' => '본 메일은 푸꾸옥 밤부 레스토랑에서 자동 발송된 예약 확정 메일입니다.'
+                'disclaimer' => '본 메일은 Bamboo Restaurant Phu Quoc에서 자동 발송된 예약 요청 접수 안내 메일입니다.',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'fr' => [
-                'emailTitle' => 'CONFIRMATION DE RÉSERVATION DE TABLE',
+                'emailTitle' => 'DEMANDE DE RÉSERVATION REÇUE',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ÎLE DE PHU QUOC',
                 'subtitle' => 'FRUITS DE MER AU FEU DE BOIS & COUCHER DE SOLEIL • PLAGE D’ONG LANG',
-                'greeting' => "Cher(e) <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
-                'intro' => "Nous vous remercions chaleureusement d'avoir choisi le <strong>Bamboo Restaurant Phu Quoc</strong>. Votre réservation de table a été confirmée avec succès selon les détails suivants :",
-                'codeLabel' => 'Code de Réservation • Booking Code',
-                'statusBadge' => '✅ CONFIRMÉ ET RÉSERVÉ',
+                'greetingHtml' => "Cher(e) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Cher(e) {$custName},",
+                'introHtml' => "Nous vous remercions d'avoir choisi le <strong>Bamboo Restaurant Phu Quoc</strong>. Nous avons bien reçu votre demande de réservation ci-dessous. Notre équipe vous contactera sur WhatsApp ou par téléphone sous 2 heures (9:00–21:00) pour confirmer votre table.",
+                'introPlain' => "Nous vous remercions d'avoir choisi le Bamboo Restaurant Phu Quoc. Nous avons bien reçu votre demande de réservation ci-dessous. Notre équipe vous contactera sur WhatsApp ou par téléphone sous 2 heures (9:00–21:00) pour confirmer votre table.",
+                'codeLabel' => 'Code de Demande • Booking Code',
+                'statusBadge' => '📩 DEMANDE REÇUE – CONFIRMATION SOUS 2 HEURES',
                 'lblGuest' => '👤 Nom du Client :',
                 'lblPhone' => '📞 Téléphone :',
                 'lblDate'  => '📅 Date du Repas :',
@@ -1256,23 +1624,37 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 Nombre de Couverts :',
                 'partyValue' => "{$guests} personnes",
                 'lblZone'  => '🌴 Espace Choisi :',
+                'lblPreOrder' => '🍽️ Détails de pré-sélection :',
                 'lblNotes' => '📝 Demandes Spéciales :',
                 'noneNotes' => 'Aucune',
+                'estNote' => "Le total estimatif est donné à titre indicatif ; les plats ou boissons commandés en plus seront ajoutés à l'addition finale ; aucun paiement en ligne.",
                 'noticeTitle' => '📌 Remarques Importantes pour Votre Visite :',
-                'notice1' => '<strong>Maintien de la table :</strong> Votre table vous est réservée en priorité pendant <strong>15 à 20 minutes</strong> après l’heure convenue. En cas de retard, contactez-nous via WhatsApp ou par téléphone.',
-                'notice2' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
+                'notice1Html' => '<strong>Maintien de la table (après confirmation) :</strong> Une fois confirmée, votre table est gardée pendant <strong>15 à 20 minutes</strong>. En cas de retard, contactez-nous via WhatsApp ou par téléphone.',
+                'notice1Plain' => 'Une fois confirmée, votre table vous est réservée pendant 15 à 20 minutes après l’heure convenue.',
+                'notice2Html' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
+                'notice2Plain' => 'Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.',
                 'contactBoxTitle' => '🎋 CONTACT & ACCÈS DIRECT',
+                'lblHotline' => '📞 Téléphone / Hotline :',
+                'lblZalo' => '💬 Zalo :',
+                'lblWhatsapp' => '💬 WhatsApp :',
+                'lblEmail' => '✉️ E-mail :',
+                'lblAddress' => '📍 Adresse :',
+                'lblHours' => '🕒 Horaires :',
+                'btnMaps' => '🗺️ Itinéraire Google Maps',
                 'closing' => 'Toute l’équipe de Bamboo Restaurant se réjouit de vous accueillir pour un moment gastronomique d’exception à Phu Quoc !',
-                'disclaimer' => 'Ceci est une confirmation automatique de votre réservation de table au Bamboo Restaurant Phu Quoc.'
+                'disclaimer' => 'Ceci est un accusé de réception automatique de votre demande de réservation au Bamboo Restaurant Phu Quoc.',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
             ],
             'zh' => [
-                'emailTitle' => '餐桌预订成功确认函',
+                'emailTitle' => '已收到订座申请',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 越南富国岛',
                 'subtitle' => '柴火炭烤海鲜与海滩日落晚餐 • 翁郎海滩',
-                'greeting' => "尊敬的 <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong> 贵宾：",
-                'intro' => "衷心感谢您选择<strong>富国岛 Bamboo 餐厅</strong>。您的订座申请已成功确认，具体信息如下：",
-                'codeLabel' => '订座代码 • Booking Code',
-                'statusBadge' => '✅ 已成功受理并保留座位',
+                'greetingHtml' => "尊敬的 <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 贵宾：",
+                'greetingPlain' => "尊敬的 {$custName} 贵宾：",
+                'introHtml' => '感谢您选择<strong>富国岛 Bamboo 餐厅</strong>。我们已收到您的以下订座申请。工作人员将在2小时内（9:00–21:00）通过 WhatsApp 或电话联系您确认桌位。',
+                'introPlain' => '感谢您选择富国岛 Bamboo 餐厅。我们已收到您的以下订座申请。工作人员将在2小时内（9:00–21:00）通过 WhatsApp 或电话联系您确认桌位。',
+                'codeLabel' => '申请编号 • Booking Code',
+                'statusBadge' => '📩 已收到申请 – 我们将在2小时内联系确认',
                 'lblGuest' => '👤 预订客人：',
                 'lblPhone' => '📞 联系电话：',
                 'lblDate'  => '📅 用餐日期：',
@@ -1280,46 +1662,97 @@ class BambooSystemController extends Controller
                 'lblParty' => '👥 用餐人数：',
                 'partyValue' => "{$guests} 位",
                 'lblZone'  => '🌴 用餐区域：',
+                'lblPreOrder' => '🍽️ 预订详情：',
                 'lblNotes' => '📝 特殊备注：',
                 'noneNotes' => '无特殊要求',
+                'estNote' => '预估总额仅供参考；额外加点的菜品与饮品将计入最终账单；无需在线支付。',
                 'noticeTitle' => '📌 到店温馨提示：',
-                'notice1' => '<strong>留座时间：</strong>餐厅将为您优先保留座位 <strong>15 – 20 分钟</strong>。若行程有变请提前通过 WhatsApp 或致电告知。',
-                'notice2' => '<strong>海滩日落最佳时间：</strong>翁郎沙滩区观赏日落最佳时段为 <strong>17:15 至 18:30</strong>。',
+                'notice1Html' => '<strong>留座时间（确认后）：</strong>工作人员确认您的预订后，餐厅将优先保留座位 <strong>15 – 20 分钟</strong>。若行程有变请提前通过 WhatsApp 或致电告知。',
+                'notice1Plain' => '工作人员确认您的预订后，餐厅将优先保留座位 15–20 分钟。',
+                'notice2Html' => '<strong>海滩日落最佳时间：</strong>翁郎沙滩区观赏日落最佳时段为 <strong>17:15 至 18:30</strong>。',
+                'notice2Plain' => '翁郎沙滩区观赏日落最佳时段为 17:15 至 18:30。',
                 'contactBoxTitle' => '🎋 餐厅联系方式与导航',
+                'lblHotline' => '📞 联系电话：',
+                'lblZalo' => '💬 Zalo：',
+                'lblWhatsapp' => '💬 WhatsApp：',
+                'lblEmail' => '✉️ 电子邮箱：',
+                'lblAddress' => '📍 餐厅地址：',
+                'lblHours' => '🕒 营业时间：',
+                'btnMaps' => '🗺️ Google 地图导航',
                 'closing' => '富国岛 Bamboo 餐厅全体团队恭候您的光临，期待为您奉上美好的海岛美食体验！',
-                'disclaimer' => '此邮件为富国岛 Bamboo 餐厅系统自动发出的订座确认函。'
-            ]
+                'disclaimer' => '此邮件为富国岛 Bamboo 餐厅系统自动发出的订座申请受理通知。',
+                'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+            ],
         ];
 
-        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
-        $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
-        $v = $dict[$effectiveLocale] ?? $dict['en'];
+        return [
+            'locale' => $locale,
+            'effectiveLocale' => $effectiveLocale,
+            'v' => $dict[$effectiveLocale] ?? $dict['en'],
+            'resCode' => $resCode,
+            'custName' => $custName,
+            'custPhone' => $custPhone,
+            'resDateFormatted' => $resDateFormatted,
+            'resTime' => $resTime,
+            'guests' => $guests,
+            'zoneLabel' => $zoneLabel,
+            'guestSummary' => $guestSummary,
+            'sanitizedSpecialReq' => $sanitizedSpecialReq,
+            'isFestive' => $isFestive,
+            'isDepositRequired' => $isDepositRequired,
+            'cms' => $cms,
+            'cmsInfo' => $cmsInfo,
+        ];
+    }
+
+    /**
+     * Build luxurious, mobile-responsive HTML Email template for Guest Booking Request / Confirmation.
+     * Supports all 8 storefront languages, CMS hours/address, localized dates, and sanitized pre-order summary.
+     */
+    protected function buildCustomerReservationEmailHtml(array $data, string $locale = 'en'): string
+    {
+        $ctx = $this->prepareCustomerReservationEmailContext($data, $locale);
+        $v = $ctx['v'];
+        $effectiveLocale = $ctx['effectiveLocale'];
+        $cmsInfo = $ctx['cmsInfo'];
+
+        $resCode = htmlspecialchars($ctx['resCode'], ENT_QUOTES, 'UTF-8');
+        $custName = htmlspecialchars($ctx['custName'], ENT_QUOTES, 'UTF-8');
+        $custPhone = htmlspecialchars($ctx['custPhone'], ENT_QUOTES, 'UTF-8');
+        $resDate = htmlspecialchars($ctx['resDateFormatted'], ENT_QUOTES, 'UTF-8');
+        $resTime = htmlspecialchars($ctx['resTime'], ENT_QUOTES, 'UTF-8');
+        $guests = (int) $ctx['guests'];
+        $zoneLabel = htmlspecialchars($ctx['zoneLabel'], ENT_QUOTES, 'UTF-8');
+        $specialReq = htmlspecialchars($ctx['sanitizedSpecialReq'], ENT_QUOTES, 'UTF-8');
+        $specialReqHtml = $specialReq !== ''
+            ? nl2br($specialReq)
+            : "<span style='color: #94A3B8; font-style: italic;'>{$v['noneNotes']}</span>";
+
         $emailTitle = $v['emailTitle'];
         $brandBadge = $v['brandBadge'];
         $subtitle = $v['subtitle'];
-        $greeting = $v['greeting'];
-        $intro = $v['intro'];
+        $greeting = $v['greetingHtml'];
+        $intro = $v['introHtml'];
         $codeLabel = $v['codeLabel'];
         $statusBadge = $v['statusBadge'];
-        $statusBadgeBg = '#DEF7EC';
-        $statusBadgeColor = '#03543F';
+        $statusBadgeBg = '#FEF3C7';
+        $statusBadgeColor = '#92400E';
         $depositHtmlBlock = '';
 
-        if ($isDepositRequired) {
+        if ($ctx['isDepositRequired']) {
             $depAmt = (float) ($data['deposit_amount'] ?? 0);
             $depAmtFmt = EventDepositService::formatVnd($depAmt);
             $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
             $depAdults = (int) ($data['adults'] ?? $guests);
             $depKids = (int) ($data['kids'] ?? 0);
-            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Special Event'));
+            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Special Event'), ENT_QUOTES, 'UTF-8');
             $freeAge = (int) ($data['free_kids_under_age'] ?? 12);
-            $vietQrUrl = htmlspecialchars((string) ($data['deposit_vietqr_url'] ?? ''));
-            $bankName = htmlspecialchars((string) ($data['bank_short_name'] ?? 'ICB'));
-            $bankAcc = htmlspecialchars((string) ($data['bank_account'] ?? '106877259008'));
-            $bankHolder = htmlspecialchars((string) ($data['bank_holder'] ?? 'TA NGOC THU'));
-            $memo = htmlspecialchars("BAMBOO COC {$resCode}");
-            $statusBadgeBg = '#FEF3C7';
-            $statusBadgeColor = '#92400E';
+            $vietQrUrl = htmlspecialchars((string) ($data['deposit_vietqr_url'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $bankName = htmlspecialchars((string) ($data['bank_short_name'] ?? 'ICB'), ENT_QUOTES, 'UTF-8');
+            $bankAcc = htmlspecialchars((string) ($data['bank_account'] ?? '106877259008'), ENT_QUOTES, 'UTF-8');
+            $bankHolder = htmlspecialchars((string) ($data['bank_holder'] ?? 'TA NGOC THU'), ENT_QUOTES, 'UTF-8');
+            $memo = htmlspecialchars("BAMBOO COC {$ctx['resCode']}", ENT_QUOTES, 'UTF-8');
+            $waDisplayHtml = htmlspecialchars($cmsInfo['whatsapp'], ENT_QUOTES, 'UTF-8');
 
             if ($effectiveLocale === 'vi') {
                 $emailTitle = 'YÊU CẦU ĐẶT BÀN — CHỜ ĐẶT CỌC';
@@ -1338,7 +1771,7 @@ class BambooSystemController extends Controller
                     • Chủ tài khoản: <strong>{$bankHolder}</strong><br>
                     • Nội dung CK: <strong>{$memo}</strong>
                 </div>
-                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>Tiền cọc được trừ 100% vào hóa đơn khi Quý khách dùng bữa. Sau khi chuyển khoản, vui lòng gửi ảnh biên lai qua Zalo/WhatsApp <strong>+84 989 259 626</strong> để nhà hàng xác nhận giữ bàn.</div>
+                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>Tiền cọc được trừ 100% vào hóa đơn khi Quý khách dùng bữa. Sau khi chuyển khoản, vui lòng gửi ảnh biên lai qua Zalo/WhatsApp <strong>{$waDisplayHtml}</strong> để nhà hàng xác nhận giữ bàn.</div>
             </div>";
             } else {
                 $emailTitle = 'RESERVATION REQUEST — DEPOSIT REQUIRED';
@@ -1357,10 +1790,32 @@ class BambooSystemController extends Controller
                     • Account Holder: <strong>{$bankHolder}</strong><br>
                     • Transfer Memo: <strong>{$memo}</strong>
                 </div>
-                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>The deposit is 100% deducted from your final dining bill. After transferring, please send your receipt via WhatsApp <strong>+84 989 259 626</strong> so we can confirm your table.</div>
+                <div style='font-size: 12px; color: #78350F; margin-top: 10px;'>The deposit is 100% deducted from your final dining bill. After transferring, please send your receipt via WhatsApp <strong>{$waDisplayHtml}</strong> so we can confirm your table.</div>
             </div>";
             }
         }
+
+        $preOrderHtmlBlock = '';
+        if ($ctx['guestSummary'] !== '') {
+            $safeSummaryHtml = nl2br(htmlspecialchars($ctx['guestSummary'], ENT_QUOTES, 'UTF-8'));
+            $preOrderTitle = htmlspecialchars($v['lblPreOrder'], ENT_QUOTES, 'UTF-8');
+            $estNoteHtml = $ctx['isFestive']
+                ? "<div style='margin-top: 10px; padding-top: 8px; border-top: 1px dashed #D4A359; font-size: 12px; color: #78350F;'>ℹ️ " . htmlspecialchars($v['estNote'], ENT_QUOTES, 'UTF-8') . "</div>"
+                : '';
+            $preOrderHtmlBlock = "
+            <div style='background: #FFFDF7; border: 1px solid #E5D5B5; border-left: 4px solid #D4A359; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px; font-size: 13px; color: #1F2937;'>
+                <div style='font-weight: 700; color: #78350F; margin-bottom: 8px; font-size: 14px;'>{$preOrderTitle}</div>
+                <div style='line-height: 1.65; color: #374151;'>{$safeSummaryHtml}</div>
+                {$estNoteHtml}
+            </div>";
+        } elseif ($ctx['isFestive']) {
+            $estNoteText = htmlspecialchars($v['estNote'], ENT_QUOTES, 'UTF-8');
+            $preOrderHtmlBlock = "
+            <div style='background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #D97706; border-radius: 8px; padding: 12px 14px; margin-bottom: 22px; font-size: 12.5px; color: #78350F;'>
+                ℹ️ {$estNoteText}
+            </div>";
+        }
+
         $lblGuest = $v['lblGuest'];
         $lblPhone = $v['lblPhone'];
         $lblDate = $v['lblDate'];
@@ -1369,36 +1824,37 @@ class BambooSystemController extends Controller
         $partyValue = $v['partyValue'];
         $lblZone = $v['lblZone'];
         $lblNotes = $v['lblNotes'];
-        $specialReqHtml = $specialReq !== ''
-            ? $specialReq
-            : "<span style='color: #94A3B8; font-style: italic;'>{$v['noneNotes']}</span>";
         $noticeTitle = $v['noticeTitle'];
-        $notice1 = $v['notice1'];
-        $notice2 = $v['notice2'];
+        $notice1 = $v['notice1Html'];
+        $notice2 = $v['notice2Html'];
         $contactBoxTitle = $v['contactBoxTitle'];
         $closing = $v['closing'];
         $disclaimer = $v['disclaimer'];
+        $footerBrand = htmlspecialchars($v['footerBrand'], ENT_QUOTES, 'UTF-8');
 
-        $isVi = ($effectiveLocale === 'vi');
-        $lblHotline = '📞 Hotline / Phone:';
-        $lblZalo = '💬 Zalo:';
-        $lblZaloClick = '0989 259 626';
-        $lblWhatsapp = '💬 WhatsApp:';
-        $lblWhatsappClick = '+84 989 259 626';
-        $lblEmail = '✉️ Email:';
-        $lblAddress = '📍 Address:';
-        $addressVal = $isVi
-            ? 'Dinh Bà, Bãi biển Ông Lang, Cửa Dương, Phú Quốc, Kiên Giang'
-            : 'Dinh Ba, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam';
-        $lblHours = '🕒 Hours:';
-        $hoursVal = '10:00 – 23:00 (Daily)';
-        $btnZalo = '💬 Zalo (0989 259 626)';
-        $btnWhatsapp = '💬 WhatsApp (+84 989 259 626)';
-        $btnMaps = '🗺️ Google Maps Directions';
+        $lblHotline = $v['lblHotline'];
+        $lblZalo = $v['lblZalo'];
+        $lblZaloClick = htmlspecialchars($cmsInfo['zalo_display'], ENT_QUOTES, 'UTF-8');
+        $zaloUrlHtml = htmlspecialchars($cmsInfo['zalo_url'], ENT_QUOTES, 'UTF-8');
+        $lblWhatsapp = $v['lblWhatsapp'];
+        $lblWhatsappClick = htmlspecialchars($cmsInfo['whatsapp'], ENT_QUOTES, 'UTF-8');
+        $whatsappUrlHtml = htmlspecialchars($cmsInfo['whatsapp_url'], ENT_QUOTES, 'UTF-8');
+        $phoneDisplayHtml = htmlspecialchars($cmsInfo['phone'], ENT_QUOTES, 'UTF-8');
+        $telHrefHtml = htmlspecialchars($cmsInfo['tel_href'], ENT_QUOTES, 'UTF-8');
+        $lblEmail = $v['lblEmail'];
+        $emailDisplayHtml = htmlspecialchars($cmsInfo['email'], ENT_QUOTES, 'UTF-8');
+        $lblAddress = $v['lblAddress'];
+        $addressVal = htmlspecialchars($cmsInfo['address'], ENT_QUOTES, 'UTF-8');
+        $lblHours = $v['lblHours'];
+        $hoursVal = htmlspecialchars($cmsInfo['hours'], ENT_QUOTES, 'UTF-8');
+        $mapsUrlHtml = htmlspecialchars($cmsInfo['maps_url'], ENT_QUOTES, 'UTF-8');
+        $btnZalo = "💬 Zalo ({$lblZaloClick})";
+        $btnWhatsapp = "💬 WhatsApp ({$lblWhatsappClick})";
+        $btnMaps = $v['btnMaps'];
 
         return "
 <!DOCTYPE html>
-<html lang='{$locale}'>
+<html lang='{$effectiveLocale}'>
 <head>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1.0'>
@@ -1413,7 +1869,7 @@ class BambooSystemController extends Controller
                 <tr>
                     <td align='center'>
                         <div style='display: inline-block; background: #ffffff; padding: 8px 14px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); margin-bottom: 12px;'>
-                            <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo Restaurant Phú Quốc' width='110' style='display: block; max-width: 110px; height: auto;'>
+                            <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo Restaurant Phu Quoc' width='110' style='display: block; max-width: 110px; height: auto;'>
                         </div>
                         <div style='color: #D4A359; font-size: 13px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;'>{$brandBadge}</div>
                         <h1 style='color: #ffffff; margin: 8px 0 4px; font-size: 22px; font-weight: bold;'>{$emailTitle}</h1>
@@ -1478,6 +1934,8 @@ class BambooSystemController extends Controller
                 </tr>
             </table>
 
+            {$preOrderHtmlBlock}
+
             <!-- IMPORTANT GUEST GUIDELINES -->
             <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
                 <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$noticeTitle}</div>
@@ -1496,25 +1954,25 @@ class BambooSystemController extends Controller
                     <tr>
                         <td style='padding: 6px 0; width: 36%; color: #9CA3AF;'>{$lblHotline}</td>
                         <td style='padding: 6px 0;'>
-                            <a href='tel:+84989259626' style='color: #FBBF24; font-weight: bold; text-decoration: none;'>+84 989 259 626</a>
+                            <a href='tel:{$telHrefHtml}' style='color: #FBBF24; font-weight: bold; text-decoration: none;'>{$phoneDisplayHtml}</a>
                         </td>
                     </tr>
                     <tr>
                         <td style='padding: 6px 0; color: #9CA3AF;'>{$lblZalo}</td>
                         <td style='padding: 6px 0;'>
-                            <a href='https://zalo.me/0989259626' style='color: #38BDF8; font-weight: bold; text-decoration: none;'>{$lblZaloClick}</a>
+                            <a href='{$zaloUrlHtml}' style='color: #38BDF8; font-weight: bold; text-decoration: none;'>{$lblZaloClick}</a>
                         </td>
                     </tr>
                     <tr>
                         <td style='padding: 6px 0; color: #9CA3AF;'>{$lblWhatsapp}</td>
                         <td style='padding: 6px 0;'>
-                            <a href='https://wa.me/84989259626' style='color: #34D399; font-weight: bold; text-decoration: none;'>{$lblWhatsappClick}</a>
+                            <a href='{$whatsappUrlHtml}' style='color: #34D399; font-weight: bold; text-decoration: none;'>{$lblWhatsappClick}</a>
                         </td>
                     </tr>
                     <tr>
                         <td style='padding: 6px 0; color: #9CA3AF;'>{$lblEmail}</td>
                         <td style='padding: 6px 0;'>
-                            <a href='mailto:bamboorestaurant.vn@gmail.com' style='color: #60A5FA; text-decoration: none;'>bamboorestaurant.vn@gmail.com</a>
+                            <a href='mailto:{$emailDisplayHtml}' style='color: #60A5FA; text-decoration: none;'>{$emailDisplayHtml}</a>
                         </td>
                     </tr>
                     <tr>
@@ -1529,13 +1987,13 @@ class BambooSystemController extends Controller
 
                 <!-- DIRECT ACTION BUTTONS (ZALO, WHATSAPP & GOOGLE MAPS) -->
                 <div style='margin-top: 18px; text-align: center;'>
-                    <a href='https://zalo.me/0989259626' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                    <a href='{$zaloUrlHtml}' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
                         {$btnZalo}
                     </a>
-                    <a href='https://wa.me/84989259626' style='display: inline-block; background: #25D366; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                    <a href='{$whatsappUrlHtml}' style='display: inline-block; background: #25D366; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
                         {$btnWhatsapp}
                     </a>
-                    <a href='https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc' style='display: inline-block; background: #D4A359; color: #14251B; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
+                    <a href='{$mapsUrlHtml}' style='display: inline-block; background: #D4A359; color: #14251B; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
                         {$btnMaps}
                     </a>
                 </div>
@@ -1548,13 +2006,13 @@ class BambooSystemController extends Controller
 
         <!-- FOOTER & DELIVERABILITY COMPLIANCE -->
         <div style='background: #0B1910; color: #9CA3AF; text-align: center; padding: 18px 20px; font-size: 12px; border-top: 1px solid #1E293B; line-height: 1.6;'>
-            <div style='font-weight: 600; color: #E5E7EB;'>Bamboo Restaurant Phú Quốc</div>
-            <div style='color: #94A3B8; font-size: 11px; margin-top: 4px;'>Dinh Bà, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang 92500, Việt Nam</div>
+            <div style='font-weight: 600; color: #E5E7EB;'>{$footerBrand}</div>
+            <div style='color: #94A3B8; font-size: 11px; margin-top: 4px;'>{$addressVal}</div>
             <div style='margin-top: 6px;'>
                 <a href='https://bamboorestaurant.vn' style='color: #D4A359; text-decoration: none; font-weight: 600;'>bamboorestaurant.vn</a> • 
-                <a href='https://zalo.me/0989259626' style='color: #38BDF8; text-decoration: none;'>Zalo</a> • 
-                <a href='https://wa.me/84989259626' style='color: #34D399; text-decoration: none;'>WhatsApp</a> • 
-                <a href='https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc' style='color: #9CA3AF; text-decoration: none;'>Google Maps</a>
+                <a href='{$zaloUrlHtml}' style='color: #38BDF8; text-decoration: none;'>Zalo</a> • 
+                <a href='{$whatsappUrlHtml}' style='color: #34D399; text-decoration: none;'>WhatsApp</a> • 
+                <a href='{$mapsUrlHtml}' style='color: #9CA3AF; text-decoration: none;'>Google Maps</a>
             </div>
             <div style='color: #64748B; font-size: 11px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);'>
                 {$disclaimer}
@@ -1567,22 +2025,25 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Build clean plain-text counterpart (multipart/alternative) for anti-spam deliverability.
+     * Build clean plain-text counterpart (multipart/alternative) for all 8 languages.
      */
     protected function buildCustomerReservationEmailPlainText(array $data, string $locale = 'en'): string
     {
-        $resCode = $data['reservation_code'] ?? 'BB-00000';
-        $custName = $data['customer_name'] ?? ($locale === 'vi' ? 'Quý Khách' : 'Valued Guest');
-        $custPhone = $data['customer_phone'] ?? '';
-        $resDate = $data['reservation_date'] ?? date('Y-m-d');
-        $resTime = $data['reservation_time'] ?? '18:30';
-        $guests = (int) ($data['guest_count'] ?? 2);
-        $zoneLabel = $data['preferred_zone_label'] ?? ($locale === 'vi' ? 'Khu Bãi Cát (Bàn 11 – 30)' : 'Sunset Beach Sand Area (Tables 11 – 30)');
-        $specialReq = $data['special_request'] ?? '';
+        $ctx = $this->prepareCustomerReservationEmailContext($data, $locale);
+        $v = $ctx['v'];
+        $effectiveLocale = $ctx['effectiveLocale'];
+        $cmsInfo = $ctx['cmsInfo'];
 
-        $isVi = ($locale === 'vi');
-        $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
-        if ($isDepositRequired) {
+        $resCode = $ctx['resCode'];
+        $custName = $ctx['custName'];
+        $custPhone = $ctx['custPhone'];
+        $resDate = $ctx['resDateFormatted'];
+        $resTime = $ctx['resTime'];
+        $guests = (int) $ctx['guests'];
+        $zoneLabel = $ctx['zoneLabel'];
+        $specialReq = $ctx['sanitizedSpecialReq'];
+
+        if ($ctx['isDepositRequired']) {
             $depAmtFmt = EventDepositService::formatVnd((float) ($data['deposit_amount'] ?? 0));
             $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
             $depAdults = (int) ($data['adults'] ?? $guests);
@@ -1594,7 +2055,7 @@ class BambooSystemController extends Controller
             $bankHolder = (string) ($data['bank_holder'] ?? 'TA NGOC THU');
             $memo = "BAMBOO COC {$resCode}";
 
-            if ($isVi) {
+            if ($effectiveLocale === 'vi') {
                 return "BAMBOO RESTAURANT PHÚ QUỐC - YÊU CẦU ĐẶT BÀN (CHỜ CỌC)\n\n"
                     . "Kính gửi Quý khách {$custName},\n\n"
                     . "Yêu cầu đặt bàn đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$depAmtFmt}.\n"
@@ -1605,7 +2066,9 @@ class BambooSystemController extends Controller
                     . "• Ngân hàng: {$bankName} | STK: {$bankAcc} | Chủ TK: {$bankHolder}\n"
                     . "• Nội dung chuyển khoản: {$memo}\n"
                     . ($vietQrUrl !== '' ? "• Link mã VietQR: {$vietQrUrl}\n" : '')
-                    . "\nLiên hệ Zalo/WhatsApp: +84 989 259 626.\n";
+                    . "• Địa chỉ: {$cmsInfo['address']}\n"
+                    . "• Giờ mở cửa: {$cmsInfo['hours']}\n"
+                    . "\nLiên hệ Zalo/WhatsApp: {$cmsInfo['whatsapp']}.\n";
             }
 
             return "BAMBOO RESTAURANT PHU QUOC - RESERVATION REQUEST (DEPOSIT REQUIRED)\n\n"
@@ -1618,72 +2081,48 @@ class BambooSystemController extends Controller
                 . "• Bank: {$bankName} | Account: {$bankAcc} | Holder: {$bankHolder}\n"
                 . "• Transfer Memo: {$memo}\n"
                 . ($vietQrUrl !== '' ? "• VietQR Link: {$vietQrUrl}\n" : '')
-                . "\nContact WhatsApp/Zalo: +84 989 259 626.\n";
+                . "• Address: {$cmsInfo['address']}\n"
+                . "• Opening Hours: {$cmsInfo['hours']}\n"
+                . "\nContact WhatsApp/Zalo: {$cmsInfo['whatsapp']}.\n";
         }
 
-        if ($isVi) {
-            return "BAMBOO RESTAURANT PHÚ QUỐC - XÁC NHẬN ĐẶT BÀN GIỮ CHỖ\n"
-                . "Hải Sản Nướng Củi & Ngắm Hoàng Hôn Bãi Biển Ông Lang\n\n"
-                . "Kính gửi Quý khách {$custName},\n\n"
-                . "Bamboo Restaurant xin chân thành cảm ơn Quý khách. Yêu cầu đặt bàn giữ chỗ của Quý khách đã được xác nhận thành công:\n\n"
-                . "--------------------------------------------------\n"
-                . "MÃ PHIẾU GIỮ CHỖ: #{$resCode}\n"
-                . "Trạng thái: ĐÃ TIẾP NHẬN & GIỮ CHỖ THÀNH CÔNG\n"
-                . "--------------------------------------------------\n"
-                . "• Khách hàng: {$custName}\n"
-                . "• Số điện thoại: {$custPhone}\n"
-                . "• Ngày dùng bữa: {$resDate}\n"
-                . "• Giờ hẹn: {$resTime}\n"
-                . "• Số lượng khách: {$guests} người\n"
-                . "• Khu vực bàn: {$zoneLabel}\n"
-                . "• Yêu cầu đặc biệt: " . ($specialReq ?: 'Không có') . "\n\n"
-                . "LƯU Ý DÀNH CHO QUÝ KHÁCH:\n"
-                . "1. Nhà hàng giữ bàn ưu tiên cho Quý khách trong vòng 15-20 phút so với giờ hẹn.\n"
-                . "2. Nếu cần thay đổi thời gian hoặc hỗ trợ chỉ đường, vui lòng liên hệ Zalo hoặc WhatsApp.\n"
-                . "3. Thời điểm ngắm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.\n\n"
-                . "THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP:\n"
-                . "• Zalo Bamboo: https://zalo.me/0989259626 (0989 259 626)\n"
-                . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
-                . "• Hotline / Điện thoại: +84 989 259 626\n"
-                . "• Email: bamboorestaurant.vn@gmail.com\n"
-                . "• Địa chỉ: Dinh Bà, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang\n"
-                . "• Chỉ đường Google Maps: https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc\n"
-                . "• Giờ mở cửa: 10:00 - 23:00 hàng ngày\n\n"
-                . "Bamboo Restaurant rất hân hạnh được đón tiếp Quý khách!\n"
-                . "© 2026 Bamboo Restaurant Phu Quoc. All rights reserved.\n"
-                . "Thư điện tử xác nhận tự động từ hệ thống Bamboo Restaurant Phú Quốc.";
+        $preOrderPlain = '';
+        if ($ctx['guestSummary'] !== '') {
+            $preOrderPlain .= "\n" . $v['lblPreOrder'] . "\n" . $ctx['guestSummary'] . "\n";
+        }
+        if ($ctx['isFestive']) {
+            $preOrderPlain .= "\n* " . $v['estNote'] . "\n";
         }
 
-        return "BAMBOO RESTAURANT PHU QUOC - TABLE RESERVATION CONFIRMED\n"
-            . "Woodfire Seafood & Sunset Dining • Ong Lang Beach\n\n"
-            . "Dear Valued Guest {$custName},\n\n"
-            . "Thank you for choosing Bamboo Restaurant Phu Quoc. Your table reservation has been received and confirmed with priority:\n\n"
+        return strtoupper($v['footerBrand']) . " - {$v['emailTitle']}\n\n"
+            . "{$v['greetingPlain']}\n\n"
+            . "{$v['introPlain']}\n\n"
             . "--------------------------------------------------\n"
-            . "BOOKING CODE: #{$resCode}\n"
-            . "Status: CONFIRMED & RESERVED\n"
+            . "{$v['codeLabel']}: #{$resCode}\n"
+            . "{$v['statusBadge']}\n"
             . "--------------------------------------------------\n"
-            . "• Guest Name: {$custName}\n"
-            . "• Phone Number: {$custPhone}\n"
-            . "• Dining Date: {$resDate}\n"
-            . "• Arrival Time: {$resTime}\n"
-            . "• Party Size: {$guests} guests\n"
-            . "• Seating Area: {$zoneLabel}\n"
-            . "• Special Request: " . ($specialReq ?: 'None') . "\n\n"
-            . "IMPORTANT NOTES FOR YOUR VISIT:\n"
-            . "1. Your table will be held with priority for 15-20 minutes from your reserved arrival time.\n"
-            . "2. If your schedule changes or you need directions, please message us via WhatsApp or Zalo.\n"
-            . "3. For beach sand dining, the best sunset timing over Ong Lang Beach is 17:15 - 18:30.\n\n"
-            . "DIRECT CONTACT & LOCATION ASSISTANCE:\n"
-            . "• Zalo Bamboo: https://zalo.me/0989259626 (+84 989 259 626)\n"
-            . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
-            . "• Hotline / Phone: +84 989 259 626\n"
-            . "• Email: bamboorestaurant.vn@gmail.com\n"
-            . "• Address: Dinh Ba, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam\n"
-            . "• Google Maps: https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang+Phu+Quoc\n"
-            . "• Opening Hours: 10:00 AM - 11:00 PM (Open Daily)\n\n"
-            . "We warmly look forward to welcoming you to Bamboo Restaurant Phu Quoc!\n"
-            . "© 2026 Bamboo Restaurant Phu Quoc. All rights reserved.\n"
-            . "This is an automated confirmation of your table reservation at Bamboo Restaurant Phu Quoc.";
+            . "• {$v['lblGuest']} {$custName}\n"
+            . "• {$v['lblPhone']} {$custPhone}\n"
+            . "• {$v['lblDate']} {$resDate}\n"
+            . "• {$v['lblTime']} {$resTime}\n"
+            . "• {$v['lblParty']} {$v['partyValue']}\n"
+            . "• {$v['lblZone']} {$zoneLabel}\n"
+            . "• {$v['lblNotes']} " . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n"
+            . $preOrderPlain . "\n"
+            . "{$v['noticeTitle']}\n"
+            . "1. {$v['notice1Plain']}\n"
+            . "2. {$v['notice2Plain']}\n\n"
+            . "{$v['contactBoxTitle']}:\n"
+            . "• {$v['lblZalo']} {$cmsInfo['zalo_url']} ({$cmsInfo['zalo_display']})\n"
+            . "• {$v['lblWhatsapp']} {$cmsInfo['whatsapp_url']} ({$cmsInfo['whatsapp']})\n"
+            . "• {$v['lblHotline']} {$cmsInfo['phone']}\n"
+            . "• {$v['lblEmail']} {$cmsInfo['email']}\n"
+            . "• {$v['lblAddress']} {$cmsInfo['address']}\n"
+            . "• Google Maps: {$cmsInfo['maps_url']}\n"
+            . "• {$v['lblHours']} {$cmsInfo['hours']}\n\n"
+            . "{$v['closing']}\n"
+            . "© 2026 Bamboo Restaurant Phu Quoc.\n"
+            . "{$v['disclaimer']}";
     }
 
     /**
@@ -3823,13 +4262,16 @@ class BambooSystemController extends Controller
                 'reservation_date' => $r->reservation_date,
                 'reservation_time' => $r->reservation_time,
                 'guest_count' => $r->guest_count,
+                'adults' => $r->adults ?? $r->guest_count,
+                'kids' => $r->kids ?? 0,
                 'preferred_zone_label' => $zoneLabel,
                 'special_request' => $r->notes ?? '',
+                'locale' => $r->locale ?? 'en',
             ];
 
             $messages = [];
             if (!empty($r->customer_email) && filter_var($r->customer_email, FILTER_VALIDATE_EMAIL)) {
-                $custRes = $this->sendCustomerReservationConfirmation($r->customer_email, $resData);
+                $custRes = $this->sendCustomerReservationConfirmation($r->customer_email, $resData, $r->locale ?? 'en');
                 $messages[] = "Khách ({$r->customer_email}): " . ($custRes['ok'] ? 'Đã gửi' : 'Lỗi');
             }
 

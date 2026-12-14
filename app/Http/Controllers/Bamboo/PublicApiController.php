@@ -266,6 +266,11 @@ class PublicApiController extends Controller
         $guests = (int) $request->input('guests', 0);
         $area = strtolower(trim((string) $request->input('area', 'sand')));
         $note = trim((string) $request->input('note', ''));
+        $rawGuestSummary = str_replace(["\r\n", "\r"], "\n", trim((string) $request->input('guest_summary', '')));
+        if (mb_strlen($rawGuestSummary) > 1000) {
+            $rawGuestSummary = mb_substr($rawGuestSummary, 0, 999) . '…';
+        }
+        $isFestiveFlag = filter_var($request->input('is_festive', false), FILTER_VALIDATE_BOOLEAN);
         $rawLang = strtolower(trim((string) $request->input('lang', 'en')));
         $lang = in_array($rawLang, $this->fallbackFacts['languages'], true) ? $rawLang : 'en';
 
@@ -437,6 +442,8 @@ class PublicApiController extends Controller
             'kids' => $kids,
             'preferred_zone' => $zone,
             'special_request' => $note,
+            'guest_summary' => $rawGuestSummary,
+            'is_festive' => $isFestiveFlag,
             'locale' => $lang,
         ]);
 
