@@ -89,6 +89,10 @@ export interface FestiveEventSchemaInput {
   lang: Locale;
   imageUrl: string;
   description: string;
+  priceRange?: {
+    lowPrice: number;
+    highPrice: number;
+  };
   events: Array<{
     name: string;
     startDate: string;
@@ -134,13 +138,17 @@ export function getFestiveEventsSchema(input: FestiveEventSchemaInput) {
       },
       image: [input.imageUrl],
       description: input.description,
-      offers: {
-        '@type': 'AggregateOffer',
-        lowPrice: 550000,
-        highPrice: 1790000,
-        priceCurrency: 'VND',
-        url: pageUrl
-      }
+      ...(input.priceRange
+        ? {
+            offers: {
+              '@type': 'AggregateOffer',
+              lowPrice: input.priceRange.lowPrice,
+              highPrice: input.priceRange.highPrice,
+              priceCurrency: 'VND',
+              url: pageUrl
+            }
+          }
+        : {})
     }))
   };
 }

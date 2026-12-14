@@ -121,15 +121,6 @@ const isPreview = process.env.PUBLIC_SITE_ENV !== 'production';
     <script is:inline>
       (function () {
         var p = window.__BAMBOO_FESTIVE_PERIOD || 'p1';
-        document.querySelectorAll('[data-festive-deposit-wrap]').forEach(function (el) {
-          if (p === 'p3') {
-            el.hidden = true;
-          } else {
-            el.hidden = false;
-            var txt = el.querySelector('[data-festive-deposit-text]');
-            if (txt) txt.textContent = p === 'p2' ? (el.dataset.dep2 || '') : (el.dataset.dep1 || '');
-          }
-        });
         document.querySelectorAll('[data-festive-root]').forEach(function (root) {
           root.setAttribute('data-period', p);
           var grid = root.querySelector('[data-festive-cards-grid]');
