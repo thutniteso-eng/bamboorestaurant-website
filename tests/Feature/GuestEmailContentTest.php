@@ -26,8 +26,25 @@ class GuestEmailContentTest extends TestCase
         Mail::fake();
         RateLimiter::clear('public_reservation_api:127.0.0.1');
 
+        Schema::dropIfExists('menus');
         Schema::dropIfExists('bamboo_reservations');
         Schema::dropIfExists('bamboo_cms_settings');
+
+        Schema::create('menus', function (Blueprint $table): void {
+            $table->increments('menu_id');
+            $table->string('menu_name');
+            $table->string('menu_name_vi')->nullable();
+            $table->decimal('menu_price', 12, 2)->default(0);
+            $table->tinyInteger('menu_status')->default(1);
+        });
+
+        DB::table('menus')->insert([
+            ['menu_id' => 15, 'menu_name' => 'Grilled Shrimp with Garlic Butter', 'menu_name_vi' => 'Tôm Nướng Bơ Tỏi', 'menu_price' => 200000, 'menu_status' => 1],
+            ['menu_id' => 16, 'menu_name' => 'Woodfire Grilled Snapper', 'menu_name_vi' => 'Cá Hồng Nướng Than', 'menu_price' => 320000, 'menu_status' => 1],
+            ['menu_id' => 18, 'menu_name' => 'Lobster (500g)', 'menu_name_vi' => 'Tôm Hùm (500g)', 'menu_price' => 950000, 'menu_status' => 1],
+            ['menu_id' => 19, 'menu_name' => 'Seafood Fried Rice', 'menu_name_vi' => 'Cơm Rang Hải Sản', 'menu_price' => 160000, 'menu_status' => 1],
+            ['menu_id' => 11, 'menu_name' => 'Steamed Sea Crab <script>xss</script>', 'menu_name_vi' => 'Cua biển hấp bia (1kg)', 'menu_price' => 0, 'menu_status' => 1],
+        ]);
 
         Schema::create('bamboo_cms_settings', function (Blueprint $table): void {
             $table->increments('id');
@@ -172,6 +189,10 @@ class GuestEmailContentTest extends TestCase
             $this->assertStringNotContainsString('PHú QUốC', $text);
             $this->assertStringNotContainsString('Pre-order Items', $html);
             $this->assertStringNotContainsString('Món đặt trước', $html);
+            // Round 3: booking code appears in top highlight card, NOT duplicated as a row inside Reservation Details table
+            $this->assertSame(1, substr_count($text, '#BB-REG01'), "Duplicate #BB-REG01 found in Plain Text for {$locale}");
+            $this->assertStringNotContainsString('Mã đặt bàn:', $html);
+            $this->assertStringNotContainsString('Booking Code:', $html);
         }
 
         // VI uppercase fix check
@@ -199,20 +220,25 @@ class GuestEmailContentTest extends TestCase
             'adults' => 2,
             'kids' => 1,
             'items' => [
-                ['id' => 10, 'name_vi' => 'Cá hồng biển nướng củi', 'name' => 'Woodfire Grilled Red Snapper', 'qty' => 2, 'unit_price' => 380000],
-                ['id' => 11, 'name_vi' => 'Cua biển hấp bia (1kg)', 'name' => 'Steamed Sea Crab <script>xss</script>', 'qty' => 1, 'unit_price' => null],
+                // Deliberately spoof client name_vi, unit_price, decor price, and total to assert DB authoritative override
+                ['id' => 18, 'name_vi' => 'FAKE HACKED NAME', 'name' => '랍스터 (500g)', 'qty' => 1, 'unit_price' => 1],
+                // Omit 'name' on id=16 so non-VI guest falls back to DB English menu_name ('Woodfire Grilled Snapper')
+                ['id' => 16, 'qty' => 2, 'unit_price' => 5],
+                // DB menu_price = 0 => ONLY DB zero price renders Market Price ('시가' / 'Thời giá')
+                ['id' => 11, 'name' => 'Steamed Sea Crab <script>xss</script>', 'qty' => 1, 'unit_price' => 999999],
             ],
-            'decor' => true,
-            'total' => 1250000,
+            'decor' => ['enabled' => true, 'price' => 1],
+            'total' => 1,
         ];
 
         $internalNote = "[LỄ HỘI] Tối Giáng Sinh 24/12\n"
             . "NL: 2 · TE (<12t): 1\n"
-            . "Món: Cá hồng biển nướng củi × 2; Cua biển hấp bia × 1\n"
+            . "Món: Tôm Hùm (500g) × 1; Cá Hồng Nướng Than × 2; Cua biển hấp bia × 1\n"
             . "Ngôn ngữ khách: ko\n"
             . "Ghi chú khách: 견과류 알레르기 있음, 아기 의자 부탁드립니다 <script>alert(1)</script>";
 
-        $longGuestSummary = "• Woodfire Grilled Red Snapper × 2 — 760,000동\n"
+        $longGuestSummary = "• 랍스터 (500g) × 1 — 950,000동\n"
+            . "• Woodfire Grilled Snapper × 2 — 640,000동\n"
             . "• Steamed Sea Crab × 1 — 시가\n"
             . "• Romantic Decor — 490,000동\n"
             . str_repeat('extra ', 200);
@@ -237,8 +263,15 @@ class GuestEmailContentTest extends TestCase
         $row = DB::table('bamboo_reservations')->first();
         $this->assertNotNull($row->preorder_json, 'preorder_json must be saved on bamboo_reservations');
         $savedPre = json_decode((string) $row->preorder_json, true);
-        $this->assertSame(1250000, $savedPre['total']);
+        // Server must override spoofed prices & total: 950,000*1 + 320,000*2 + 490,000 = 2,080,000
+        $this->assertSame(950000, $savedPre['items'][0]['unit_price']);
+        $this->assertSame('Tôm Hùm (500g)', $savedPre['items'][0]['name_vi']);
+        $this->assertSame(320000, $savedPre['items'][1]['unit_price']);
+        $this->assertSame('Woodfire Grilled Snapper', $savedPre['items'][1]['name_en']);
+        $this->assertNull($savedPre['items'][2]['unit_price']);
+        $this->assertSame(2080000, $savedPre['total']);
         $this->assertTrue($savedPre['decor']['enabled']);
+        $this->assertSame(490000, $savedPre['decor']['price']);
 
         $emailData = [
             'reservation_code' => $row->reservation_code,
@@ -262,20 +295,27 @@ class GuestEmailContentTest extends TestCase
         $koHtml = (string) $mHtml->invoke($ctrl, $emailData, 'ko');
         $koText = (string) $mText->invoke($ctrl, $emailData, 'ko');
 
+        $this->assertSame(1, substr_count($koText, '#' . $row->reservation_code));
+        $this->assertStringNotContainsString('FAKE HACKED NAME', $koHtml);
         $this->assertStringContainsString('크리스마스 이브 12/24 (17:00–22:00)', $koHtml);
         $this->assertStringContainsString('3명 (성인 2, 어린이 1)', $koHtml);
+        $this->assertStringContainsString('랍스터 (500g)', $koHtml);
+        $this->assertStringContainsString('950,000동', $koHtml);
+        $this->assertStringContainsString('Woodfire Grilled Snapper', $koHtml);
+        $this->assertStringContainsString('640,000동', $koHtml);
         $this->assertStringContainsString('Steamed Sea Crab &lt;script&gt;xss&lt;/script&gt;', $koHtml);
         $this->assertStringNotContainsString('<script>xss</script>', $koHtml);
         $this->assertStringNotContainsString('<script>alert(1)</script>', $koHtml);
         $this->assertStringContainsString('시가', $koHtml);
-        $this->assertStringContainsString('1,250,000동', $koHtml);
+        $this->assertStringContainsString('2,080,000동', $koHtml);
         $this->assertStringContainsString('로맨틱 테이블 데코레이션', $koHtml);
-        $this->assertStringNotContainsString('Cá hồng biển nướng củi', $koHtml);
+        $this->assertStringNotContainsString('Tôm Hùm (500g)', $koHtml);
+        $this->assertStringNotContainsString('Cá Hồng Nướng Than', $koHtml);
         $this->assertStringNotContainsString('[LỄ HỘI]', $koHtml);
-        $this->assertStringContainsString('1,250,000동', $koText);
+        $this->assertStringContainsString('2,080,000동', $koText);
         $this->assertStringContainsString('크리스마스 이브 12/24 (17:00–22:00)', $koText);
 
-        // Staff Vietnamese email + Subject checks (B.1 - B.6)
+        // Staff Vietnamese email + Subject checks (B.1 - B.6 + Round 3 DB Vietnamese names & prices)
         $staffSubj = $ctrl->buildStaffReservationEmailSubject($emailData);
         $this->assertStringContainsString('[ĐẶT BÀN MỚI] LỄ HỘI · #' . $row->reservation_code, $staffSubj);
         $this->assertStringContainsString('18:30 T5 24/12', $staffSubj);
@@ -285,18 +325,39 @@ class GuestEmailContentTest extends TestCase
         $this->assertStringContainsString('CÓ TRANG TRÍ', $staffSubj);
 
         $staffHtml = (string) $mStaff->invoke($ctrl, $emailData);
+        $this->assertStringNotContainsString('FAKE HACKED NAME', $staffHtml);
         $this->assertStringContainsString('Gọi/nhắn khách xác nhận trong 2 giờ (9:00–21:00) – khách dùng ngôn ngữ:', $staffHtml);
         $this->assertStringContainsString('Tiếng Hàn', $staffHtml);
-        $this->assertStringContainsString('Cá hồng biển nướng củi', $staffHtml);
+        $this->assertStringContainsString('Tôm Hùm (500g)', $staffHtml);
+        $this->assertStringContainsString('950.000đ', $staffHtml);
+        $this->assertStringContainsString('Cá Hồng Nướng Than', $staffHtml);
+        $this->assertStringContainsString('640.000đ', $staffHtml);
         $this->assertStringContainsString('Cua biển hấp bia (1kg)', $staffHtml);
         $this->assertStringContainsString('Cần báo giá cho khách', $staffHtml);
         $this->assertStringContainsString('Trang trí bàn lãng mạn', $staffHtml);
-        $this->assertStringContainsString('1.250.000đ (+ món thời giá)', $staffHtml);
+        $this->assertStringContainsString('2.080.000đ (+ món thời giá)', $staffHtml);
         $this->assertStringContainsString('⚠ DỊ ỨNG', $staffHtml);
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $staffHtml);
         $this->assertStringNotContainsString('<script>alert(1)</script>', $staffHtml);
         $this->assertStringContainsString('Ghế trẻ em', $staffHtml);
         $this->assertStringContainsString('Báo giá món thời giá cho khách khi gọi xác nhận', $staffHtml);
+
+        // When non-zero priced items only are ordered (no id=11), NO market-price wording appears in guest OR staff email
+        $fixedData = $emailData;
+        $fixedData['preorder'] = [
+            'items' => [
+                ['id' => 18, 'name' => 'Homard (500 g)', 'qty' => 1],
+                ['id' => 16, 'qty' => 1], // missing name -> DB English fallback 'Woodfire Grilled Snapper'
+            ],
+            'decor' => true,
+        ];
+        $frFixedHtml = (string) $mHtml->invoke($ctrl, $fixedData, 'fr');
+        $this->assertStringContainsString('Homard (500 g)', $frFixedHtml);
+        $this->assertStringContainsString('Woodfire Grilled Snapper', $frFixedHtml);
+        $this->assertStringContainsString('1 760 000 ₫', $frFixedHtml);
+        $this->assertStringNotContainsString('Prix du marché', $frFixedHtml);
+        $this->assertStringNotContainsString('Market price', $frFixedHtml);
+        $this->assertStringNotContainsString('Thời giá', $frFixedHtml);
     }
 
     public function test_missing_preorder_and_guest_summary_still_works_and_falls_back_gracefully(): void

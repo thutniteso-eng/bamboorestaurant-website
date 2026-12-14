@@ -1426,21 +1426,35 @@ class BambooSystemController extends Controller
             }
             $id = isset($it['id']) && is_numeric($it['id']) ? (int) $it['id'] : null;
             $dbMenu = ($id !== null && isset($menuLookup[$id])) ? $menuLookup[$id] : null;
-            $nameVi = mb_substr(trim((string) ($it['name_vi'] ?? ($dbMenu->menu_name_vi ?? ($dbMenu->menu_name ?? '')))), 0, 160);
-            $name = mb_substr(trim((string) ($it['name'] ?? ($dbMenu->menu_name ?? ''))), 0, 160);
-            if ($nameVi === '' && $name === '') {
+            $clientName = mb_substr(trim((string) ($it['name'] ?? '')), 0, 160);
+
+            if ($dbMenu !== null) {
+                // Server DB is authoritative for Vietnamese dish name, English fallback name, and unit price.
+                $dbNameVi = mb_substr(trim((string) ($dbMenu->menu_name_vi ?: ($dbMenu->menu_name ?? ''))), 0, 160);
+                $dbNameEn = mb_substr(trim((string) ($dbMenu->menu_name ?? '')), 0, 160);
+                $nameVi = $dbNameVi !== '' ? $dbNameVi : ($dbNameEn !== '' ? $dbNameEn : $clientName);
+                $nameEn = $dbNameEn;
+                $rawPrice = $dbMenu->menu_price ?? 0;
+            } else {
+                $nameVi = mb_substr(trim((string) ($it['name_vi'] ?? '')), 0, 160);
+                $nameEn = '';
+                // Never trust browser-submitted unit_price when dish is missing from DB menus.
+                $rawPrice = null;
+            }
+
+            if ($nameVi === '' && $clientName === '' && $nameEn === '') {
                 continue;
             }
             $qty = max(1, min(99, (int) ($it['qty'] ?? 1)));
-            $rawPrice = $it['unit_price'] ?? ($dbMenu->menu_price ?? null);
             $unitPrice = (is_numeric($rawPrice) && (float) $rawPrice > 0) ? (int) round((float) $rawPrice) : null;
             if ($unitPrice !== null) {
                 $computedSum += ($unitPrice * $qty);
             }
             $items[] = [
                 'id' => $id,
-                'name_vi' => $nameVi !== '' ? $nameVi : $name,
-                'name' => $name,
+                'name_vi' => $nameVi !== '' ? $nameVi : ($nameEn !== '' ? $nameEn : $clientName),
+                'name_en' => $nameEn,
+                'name' => $clientName,
                 'qty' => $qty,
                 'unit_price' => $unitPrice,
             ];
@@ -1454,12 +1468,8 @@ class BambooSystemController extends Controller
             $decorEnabled = $rawDecor;
         } elseif (is_numeric($rawDecor) && (float) $rawDecor > 0) {
             $decorEnabled = true;
-            $decorPrice = (int) round((float) $rawDecor);
         } elseif (is_array($rawDecor)) {
             $decorEnabled = array_key_exists('enabled', $rawDecor) ? (bool) $rawDecor['enabled'] : true;
-            if (isset($rawDecor['price']) && is_numeric($rawDecor['price']) && (float) $rawDecor['price'] > 0) {
-                $decorPrice = (int) round((float) $rawDecor['price']);
-            }
             $decorLabel = mb_substr(trim((string) ($rawDecor['label'] ?? ($rawDecor['name'] ?? ''))), 0, 160);
         } elseif (is_string($rawDecor) && trim($rawDecor) !== '' && !in_array(strtolower(trim($rawDecor)), ['0', 'false', 'no', 'none'], true)) {
             $decorEnabled = true;
@@ -1470,9 +1480,7 @@ class BambooSystemController extends Controller
             $computedSum += $decorPrice;
         }
 
-        $total = (isset($arr['total']) && is_numeric($arr['total']) && (float) $arr['total'] >= 0)
-            ? (int) round((float) $arr['total'])
-            : $computedSum;
+        $total = $computedSum;
 
         if ($evening === '' && $adults === null && $kids === null && $items === [] && !$decorEnabled && $total === 0) {
             return null;
@@ -2233,9 +2241,12 @@ class BambooSystemController extends Controller
                 $qty = max(1, (int) ($item['qty'] ?? 1));
                 $unitPrice = $item['unit_price'] ?? null;
                 if ($effectiveLocale === 'vi') {
-                    $displayName = (string) ($item['name_vi'] ?: $item['name']);
+                    $displayName = (string) ($item['name_vi'] ?: ($item['name'] ?? ''));
                 } else {
                     $displayName = (string) ($item['name'] ?? '');
+                    if ($displayName === '') {
+                        $displayName = (string) ($item['name_en'] ?? '');
+                    }
                     if ($displayName === '' && isset($summaryParsed['rows'][$idx]['name'])) {
                         $displayName = (string) $summaryParsed['rows'][$idx]['name'];
                     }
@@ -2596,11 +2607,7 @@ class BambooSystemController extends Controller
             <div style='font-weight: 700; color: #132A1C; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;'>{$v['sectionDetailsTitle']}</div>
             <table style='width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px;'>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; width: 38%; color: #6B7280; font-weight: 600;'>{$v['lblCode']}</td>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #9E2A2B;'>#{$resCode}</td>
-                </tr>
-                <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblDate']}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; width: 38%; color: #6B7280; font-weight: 600;'>{$v['lblDate']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534; font-size: 15px;'>{$resDate}</td>
                 </tr>
                 <tr>
@@ -2810,7 +2817,6 @@ class BambooSystemController extends Controller
             . "{$v['statusBadge']}\n"
             . "--------------------------------------------------\n"
             . mb_strtoupper($v['sectionDetailsTitle'], 'UTF-8') . "\n"
-            . "• {$v['lblCode']} #{$resCode}\n"
             . "• {$v['lblDate']} {$resDate}\n"
             . "• {$v['lblTime']} {$resTime}\n"
             . $festiveLine
