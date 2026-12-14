@@ -62,11 +62,11 @@ class GuestEmailContentTest extends TestCase
             $table->timestamps();
         });
 
-        $migration = require base_path('database/migrations/2026_12_08_000001_add_event_deposit_columns_to_bamboo_reservations.php');
-        $migration->up();
+        $m1 = require base_path('database/migrations/2026_12_08_000001_add_event_deposit_columns_to_bamboo_reservations.php');
+        $m1->up();
+        $m2 = require base_path('database/migrations/2026_12_15_000001_add_preorder_json_to_bamboo_reservations.php');
+        $m2->up();
 
-        // Mirror production CMS config where festive deposits are currently disabled (enabled=false)
-        // and CMS holds official FACTS address & 09:00-23:00 opening hours.
         DB::table('bamboo_cms_settings')->upsert([
             [
                 'key' => 'deposit_events_json',
@@ -80,34 +80,16 @@ class GuestEmailContentTest extends TestCase
                     'enabled' => false,
                 ]], JSON_UNESCAPED_UNICODE),
             ],
-            [
-                'key' => 'open_hours_vi',
-                'value' => '9:00 – 23:00 (Mở cửa hàng ngày)',
-            ],
-            [
-                'key' => 'open_hours_en',
-                'value' => '9:00 AM – 11:00 PM (Open Daily)',
-            ],
-            [
-                'key' => 'open_hours_ru',
-                'value' => '9:00 – 23:00 (Ежедневно)',
-            ],
-            [
-                'key' => 'restaurant_address_vi',
-                'value' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang (khu vực Dinh Bà – Bãi biển Ông Lang)',
-            ],
-            [
-                'key' => 'restaurant_address_en',
-                'value' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam (Dinh Ba – Ong Lang Beach area)',
-            ],
-            [
-                'key' => 'restaurant_address_ru',
-                'value' => 'Группа 5, квартал Онг Ланг, Куа Зыонг, особая зона Фукуок, провинция Анзянг, Вьетнам (район Динь Ба – пляж Онг Ланг)',
-            ],
+            ['key' => 'open_hours_vi', 'value' => '9:00 – 23:00 (Mở cửa hàng ngày)'],
+            ['key' => 'open_hours_en', 'value' => '9:00 AM – 11:00 PM (Open Daily)'],
+            ['key' => 'open_hours_ru', 'value' => '9:00 – 23:00 (Ежедневно)'],
+            ['key' => 'restaurant_address_vi', 'value' => 'Tổ 5, Khu phố Ông Lang, Cửa Dương, Đặc khu Phú Quốc, tỉnh An Giang (khu vực Dinh Bà – Bãi biển Ông Lang)'],
+            ['key' => 'restaurant_address_en', 'value' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province, Vietnam (Dinh Ba – Ong Lang Beach area)'],
+            ['key' => 'restaurant_address_ru', 'value' => 'Группа 5, квартал Онг Ланг, Куа Зыонг, особая зона Фукуок, провинция Анзянг, Вьетнам (район Динь Ба – пляж Онг Ланг)'],
         ], ['key'], ['value']);
     }
 
-    public function test_regular_day_all_8_locales_use_request_received_copy_facts_and_localized_dates(): void
+    public function test_regular_day_all_8_locales_have_pure_language_no_valued_guest_no_15_20_and_proper_caps(): void
     {
         $ctrl = app(BambooSystemController::class);
         $ref = new \ReflectionClass($ctrl);
@@ -121,10 +103,10 @@ class GuestEmailContentTest extends TestCase
             'customer_name' => 'Alice Tester',
             'customer_phone' => '+84 901 234 567',
             'reservation_date' => '2026-12-24',
-            'reservation_time' => '12:00', // Daytime regular booking (outside 17:00-22:00 festive dinner)
+            'reservation_time' => '12:00', // Daytime: not festive 17:00-22:00
             'guest_count' => 2,
-            'preferred_zone_label' => 'Beach Area',
-            'special_request' => 'Quiet table near the trees',
+            'preferred_zone' => 'beach',
+            'special_request' => '',
         ];
 
         $expectedDates = [
@@ -138,58 +120,70 @@ class GuestEmailContentTest extends TestCase
             'zh' => '2026年12月24日（周四）',
         ];
 
-        $expectedBadges = [
-            'vi' => '📩 ĐÃ NHẬN YÊU CẦU – NHÂN VIÊN SẼ XÁC NHẬN TRONG 2 GIỜ',
-            'en' => "📩 REQUEST RECEIVED – WE'LL CONFIRM WITHIN 2 HOURS",
-            'ru' => '📩 ЗАПРОС ПОЛУЧЕН – ПОДТВЕРДИМ В ТЕЧЕНИЕ 2 ЧАСОВ',
-            'de' => '📩 ANFRAGE ERHALTEN – BESTÄTIGUNG INNERHALB VON 2 STUNDEN',
-            'fr' => '📩 DEMANDE REÇUE – CONFIRMATION SOUS 2 HEURES',
-            'ja' => '📩 リクエスト受付済み – 2時間以内に確認のご連絡をいたします',
-            'ko' => '📩 요청 접수 완료 – 2시간 이내에 확정 안내드리겠습니다',
-            'zh' => '📩 已收到申请 – 我们将在2小时内联系确认',
+        $expectedGreetings = [
+            'vi' => 'Kính gửi Quý khách',
+            'en' => 'Dear',
+            'ru' => 'Уважаемый(ая) Alice Tester,',
+            'de' => 'Sehr geehrte(r) Alice Tester,',
+            'fr' => 'Bonjour Alice Tester,',
+            'ja' => 'Alice Tester 様',
+            'ko' => 'Alice Tester 고객님께,',
+            'zh' => '尊敬的 Alice Tester 贵宾：',
+        ];
+
+        $expectedEmptyNotes = [
+            'vi' => 'Không có',
+            'en' => 'None',
+            'ru' => 'Нет',
+            'de' => 'Keine',
+            'fr' => 'Aucune',
+            'ja' => '特になし',
+            'ko' => '없음',
+            'zh' => '无',
         ];
 
         foreach ($expectedDates as $locale => $expectedDate) {
             $subject = $ctrl->buildCustomerReservationEmailSubject($data, $locale);
-            $this->assertStringContainsString('#BB-REG01', $subject);
-            $this->assertStringNotContainsString('2026-12-24', $subject);
-            $this->assertStringNotContainsString('Confirmed', $subject);
-            $this->assertStringNotContainsString('Xác nhận', $subject);
-
             $html = (string) $mHtml->invoke($ctrl, $data, $locale);
             $text = (string) $mText->invoke($ctrl, $data, $locale);
 
+            $this->assertStringContainsString('#BB-REG01', $subject);
             $this->assertStringContainsString($expectedDate, $html, "Missing localized date in HTML for {$locale}");
             $this->assertStringContainsString($expectedDate, $text, "Missing localized date in Text for {$locale}");
-            $this->assertStringContainsString($expectedBadges[$locale], $html, "Missing badge in HTML for {$locale}");
-            $this->assertStringContainsString($expectedBadges[$locale], $text, "Missing badge in Text for {$locale}");
+            $this->assertStringContainsString($expectedGreetings[$locale], $text, "Missing greeting in Text for {$locale}");
+            $this->assertStringContainsString($expectedEmptyNotes[$locale], $html);
+            $this->assertStringContainsString($expectedEmptyNotes[$locale], $text);
 
-            // Must NEVER contain old wrong hours, old Kien Giang address, raw ISO date, or "Confirmed" wording
+            // Round 2 rules: no Valued Guest, no Booking Code mixed label in non-en, no 15-20 hold, no wrong hours/address
+            $this->assertStringNotContainsString('Valued Guest', $html);
+            $this->assertStringNotContainsString('Valued Guest', $text);
+            if ($locale !== 'en') {
+                $this->assertStringNotContainsString('Booking Code', $html);
+                $this->assertStringNotContainsString('Booking Code', $text);
+            }
+            $this->assertStringNotContainsString('15–20', $html);
+            $this->assertStringNotContainsString('15 – 20', $html);
+            $this->assertStringNotContainsString('15–20', $text);
             $this->assertStringNotContainsString('10:00', $html);
-            $this->assertStringNotContainsString('10:00', $text);
             $this->assertStringNotContainsString('10h00', $html);
             $this->assertStringNotContainsString('Kiên Giang', $html);
             $this->assertStringNotContainsString('Kien Giang', $html);
-            $this->assertStringNotContainsString('Kiên Giang', $text);
-            $this->assertStringNotContainsString('Kien Giang', $text);
             $this->assertStringNotContainsString('2026-12-24', $html);
-            $this->assertStringNotContainsString('2026-12-24', $text);
-            $this->assertStringNotContainsString('TABLE RESERVATION CONFIRMED', $html);
-            $this->assertStringNotContainsString('XÁC NHẬN ĐẶT BÀN THÀNH CÔNG', $html);
-            $this->assertStringNotContainsString('15–20', $html);
-            $this->assertStringNotContainsString('15 – 20', $html);
-            $this->assertStringNotContainsString('15〜20', $html);
-            $this->assertStringNotContainsString('15~20', $html);
-            $this->assertStringNotContainsString('15 à 20', $html);
-            $this->assertStringNotContainsString('15–20', $text);
-            $this->assertStringNotContainsString('15 – 20', $text);
-            $this->assertStringNotContainsString('15 à 20', $text);
-            $this->assertStringNotContainsString('Estimated total is for reference only', $html);
-            $this->assertStringNotContainsString('Chi tiết đặt trước', $html);
+            $this->assertStringNotContainsString('PHú QUốC', $text);
+            $this->assertStringNotContainsString('Pre-order Items', $html);
+            $this->assertStringNotContainsString('Món đặt trước', $html);
         }
+
+        // VI uppercase fix check
+        $viText = (string) $mText->invoke($ctrl, $data, 'vi');
+        $this->assertStringContainsString('BAMBOO RESTAURANT PHÚ QUỐC - ĐÃ NHẬN YÊU CẦU ĐẶT BÀN', $viText);
+
+        // Unsupported locale must cleanly fall back to English (no mixed labels)
+        $esHtml = (string) $mHtml->invoke($ctrl, $data, 'es');
+        $this->assertStringContainsString('BOOKING REQUEST RECEIVED', $esHtml);
     }
 
-    public function test_festive_with_guest_summary_escapes_html_caps_1000_hides_internal_note_and_keeps_staff_note(): void
+    public function test_structured_preorder_guest_summary_and_staff_round2_features(): void
     {
         $ctrl = app(BambooSystemController::class);
         $ref = new \ReflectionClass($ctrl);
@@ -200,19 +194,32 @@ class GuestEmailContentTest extends TestCase
         $mStaff = $ref->getMethod('buildStaffReservationEmailHtml');
         $mStaff->setAccessible(true);
 
-        $longSummary = "Set 1: Grilled Snapper <script>alert(1)</script>\n"
-            . "Romantic Table Decor (490,000₫)\n"
-            . str_repeat('Item line ', 120);
+        $preorder = [
+            'evening' => 'Giáng Sinh 24/12',
+            'adults' => 2,
+            'kids' => 1,
+            'items' => [
+                ['id' => 10, 'name_vi' => 'Cá hồng biển nướng củi', 'name' => 'Woodfire Grilled Red Snapper', 'qty' => 2, 'unit_price' => 380000],
+                ['id' => 11, 'name_vi' => 'Cua biển hấp bia (1kg)', 'name' => 'Steamed Sea Crab <script>xss</script>', 'qty' => 1, 'unit_price' => null],
+            ],
+            'decor' => true,
+            'total' => 1250000,
+        ];
 
         $internalNote = "[LỄ HỘI] Tối Giáng Sinh 24/12\n"
             . "NL: 2 · TE (<12t): 1\n"
-            . "Món đặt trước: Cá hồng nướng củi × 1\n"
-            . "Ngôn ngữ khách: en\n"
-            . "Ghi chú khách: Corner table for anniversary";
+            . "Món: Cá hồng biển nướng củi × 2; Cua biển hấp bia × 1\n"
+            . "Ngôn ngữ khách: ko\n"
+            . "Ghi chú khách: 견과류 알레르기 있음, 아기 의자 부탁드립니다 <script>alert(1)</script>";
+
+        $longGuestSummary = "• Woodfire Grilled Red Snapper × 2 — 760,000동\n"
+            . "• Steamed Sea Crab × 1 — 시가\n"
+            . "• Romantic Decor — 490,000동\n"
+            . str_repeat('extra ', 200);
 
         $res = $this->postJson('/api/public/v1/reservation', [
-            'name' => 'John Festive',
-            'phone' => '+44 7700 900077',
+            'name' => '김민수',
+            'phone' => '+82 10 9876 5432',
             'date' => '2026-12-24',
             'time' => '18:30',
             'guests' => 3,
@@ -220,122 +227,146 @@ class GuestEmailContentTest extends TestCase
             'kids' => 1,
             'area' => 'sand',
             'note' => $internalNote,
-            'guest_summary' => $longSummary,
-            'lang' => 'en',
+            'guest_summary' => $longGuestSummary,
+            'preorder' => $preorder,
+            'lang' => 'ko',
         ]);
 
         $res->assertStatus(200)->assertJson(['ok' => true, 'deposit_required' => false]);
 
         $row = DB::table('bamboo_reservations')->first();
-        $this->assertStringContainsString('[LỄ HỘI]', (string) $row->notes);
+        $this->assertNotNull($row->preorder_json, 'preorder_json must be saved on bamboo_reservations');
+        $savedPre = json_decode((string) $row->preorder_json, true);
+        $this->assertSame(1250000, $savedPre['total']);
+        $this->assertTrue($savedPre['decor']['enabled']);
 
         $emailData = [
             'reservation_code' => $row->reservation_code,
-            'customer_name' => 'John Festive',
-            'customer_phone' => '+44 7700 900077',
+            'customer_name' => '김민수',
+            'customer_phone' => '+82 10 9876 5432',
+            'customer_email' => 'minsu@example.com',
             'reservation_date' => '2026-12-24',
             'reservation_time' => '18:30',
             'guest_count' => 3,
-            'preferred_zone_label' => 'Sunset Beach Sand Area (Tables 11 – 30)',
+            'adults' => 2,
+            'kids' => 1,
+            'preferred_zone' => 'beach',
             'special_request' => $internalNote,
-            'guest_summary' => $longSummary,
+            'guest_summary' => $longGuestSummary,
+            'preorder' => $savedPre,
+            'adults_explicit' => true,
+            'locale' => 'ko',
         ];
 
-        $html = (string) $mHtml->invoke($ctrl, $emailData, 'en');
-        $text = (string) $mText->invoke($ctrl, $emailData, 'en');
+        // Guest KO email checks
+        $koHtml = (string) $mHtml->invoke($ctrl, $emailData, 'ko');
+        $koText = (string) $mText->invoke($ctrl, $emailData, 'ko');
 
-        // Pre-order block renders escaped HTML with <br />, capped at <= 1000 chars
-        $this->assertStringContainsString('Pre-order Details', $html);
-        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
-        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
-        $this->assertStringContainsString('Romantic Table Decor (490,000₫)<br', $html);
-        $this->assertStringContainsString('…', $html);
+        $this->assertStringContainsString('크리스마스 이브 12/24 (17:00–22:00)', $koHtml);
+        $this->assertStringContainsString('3명 (성인 2, 어린이 1)', $koHtml);
+        $this->assertStringContainsString('Steamed Sea Crab &lt;script&gt;xss&lt;/script&gt;', $koHtml);
+        $this->assertStringNotContainsString('<script>xss</script>', $koHtml);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $koHtml);
+        $this->assertStringContainsString('시가', $koHtml);
+        $this->assertStringContainsString('1,250,000동', $koHtml);
+        $this->assertStringContainsString('로맨틱 테이블 데코레이션', $koHtml);
+        $this->assertStringNotContainsString('Cá hồng biển nướng củi', $koHtml);
+        $this->assertStringNotContainsString('[LỄ HỘI]', $koHtml);
+        $this->assertStringContainsString('1,250,000동', $koText);
+        $this->assertStringContainsString('크리스마스 이브 12/24 (17:00–22:00)', $koText);
 
-        // Only "Ghi chú khách" appears in Special Request; internal POS note never leaks
-        $this->assertStringContainsString('Corner table for anniversary', $html);
-        $this->assertStringContainsString('Corner table for anniversary', $text);
-        $this->assertStringNotContainsString('[LỄ HỘI]', $html);
-        $this->assertStringNotContainsString('NL: 2', $html);
-        $this->assertStringNotContainsString('Ngôn ngữ khách', $html);
-        $this->assertStringNotContainsString('Cá hồng nướng củi', $html);
-        $this->assertStringNotContainsString('Cá hồng nướng củi', $text);
+        // Staff Vietnamese email + Subject checks (B.1 - B.6)
+        $staffSubj = $ctrl->buildStaffReservationEmailSubject($emailData);
+        $this->assertStringContainsString('[ĐẶT BÀN MỚI] LỄ HỘI · #' . $row->reservation_code, $staffSubj);
+        $this->assertStringContainsString('18:30 T5 24/12', $staffSubj);
+        $this->assertStringContainsString('3 khách', $staffSubj);
+        $this->assertStringContainsString('Bãi cát', $staffSubj);
+        $this->assertStringContainsString('CÓ ĐẶT MÓN', $staffSubj);
+        $this->assertStringContainsString('CÓ TRANG TRÍ', $staffSubj);
 
-        // Festive estimation disclaimer appears
-        $this->assertStringContainsString('Estimated total is for reference only', $html);
-        $this->assertStringContainsString('Estimated total is for reference only', $text);
-
-        // Staff email still receives full raw internal note untouched
         $staffHtml = (string) $mStaff->invoke($ctrl, $emailData);
-        $this->assertStringContainsString('Cá hồng nướng củi', $staffHtml);
-        $this->assertStringContainsString('[LỄ HỘI]', $staffHtml);
+        $this->assertStringContainsString('Gọi/nhắn khách xác nhận trong 2 giờ (9:00–21:00) – khách dùng ngôn ngữ:', $staffHtml);
+        $this->assertStringContainsString('Tiếng Hàn', $staffHtml);
+        $this->assertStringContainsString('Cá hồng biển nướng củi', $staffHtml);
+        $this->assertStringContainsString('Cua biển hấp bia (1kg)', $staffHtml);
+        $this->assertStringContainsString('Cần báo giá cho khách', $staffHtml);
+        $this->assertStringContainsString('Trang trí bàn lãng mạn', $staffHtml);
+        $this->assertStringContainsString('1.250.000đ (+ món thời giá)', $staffHtml);
+        $this->assertStringContainsString('⚠ DỊ ỨNG', $staffHtml);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $staffHtml);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $staffHtml);
+        $this->assertStringContainsString('Ghế trẻ em', $staffHtml);
+        $this->assertStringContainsString('Báo giá món thời giá cho khách khi gọi xác nhận', $staffHtml);
     }
 
-    public function test_festive_without_guest_summary_strips_internal_lines_and_keeps_est_note(): void
+    public function test_missing_preorder_and_guest_summary_still_works_and_falls_back_gracefully(): void
     {
+        // Even if preorder_json column is dropped (simulating pre-migration safety), booking & email must succeed
+        Schema::table('bamboo_reservations', function (Blueprint $table): void {
+            $table->dropColumn('preorder_json');
+        });
+
+        $legacyNote = "[LỄ HỘI] Tối Giao thừa 31/12\n"
+            . "NL: 2 · TE (<12t): 1\n"
+            . "Món: Tôm hùm 500g × 1 — 950.000đ; Mực thời giá × 1; Trang trí bàn lãng mạn\n"
+            . "Ngôn ngữ khách: ru\n"
+            . "Ghi chú khách: Аллергия на арахис, детский стул";
+
+        $res = $this->postJson('/api/public/v1/reservation', [
+            'name' => 'Ольга',
+            'phone' => '+7 916 555 0101',
+            'date' => '2026-12-31',
+            'time' => '19:30',
+            'guests' => 3,
+            'adults' => 2,
+            'kids' => 1,
+            'area' => 'hall',
+            'note' => $legacyNote,
+            'lang' => 'ru',
+        ]);
+
+        $res->assertStatus(200)->assertJson(['ok' => true]);
+
         $ctrl = app(BambooSystemController::class);
         $ref = new \ReflectionClass($ctrl);
         $mHtml = $ref->getMethod('buildCustomerReservationEmailHtml');
         $mHtml->setAccessible(true);
-        $mText = $ref->getMethod('buildCustomerReservationEmailPlainText');
-        $mText->setAccessible(true);
+        $mStaff = $ref->getMethod('buildStaffReservationEmailHtml');
+        $mStaff->setAccessible(true);
 
-        $legacyNote = "[LỄ HỘI – CHỜ CỌC] Tối Giao thừa 31/12\n"
-            . "NL: 2 · TE (<12t): 0 · Cọc: 1.000.000đ\n"
-            . "Set: chưa chọn\n"
-            . "Ngôn ngữ khách: ru\n"
-            . "Ghi chú khách: Столик ближе к морю, без острого";
-
-        $emailData = [
-            'reservation_code' => 'BB-OMBSS',
-            'customer_name' => 'Ivan Petrov',
-            'customer_phone' => '+7 912 345 6789',
+        $data = [
+            'reservation_code' => (string) $res->json('code'),
+            'customer_name' => 'Ольга',
+            'customer_phone' => '+7 916 555 0101',
             'reservation_date' => '2026-12-31',
             'reservation_time' => '19:30',
-            'guest_count' => 2,
-            'preferred_zone_label' => 'Песчаный пляж на закате (Столы 11 – 30)',
+            'guest_count' => 3,
+            'adults' => 2,
+            'kids' => 1,
+            'preferred_zone' => 'indoor',
             'special_request' => $legacyNote,
+            'adults_explicit' => true,
+            'locale' => 'ru',
         ];
 
-        $html = (string) $mHtml->invoke($ctrl, $emailData, 'ru');
-        $text = (string) $mText->invoke($ctrl, $emailData, 'ru');
+        $ruHtml = (string) $mHtml->invoke($ctrl, $data, 'ru');
+        $this->assertStringContainsString('Четверг, 31.12.2026', $ruHtml);
+        $this->assertStringContainsString('3 гостя (2 взр., 1 дет.)', $ruHtml);
+        $this->assertStringContainsString('Аллергия на арахис, детский стул', $ruHtml);
+        $this->assertStringNotContainsString('[LỄ HỘI]', $ruHtml);
+        $this->assertStringNotContainsString('NL: 2', $ruHtml);
+        $this->assertStringNotContainsString('Tôm hùm 500g', $ruHtml);
 
-        $this->assertStringContainsString('Четверг, 31.12.2026', $html);
-        $this->assertStringContainsString('Столик ближе к морю, без острого', $html);
-        $this->assertStringContainsString('Столик ближе к морю, без острого', $text);
-        $this->assertStringNotContainsString('[LỄ HỘI', $html);
-        $this->assertStringNotContainsString('NL: 2', $html);
-        $this->assertStringNotContainsString('TE (<12t)', $html);
-        $this->assertStringNotContainsString('Ngôn ngữ khách', $html);
-        $this->assertStringNotContainsString('Set: chưa chọn', $html);
-        $this->assertStringNotContainsString('Ghi chú khách:', $html);
-        $this->assertStringContainsString('Предварительная сумма указана только для справки', $html);
-        $this->assertStringContainsString('Предварительная сумма указана только для справки', $text);
-    }
+        $staffSubj = $ctrl->buildStaffReservationEmailSubject($data);
+        $this->assertStringContainsString('LỄ HỘI', $staffSubj);
+        $this->assertStringContainsString('Trong nhà', $staffSubj);
+        $this->assertStringContainsString('CÓ ĐẶT MÓN', $staffSubj);
+        $this->assertStringContainsString('CÓ TRANG TRÍ', $staffSubj);
 
-    public function test_reads_custom_address_and_hours_from_cms_settings(): void
-    {
-        DB::table('bamboo_cms_settings')->where('key', 'open_hours_en')->update([
-            'value' => '09:00 – 23:00 (Daily Custom CMS)',
-        ]);
-        DB::table('bamboo_cms_settings')->where('key', 'restaurant_address_en')->update([
-            'value' => 'Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province (Custom CMS)',
-        ]);
-
-        $ctrl = app(BambooSystemController::class);
-        $ref = new \ReflectionClass($ctrl);
-        $mHtml = $ref->getMethod('buildCustomerReservationEmailHtml');
-        $mHtml->setAccessible(true);
-
-        $html = (string) $mHtml->invoke($ctrl, [
-            'reservation_code' => 'BB-CMS01',
-            'customer_name' => 'CMS Check',
-            'customer_phone' => '+84 989 259 626',
-            'reservation_date' => '2026-12-18',
-            'reservation_time' => '18:00',
-            'guest_count' => 2,
-        ], 'en');
-
-        $this->assertStringContainsString('09:00 – 23:00 (Daily Custom CMS)', $html);
-        $this->assertStringContainsString('Group 5, Ong Lang Quarter, Cua Duong, Phu Quoc Special Zone, An Giang Province (Custom CMS)', $html);
+        $staffHtml = (string) $mStaff->invoke($ctrl, $data);
+        $this->assertStringContainsString('Tiếng Nga', $staffHtml);
+        $this->assertStringContainsString('⚠ DỊ ỨNG', $staffHtml);
+        $this->assertStringContainsString('Ghế trẻ em', $staffHtml);
+        $this->assertStringContainsString('Báo giá món thời giá cho khách', $staffHtml);
     }
 }

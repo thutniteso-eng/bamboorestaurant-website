@@ -548,6 +548,15 @@ class BambooSystemController extends Controller
         if (mb_strlen($guestSummary) > 1000) {
             $guestSummary = mb_substr($guestSummary, 0, 999) . '…';
         }
+        $preorder = $this->normalizePreorderPayload($request->input('preorder', null));
+        if ($preorder !== null) {
+            if (!$hasAdults && isset($preorder['adults'])) {
+                $adults = max(1, (int) $preorder['adults']);
+            }
+            if (!$hasKids && isset($preorder['kids'])) {
+                $kids = max(0, (int) $preorder['kids']);
+            }
+        }
         $isFestive = filter_var($request->input('is_festive', false), FILTER_VALIDATE_BOOLEAN);
         $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
         $locale = strtolower(trim((string) $request->input('locale', 'en')));
@@ -650,6 +659,12 @@ class BambooSystemController extends Controller
         if (Schema::hasColumn('bamboo_reservations', 'locale')) {
             $insertData['locale'] = $locale;
         }
+        if ($preorder !== null && Schema::hasColumn('bamboo_reservations', 'preorder_json')) {
+            $encodedPreorder = json_encode($preorder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (is_string($encodedPreorder) && strlen($encodedPreorder) <= 32768) {
+                $insertData['preorder_json'] = $encodedPreorder;
+            }
+        }
 
         $resId = DB::table('bamboo_reservations')->insertGetId($insertData);
 
@@ -706,6 +721,8 @@ class BambooSystemController extends Controller
             'preferred_zone_label' => $zoneLabel,
             'special_request' => $notes,
             'guest_summary' => $guestSummary,
+            'preorder' => $preorder,
+            'adults_explicit' => ($hasAdults || $hasKids || ($preorder !== null && (isset($preorder['adults']) || isset($preorder['kids'])))),
             'is_festive' => $isFestive,
             'locale' => $locale,
             'deposit_required' => $isDepositRequired ? 1 : 0,
@@ -960,14 +977,29 @@ class BambooSystemController extends Controller
     }
 
     /**
+     * Build Vietnamese subject line for staff reservation notification.
+     */
+    public function buildStaffReservationEmailSubject(array $data): string
+    {
+        $ctx = $this->prepareStaffReservationEmailContext($data);
+        $depositPrefix = (!empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0)
+            ? '[CHỜ CỌC ' . EventDepositService::formatVnd((float) $data['deposit_amount']) . '] '
+            : '';
+
+        $festiveTag = $ctx['isFestive'] ? 'LỄ HỘI · ' : '';
+        $shortDateTime = trim($ctx['resTime'] . ' ' . $ctx['shortDayMonthVi']);
+        $foodTag = $ctx['hasPreorderItems'] ? ' – CÓ ĐẶT MÓN' : '';
+        $decorTag = $ctx['hasDecor'] ? ' – CÓ TRANG TRÍ' : '';
+
+        return "{$depositPrefix}[ĐẶT BÀN MỚI] {$festiveTag}#{$ctx['resCode']} – {$shortDateTime} – {$ctx['guests']} khách – {$ctx['zoneShort']}{$foodTag}{$decorTag}";
+    }
+
+    /**
      * Send HTML Alert Email to restaurant staff / reception when a new reservation is received.
      */
     public function sendStaffReservationNotification(string $recipientEmail, array $data): array
     {
-        $depositPrefix = (!empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0)
-            ? '[CHỜ CỌC ' . EventDepositService::formatVnd((float) $data['deposit_amount']) . '] '
-            : '';
-        $subject = "{$depositPrefix}Bamboo Phú Quốc - Đặt bàn mới #{$data['reservation_code']}: {$data['customer_name']} ({$data['customer_phone']})";
+        $subject = $this->buildStaffReservationEmailSubject($data);
         $html = $this->buildStaffReservationEmailHtml($data);
         return $this->executeSendEmail(
             $recipientEmail,
@@ -1198,7 +1230,7 @@ class BambooSystemController extends Controller
             return '';
         }
 
-        // Legacy / non-summary path: keep guest note but strip internal POS metadata lines.
+        // Legacy / non-summary path: keep guest note but strip all internal POS metadata & dish lines.
         $lines = preg_split("/\n/", $normalized) ?: [];
         $kept = [];
         foreach ($lines as $line) {
@@ -1206,7 +1238,7 @@ class BambooSystemController extends Controller
             if ($t === '') {
                 continue;
             }
-            if (preg_match('/^(?:\[LỄ HỘI|NL\s*:|TE[\s:(]|Ngôn ngữ(\s+khách)?\s*:|Set\s*:\s*chưa chọn\s*$)/ui', $t)) {
+            if (preg_match('/^(?:\[LỄ HỘI|NL\s*:|TE[\s:(]|Ngôn ngữ(\s+khách)?\s*:|Set\s*:|Món(?:\s+đặt trước)?\s*:|Trang trí(?:\s+bàn)?\s*:|Tạm tính\s*:|Tổng tạm tính\s*:|Cọc\s*:)/ui', $t)) {
                 continue;
             }
             if (preg_match('/^Ghi chú khách\s*:\s*(.*)$/ui', $t, $m)) {
@@ -1333,7 +1365,413 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Build unified localized context for both HTML and plain-text guest booking emails.
+     * Normalize optional structured preorder JSON payload from website (AG-029d).
+     * Handles missing/malformed inputs safely by returning null.
+     *
+     * @return ?array<string, mixed>
+     */
+    protected function normalizePreorderPayload(mixed $raw): ?array
+    {
+        if (is_string($raw)) {
+            $trimmed = trim($raw);
+            if ($trimmed === '') {
+                return null;
+            }
+            $decoded = json_decode($trimmed, true);
+            $arr = is_array($decoded) ? $decoded : null;
+        } elseif (is_array($raw)) {
+            $arr = $raw;
+        } else {
+            return null;
+        }
+
+        if ($arr === null || $arr === []) {
+            return null;
+        }
+
+        $evening = mb_substr(trim((string) ($arr['evening'] ?? '')), 0, 120);
+        $adults = isset($arr['adults']) && is_numeric($arr['adults']) ? max(1, min(100, (int) $arr['adults'])) : null;
+        $kids = isset($arr['kids']) && is_numeric($arr['kids']) ? max(0, min(100, (int) $arr['kids'])) : null;
+
+        $menuLookup = [];
+        $rawItems = is_array($arr['items'] ?? null) ? $arr['items'] : [];
+        $ids = [];
+        foreach ($rawItems as $it) {
+            if (is_array($it) && isset($it['id']) && is_numeric($it['id'])) {
+                $ids[] = (int) $it['id'];
+            }
+        }
+        $ids = array_values(array_unique(array_filter($ids, fn ($id) => $id > 0)));
+        if ($ids !== []) {
+            try {
+                if (Schema::hasTable('menus')) {
+                    $rows = DB::table('menus')
+                        ->whereIn('menu_id', $ids)
+                        ->select('menu_id', 'menu_name', 'menu_name_vi', 'menu_price')
+                        ->get();
+                    foreach ($rows as $row) {
+                        $menuLookup[(int) $row->menu_id] = $row;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $menuLookup = [];
+            }
+        }
+
+        $items = [];
+        $computedSum = 0;
+        foreach (array_slice($rawItems, 0, 50) as $it) {
+            if (!is_array($it)) {
+                continue;
+            }
+            $id = isset($it['id']) && is_numeric($it['id']) ? (int) $it['id'] : null;
+            $dbMenu = ($id !== null && isset($menuLookup[$id])) ? $menuLookup[$id] : null;
+            $nameVi = mb_substr(trim((string) ($it['name_vi'] ?? ($dbMenu->menu_name_vi ?? ($dbMenu->menu_name ?? '')))), 0, 160);
+            $name = mb_substr(trim((string) ($it['name'] ?? ($dbMenu->menu_name ?? ''))), 0, 160);
+            if ($nameVi === '' && $name === '') {
+                continue;
+            }
+            $qty = max(1, min(99, (int) ($it['qty'] ?? 1)));
+            $rawPrice = $it['unit_price'] ?? ($dbMenu->menu_price ?? null);
+            $unitPrice = (is_numeric($rawPrice) && (float) $rawPrice > 0) ? (int) round((float) $rawPrice) : null;
+            if ($unitPrice !== null) {
+                $computedSum += ($unitPrice * $qty);
+            }
+            $items[] = [
+                'id' => $id,
+                'name_vi' => $nameVi !== '' ? $nameVi : $name,
+                'name' => $name,
+                'qty' => $qty,
+                'unit_price' => $unitPrice,
+            ];
+        }
+
+        $rawDecor = $arr['decor'] ?? false;
+        $decorEnabled = false;
+        $decorPrice = 490000;
+        $decorLabel = '';
+        if (is_bool($rawDecor)) {
+            $decorEnabled = $rawDecor;
+        } elseif (is_numeric($rawDecor) && (float) $rawDecor > 0) {
+            $decorEnabled = true;
+            $decorPrice = (int) round((float) $rawDecor);
+        } elseif (is_array($rawDecor)) {
+            $decorEnabled = array_key_exists('enabled', $rawDecor) ? (bool) $rawDecor['enabled'] : true;
+            if (isset($rawDecor['price']) && is_numeric($rawDecor['price']) && (float) $rawDecor['price'] > 0) {
+                $decorPrice = (int) round((float) $rawDecor['price']);
+            }
+            $decorLabel = mb_substr(trim((string) ($rawDecor['label'] ?? ($rawDecor['name'] ?? ''))), 0, 160);
+        } elseif (is_string($rawDecor) && trim($rawDecor) !== '' && !in_array(strtolower(trim($rawDecor)), ['0', 'false', 'no', 'none'], true)) {
+            $decorEnabled = true;
+            $decorLabel = mb_substr(trim($rawDecor), 0, 160);
+        }
+
+        if ($decorEnabled) {
+            $computedSum += $decorPrice;
+        }
+
+        $total = (isset($arr['total']) && is_numeric($arr['total']) && (float) $arr['total'] >= 0)
+            ? (int) round((float) $arr['total'])
+            : $computedSum;
+
+        if ($evening === '' && $adults === null && $kids === null && $items === [] && !$decorEnabled && $total === 0) {
+            return null;
+        }
+
+        return [
+            'evening' => $evening !== '' ? $evening : null,
+            'adults' => $adults,
+            'kids' => $kids,
+            'items' => $items,
+            'decor' => [
+                'enabled' => $decorEnabled,
+                'price' => $decorEnabled ? $decorPrice : 0,
+                'label' => $decorLabel !== '' ? $decorLabel : null,
+            ],
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Format VND integer amount cleanly according to locale conventions.
+     */
+    protected function formatVndByLocale(int|float $amount, string $locale = 'en'): string
+    {
+        $rounded = max(0, (int) round((float) $amount));
+        $fmt = match ($locale) {
+            'vi' => ['sep' => '.', 'suffix' => 'đ'],
+            'fr' => ['sep' => ' ', 'suffix' => ' ₫'],
+            'de' => ['sep' => '.', 'suffix' => ' ₫'],
+            'ru' => ['sep' => ' ', 'suffix' => ' ₫'],
+            'ko' => ['sep' => ',', 'suffix' => '동'],
+            'ja' => ['sep' => ',', 'suffix' => 'ドン'],
+            'zh' => ['sep' => ',', 'suffix' => '越南盾'],
+            default => ['sep' => ',', 'suffix' => '₫'],
+        };
+
+        return number_format($rounded, 0, '.', $fmt['sep']) . $fmt['suffix'];
+    }
+
+    /**
+     * Format total guest count with optional adults/kids breakdown strictly in target language.
+     */
+    protected function formatGuestCountByLocale(int $guests, ?int $adults, ?int $kids, string $locale, bool $showBreakdown): string
+    {
+        $g = max(1, $guests);
+        if (!$showBreakdown || $adults === null) {
+            return match ($locale) {
+                'vi' => "{$g} khách",
+                'ru' => $this->pluralRu($g, 'гость', 'гостя', 'гостей'),
+                'de' => $g === 1 ? '1 Person' : "{$g} Personen",
+                'fr' => $g === 1 ? '1 personne' : "{$g} personnes",
+                'ja' => "{$g}名",
+                'ko' => "{$g}명",
+                'zh' => "{$g}位",
+                default => $g === 1 ? '1 guest' : "{$g} guests",
+            };
+        }
+
+        $a = max(1, $adults);
+        $k = max(0, (int) ($kids ?? 0));
+
+        return match ($locale) {
+            'vi' => $k > 0 ? "{$g} khách ({$a} người lớn, {$k} trẻ em)" : "{$g} khách ({$a} người lớn)",
+            'ru' => $this->pluralRu($g, 'гость', 'гостя', 'гостей')
+                . ($k > 0 ? " ({$a} взр., {$k} дет.)" : " ({$a} взр.)"),
+            'de' => ($g === 1 ? '1 Person' : "{$g} Personen")
+                . ($k > 0
+                    ? " ({$a} " . ($a === 1 ? 'Erwachsener' : 'Erwachsene') . ", {$k} " . ($k === 1 ? 'Kind' : 'Kinder') . ')'
+                    : " ({$a} " . ($a === 1 ? 'Erwachsener' : 'Erwachsene') . ')'),
+            'fr' => ($g === 1 ? '1 personne' : "{$g} personnes")
+                . ($k > 0
+                    ? " ({$a} " . ($a === 1 ? 'adulte' : 'adultes') . ", {$k} " . ($k === 1 ? 'enfant' : 'enfants') . ')'
+                    : " ({$a} " . ($a === 1 ? 'adulte' : 'adultes') . ')'),
+            'ja' => $k > 0 ? "{$g}名（大人{$a}名・お子様{$k}名）" : "{$g}名（大人{$a}名）",
+            'ko' => $k > 0 ? "{$g}명 (성인 {$a}, 어린이 {$k})" : "{$g}명 (성인 {$a})",
+            'zh' => $k > 0 ? "{$g}位（成人{$a}位，儿童{$k}位）" : "{$g}位（成人{$a}位）",
+            default => ($g === 1 ? '1 guest' : "{$g} guests")
+                . ($k > 0
+                    ? " ({$a} " . ($a === 1 ? 'adult' : 'adults') . ", {$k} " . ($k === 1 ? 'child' : 'children') . ')'
+                    : " ({$a} " . ($a === 1 ? 'adult' : 'adults') . ')'),
+        };
+    }
+
+    protected function pluralRu(int $n, string $one, string $few, string $many): string
+    {
+        $m100 = $n % 100;
+        $m10 = $n % 10;
+        $word = ($m100 >= 11 && $m100 <= 14) ? $many : match ($m10) {
+            1 => $one,
+            2, 3, 4 => $few,
+            default => $many,
+        };
+        return "{$n} {$word}";
+    }
+
+    /**
+     * Resolve localized seating zone label cleanly (never leaking another language).
+     */
+    protected function resolveZoneLabelByLocale(array $data, string $locale): string
+    {
+        $rawZone = strtolower(trim((string) ($data['preferred_zone'] ?? '')));
+        if ($rawZone === '') {
+            $rawLbl = mb_strtolower((string) ($data['preferred_zone_label'] ?? ''), 'UTF-8');
+            if ($rawLbl !== '') {
+                $rawZone = (str_contains($rawLbl, 'indoor') || str_contains($rawLbl, 'nhà') || str_contains($rawLbl, 'зал') || str_contains($rawLbl, 'salle') || str_contains($rawLbl, 'bambus') || str_contains($rawLbl, '실내') || str_contains($rawLbl, '屋内') || str_contains($rawLbl, '室内'))
+                    ? 'indoor'
+                    : 'beach';
+            }
+        }
+
+        if (in_array($rawZone, ['beach', 'indoor'], true)) {
+            $map = [
+                'vi' => ['beach' => 'Khu Bãi Cát Ngoài Trời (Bàn 11 – 30)', 'indoor' => 'Khu Nhà Tre & Đèn Lồng (Bàn 01 – 10)'],
+                'en' => ['beach' => 'Sunset Beach Sand Area (Tables 11 – 30)', 'indoor' => 'Cozy Indoor Bamboo Hall (Tables 01 – 10)'],
+                'ru' => ['beach' => 'Песчаный пляж на закате (Столы 11 – 30)', 'indoor' => 'Уютный бамбуковый зал (Столы 01 – 10)'],
+                'de' => ['beach' => 'Strandbereich im Sand (Tische 11 – 30)', 'indoor' => 'Gemütlicher Bambussaal (Tische 01 – 10)'],
+                'ja' => ['beach' => '砂浜ビーチ席（テーブル 11 – 30）', 'indoor' => '屋内竹ランタン席（テーブル 01 – 10）'],
+                'ko' => ['beach' => '해변 모래사장 구역 (테이블 11 – 30)', 'indoor' => '실내 대나무 홀 (테이블 01 – 10)'],
+                'fr' => ['beach' => 'Espace Plage sur le Sable (Tables 11 – 30)', 'indoor' => 'Salle Intérieure en Bambou (Tables 01 – 10)'],
+                'zh' => ['beach' => '沙滩海景用餐区（11 – 30 号桌）', 'indoor' => '竹林灯笼室内厅（01 – 10 号桌）'],
+            ];
+            return $map[$locale][$rawZone] ?? $map['en'][$rawZone];
+        }
+
+        return (string) ($data['preferred_zone_label'] ?? 'Sunset Beach Sand Area (Tables 11 – 30)');
+    }
+
+    /**
+     * Resolve localized festive evening name + 17:00-22:00 window.
+     */
+    protected function resolveFestiveEveningLabel(string $dateYmd, ?string $rawEvening, string $locale): string
+    {
+        $known = [
+            '2026-12-24' => [
+                'vi' => 'Đêm Giáng Sinh 24/12 (17:00–22:00)',
+                'en' => 'Christmas Eve, 24 Dec (17:00–22:00)',
+                'ru' => 'Сочельник, 24 дек (17:00–22:00)',
+                'de' => 'Heiligabend, 24. Dez (17:00–22:00)',
+                'fr' => 'Réveillon de Noël, 24 déc (17:00–22:00)',
+                'ja' => 'クリスマスイブ 12/24（17:00–22:00）',
+                'ko' => '크리스마스 이브 12/24 (17:00–22:00)',
+                'zh' => '平安夜 12/24（17:00–22:00）',
+            ],
+            '2026-12-25' => [
+                'vi' => 'Lễ Giáng Sinh 25/12 (17:00–22:00)',
+                'en' => 'Christmas Day, 25 Dec (17:00–22:00)',
+                'ru' => 'Рождество, 25 дек (17:00–22:00)',
+                'de' => '1. Weihnachtstag, 25. Dez (17:00–22:00)',
+                'fr' => 'Jour de Noël, 25 déc (17:00–22:00)',
+                'ja' => 'クリスマス 12/25（17:00–22:00）',
+                'ko' => '크리스마스 12/25 (17:00–22:00)',
+                'zh' => '圣诞夜 12/25（17:00–22:00）',
+            ],
+            '2026-12-31' => [
+                'vi' => 'Đêm Giao Thừa 31/12 (17:00–22:00)',
+                'en' => "New Year's Eve, 31 Dec (17:00–22:00)",
+                'ru' => 'Новогодний вечер, 31 дек (17:00–22:00)',
+                'de' => 'Silvester, 31. Dez (17:00–22:00)',
+                'fr' => 'Réveillon du Nouvel An, 31 déc (17:00–22:00)',
+                'ja' => '大晦日 12/31（17:00–22:00）',
+                'ko' => '새해 전야 12/31 (17:00–22:00)',
+                'zh' => '跨年夜 12/31（17:00–22:00）',
+            ],
+            '2027-01-01' => [
+                'vi' => 'Tết Dương Lịch 01/01 (17:00–22:00)',
+                'en' => "New Year's Day, 1 Jan (17:00–22:00)",
+                'ru' => 'Новый год, 1 янв (17:00–22:00)',
+                'de' => 'Neujahr, 1. Jan (17:00–22:00)',
+                'fr' => 'Jour de l’An, 1er jan (17:00–22:00)',
+                'ja' => '元日 1/1（17:00–22:00）',
+                'ko' => '새해 첫날 01/01 (17:00–22:00)',
+                'zh' => '元旦夜 01/01（17:00–22:00）',
+            ],
+        ];
+
+        $cleanDate = trim($dateYmd);
+        if (isset($known[$cleanDate])) {
+            return $known[$cleanDate][$locale] ?? $known[$cleanDate]['en'];
+        }
+
+        if ($rawEvening !== null && trim($rawEvening) !== '' && $locale === 'vi') {
+            $t = trim($rawEvening);
+            return str_contains($t, '17:00') ? $t : "{$t} (17:00–22:00)";
+        }
+
+        $short = $this->formatReservationDateByLocale($cleanDate, $locale, true);
+        return match ($locale) {
+            'vi' => "Tối lễ hội {$short} (17:00–22:00)",
+            'ru' => "Праздничный вечер {$short} (17:00–22:00)",
+            'de' => "Festabend {$short} (17:00–22:00)",
+            'fr' => "Soirée festive {$short} (17:00–22:00)",
+            'ja' => "フェスティブディナー {$short}（17:00–22:00）",
+            'ko' => "페스티브 디너 {$short} (17:00–22:00)",
+            'zh' => "节日夜晚 {$short}（17:00–22:00）",
+            default => "Festive Evening {$short} (17:00–22:00)",
+        };
+    }
+
+    /**
+     * Parse structured guest_summary text into tabular rows, decor row, and estimated total.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, raw_fallback: array<int, string>, decor_price: ?int, total: ?int, has_market_price: bool}
+     */
+    protected function parseGuestSummaryLines(string $guestSummary): array
+    {
+        $rows = [];
+        $rawFallback = [];
+        $decorPrice = null;
+        $total = null;
+        $hasMarketPrice = false;
+
+        $lines = preg_split("/\n/", str_replace(["\r\n", "\r"], "\n", trim($guestSummary))) ?: [];
+        foreach ($lines as $rawLine) {
+            $line = trim($rawLine);
+            if ($line === '') {
+                continue;
+            }
+            $cleanLine = ltrim($line, "•-*· \t");
+            $cleanLine = trim($cleanLine);
+            if ($cleanLine === '') {
+                continue;
+            }
+
+            // Detect summary total line so it's rendered in bold footer row rather than duplicated as an item row
+            if (preg_match('/^(?:Tổng tạm tính|Estimated total|Total estimatif|Vorläufige Summe|Предварительный итог|예상 합계|概算合計|预估总额)\s*[:：]\s*(.+)$/ui', $cleanLine, $tm)) {
+                $digits = preg_replace('/[^0-9]/', '', (string) $tm[1]);
+                if ($digits !== '') {
+                    $total = (int) $digits;
+                }
+                continue;
+            }
+
+            // Pattern A: "Name × qty — amount" or "Name x qty - Thời giá"
+            if (preg_match('/^(.+?)\s*[×xX]\s*(\d+)\s*(?:[—–\-:]\s*(.+))?$/u', $cleanLine, $m)) {
+                $itemName = trim($m[1]);
+                $qty = max(1, (int) $m[2]);
+                $pricePart = trim((string) ($m[3] ?? ''));
+                $isMarket = $pricePart !== '' && (bool) preg_match('/thời giá|market price|рыноч|tagespreis|marché|時価|시가|时价/ui', $pricePart);
+                $isDecorLine = (bool) preg_match('/trang trí|romantic table|table decor|оформлен|декор|tischdekoration|décoration|テーブル装飾|테이블 데코|餐桌布置/ui', $itemName);
+                $priceDigits = (!$isMarket && $pricePart !== '') ? preg_replace('/[^0-9]/', '', $pricePart) : '';
+                $linePrice = ($priceDigits !== '') ? (int) $priceDigits : null;
+
+                if ($isDecorLine) {
+                    $decorPrice = $linePrice ?? 490000;
+                    continue;
+                }
+                if ($isMarket || $linePrice === null) {
+                    $hasMarketPrice = true;
+                }
+                $rows[] = [
+                    'name' => $itemName,
+                    'qty' => $qty,
+                    'line_total' => $linePrice,
+                    'is_market_price' => $isMarket || $linePrice === null,
+                    'is_decor' => false,
+                ];
+                continue;
+            }
+
+            // Pattern B: "Name — amount" (no qty, e.g. decor row)
+            if (preg_match('/^(.+?)\s*[—–]\s*(.+)$/u', $cleanLine, $m2)) {
+                $itemName = trim($m2[1]);
+                $pricePart = trim($m2[2]);
+                $isMarket = (bool) preg_match('/thời giá|market price|рыноч|tagespreis|marché|時価|시가|时价/ui', $pricePart);
+                $isDecorLine = (bool) preg_match('/trang trí|romantic table|table decor|оформлен|декор|tischdekoration|décoration|テーブル装飾|테이블 데코|餐桌布置/ui', $itemName);
+                $priceDigits = !$isMarket ? preg_replace('/[^0-9]/', '', $pricePart) : '';
+                $linePrice = ($priceDigits !== '') ? (int) $priceDigits : null;
+
+                if ($isDecorLine) {
+                    $decorPrice = $linePrice ?? 490000;
+                    continue;
+                }
+                if ($isMarket || $linePrice === null) {
+                    $hasMarketPrice = true;
+                }
+                $rows[] = [
+                    'name' => $itemName,
+                    'qty' => 1,
+                    'line_total' => $linePrice,
+                    'is_market_price' => $isMarket || $linePrice === null,
+                    'is_decor' => false,
+                ];
+                continue;
+            }
+
+            $rawFallback[] = $cleanLine;
+        }
+
+        return [
+            'rows' => $rows,
+            'raw_fallback' => $rawFallback,
+            'decor_price' => $decorPrice,
+            'total' => $total,
+            'has_market_price' => $hasMarketPrice,
+        ];
+    }
+
+    /**
+     * Build unified localized context for both HTML and plain-text guest booking emails (Round 2).
      *
      * @return array<string, mixed>
      */
@@ -1357,13 +1795,24 @@ class BambooSystemController extends Controller
         $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
 
         $resCode = (string) ($data['reservation_code'] ?? 'BB-00000');
-        $custName = (string) ($data['customer_name'] ?? ($effectiveLocale === 'vi' ? 'Quý Khách' : 'Valued Guest'));
+        $custName = (string) ($data['customer_name'] ?? ($effectiveLocale === 'vi' ? 'Quý Khách' : 'Guest'));
         $custPhone = (string) ($data['customer_phone'] ?? '');
         $rawDate = (string) ($data['reservation_date'] ?? date('Y-m-d'));
         $resTime = (string) ($data['reservation_time'] ?? '18:30');
         $guests = max(1, (int) ($data['guest_count'] ?? 2));
-        $zoneLabel = (string) ($data['preferred_zone_label'] ?? ($effectiveLocale === 'vi' ? 'Khu Bãi Cát (Bàn 11 – 30)' : 'Sunset Beach Sand Area (Tables 11 – 30)'));
 
+        $preorder = $this->normalizePreorderPayload($data['preorder'] ?? null);
+        $adultsExplicit = !empty($data['adults_explicit'])
+            || array_key_exists('adults', $data)
+            || ($preorder !== null && ($preorder['adults'] !== null || $preorder['kids'] !== null));
+        $adults = array_key_exists('adults', $data) && $data['adults'] !== null
+            ? max(1, (int) $data['adults'])
+            : ($preorder['adults'] ?? null);
+        $kids = array_key_exists('kids', $data) && $data['kids'] !== null
+            ? max(0, (int) $data['kids'])
+            : ($preorder['kids'] ?? 0);
+
+        $zoneLabel = $this->resolveZoneLabelByLocale($data, $effectiveLocale);
         $resDateFormatted = $this->formatReservationDateByLocale($rawDate, $effectiveLocale, false);
 
         $guestSummary = str_replace(["\r\n", "\r"], "\n", trim((string) ($data['guest_summary'] ?? '')));
@@ -1371,49 +1820,70 @@ class BambooSystemController extends Controller
             $guestSummary = mb_substr($guestSummary, 0, 999) . '…';
         }
         $hasGuestSummary = ($guestSummary !== '');
-        $sanitizedSpecialReq = $this->extractGuestSpecialRequest((string) ($data['special_request'] ?? ''), $hasGuestSummary);
+        $sanitizedSpecialReq = $this->extractGuestSpecialRequest((string) ($data['special_request'] ?? ''), $hasGuestSummary || $preorder !== null);
         $isFestive = $this->isFestiveReservationEmail($data, $cms);
+        $festiveEveningLabel = $isFestive
+            ? $this->resolveFestiveEveningLabel($rawDate, $preorder['evening'] ?? null, $effectiveLocale)
+            : '';
 
         $cmsInfo = $this->resolveCustomerEmailCmsInfo($effectiveLocale, $cms);
-
         $custNameHtml = htmlspecialchars($custName, ENT_QUOTES, 'UTF-8');
+
+        $partyValue = $this->formatGuestCountByLocale(
+            $guests,
+            $adults,
+            $kids,
+            $effectiveLocale,
+            $adultsExplicit || ($kids > 0)
+        );
 
         $dict = [
             'en' => [
                 'emailTitle' => 'BOOKING REQUEST RECEIVED',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • PHU QUOC ISLAND',
                 'subtitle' => 'WOODFIRE SEAFOOD & SUNSET DINING • ONG LANG BEACH',
-                'greetingHtml' => "Dear Valued Guest <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
-                'greetingPlain' => "Dear Valued Guest {$custName},",
+                'greetingHtml' => "Dear <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Dear {$custName},",
                 'introHtml' => 'Thank you for choosing <strong>Bamboo Restaurant Phu Quoc</strong>. We have received your booking request below. Our staff will contact you on WhatsApp or by phone within 2 hours (9:00–21:00) to confirm your table.',
                 'introPlain' => 'Thank you for choosing Bamboo Restaurant Phu Quoc. We have received your booking request below. Our staff will contact you on WhatsApp or by phone within 2 hours (9:00–21:00) to confirm your table.',
-                'codeLabel' => 'Booking Request Code',
-                'statusBadge' => "📩 REQUEST RECEIVED – WE'LL CONFIRM WITHIN 2 HOURS",
-                'lblGuest' => '👤 Guest Name:',
-                'lblPhone' => '📞 Phone Number:',
-                'lblDate'  => '📅 Dining Date:',
-                'lblTime'  => '⏰ Arrival Time:',
-                'lblParty' => '👥 Party Size:',
-                'partyValue' => "{$guests} guests",
-                'lblZone'  => '🌴 Seating Area:',
-                'lblPreOrder' => '🍽️ Pre-order Details:',
-                'lblNotes' => '📝 Special Request:',
+                'codeLabel' => 'BOOKING REQUEST CODE',
+                'statusBadge' => "REQUEST RECEIVED – WE'LL CONFIRM WITHIN 2 HOURS",
+                'sectionDetailsTitle' => 'Reservation Details',
+                'lblCode' => 'Booking Code:',
+                'lblDate' => 'Dining Date:',
+                'lblTime' => 'Arrival Time:',
+                'lblEvening' => 'Festive Evening:',
+                'lblParty' => 'Party Size:',
+                'lblZone' => 'Seating Area:',
+                'lblPhone' => 'Phone Number:',
+                'lblPreOrder' => 'Pre-order Items',
+                'colItem' => 'Item',
+                'colQty' => 'Qty',
+                'colSubtotal' => 'Subtotal',
+                'decorLabel' => 'Romantic table decoration (candles, table runner, roses)',
+                'marketPrice' => 'Market price',
+                'totalLabel' => 'Estimated total',
+                'lblNotes' => 'Your Special Requests',
                 'noneNotes' => 'None',
                 'estNote' => 'Estimated total is for reference only; extra food or drinks ordered at the restaurant will be added to your final bill. No online payment.',
-                'noticeTitle' => '📌 Important Notes for Your Visit:',
+                'noticeTitle' => 'Important Notes for Your Visit',
                 'notice2Html' => '<strong>Best Sunset Timing:</strong> For our Beach Sand dining area, the most breathtaking sunset over Ong Lang Beach takes place between <strong>17:15 and 18:30</strong>.',
-                'notice2Plain' => 'For our Beach Sand dining area, the best sunset timing over Ong Lang Beach is 17:15 – 18:30.',
-                'contactBoxTitle' => '🎋 DIRECT CONTACT & LOCATION ASSISTANCE',
-                'lblHotline' => '📞 Hotline / Phone:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ Email:',
-                'lblAddress' => '📍 Address:',
-                'lblHours' => '🕒 Hours:',
-                'btnMaps' => '🗺️ Google Maps Directions',
-                'closing' => 'We warmly look forward to welcoming you and offering you an unforgettable island dining experience at Bamboo Restaurant Phu Quoc!',
-                'disclaimer' => 'This is an automated acknowledgment of your booking request at Bamboo Restaurant Phu Quoc. If you did not make this request, please disregard this email.',
+                'notice2Plain' => 'Best Sunset Timing: For our Beach Sand dining area, sunset over Ong Lang Beach is 17:15 – 18:30.',
+                'contactBoxTitle' => 'DIRECT CONTACT & LOCATION',
+                'lblHotline' => 'Hotline / Phone:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => 'Email:',
+                'lblAddress' => 'Address:',
+                'lblHours' => 'Opening Hours:',
+                'btnZaloText' => 'Message on Zalo',
+                'btnWhatsappText' => 'Message on WhatsApp',
+                'btnMaps' => 'Google Maps Directions',
+                'closing' => 'We warmly look forward to welcoming you at Bamboo Restaurant Phu Quoc.',
+                'disclaimer' => 'This email acknowledges receipt of your booking request at Bamboo Restaurant Phu Quoc. If you did not make this request, please disregard it.',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => 'Website',
+                'footerMaps' => 'Google Maps',
             ],
             'vi' => [
                 'emailTitle' => 'ĐÃ NHẬN YÊU CẦU ĐẶT BÀN',
@@ -1423,213 +1893,279 @@ class BambooSystemController extends Controller
                 'greetingPlain' => "Kính gửi Quý khách {$custName},",
                 'introHtml' => '<strong>Bamboo Restaurant Phú Quốc</strong> xin cảm ơn Quý khách. Chúng tôi đã nhận yêu cầu đặt bàn dưới đây. Nhân viên sẽ liên hệ qua WhatsApp hoặc điện thoại trong 2 giờ (9:00–21:00) để xác nhận bàn.',
                 'introPlain' => 'Bamboo Restaurant Phú Quốc xin cảm ơn Quý khách. Chúng tôi đã nhận yêu cầu đặt bàn dưới đây. Nhân viên sẽ liên hệ qua WhatsApp hoặc điện thoại trong 2 giờ (9:00–21:00) để xác nhận bàn.',
-                'codeLabel' => 'Mã yêu cầu đặt bàn • Booking Code',
-                'statusBadge' => '📩 ĐÃ NHẬN YÊU CẦU – NHÂN VIÊN SẼ XÁC NHẬN TRONG 2 GIỜ',
-                'lblGuest' => '👤 Khách hàng:',
-                'lblPhone' => '📞 Số điện thoại:',
-                'lblDate'  => '📅 Ngày dùng bữa:',
-                'lblTime'  => '⏰ Giờ hẹn:',
-                'lblParty' => '👥 Số lượng khách:',
-                'partyValue' => "{$guests} người",
-                'lblZone'  => '🌴 Khu vực bàn:',
-                'lblPreOrder' => '🍽️ Chi tiết đặt trước:',
-                'lblNotes' => '📝 Yêu cầu đặc biệt:',
-                'noneNotes' => 'Không có yêu cầu đặc biệt',
+                'codeLabel' => 'MÃ YÊU CẦU ĐẶT BÀN',
+                'statusBadge' => 'ĐÃ NHẬN YÊU CẦU – NHÂN VIÊN SẼ XÁC NHẬN TRONG 2 GIỜ',
+                'sectionDetailsTitle' => 'Thông tin đặt bàn',
+                'lblCode' => 'Mã đặt bàn:',
+                'lblDate' => 'Ngày dùng bữa:',
+                'lblTime' => 'Giờ đến:',
+                'lblEvening' => 'Tối lễ hội:',
+                'lblParty' => 'Số khách:',
+                'lblZone' => 'Khu vực:',
+                'lblPhone' => 'Số điện thoại:',
+                'lblPreOrder' => 'Món đặt trước',
+                'colItem' => 'Món',
+                'colQty' => 'SL',
+                'colSubtotal' => 'Thành tiền',
+                'decorLabel' => 'Trang trí bàn lãng mạn (nến, khăn, hoa hồng)',
+                'marketPrice' => 'Thời giá',
+                'totalLabel' => 'Tổng tạm tính',
+                'lblNotes' => 'Yêu cầu của quý khách',
+                'noneNotes' => 'Không có',
                 'estNote' => 'Tổng tạm tính chỉ để tham khảo; món/đồ uống gọi thêm tính vào hóa đơn; không thanh toán online.',
-                'noticeTitle' => '📌 Lưu ý dành cho Quý khách:',
+                'noticeTitle' => 'Lưu ý dành cho Quý khách',
                 'notice2Html' => '<strong>Ngắm hoàng hôn bãi biển:</strong> Nếu Quý khách chọn khu vực bãi cát, thời điểm hoàng hôn đẹp nhất tại biển Ông Lang là từ <strong>17:15 đến 18:30</strong>.',
-                'notice2Plain' => 'Thời điểm ngắm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.',
-                'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & HỖ TRỢ TRỰC TIẾP',
-                'lblHotline' => '📞 Hotline / Điện thoại:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ Email:',
-                'lblAddress' => '📍 Địa chỉ:',
-                'lblHours' => '🕒 Giờ mở cửa:',
-                'btnMaps' => '🗺️ Chỉ đường Google Maps',
-                'closing' => 'Bamboo Restaurant rất hân hạnh được đón tiếp và mang đến cho Quý khách trải nghiệm ẩm thực trọn vẹn tại đảo ngọc Phú Quốc!',
+                'notice2Plain' => 'Ngắm hoàng hôn bãi biển: Thời điểm hoàng hôn đẹp nhất tại bãi biển Ông Lang từ 17:15 đến 18:30.',
+                'contactBoxTitle' => 'THÔNG TIN LIÊN HỆ & CHỈ ĐƯỜNG',
+                'lblHotline' => 'Hotline / Điện thoại:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => 'Email:',
+                'lblAddress' => 'Địa chỉ:',
+                'lblHours' => 'Giờ mở cửa:',
+                'btnZaloText' => 'Nhắn Zalo',
+                'btnWhatsappText' => 'Nhắn WhatsApp',
+                'btnMaps' => 'Chỉ đường Google Maps',
+                'closing' => 'Bamboo Restaurant Phú Quốc rất hân hạnh được đón tiếp Quý khách.',
                 'disclaimer' => 'Thư điện tử thông báo đã tiếp nhận yêu cầu đặt bàn từ hệ thống Bamboo Restaurant Phú Quốc. Nếu Quý khách không thực hiện yêu cầu này, vui lòng bỏ qua thư.',
                 'footerBrand' => 'Bamboo Restaurant Phú Quốc',
+                'footerWebsite' => 'Trang chủ',
+                'footerMaps' => 'Bản đồ',
             ],
             'ru' => [
                 'emailTitle' => 'ЗАПРОС НА БРОНИРОВАНИЕ ПОЛУЧЕН',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
                 'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
-                'greetingHtml' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
-                'greetingPlain' => "Здравствуйте, уважаемый гость {$custName},",
+                'greetingHtml' => "Уважаемый(ая) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Уважаемый(ая) {$custName},",
                 'introHtml' => 'Благодарим вас за выбор <strong>Bamboo Restaurant Phu Quoc</strong>. Мы получили ваш запрос на бронирование ниже. Наш сотрудник свяжется с вами в WhatsApp или по телефону в течение 2 часов (9:00–21:00) для подтверждения столика.',
                 'introPlain' => 'Благодарим вас за выбор Bamboo Restaurant Phu Quoc. Мы получили ваш запрос на бронирование ниже. Наш сотрудник свяжется с вами в WhatsApp или по телефону в течение 2 часов (9:00–21:00) для подтверждения столика.',
-                'codeLabel' => 'Код запроса • Booking Code',
-                'statusBadge' => '📩 ЗАПРОС ПОЛУЧЕН – ПОДТВЕРДИМ В ТЕЧЕНИЕ 2 ЧАСОВ',
-                'lblGuest' => '👤 Имя гостя:',
-                'lblPhone' => '📞 Телефон:',
-                'lblDate'  => '📅 Дата визита:',
-                'lblTime'  => '⏰ Время прибытия:',
-                'lblParty' => '👥 Количество гостей:',
-                'partyValue' => "{$guests} чел.",
-                'lblZone'  => '🌴 Зона стола:',
-                'lblPreOrder' => '🍽️ Детали предзаказа:',
-                'lblNotes' => '📝 Пожелания:',
-                'noneNotes' => 'Нет особых пожеланий',
+                'codeLabel' => 'КОД ЗАПРОСА',
+                'statusBadge' => 'ЗАПРОС ПОЛУЧЕН – ПОДТВЕРДИМ В ТЕЧЕНИЕ 2 ЧАСОВ',
+                'sectionDetailsTitle' => 'Детали бронирования',
+                'lblCode' => 'Код бронирования:',
+                'lblDate' => 'Дата визита:',
+                'lblTime' => 'Время прибытия:',
+                'lblEvening' => 'Праздничный вечер:',
+                'lblParty' => 'Количество гостей:',
+                'lblZone' => 'Зона столика:',
+                'lblPhone' => 'Телефон:',
+                'lblPreOrder' => 'Предзаказ блюд',
+                'colItem' => 'Блюдо',
+                'colQty' => 'Кол-во',
+                'colSubtotal' => 'Сумма',
+                'decorLabel' => 'Романтическое оформление стола (свечи, скатерть, розы)',
+                'marketPrice' => 'По рыночной цене',
+                'totalLabel' => 'Предварительный итог',
+                'lblNotes' => 'Ваши пожелания',
+                'noneNotes' => 'Нет',
                 'estNote' => 'Предварительная сумма указана только для справки; дополнительно заказанные блюда и напитки включаются в итоговый счёт в ресторане; онлайн-оплата не требуется.',
-                'noticeTitle' => '📌 Важная информация для визита:',
+                'noticeTitle' => 'Полезная информация для визита',
                 'notice2Html' => '<strong>Закат на пляже:</strong> Самый красивый закат на пляже Онг Ланг проходит с <strong>17:15 до 18:30</strong>.',
-                'notice2Plain' => 'Самый красивый закат на пляже Онг Ланг проходит с 17:15 до 18:30.',
-                'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
-                'lblHotline' => '📞 Телефон / Горячая линия:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ Эл. почта:',
-                'lblAddress' => '📍 Адрес:',
-                'lblHours' => '🕒 Часы работы:',
-                'btnMaps' => '🗺️ Маршрут на Google Картах',
-                'closing' => 'Команда Bamboo Restaurant с нетерпением ждет встречи с вами на острове Фукуок!',
+                'notice2Plain' => 'Закат на пляже: Самый красивый закат на пляже Онг Ланг проходит с 17:15 до 18:30.',
+                'contactBoxTitle' => 'КОНТАКТЫ И МАРШРУТ',
+                'lblHotline' => 'Телефон:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => 'Эл. почта:',
+                'lblAddress' => 'Адрес:',
+                'lblHours' => 'Часы работы:',
+                'btnZaloText' => 'Написать в Zalo',
+                'btnWhatsappText' => 'Написать в WhatsApp',
+                'btnMaps' => 'Маршрут на Google Картах',
+                'closing' => 'Команда Bamboo Restaurant с нетерпением ждёт встречи с вами на острове Фукуок.',
                 'disclaimer' => 'Это автоматическое уведомление о получении запроса на бронирование в Bamboo Restaurant Phu Quoc.',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => 'Сайт',
+                'footerMaps' => 'Google Карты',
             ],
             'de' => [
                 'emailTitle' => 'RESERVIERUNGSANFRAGE ERHALTEN',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • INSEL PHU QUOC',
-                'subtitle' => 'HOLZFEUER-MEERESFRÜCHTE & DINNER BEI SONNENUNTERGANG • ONG LANG STRAND',
+                'subtitle' => 'HOLZFEUER-MEERESFRÜCHTE & SONNENUNTERGANG • ONG LANG STRAND',
                 'greetingHtml' => "Sehr geehrte(r) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
                 'greetingPlain' => "Sehr geehrte(r) {$custName},",
                 'introHtml' => 'Herzlichen Dank, dass Sie sich für das <strong>Bamboo Restaurant Phu Quoc</strong> entschieden haben. Wir haben Ihre folgende Reservierungsanfrage erhalten. Unser Team kontaktiert Sie innerhalb von 2 Stunden (9:00–21:00 Uhr) per WhatsApp oder Telefon zur Bestätigung.',
                 'introPlain' => 'Herzlichen Dank, dass Sie sich für das Bamboo Restaurant Phu Quoc entschieden haben. Wir haben Ihre folgende Reservierungsanfrage erhalten. Unser Team kontaktiert Sie innerhalb von 2 Stunden (9:00–21:00 Uhr) per WhatsApp oder Telefon zur Bestätigung.',
-                'codeLabel' => 'Anfragecode • Booking Code',
-                'statusBadge' => '📩 ANFRAGE ERHALTEN – BESTÄTIGUNG INNERHALB VON 2 STUNDEN',
-                'lblGuest' => '👤 Gast:',
-                'lblPhone' => '📞 Telefon:',
-                'lblDate'  => '📅 Datum:',
-                'lblTime'  => '⏰ Ankunftszeit:',
-                'lblParty' => '👥 Personenanzahl:',
-                'partyValue' => "{$guests} Personen",
-                'lblZone'  => '🌴 Sitzbereich:',
-                'lblPreOrder' => '🍽️ Vorauswahl & Details:',
-                'lblNotes' => '📝 Besondere Wünsche:',
+                'codeLabel' => 'ANFRAGENUMMER',
+                'statusBadge' => 'ANFRAGE ERHALTEN – BESTÄTIGUNG INNERHALB VON 2 STUNDEN',
+                'sectionDetailsTitle' => 'Reservierungsdetails',
+                'lblCode' => 'Anfragencode:',
+                'lblDate' => 'Datum:',
+                'lblTime' => 'Ankunftszeit:',
+                'lblEvening' => 'Festabend:',
+                'lblParty' => 'Personenanzahl:',
+                'lblZone' => 'Sitzbereich:',
+                'lblPhone' => 'Telefon:',
+                'lblPreOrder' => 'Vorbestellte Speisen',
+                'colItem' => 'Gericht / Artikel',
+                'colQty' => 'Menge',
+                'colSubtotal' => 'Betrag',
+                'decorLabel' => 'Romantische Tischdekoration (Kerzen, Tischläufer, Rosen)',
+                'marketPrice' => 'Tagespreis',
+                'totalLabel' => 'Vorläufige Gesamtsumme',
+                'lblNotes' => 'Ihre Wünsche',
                 'noneNotes' => 'Keine',
                 'estNote' => 'Die geschätzte Gesamtsumme dient nur zur Orientierung; zusätzlich bestellte Speisen und Getränke werden der Rechnung im Restaurant hinzugefügt; keine Online-Zahlung.',
-                'noticeTitle' => '📌 Wichtige Hinweise für Ihren Besuch:',
+                'noticeTitle' => 'Hinweise für Ihren Besuch',
                 'notice2Html' => '<strong>Sonnenuntergang am Strand:</strong> Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen <strong>17:15 und 18:30 Uhr</strong> statt.',
-                'notice2Plain' => 'Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen 17:15 und 18:30 Uhr statt.',
-                'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
-                'lblHotline' => '📞 Telefon / Hotline:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ E-Mail:',
-                'lblAddress' => '📍 Adresse:',
-                'lblHours' => '🕒 Öffnungszeiten:',
-                'btnMaps' => '🗺️ Google Maps Route',
-                'closing' => 'Das Team des Bamboo Restaurant freut sich sehr darauf, Sie bei uns auf der Insel Phu Quoc begrüßen zu dürfen!',
+                'notice2Plain' => 'Sonnenuntergang am Strand: Der schönste Sonnenuntergang am Strand von Ong Lang findet zwischen 17:15 und 18:30 Uhr statt.',
+                'contactBoxTitle' => 'KONTAKT & ANFAHRT',
+                'lblHotline' => 'Telefon:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => 'E-Mail:',
+                'lblAddress' => 'Adresse:',
+                'lblHours' => 'Öffnungszeiten:',
+                'btnZaloText' => 'Nachricht über Zalo',
+                'btnWhatsappText' => 'Nachricht über WhatsApp',
+                'btnMaps' => 'Google Maps Route',
+                'closing' => 'Wir freuen uns darauf, Sie im Bamboo Restaurant Phu Quoc begrüßen zu dürfen.',
                 'disclaimer' => 'Dies ist eine automatische Eingangsbestätigung Ihrer Reservierungsanfrage im Bamboo Restaurant Phu Quoc.',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => 'Webseite',
+                'footerMaps' => 'Google Maps',
             ],
             'ja' => [
                 'emailTitle' => 'ご予約リクエスト受付',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
                 'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
-                'greetingHtml' => "<strong>{$custNameHtml}</strong> 様、",
-                'greetingPlain' => "{$custName} 様、",
+                'greetingHtml' => "<strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 様",
+                'greetingPlain' => "{$custName} 様",
                 'introHtml' => 'この度は<strong>Bamboo Restaurant Phu Quoc</strong>をお選びいただきありがとうございます。下記のご予約リクエストを受付いたしました。2時間以内（9:00–21:00）にスタッフよりWhatsAppまたはお電話にてお席のご確認をご連絡いたします。',
                 'introPlain' => 'この度はBamboo Restaurant Phu Quocをお選びいただきありがとうございます。下記のご予約リクエストを受付いたしました。2時間以内（9:00–21:00）にスタッフよりWhatsAppまたはお電話にてお席のご確認をご連絡いたします。',
-                'codeLabel' => 'リクエスト番号 • Booking Code',
-                'statusBadge' => '📩 リクエスト受付済み – 2時間以内に確認のご連絡をいたします',
-                'lblGuest' => '👤 お客様名:',
-                'lblPhone' => '📞 お電話番号:',
-                'lblDate'  => '📅 ご来店日:',
-                'lblTime'  => '⏰ ご来店時間:',
-                'lblParty' => '👥 ご利用人数:',
-                'partyValue' => "{$guests} 名様",
-                'lblZone'  => '🌴 お席のエリア:',
-                'lblPreOrder' => '🍽️ 事前注文・ご希望内容:',
-                'lblNotes' => '📝 ご要望・備考:',
+                'codeLabel' => 'ご予約リクエスト番号',
+                'statusBadge' => 'リクエスト受付済み – 2時間以内に確認のご連絡をいたします',
+                'sectionDetailsTitle' => 'ご予約情報',
+                'lblCode' => '予約番号:',
+                'lblDate' => 'ご来店日:',
+                'lblTime' => 'ご来店時間:',
+                'lblEvening' => 'フェスティブ営業:',
+                'lblParty' => 'ご利用人数:',
+                'lblZone' => 'お席のエリア:',
+                'lblPhone' => 'お電話番号:',
+                'lblPreOrder' => '事前ご注文内容',
+                'colItem' => 'メニュー',
+                'colQty' => '数量',
+                'colSubtotal' => '小計',
+                'decorLabel' => 'ロマンチックテーブル装飾（キャンドル・クロス・バラ）',
+                'marketPrice' => '時価',
+                'totalLabel' => '概算合計',
+                'lblNotes' => 'お客様のご要望',
                 'noneNotes' => '特になし',
                 'estNote' => '概算合計は参考金額です。追加でご注文されたお料理・お飲み物は現地のお会計に加算されます（オンライン決済不要）。',
-                'noticeTitle' => '📌 ご来店時のご案内：',
+                'noticeTitle' => 'ご来店時のご案内',
                 'notice2Html' => '<strong>オンランビーチの夕日：</strong>砂浜エリアでの最も美しいサンセットタイムは<strong>17:15〜18:30</strong>です。',
-                'notice2Plain' => '砂浜エリアでの最も美しいサンセットタイムは17:15〜18:30です。',
-                'contactBoxTitle' => '🎋 店舗連絡先・アクセス',
-                'lblHotline' => '📞 お電話:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ メール:',
-                'lblAddress' => '📍 住所:',
-                'lblHours' => '🕒 営業時間:',
-                'btnMaps' => '🗺️ Googleマップ案内',
-                'closing' => 'バンブーレストラン一同、お客様のご来店を心よりお待ち申し上げております。',
+                'notice2Plain' => 'オンランビーチの夕日：砂浜エリアでの最も美しいサンセットタイムは17:15〜18:30です。',
+                'contactBoxTitle' => '店舗連絡先・アクセス',
+                'lblHotline' => 'お電話:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => 'メール:',
+                'lblAddress' => '住所:',
+                'lblHours' => '営業時間:',
+                'btnZaloText' => 'Zaloで連絡',
+                'btnWhatsappText' => 'WhatsAppで連絡',
+                'btnMaps' => 'Googleマップ案内',
+                'closing' => 'Bamboo Restaurant Phu Quoc 一同、ご来店を心よりお待ち申し上げております。',
                 'disclaimer' => '本メールは Bamboo Restaurant Phu Quoc の予約リクエスト自動受付メールです。',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => '公式サイト',
+                'footerMaps' => 'Googleマップ',
             ],
             'ko' => [
                 'emailTitle' => '예약 요청 접수',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
                 'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
-                'greetingHtml' => "<strong>{$custNameHtml}</strong> 고객님,",
-                'greetingPlain' => "{$custName} 고객님,",
+                'greetingHtml' => "<strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 고객님께,",
+                'greetingPlain' => "{$custName} 고객님께,",
                 'introHtml' => '<strong>Bamboo Restaurant Phu Quoc</strong>을 선택해 주셔서 감사합니다. 아래 예약 요청이 접수되었습니다. 직원이 2시간 이내(9:00–21:00)에 WhatsApp 또는 전화로 테이블 확정을 안내해 드립니다.',
                 'introPlain' => 'Bamboo Restaurant Phu Quoc을 선택해 주셔서 감사합니다. 아래 예약 요청이 접수되었습니다. 직원이 2시간 이내(9:00–21:00)에 WhatsApp 또는 전화로 테이블 확정을 안내해 드립니다.',
-                'codeLabel' => '예약 요청 번호 • Booking Code',
-                'statusBadge' => '📩 요청 접수 완료 – 2시간 이내에 확정 안내드리겠습니다',
-                'lblGuest' => '👤 고객 성함:',
-                'lblPhone' => '📞 연락처:',
-                'lblDate'  => '📅 방문 날짜:',
-                'lblTime'  => '⏰ 방문 시간:',
-                'lblParty' => '👥 방문 인원:',
-                'partyValue' => "{$guests} 명",
-                'lblZone'  => '🌴 좌석 구역:',
-                'lblPreOrder' => '🍽️ 사전 선택 내역:',
-                'lblNotes' => '📝 요청 사항:',
+                'codeLabel' => '예약 요청 번호',
+                'statusBadge' => '요청 접수 완료 – 2시간 이내에 확정 안내드리겠습니다',
+                'sectionDetailsTitle' => '예약 정보',
+                'lblCode' => '예약 번호:',
+                'lblDate' => '방문 날짜:',
+                'lblTime' => '도착 시간:',
+                'lblEvening' => '페스티브 이브닝:',
+                'lblParty' => '방문 인원:',
+                'lblZone' => '좌석 구역:',
+                'lblPhone' => '연락처:',
+                'lblPreOrder' => '사전 주문 내역',
+                'colItem' => '메뉴',
+                'colQty' => '수량',
+                'colSubtotal' => '금액',
+                'decorLabel' => '로맨틱 테이블 데코레이션 (캔들, 테이블 러너, 장미)',
+                'marketPrice' => '시가',
+                'totalLabel' => '예상 합계',
+                'lblNotes' => '고객 요청 사항',
                 'noneNotes' => '없음',
                 'estNote' => '예상 합계는 참고용이며, 현장에서 추가 주문하신 음식 및 음료는 최종 계산서에 합산됩니다 (온라인 결제 없음).',
-                'noticeTitle' => '📌 방문 시 유의 사항 안내:',
+                'noticeTitle' => '방문 안내',
                 'notice2Html' => '<strong>옹랑 해변 석양 감상:</strong> 모래사장 야외 구역의 가장 아름다운 노을 시간은 <strong>17:15~18:30</strong>입니다.',
-                'notice2Plain' => '모래사장 야외 구역의 가장 아름다운 노을 시간은 17:15~18:30입니다.',
-                'contactBoxTitle' => '🎋 매장 문의 및 오시는 길',
-                'lblHotline' => '📞 전화번호:',
-                'lblZalo' => '💬 Zalo:',
-                'lblWhatsapp' => '💬 WhatsApp:',
-                'lblEmail' => '✉️ 이메일:',
-                'lblAddress' => '📍 주소:',
-                'lblHours' => '🕒 영업시간:',
-                'btnMaps' => '🗺️ Google 지도 길찾기',
-                'closing' => '밤부 레스토랑에서 잊지 못할 푸꾸옥의 미식 여행을 경험하시기 바랍니다!',
+                'notice2Plain' => '옹랑 해변 석양 감상: 모래사장 야외 구역의 가장 아름다운 노을 시간은 17:15~18:30입니다.',
+                'contactBoxTitle' => '매장 연락처 및 오시는 길',
+                'lblHotline' => '전화번호:',
+                'lblZalo' => 'Zalo:',
+                'lblWhatsapp' => 'WhatsApp:',
+                'lblEmail' => '이메일:',
+                'lblAddress' => '주소:',
+                'lblHours' => '영업시간:',
+                'btnZaloText' => 'Zalo 문의하기',
+                'btnWhatsappText' => 'WhatsApp 문의하기',
+                'btnMaps' => 'Google 지도 길찾기',
+                'closing' => 'Bamboo Restaurant Phu Quoc에서 특별한 시간을 보내시길 바랍니다.',
                 'disclaimer' => '본 메일은 Bamboo Restaurant Phu Quoc에서 자동 발송된 예약 요청 접수 안내 메일입니다.',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => '웹사이트',
+                'footerMaps' => 'Google 지도',
             ],
             'fr' => [
                 'emailTitle' => 'DEMANDE DE RÉSERVATION REÇUE',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ÎLE DE PHU QUOC',
                 'subtitle' => 'FRUITS DE MER AU FEU DE BOIS & COUCHER DE SOLEIL • PLAGE D’ONG LANG',
-                'greetingHtml' => "Cher(e) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
-                'greetingPlain' => "Cher(e) {$custName},",
+                'greetingHtml' => "Bonjour <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
+                'greetingPlain' => "Bonjour {$custName},",
                 'introHtml' => "Nous vous remercions d'avoir choisi le <strong>Bamboo Restaurant Phu Quoc</strong>. Nous avons bien reçu votre demande de réservation ci-dessous. Notre équipe vous contactera sur WhatsApp ou par téléphone sous 2 heures (9:00–21:00) pour confirmer votre table.",
                 'introPlain' => "Nous vous remercions d'avoir choisi le Bamboo Restaurant Phu Quoc. Nous avons bien reçu votre demande de réservation ci-dessous. Notre équipe vous contactera sur WhatsApp ou par téléphone sous 2 heures (9:00–21:00) pour confirmer votre table.",
-                'codeLabel' => 'Code de Demande • Booking Code',
-                'statusBadge' => '📩 DEMANDE REÇUE – CONFIRMATION SOUS 2 HEURES',
-                'lblGuest' => '👤 Nom du Client :',
-                'lblPhone' => '📞 Téléphone :',
-                'lblDate'  => '📅 Date du Repas :',
-                'lblTime'  => '⏰ Heure d\'Arrivée :',
-                'lblParty' => '👥 Nombre de Couverts :',
-                'partyValue' => "{$guests} personnes",
-                'lblZone'  => '🌴 Espace Choisi :',
-                'lblPreOrder' => '🍽️ Détails de pré-sélection :',
-                'lblNotes' => '📝 Demandes Spéciales :',
+                'codeLabel' => 'CODE DE DEMANDE',
+                'statusBadge' => 'DEMANDE REÇUE – CONFIRMATION SOUS 2 HEURES',
+                'sectionDetailsTitle' => 'Informations de réservation',
+                'lblCode' => 'Code de réservation :',
+                'lblDate' => 'Date du repas :',
+                'lblTime' => 'Heure d’arrivée :',
+                'lblEvening' => 'Soirée festive :',
+                'lblParty' => 'Nombre de couverts :',
+                'lblZone' => 'Espace choisi :',
+                'lblPhone' => 'Téléphone :',
+                'lblPreOrder' => 'Plats précommandés',
+                'colItem' => 'Plat / Article',
+                'colQty' => 'Qté',
+                'colSubtotal' => 'Montant',
+                'decorLabel' => 'Décoration romantique de table (bougies, chemin de table, roses)',
+                'marketPrice' => 'Prix du marché',
+                'totalLabel' => 'Total estimatif',
+                'lblNotes' => 'Vos demandes particulières',
                 'noneNotes' => 'Aucune',
                 'estNote' => "Le total estimatif est donné à titre indicatif ; les plats ou boissons commandés en plus seront ajoutés à l'addition finale ; aucun paiement en ligne.",
-                'noticeTitle' => '📌 Remarques Importantes pour Votre Visite :',
+                'noticeTitle' => 'Informations pour votre visite',
                 'notice2Html' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
-                'notice2Plain' => 'Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.',
-                'contactBoxTitle' => '🎋 CONTACT & ACCÈS DIRECT',
-                'lblHotline' => '📞 Téléphone / Hotline :',
-                'lblZalo' => '💬 Zalo :',
-                'lblWhatsapp' => '💬 WhatsApp :',
-                'lblEmail' => '✉️ E-mail :',
-                'lblAddress' => '📍 Adresse :',
-                'lblHours' => '🕒 Horaires :',
-                'btnMaps' => '🗺️ Itinéraire Google Maps',
-                'closing' => 'Toute l’équipe de Bamboo Restaurant se réjouit de vous accueillir pour un moment gastronomique d’exception à Phu Quoc !',
+                'notice2Plain' => 'Coucher de soleil sur la plage : Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.',
+                'contactBoxTitle' => 'CONTACT & ACCÈS',
+                'lblHotline' => 'Téléphone :',
+                'lblZalo' => 'Zalo :',
+                'lblWhatsapp' => 'WhatsApp :',
+                'lblEmail' => 'E-mail :',
+                'lblAddress' => 'Adresse :',
+                'lblHours' => 'Horaires :',
+                'btnZaloText' => 'Contacter sur Zalo',
+                'btnWhatsappText' => 'Contacter sur WhatsApp',
+                'btnMaps' => 'Itinéraire Google Maps',
+                'closing' => 'Toute l’équipe de Bamboo Restaurant Phu Quoc se réjouit de vous accueillir.',
                 'disclaimer' => 'Ceci est un accusé de réception automatique de votre demande de réservation au Bamboo Restaurant Phu Quoc.',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => 'Site web',
+                'footerMaps' => 'Google Maps',
             ],
             'zh' => [
                 'emailTitle' => '已收到订座申请',
@@ -1639,48 +2175,156 @@ class BambooSystemController extends Controller
                 'greetingPlain' => "尊敬的 {$custName} 贵宾：",
                 'introHtml' => '感谢您选择<strong>富国岛 Bamboo 餐厅</strong>。我们已收到您的以下订座申请。工作人员将在2小时内（9:00–21:00）通过 WhatsApp 或电话联系您确认桌位。',
                 'introPlain' => '感谢您选择富国岛 Bamboo 餐厅。我们已收到您的以下订座申请。工作人员将在2小时内（9:00–21:00）通过 WhatsApp 或电话联系您确认桌位。',
-                'codeLabel' => '申请编号 • Booking Code',
-                'statusBadge' => '📩 已收到申请 – 我们将在2小时内联系确认',
-                'lblGuest' => '👤 预订客人：',
-                'lblPhone' => '📞 联系电话：',
-                'lblDate'  => '📅 用餐日期：',
-                'lblTime'  => '⏰ 到店时间：',
-                'lblParty' => '👥 用餐人数：',
-                'partyValue' => "{$guests} 位",
-                'lblZone'  => '🌴 用餐区域：',
-                'lblPreOrder' => '🍽️ 预订详情：',
-                'lblNotes' => '📝 特殊备注：',
-                'noneNotes' => '无特殊要求',
+                'codeLabel' => '订座申请编号',
+                'statusBadge' => '已收到申请 – 我们将在2小时内联系确认',
+                'sectionDetailsTitle' => '预订信息',
+                'lblCode' => '预订编号：',
+                'lblDate' => '用餐日期：',
+                'lblTime' => '到店时间：',
+                'lblEvening' => '节日场次：',
+                'lblParty' => '用餐人数：',
+                'lblZone' => '用餐区域：',
+                'lblPhone' => '联系电话：',
+                'lblPreOrder' => '预订菜品',
+                'colItem' => '菜品',
+                'colQty' => '数量',
+                'colSubtotal' => '小计',
+                'decorLabel' => '浪漫餐桌布置（蜡烛、桌旗、玫瑰花）',
+                'marketPrice' => '按时价',
+                'totalLabel' => '预估总额',
+                'lblNotes' => '您的特别要求',
+                'noneNotes' => '无',
                 'estNote' => '预估总额仅供参考；额外加点的菜品与饮品将计入最终账单；无需在线支付。',
-                'noticeTitle' => '📌 到店温馨提示：',
+                'noticeTitle' => '到店温馨提示',
                 'notice2Html' => '<strong>海滩日落最佳时间：</strong>翁郎沙滩区观赏日落最佳时段为 <strong>17:15 至 18:30</strong>。',
-                'notice2Plain' => '翁郎沙滩区观赏日落最佳时段为 17:15 至 18:30。',
-                'contactBoxTitle' => '🎋 餐厅联系方式与导航',
-                'lblHotline' => '📞 联系电话：',
-                'lblZalo' => '💬 Zalo：',
-                'lblWhatsapp' => '💬 WhatsApp：',
-                'lblEmail' => '✉️ 电子邮箱：',
-                'lblAddress' => '📍 餐厅地址：',
-                'lblHours' => '🕒 营业时间：',
-                'btnMaps' => '🗺️ Google 地图导航',
-                'closing' => '富国岛 Bamboo 餐厅全体团队恭候您的光临，期待为您奉上美好的海岛美食体验！',
+                'notice2Plain' => '海滩日落最佳时间：翁郎沙滩区观赏日落最佳时段为 17:15 至 18:30。',
+                'contactBoxTitle' => '联系方式与导航',
+                'lblHotline' => '联系电话：',
+                'lblZalo' => 'Zalo：',
+                'lblWhatsapp' => 'WhatsApp：',
+                'lblEmail' => '电子邮箱：',
+                'lblAddress' => '餐厅地址：',
+                'lblHours' => '营业时间：',
+                'btnZaloText' => '通过 Zalo 联系',
+                'btnWhatsappText' => '通过 WhatsApp 联系',
+                'btnMaps' => 'Google 地图导航',
+                'closing' => '富国岛 Bamboo 餐厅全体团队恭候您的光临。',
                 'disclaimer' => '此邮件为富国岛 Bamboo 餐厅系统自动发出的订座申请受理通知。',
                 'footerBrand' => 'Bamboo Restaurant Phu Quoc',
+                'footerWebsite' => '官方网站',
+                'footerMaps' => 'Google 地图',
             ],
         ];
+
+        $v = $dict[$effectiveLocale] ?? $dict['en'];
+
+        // Build structured pre-order table data for guest email (never from Vietnamese staff internal note)
+        $summaryParsed = $hasGuestSummary ? $this->parseGuestSummaryLines($guestSummary) : [
+            'rows' => [], 'raw_fallback' => [], 'decor_price' => null, 'total' => null, 'has_market_price' => false,
+        ];
+        $guestPreorderRows = [];
+        $guestRawLines = [];
+        $guestDecorRow = null;
+        $guestPreorderTotal = null;
+        $guestHasMarketPrice = false;
+
+        if ($preorder !== null) {
+            foreach ($preorder['items'] as $idx => $item) {
+                $qty = max(1, (int) ($item['qty'] ?? 1));
+                $unitPrice = $item['unit_price'] ?? null;
+                if ($effectiveLocale === 'vi') {
+                    $displayName = (string) ($item['name_vi'] ?: $item['name']);
+                } else {
+                    $displayName = (string) ($item['name'] ?? '');
+                    if ($displayName === '' && isset($summaryParsed['rows'][$idx]['name'])) {
+                        $displayName = (string) $summaryParsed['rows'][$idx]['name'];
+                    }
+                    if ($displayName === '') {
+                        $displayName = (string) ($item['name_vi'] ?? '');
+                    }
+                }
+                $isMarket = ($unitPrice === null || $unitPrice <= 0);
+                if ($isMarket) {
+                    $guestHasMarketPrice = true;
+                    $subtotalText = $v['marketPrice'];
+                } else {
+                    $subtotalText = $this->formatVndByLocale($unitPrice * $qty, $effectiveLocale);
+                }
+                $guestPreorderRows[] = [
+                    'name' => $displayName,
+                    'qty' => $qty,
+                    'subtotal_text' => $subtotalText,
+                    'is_market_price' => $isMarket,
+                ];
+            }
+
+            if (!empty($preorder['decor']['enabled'])) {
+                $dPrice = max(0, (int) ($preorder['decor']['price'] ?? 490000));
+                $guestDecorRow = [
+                    'name' => $v['decorLabel'],
+                    'qty' => 1,
+                    'subtotal_text' => $this->formatVndByLocale($dPrice, $effectiveLocale),
+                ];
+            }
+
+            $guestPreorderTotal = ($preorder['total'] ?? 0) > 0
+                ? $this->formatVndByLocale((int) $preorder['total'], $effectiveLocale)
+                : ($guestHasMarketPrice ? $v['marketPrice'] : null);
+        } elseif ($hasGuestSummary) {
+            if ($summaryParsed['rows'] !== [] || $summaryParsed['decor_price'] !== null) {
+                $runningSum = 0;
+                foreach ($summaryParsed['rows'] as $row) {
+                    if (!empty($row['is_market_price']) || $row['line_total'] === null) {
+                        $guestHasMarketPrice = true;
+                        $subTxt = $v['marketPrice'];
+                    } else {
+                        $runningSum += (int) $row['line_total'];
+                        $subTxt = $this->formatVndByLocale((int) $row['line_total'], $effectiveLocale);
+                    }
+                    $guestPreorderRows[] = [
+                        'name' => (string) $row['name'],
+                        'qty' => (int) $row['qty'],
+                        'subtotal_text' => $subTxt,
+                        'is_market_price' => !empty($row['is_market_price']),
+                    ];
+                }
+                if ($summaryParsed['decor_price'] !== null) {
+                    $runningSum += (int) $summaryParsed['decor_price'];
+                    $guestDecorRow = [
+                        'name' => $v['decorLabel'],
+                        'qty' => 1,
+                        'subtotal_text' => $this->formatVndByLocale((int) $summaryParsed['decor_price'], $effectiveLocale),
+                    ];
+                }
+                $totalNum = $summaryParsed['total'] ?? $runningSum;
+                $guestPreorderTotal = $totalNum > 0
+                    ? $this->formatVndByLocale($totalNum, $effectiveLocale)
+                    : ($guestHasMarketPrice ? $v['marketPrice'] : null);
+            } else {
+                $guestRawLines = $summaryParsed['raw_fallback'];
+            }
+        }
 
         return [
             'locale' => $locale,
             'effectiveLocale' => $effectiveLocale,
-            'v' => $dict[$effectiveLocale] ?? $dict['en'],
+            'v' => $v,
             'resCode' => $resCode,
             'custName' => $custName,
             'custPhone' => $custPhone,
             'resDateFormatted' => $resDateFormatted,
             'resTime' => $resTime,
             'guests' => $guests,
+            'partyValue' => $partyValue,
             'zoneLabel' => $zoneLabel,
+            'festiveEveningLabel' => $festiveEveningLabel,
             'guestSummary' => $guestSummary,
+            'preorder' => $preorder,
+            'guestPreorderRows' => $guestPreorderRows,
+            'guestDecorRow' => $guestDecorRow,
+            'guestRawLines' => $guestRawLines,
+            'guestPreorderTotal' => $guestPreorderTotal,
+            'hasPreorderBlock' => ($guestPreorderRows !== [] || $guestDecorRow !== null || $guestRawLines !== []),
             'sanitizedSpecialReq' => $sanitizedSpecialReq,
             'isFestive' => $isFestive,
             'isDepositRequired' => $isDepositRequired,
@@ -1691,7 +2335,7 @@ class BambooSystemController extends Controller
 
     /**
      * Build luxurious, mobile-responsive HTML Email template for Guest Booking Request / Confirmation.
-     * Supports all 8 storefront languages, CMS hours/address, localized dates, and sanitized pre-order summary.
+     * Supports all 8 storefront languages strictly without language mixing, tabular pre-orders, and minimal emojis.
      */
     protected function buildCustomerReservationEmailHtml(array $data, string $locale = 'en'): string
     {
@@ -1701,16 +2345,16 @@ class BambooSystemController extends Controller
         $cmsInfo = $ctx['cmsInfo'];
 
         $resCode = htmlspecialchars($ctx['resCode'], ENT_QUOTES, 'UTF-8');
-        $custName = htmlspecialchars($ctx['custName'], ENT_QUOTES, 'UTF-8');
         $custPhone = htmlspecialchars($ctx['custPhone'], ENT_QUOTES, 'UTF-8');
         $resDate = htmlspecialchars($ctx['resDateFormatted'], ENT_QUOTES, 'UTF-8');
         $resTime = htmlspecialchars($ctx['resTime'], ENT_QUOTES, 'UTF-8');
-        $guests = (int) $ctx['guests'];
+        $partyValue = htmlspecialchars($ctx['partyValue'], ENT_QUOTES, 'UTF-8');
         $zoneLabel = htmlspecialchars($ctx['zoneLabel'], ENT_QUOTES, 'UTF-8');
+        $festiveEveningHtml = htmlspecialchars($ctx['festiveEveningLabel'], ENT_QUOTES, 'UTF-8');
         $specialReq = htmlspecialchars($ctx['sanitizedSpecialReq'], ENT_QUOTES, 'UTF-8');
         $specialReqHtml = $specialReq !== ''
             ? nl2br($specialReq)
-            : "<span style='color: #94A3B8; font-style: italic;'>{$v['noneNotes']}</span>";
+            : "<span style='color: #6B7280; font-style: italic;'>" . htmlspecialchars($v['noneNotes'], ENT_QUOTES, 'UTF-8') . "</span>";
 
         $emailTitle = $v['emailTitle'];
         $brandBadge = $v['brandBadge'];
@@ -1724,6 +2368,7 @@ class BambooSystemController extends Controller
         $depositHtmlBlock = '';
 
         if ($ctx['isDepositRequired']) {
+            $guests = (int) $ctx['guests'];
             $depAmt = (float) ($data['deposit_amount'] ?? 0);
             $depAmtFmt = EventDepositService::formatVnd($depAmt);
             $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
@@ -1741,11 +2386,11 @@ class BambooSystemController extends Controller
             if ($effectiveLocale === 'vi') {
                 $emailTitle = 'YÊU CẦU ĐẶT BÀN — CHỜ ĐẶT CỌC';
                 $intro = "Cảm ơn Quý khách đã đặt bàn tại <strong>Bamboo Restaurant Phú Quốc</strong> cho sự kiện <strong>{$depEvent}</strong>. <strong>Yêu cầu đặt bàn đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$depAmtFmt}</strong>.";
-                $statusBadge = "⏳ CHỜ CỌC {$depAmtFmt} (CHƯA XÁC NHẬN)";
+                $statusBadge = "CHỜ CỌC {$depAmtFmt} (CHƯA XÁC NHẬN)";
                 $kidsNote = $depKids > 0 ? " + {$depKids} trẻ em dưới {$freeAge} tuổi (miễn cọc)" : '';
                 $depositHtmlBlock = "
             <div style='background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 18px; margin: 0 0 22px; text-align: center;'>
-                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>⏳ YÊU CẦU ĐẶT BÀN ĐÃ NHẬN — CHƯA XÁC NHẬN CHO TỚI KHI NHẬN CỌC {$depAmtFmt}</div>
+                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>YÊU CẦU ĐẶT BÀN ĐÃ NHẬN — CHƯA XÁC NHẬN CHO TỚI KHI NHẬN CỌC {$depAmtFmt}</div>
                 <div style='font-size: 13px; color: #78350F; margin-top: 6px;'>Sự kiện: <strong>{$depEvent}</strong> • {$depAdults} người lớn × {$depUnitFmt}{$kidsNote}</div>
                 <div style='font-size: 22px; font-weight: 800; color: #B45309; margin: 10px 0;'>Số tiền cọc: {$depAmtFmt}</div>"
                 . ($vietQrUrl !== '' ? "<div style='margin: 12px 0;'><img src='{$vietQrUrl}' alt='VietQR {$depAmtFmt}' width='220' style='max-width: 220px; border-radius: 10px; border: 1px solid #FDE68A; background: #fff; padding: 6px;'></div>" : '')
@@ -1760,11 +2405,11 @@ class BambooSystemController extends Controller
             } else {
                 $emailTitle = 'RESERVATION REQUEST — DEPOSIT REQUIRED';
                 $intro = "Thank you for requesting a table at <strong>Bamboo Restaurant Phu Quoc</strong> for <strong>{$depEvent}</strong>. <strong>Your reservation request has been received — it is NOT confirmed until the deposit of {$depAmtFmt} is received.</strong>";
-                $statusBadge = "⏳ DEPOSIT PENDING: {$depAmtFmt} (NOT YET CONFIRMED)";
+                $statusBadge = "DEPOSIT PENDING: {$depAmtFmt} (NOT YET CONFIRMED)";
                 $kidsNote = $depKids > 0 ? " + {$depKids} child(ren) under {$freeAge} (free)" : '';
                 $depositHtmlBlock = "
             <div style='background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 18px; margin: 0 0 22px; text-align: center;'>
-                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>⏳ RESERVATION REQUEST RECEIVED — NOT CONFIRMED UNTIL DEPOSIT OF {$depAmtFmt} IS RECEIVED</div>
+                <div style='font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.8px;'>RESERVATION REQUEST RECEIVED — NOT CONFIRMED UNTIL DEPOSIT OF {$depAmtFmt} IS RECEIVED</div>
                 <div style='font-size: 13px; color: #78350F; margin-top: 6px;'>Event: <strong>{$depEvent}</strong> • {$depAdults} adult(s) × {$depUnitFmt}{$kidsNote}</div>
                 <div style='font-size: 22px; font-weight: 800; color: #B45309; margin: 10px 0;'>Deposit Amount: {$depAmtFmt}</div>"
                 . ($vietQrUrl !== '' ? "<div style='margin: 12px 0;'><img src='{$vietQrUrl}' alt='VietQR {$depAmtFmt}' width='220' style='max-width: 220px; border-radius: 10px; border: 1px solid #FDE68A; background: #fff; padding: 6px;'></div>" : '')
@@ -1779,61 +2424,125 @@ class BambooSystemController extends Controller
             }
         }
 
+        $festiveRowHtml = $ctx['isFestive']
+            ? "<tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblEvening']}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: 600; color: #92400E;'>{$festiveEveningHtml}</td>
+                </tr>"
+            : '';
+
+        // Pre-order table block (A.5)
         $preOrderHtmlBlock = '';
-        if ($ctx['guestSummary'] !== '') {
-            $safeSummaryHtml = nl2br(htmlspecialchars($ctx['guestSummary'], ENT_QUOTES, 'UTF-8'));
+        if ($ctx['hasPreorderBlock']) {
             $preOrderTitle = htmlspecialchars($v['lblPreOrder'], ENT_QUOTES, 'UTF-8');
-            $estNoteHtml = $ctx['isFestive']
-                ? "<div style='margin-top: 10px; padding-top: 8px; border-top: 1px dashed #D4A359; font-size: 12px; color: #78350F;'>ℹ️ " . htmlspecialchars($v['estNote'], ENT_QUOTES, 'UTF-8') . "</div>"
-                : '';
-            $preOrderHtmlBlock = "
-            <div style='background: #FFFDF7; border: 1px solid #E5D5B5; border-left: 4px solid #D4A359; border-radius: 10px; padding: 14px 16px; margin-bottom: 22px; font-size: 13px; color: #1F2937;'>
-                <div style='font-weight: 700; color: #78350F; margin-bottom: 8px; font-size: 14px;'>{$preOrderTitle}</div>
-                <div style='line-height: 1.65; color: #374151;'>{$safeSummaryHtml}</div>
-                {$estNoteHtml}
+            $estNoteHtml = htmlspecialchars($v['estNote'], ENT_QUOTES, 'UTF-8');
+
+            if ($ctx['guestPreorderRows'] !== [] || $ctx['guestDecorRow'] !== null) {
+                $rowsHtml = '';
+                foreach ($ctx['guestPreorderRows'] as $row) {
+                    $rName = htmlspecialchars((string) $row['name'], ENT_QUOTES, 'UTF-8');
+                    $rQty = (int) $row['qty'];
+                    $rSub = htmlspecialchars((string) $row['subtotal_text'], ENT_QUOTES, 'UTF-8');
+                    $subStyle = !empty($row['is_market_price'])
+                        ? "color: #92400E; font-style: italic; font-weight: 600;"
+                        : "color: #111827; font-weight: 600;";
+                    $rowsHtml .= "
+                        <tr>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; color: #1F2937;'>{$rName}</td>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; text-align: center; color: #374151;'>{$rQty}</td>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; text-align: right; {$subStyle} white-space: nowrap;'>{$rSub}</td>
+                        </tr>";
+                }
+                if ($ctx['guestDecorRow'] !== null) {
+                    $dName = htmlspecialchars((string) $ctx['guestDecorRow']['name'], ENT_QUOTES, 'UTF-8');
+                    $dQty = (int) $ctx['guestDecorRow']['qty'];
+                    $dSub = htmlspecialchars((string) $ctx['guestDecorRow']['subtotal_text'], ENT_QUOTES, 'UTF-8');
+                    $rowsHtml .= "
+                        <tr>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; color: #1F2937;'>{$dName}</td>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; text-align: center; color: #374151;'>{$dQty}</td>
+                            <td style='padding: 8px 10px; border-bottom: 1px solid #E5E7EB; text-align: right; color: #111827; font-weight: 600; white-space: nowrap;'>{$dSub}</td>
+                        </tr>";
+                }
+                $totalRowHtml = '';
+                if ($ctx['guestPreorderTotal'] !== null) {
+                    $totLbl = htmlspecialchars($v['totalLabel'], ENT_QUOTES, 'UTF-8');
+                    $totVal = htmlspecialchars((string) $ctx['guestPreorderTotal'], ENT_QUOTES, 'UTF-8');
+                    $totalRowHtml = "
+                        <tr style='background: #FAF5EB;'>
+                            <td colspan='2' style='padding: 9px 10px; font-weight: 800; color: #78350F;'>{$totLbl}</td>
+                            <td style='padding: 9px 10px; text-align: right; font-weight: 800; color: #9E2A2B; font-size: 14.5px; white-space: nowrap;'>{$totVal}</td>
+                        </tr>";
+                }
+
+                $colItem = htmlspecialchars($v['colItem'], ENT_QUOTES, 'UTF-8');
+                $colQty = htmlspecialchars($v['colQty'], ENT_QUOTES, 'UTF-8');
+                $colSub = htmlspecialchars($v['colSubtotal'], ENT_QUOTES, 'UTF-8');
+
+                $preOrderHtmlBlock = "
+            <div style='background: #FFFDF7; border: 1px solid #E5D5B5; border-left: 4px solid #D4A359; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #1F2937;'>
+                <div style='font-weight: 700; color: #78350F; margin-bottom: 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px;'>{$preOrderTitle}</div>
+                <table style='width: 100%; border-collapse: collapse; font-size: 13px; background: #ffffff; border: 1px solid #E5E7EB;'>
+                    <thead>
+                        <tr style='background: #F3EFE6; color: #4B5563; font-size: 12px; text-transform: uppercase;'>
+                            <th style='padding: 8px 10px; text-align: left; border-bottom: 1px solid #E5E7EB;'>{$colItem}</th>
+                            <th style='padding: 8px 10px; text-align: center; border-bottom: 1px solid #E5E7EB; width: 52px;'>{$colQty}</th>
+                            <th style='padding: 8px 10px; text-align: right; border-bottom: 1px solid #E5E7EB; width: 120px;'>{$colSub}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {$rowsHtml}
+                        {$totalRowHtml}
+                    </tbody>
+                </table>
+                <div style='margin-top: 10px; font-size: 12px; color: #78350F;'>{$estNoteHtml}</div>
             </div>";
+            } else {
+                $fallbackLinesHtml = nl2br(htmlspecialchars(implode("\n", $ctx['guestRawLines']), ENT_QUOTES, 'UTF-8'));
+                $preOrderHtmlBlock = "
+            <div style='background: #FFFDF7; border: 1px solid #E5D5B5; border-left: 4px solid #D4A359; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #1F2937;'>
+                <div style='font-weight: 700; color: #78350F; margin-bottom: 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px;'>{$preOrderTitle}</div>
+                <div style='line-height: 1.65; color: #374151;'>{$fallbackLinesHtml}</div>
+                <div style='margin-top: 10px; padding-top: 8px; border-top: 1px dashed #D4A359; font-size: 12px; color: #78350F;'>{$estNoteHtml}</div>
+            </div>";
+            }
         } elseif ($ctx['isFestive']) {
             $estNoteText = htmlspecialchars($v['estNote'], ENT_QUOTES, 'UTF-8');
             $preOrderHtmlBlock = "
-            <div style='background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #D97706; border-radius: 8px; padding: 12px 14px; margin-bottom: 22px; font-size: 12.5px; color: #78350F;'>
-                ℹ️ {$estNoteText}
+            <div style='background: #FFFBEB; border: 1px solid #FDE68A; border-left: 4px solid #D97706; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px; font-size: 12.5px; color: #78350F;'>
+                {$estNoteText}
             </div>";
         }
 
-        $lblGuest = $v['lblGuest'];
-        $lblPhone = $v['lblPhone'];
-        $lblDate = $v['lblDate'];
-        $lblTime = $v['lblTime'];
-        $lblParty = $v['lblParty'];
-        $partyValue = $v['partyValue'];
-        $lblZone = $v['lblZone'];
-        $lblNotes = $v['lblNotes'];
-        $noticeTitle = $v['noticeTitle'];
-        $notice2 = $v['notice2Html'];
-        $contactBoxTitle = $v['contactBoxTitle'];
-        $closing = $v['closing'];
-        $disclaimer = $v['disclaimer'];
-        $footerBrand = htmlspecialchars($v['footerBrand'], ENT_QUOTES, 'UTF-8');
+        $notesTitle = htmlspecialchars($v['lblNotes'], ENT_QUOTES, 'UTF-8');
+        $guestRequestsHtmlBlock = "
+            <div style='background: #F9FAFB; border: 1px solid #E5E7EB; border-left: 4px solid #6B7280; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13.5px; color: #1F2937;'>
+                <div style='font-weight: 700; color: #374151; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px;'>{$notesTitle}</div>
+                <div style='line-height: 1.6; color: #111827;'>{$specialReqHtml}</div>
+            </div>";
 
-        $lblHotline = $v['lblHotline'];
-        $lblZalo = $v['lblZalo'];
+        $lblHotline = htmlspecialchars($v['lblHotline'], ENT_QUOTES, 'UTF-8');
+        $lblZalo = htmlspecialchars($v['lblZalo'], ENT_QUOTES, 'UTF-8');
         $lblZaloClick = htmlspecialchars($cmsInfo['zalo_display'], ENT_QUOTES, 'UTF-8');
         $zaloUrlHtml = htmlspecialchars($cmsInfo['zalo_url'], ENT_QUOTES, 'UTF-8');
-        $lblWhatsapp = $v['lblWhatsapp'];
+        $lblWhatsapp = htmlspecialchars($v['lblWhatsapp'], ENT_QUOTES, 'UTF-8');
         $lblWhatsappClick = htmlspecialchars($cmsInfo['whatsapp'], ENT_QUOTES, 'UTF-8');
         $whatsappUrlHtml = htmlspecialchars($cmsInfo['whatsapp_url'], ENT_QUOTES, 'UTF-8');
         $phoneDisplayHtml = htmlspecialchars($cmsInfo['phone'], ENT_QUOTES, 'UTF-8');
         $telHrefHtml = htmlspecialchars($cmsInfo['tel_href'], ENT_QUOTES, 'UTF-8');
-        $lblEmail = $v['lblEmail'];
+        $lblEmail = htmlspecialchars($v['lblEmail'], ENT_QUOTES, 'UTF-8');
         $emailDisplayHtml = htmlspecialchars($cmsInfo['email'], ENT_QUOTES, 'UTF-8');
-        $lblAddress = $v['lblAddress'];
+        $lblAddress = htmlspecialchars($v['lblAddress'], ENT_QUOTES, 'UTF-8');
         $addressVal = htmlspecialchars($cmsInfo['address'], ENT_QUOTES, 'UTF-8');
-        $lblHours = $v['lblHours'];
+        $lblHours = htmlspecialchars($v['lblHours'], ENT_QUOTES, 'UTF-8');
         $hoursVal = htmlspecialchars($cmsInfo['hours'], ENT_QUOTES, 'UTF-8');
         $mapsUrlHtml = htmlspecialchars($cmsInfo['maps_url'], ENT_QUOTES, 'UTF-8');
-        $btnZalo = "💬 Zalo ({$lblZaloClick})";
-        $btnWhatsapp = "💬 WhatsApp ({$lblWhatsappClick})";
-        $btnMaps = $v['btnMaps'];
+        $btnZalo = htmlspecialchars($v['btnZaloText'], ENT_QUOTES, 'UTF-8') . " ({$lblZaloClick})";
+        $btnWhatsapp = htmlspecialchars($v['btnWhatsappText'], ENT_QUOTES, 'UTF-8') . " ({$lblWhatsappClick})";
+        $btnMaps = htmlspecialchars($v['btnMaps'], ENT_QUOTES, 'UTF-8');
+        $footerBrand = htmlspecialchars($v['footerBrand'], ENT_QUOTES, 'UTF-8');
+        $footerWebsite = htmlspecialchars($v['footerWebsite'], ENT_QUOTES, 'UTF-8');
+        $footerMaps = htmlspecialchars($v['footerMaps'], ENT_QUOTES, 'UTF-8');
 
         return "
 <!DOCTYPE html>
@@ -1841,7 +2550,7 @@ class BambooSystemController extends Controller
 <head>
     <meta charset='utf-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-    <title>{$emailTitle} - Bamboo Restaurant</title>
+    <title>{$emailTitle} - {$footerBrand}</title>
 </head>
 <body style='margin: 0; padding: 20px 10px; background-color: #F3F4F6; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;'>
     <div style='max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #E5E7EB;'>
@@ -1875,60 +2584,60 @@ class BambooSystemController extends Controller
             <!-- BOOKING CODE HIGHLIGHT CARD -->
             <div style='background: #FAF5EB; border: 2px dashed #D4A359; border-radius: 12px; padding: 16px; margin: 18px 0 22px; text-align: center;'>
                 <div style='font-size: 12px; color: #78350F; text-transform: uppercase; font-weight: bold; letter-spacing: 1.5px;'>{$codeLabel}</div>
-                <div style='font-size: 26px; font-weight: 800; color: #9E2A2B; letter-spacing: 3px; margin: 6px 0 4px;'>#{$resCode}</div>
-                <div style='display: inline-block; background: {$statusBadgeBg}; color: {$statusBadgeColor}; font-size: 12px; font-weight: bold; padding: 4px 12px; border-radius: 9999px;'>
+                <div style='font-size: 26px; font-weight: 800; color: #9E2A2B; letter-spacing: 3px; margin: 6px 0 6px;'>#{$resCode}</div>
+                <div style='display: inline-block; background: {$statusBadgeBg}; color: {$statusBadgeColor}; font-size: 12px; font-weight: bold; padding: 5px 14px; border-radius: 9999px;'>
                     {$statusBadge}
                 </div>
             </div>
 
             {$depositHtmlBlock}
 
-            <!-- RESERVATION DETAILS TABLE -->
+            <!-- RESERVATION DETAILS TABLE (ORDER PER A.4) -->
+            <div style='font-weight: 700; color: #132A1C; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;'>{$v['sectionDetailsTitle']}</div>
             <table style='width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 14px;'>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; width: 38%; color: #6B7280; font-weight: 600;'>{$lblGuest}</td>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$custName}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; width: 38%; color: #6B7280; font-weight: 600;'>{$v['lblCode']}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #9E2A2B;'>#{$resCode}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblPhone}</td>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>
-                        <a href='tel:{$custPhone}' style='color: #1E40AF; text-decoration: none;'>{$custPhone}</a>
-                    </td>
-                </tr>
-                <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblDate}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblDate']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534; font-size: 15px;'>{$resDate}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblTime}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblTime']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534; font-size: 15px;'>{$resTime}</td>
                 </tr>
+                {$festiveRowHtml}
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblParty}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblParty']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$partyValue}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblZone}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblZone']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$zoneLabel}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$lblNotes}</td>
-                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #374151;'>{$specialReqHtml}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblPhone']}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>
+                        <a href='tel:{$custPhone}' style='color: #1E40AF; text-decoration: none;'>{$custPhone}</a>
+                    </td>
                 </tr>
             </table>
 
             {$preOrderHtmlBlock}
 
+            {$guestRequestsHtmlBlock}
+
             <!-- IMPORTANT GUEST GUIDELINES -->
             <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
-                <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$noticeTitle}</div>
-                <div style='line-height: 1.65;'>{$notice2}</div>
+                <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$v['noticeTitle']}</div>
+                <div style='line-height: 1.65;'>{$v['notice2Html']}</div>
             </div>
 
             <!-- RESTAURANT CONTACT & SUPPORT INFORMATION -->
             <div style='background: #14251B; color: #ffffff; border-radius: 12px; padding: 20px 22px; margin-bottom: 22px; border: 1px solid rgba(212, 163, 89, 0.4);'>
                 <div style='color: #D4A359; font-weight: bold; font-size: 14px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px;'>
-                    {$contactBoxTitle}
+                    {$v['contactBoxTitle']}
                 </div>
                 <table style='width: 100%; border-collapse: collapse; font-size: 13px; color: #E5E7EB;'>
                     <tr>
@@ -1965,7 +2674,7 @@ class BambooSystemController extends Controller
                     </tr>
                 </table>
 
-                <!-- DIRECT ACTION BUTTONS (ZALO, WHATSAPP & GOOGLE MAPS) -->
+                <!-- DIRECT ACTION BUTTONS -->
                 <div style='margin-top: 18px; text-align: center;'>
                     <a href='{$zaloUrlHtml}' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 8px; margin: 4px;'>
                         {$btnZalo}
@@ -1980,7 +2689,7 @@ class BambooSystemController extends Controller
             </div>
 
             <p style='margin-bottom: 0; text-align: center; color: #6B7280; font-size: 13px;'>
-                {$closing}
+                {$v['closing']}
             </p>
         </div>
 
@@ -1989,13 +2698,13 @@ class BambooSystemController extends Controller
             <div style='font-weight: 600; color: #E5E7EB;'>{$footerBrand}</div>
             <div style='color: #94A3B8; font-size: 11px; margin-top: 4px;'>{$addressVal}</div>
             <div style='margin-top: 6px;'>
-                <a href='https://bamboorestaurant.vn' style='color: #D4A359; text-decoration: none; font-weight: 600;'>bamboorestaurant.vn</a> • 
+                <a href='https://bamboorestaurant.vn' style='color: #D4A359; text-decoration: none; font-weight: 600;'>{$footerWebsite}</a> • 
                 <a href='{$zaloUrlHtml}' style='color: #38BDF8; text-decoration: none;'>Zalo</a> • 
                 <a href='{$whatsappUrlHtml}' style='color: #34D399; text-decoration: none;'>WhatsApp</a> • 
-                <a href='{$mapsUrlHtml}' style='color: #9CA3AF; text-decoration: none;'>Google Maps</a>
+                <a href='{$mapsUrlHtml}' style='color: #9CA3AF; text-decoration: none;'>{$footerMaps}</a>
             </div>
             <div style='color: #64748B; font-size: 11px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);'>
-                {$disclaimer}
+                {$v['disclaimer']}
             </div>
         </div>
     </div>
@@ -2005,7 +2714,7 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Build clean plain-text counterpart (multipart/alternative) for all 8 languages.
+     * Build clean plain-text counterpart (multipart/alternative) matching HTML 1:1 across all 8 languages.
      */
     protected function buildCustomerReservationEmailPlainText(array $data, string $locale = 'en'): string
     {
@@ -2041,7 +2750,7 @@ class BambooSystemController extends Controller
                     . "Yêu cầu đặt bàn đã nhận — CHƯA xác nhận cho tới khi nhận cọc {$depAmtFmt}.\n"
                     . "Sự kiện: {$depEvent} ({$depAdults} người lớn × {$depUnitFmt}" . ($depKids > 0 ? ", {$depKids} trẻ em miễn cọc" : '') . ")\n\n"
                     . "MÃ ĐẶT BÀN: #{$resCode}\n"
-                    . "• Ngày: {$resDate} | Giờ: {$resTime} | Số khách: {$guests} | Khu vực: {$zoneLabel}\n"
+                    . "• Ngày: {$resDate} | Giờ: {$resTime} | Số khách: {$ctx['partyValue']} | Khu vực: {$zoneLabel}\n"
                     . "• Số tiền cọc: {$depAmtFmt}\n"
                     . "• Ngân hàng: {$bankName} | STK: {$bankAcc} | Chủ TK: {$bankHolder}\n"
                     . "• Nội dung chuyển khoản: {$memo}\n"
@@ -2056,7 +2765,7 @@ class BambooSystemController extends Controller
                 . "Your reservation request has been received — NOT confirmed until deposit of {$depAmtFmt} is received.\n"
                 . "Event: {$depEvent} ({$depAdults} adult(s) × {$depUnitFmt}" . ($depKids > 0 ? ", {$depKids} child(ren) free" : '') . ")\n\n"
                 . "BOOKING CODE: #{$resCode}\n"
-                . "• Date: {$resDate} | Time: {$resTime} | Guests: {$guests} | Area: {$zoneLabel}\n"
+                . "• Date: {$resDate} | Time: {$resTime} | Guests: {$ctx['partyValue']} | Area: {$zoneLabel}\n"
                 . "• Deposit Amount: {$depAmtFmt}\n"
                 . "• Bank: {$bankName} | Account: {$bankAcc} | Holder: {$bankHolder}\n"
                 . "• Transfer Memo: {$memo}\n"
@@ -2066,30 +2775,52 @@ class BambooSystemController extends Controller
                 . "\nContact WhatsApp/Zalo: {$cmsInfo['whatsapp']}.\n";
         }
 
+        $festiveLine = $ctx['isFestive'] ? "• {$v['lblEvening']} {$ctx['festiveEveningLabel']}\n" : '';
+
         $preOrderPlain = '';
-        if ($ctx['guestSummary'] !== '') {
-            $preOrderPlain .= "\n" . $v['lblPreOrder'] . "\n" . $ctx['guestSummary'] . "\n";
-        }
-        if ($ctx['isFestive']) {
-            $preOrderPlain .= "\n* " . $v['estNote'] . "\n";
+        if ($ctx['hasPreorderBlock']) {
+            $preOrderPlain .= "\n" . mb_strtoupper($v['lblPreOrder'], 'UTF-8') . "\n";
+            if ($ctx['guestPreorderRows'] !== [] || $ctx['guestDecorRow'] !== null) {
+                foreach ($ctx['guestPreorderRows'] as $row) {
+                    $preOrderPlain .= "- {$row['name']} × {$row['qty']}: {$row['subtotal_text']}\n";
+                }
+                if ($ctx['guestDecorRow'] !== null) {
+                    $preOrderPlain .= "- {$ctx['guestDecorRow']['name']} × {$ctx['guestDecorRow']['qty']}: {$ctx['guestDecorRow']['subtotal_text']}\n";
+                }
+                if ($ctx['guestPreorderTotal'] !== null) {
+                    $preOrderPlain .= "* {$v['totalLabel']}: {$ctx['guestPreorderTotal']}\n";
+                }
+            } else {
+                foreach ($ctx['guestRawLines'] as $line) {
+                    $preOrderPlain .= "- {$line}\n";
+                }
+            }
+            $preOrderPlain .= "{$v['estNote']}\n";
+        } elseif ($ctx['isFestive']) {
+            $preOrderPlain .= "\n{$v['estNote']}\n";
         }
 
-        return strtoupper($v['footerBrand']) . " - {$v['emailTitle']}\n\n"
+        $headerTitle = mb_strtoupper($v['footerBrand'] . ' - ' . $v['emailTitle'], 'UTF-8');
+
+        return "{$headerTitle}\n\n"
             . "{$v['greetingPlain']}\n\n"
             . "{$v['introPlain']}\n\n"
             . "--------------------------------------------------\n"
             . "{$v['codeLabel']}: #{$resCode}\n"
             . "{$v['statusBadge']}\n"
             . "--------------------------------------------------\n"
-            . "• {$v['lblGuest']} {$custName}\n"
-            . "• {$v['lblPhone']} {$custPhone}\n"
+            . mb_strtoupper($v['sectionDetailsTitle'], 'UTF-8') . "\n"
+            . "• {$v['lblCode']} #{$resCode}\n"
             . "• {$v['lblDate']} {$resDate}\n"
             . "• {$v['lblTime']} {$resTime}\n"
-            . "• {$v['lblParty']} {$v['partyValue']}\n"
+            . $festiveLine
+            . "• {$v['lblParty']} {$ctx['partyValue']}\n"
             . "• {$v['lblZone']} {$zoneLabel}\n"
-            . "• {$v['lblNotes']} " . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n"
-            . $preOrderPlain . "\n"
-            . "{$v['noticeTitle']}\n"
+            . "• {$v['lblPhone']} {$custPhone}\n"
+            . $preOrderPlain
+            . "\n" . mb_strtoupper($v['lblNotes'], 'UTF-8') . "\n"
+            . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n\n"
+            . mb_strtoupper($v['noticeTitle'], 'UTF-8') . "\n"
             . "• {$v['notice2Plain']}\n\n"
             . "{$v['contactBoxTitle']}:\n"
             . "• {$v['lblZalo']} {$cmsInfo['zalo_url']} ({$cmsInfo['zalo_display']})\n"
@@ -2097,10 +2828,10 @@ class BambooSystemController extends Controller
             . "• {$v['lblHotline']} {$cmsInfo['phone']}\n"
             . "• {$v['lblEmail']} {$cmsInfo['email']}\n"
             . "• {$v['lblAddress']} {$cmsInfo['address']}\n"
-            . "• Google Maps: {$cmsInfo['maps_url']}\n"
+            . "• {$v['btnMaps']}: {$cmsInfo['maps_url']}\n"
             . "• {$v['lblHours']} {$cmsInfo['hours']}\n\n"
             . "{$v['closing']}\n"
-            . "© 2026 Bamboo Restaurant Phu Quoc.\n"
+            . "© 2026 {$v['footerBrand']}.\n"
             . "{$v['disclaimer']}";
     }
 
@@ -2582,76 +3313,460 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Build Staff Alert HTML email template when a guest submits a reservation online.
+     * Prepare structured Vietnamese context for Staff Reservation Alert Email (Round 2).
+     * Reads structured preorder JSON if provided, otherwise falls back cleanly to parsing internal POS notes.
+     *
+     * @return array<string, mixed>
+     */
+    protected function prepareStaffReservationEmailContext(array $data): array
+    {
+        $cms = [];
+        if (isset($data['cms']) && is_array($data['cms'])) {
+            $cms = $data['cms'];
+        } else {
+            try {
+                $cms = $this->getCmsSettings();
+            } catch (\Throwable $e) {
+                $cms = [];
+            }
+        }
+
+        $resCode = (string) ($data['reservation_code'] ?? 'BB-00000');
+        $custName = (string) ($data['customer_name'] ?? 'Khách Hàng');
+        $custPhone = (string) ($data['customer_phone'] ?? '');
+        $custEmail = (string) ($data['customer_email'] ?? '');
+        $rawDate = (string) ($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = substr(trim((string) ($data['reservation_time'] ?? '18:30')), 0, 5);
+        $guests = max(1, (int) ($data['guest_count'] ?? 2));
+        $rawNotes = str_replace(["\r\n", "\r"], "\n", trim((string) ($data['special_request'] ?? '')));
+
+        $preorder = $this->normalizePreorderPayload($data['preorder'] ?? null);
+
+        $adults = array_key_exists('adults', $data) && $data['adults'] !== null
+            ? max(1, (int) $data['adults'])
+            : ($preorder['adults'] ?? null);
+        $kids = array_key_exists('kids', $data) && $data['kids'] !== null
+            ? max(0, (int) $data['kids'])
+            : ($preorder['kids'] ?? 0);
+
+        if ($adults === null && preg_match('/NL\s*:\s*(\d+)/ui', $rawNotes, $mAdults)) {
+            $adults = max(1, (int) $mAdults[1]);
+        }
+        if ($kids === 0 && preg_match('/TE(?:\s*\([^)]*\))?\s*:\s*(\d+)/ui', $rawNotes, $mKids)) {
+            $kids = max(0, (int) $mKids[1]);
+        }
+
+        $rawZone = strtolower(trim((string) ($data['preferred_zone'] ?? '')));
+        if ($rawZone === '') {
+            $rawZoneLbl = mb_strtolower((string) ($data['preferred_zone_label'] ?? ''), 'UTF-8');
+            $rawZone = (str_contains($rawZoneLbl, 'indoor') || str_contains($rawZoneLbl, 'nhà') || str_contains($rawZoneLbl, 'зал') || str_contains($rawZoneLbl, 'salle') || str_contains($rawZoneLbl, '실내'))
+                ? 'indoor'
+                : 'beach';
+        }
+        $zoneShort = ($rawZone === 'indoor') ? 'Trong nhà' : 'Bãi cát';
+        $zoneFullVi = ($rawZone === 'indoor')
+            ? 'Khu Nhà Tre & Đèn Lồng (Bàn 01 – 10)'
+            : 'Khu Bãi Cát Ngoài Trời (Bàn 11 – 30)';
+
+        $locale = strtolower(trim((string) ($data['locale'] ?? '')));
+        if ($locale === '' && preg_match('/Ngôn ngữ(?:\s+khách)?\s*:\s*([a-z]{2})/ui', $rawNotes, $mLoc)) {
+            $locale = strtolower($mLoc[1]);
+        }
+        if ($locale === '') {
+            $locale = 'en';
+        }
+        $languageNamesVi = [
+            'vi' => 'Tiếng Việt',
+            'en' => 'Tiếng Anh',
+            'ru' => 'Tiếng Nga',
+            'ko' => 'Tiếng Hàn',
+            'ja' => 'Tiếng Nhật',
+            'fr' => 'Tiếng Pháp',
+            'de' => 'Tiếng Đức',
+            'zh' => 'Tiếng Trung',
+        ];
+        $languageNameVi = $languageNamesVi[$locale] ?? ('Tiếng ' . strtoupper($locale));
+
+        $shortDayMonthVi = $rawDate;
+        $fullDateVi = $this->formatReservationDateByLocale($rawDate, 'vi', false);
+        try {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($rawDate))) {
+                $c = \Carbon\Carbon::createFromFormat('Y-m-d', trim($rawDate), 'Asia/Ho_Chi_Minh');
+                $shortDayMap = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+                $shortDayMonthVi = ($shortDayMap[(int) $c->dayOfWeek] ?? '') . ' ' . $c->format('d/m');
+            }
+        } catch (\Throwable $e) {
+            // Keep rawDate fallback
+        }
+
+        $isFestive = $this->isFestiveReservationEmail($data, $cms);
+        $festiveEveningVi = $isFestive
+            ? $this->resolveFestiveEveningLabel($rawDate, $preorder['evening'] ?? null, 'vi')
+            : '';
+
+        // Parse pre-order items + decor for staff in Vietnamese (structured preorder first, else legacy note fallback)
+        $staffItems = [];
+        $hasDecor = false;
+        $decorPrice = 490000;
+        $hasMarketPrice = false;
+        $estimatedTotal = 0;
+
+        if ($preorder !== null) {
+            foreach ($preorder['items'] as $item) {
+                $qty = max(1, (int) ($item['qty'] ?? 1));
+                $unitPrice = $item['unit_price'] ?? null;
+                $isMarket = ($unitPrice === null || $unitPrice <= 0);
+                if ($isMarket) {
+                    $hasMarketPrice = true;
+                } else {
+                    $estimatedTotal += ($unitPrice * $qty);
+                }
+                $staffItems[] = [
+                    'name_vi' => (string) ($item['name_vi'] ?: ($item['name'] ?? 'Món đặt trước')),
+                    'qty' => $qty,
+                    'unit_price_text' => $isMarket ? 'Thời giá' : EventDepositService::formatVnd($unitPrice),
+                    'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : EventDepositService::formatVnd($unitPrice * $qty),
+                    'is_market_price' => $isMarket,
+                ];
+            }
+            if (!empty($preorder['decor']['enabled'])) {
+                $hasDecor = true;
+                $decorPrice = max(0, (int) ($preorder['decor']['price'] ?? 490000));
+                $estimatedTotal += $decorPrice;
+            }
+            if (($preorder['total'] ?? 0) > 0) {
+                $estimatedTotal = (int) $preorder['total'];
+            }
+        } elseif ($rawNotes !== '') {
+            // Legacy fallback: parse Vietnamese internal note lines (Món:, Set:, Trang trí...)
+            $noteLines = preg_split("/\n/", $rawNotes) ?: [];
+            foreach ($noteLines as $line) {
+                $t = trim($line);
+                if ($t === '') {
+                    continue;
+                }
+                if (preg_match('/^(?:Món(?:\s+đặt trước)?|Set)\s*:\s*(.+)$/ui', $t, $mm)) {
+                    $body = trim($mm[1]);
+                    if (mb_strtolower($body, 'UTF-8') === 'chưa chọn' || $body === '') {
+                        continue;
+                    }
+                    foreach (preg_split('/\s*[;|]\s*/u', $body) ?: [] as $part) {
+                        $part = trim($part);
+                        if ($part === '') {
+                            continue;
+                        }
+                        if (preg_match('/trang trí/ui', $part)) {
+                            $hasDecor = true;
+                            if (preg_match('/(\d[\d\.,]*)\s*[đ₫]/u', $part, $dm)) {
+                                $dVal = (int) preg_replace('/[^0-9]/', '', $dm[1]);
+                                if ($dVal > 0) {
+                                    $decorPrice = $dVal;
+                                }
+                            }
+                            $estimatedTotal += $decorPrice;
+                            continue;
+                        }
+                        $qty = 1;
+                        $itemName = $part;
+                        $unitPrice = null;
+                        if (preg_match('/^(.+?)\s*[×xX]\s*(\d+)(?:\s*[—–\-]\s*(.+))?$/u', $part, $im)) {
+                            $itemName = trim($im[1]);
+                            $qty = max(1, (int) $im[2]);
+                            $priceSeg = trim((string) ($im[3] ?? ''));
+                            if ($priceSeg !== '' && !preg_match('/thời giá/ui', $priceSeg)) {
+                                $pNum = (int) preg_replace('/[^0-9]/', '', $priceSeg);
+                                if ($pNum > 0) {
+                                    $unitPrice = $pNum;
+                                }
+                            }
+                        }
+                        $isMarket = (bool) preg_match('/thời giá/ui', $part);
+                        if ($isMarket) {
+                            $hasMarketPrice = true;
+                        } elseif ($unitPrice !== null) {
+                            $estimatedTotal += ($unitPrice * $qty);
+                        }
+                        $staffItems[] = [
+                            'name_vi' => $itemName,
+                            'qty' => $qty,
+                            'unit_price_text' => $isMarket ? 'Thời giá' : ($unitPrice !== null ? EventDepositService::formatVnd($unitPrice) : 'Theo thực đơn'),
+                            'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : ($unitPrice !== null ? EventDepositService::formatVnd($unitPrice * $qty) : '—'),
+                            'is_market_price' => $isMarket,
+                        ];
+                    }
+                } elseif (preg_match('/trang trí bàn|trang trí lãng mạn/ui', $t)) {
+                    $hasDecor = true;
+                    if (preg_match('/(\d[\d\.,]*)\s*[đ₫]/u', $t, $dm)) {
+                        $dVal = (int) preg_replace('/[^0-9]/', '', $dm[1]);
+                        if ($dVal > 0) {
+                            $decorPrice = $dVal;
+                        }
+                    }
+                    $estimatedTotal += $decorPrice;
+                }
+            }
+        }
+
+        // Guest verbatim note (strip system lines so customer's words stand out clearly in framed box)
+        $guestNote = $this->extractGuestSpecialRequest($rawNotes, false);
+        if ($guestNote === '' && $preorder !== null && !empty($preorder['guest_note'])) {
+            $guestNote = (string) $preorder['guest_note'];
+        }
+        // If legacy note had only "Set: ..." / "Món: ..." besides the 4 stripped lines, strip those from guestNote too
+        if ($guestNote !== '') {
+            $filtered = [];
+            foreach (preg_split("/\n/", $guestNote) ?: [] as $ln) {
+                $t = trim($ln);
+                if ($t === '' || preg_match('/^(?:Món(?:\s+đặt trước)?|Set|Trang trí(?:\s+bàn)?|Tạm tính|Tổng tạm tính)\s*:/ui', $t)) {
+                    continue;
+                }
+                $filtered[] = $t;
+            }
+            $guestNote = implode("\n", $filtered);
+        }
+
+        $hasAllergy = (bool) preg_match(
+            '/dị ứng|di ung|allerg|аллерг|알레르기|アレルギー|过敏|過敏|peanut|shellfish|lactose|gluten|anaphylax/ui',
+            $guestNote . "\n" . $rawNotes
+        );
+        $needsChildChair = (bool) preg_match(
+            '/ghế trẻ em|ghế em bé|ghế bé|high\s*chair|baby\s*chair|child\s*seat|детск\w*\s+стул|아기\s*의자|ベビーチェア|儿童椅/ui',
+            $guestNote . "\n" . $rawNotes
+        );
+
+        $prepItems = [];
+        if ($hasDecor) {
+            $prepItems[] = 'Trang trí bàn lãng mạn (chuẩn bị nến, khăn trải bàn, hoa hồng)';
+        }
+        if ($needsChildChair) {
+            $prepItems[] = 'Ghế trẻ em';
+        }
+        if ($hasMarketPrice) {
+            $prepItems[] = 'Báo giá món thời giá cho khách khi gọi xác nhận';
+        }
+
+        $partyDetailVi = $this->formatGuestCountByLocale($guests, $adults, $kids, 'vi', $adults !== null || $kids > 0);
+
+        $digitsOnly = preg_replace('/[^0-9]/', '', $custPhone) ?: '';
+        $waDigits = str_starts_with($digitsOnly, '0') ? ('84' . substr($digitsOnly, 1)) : $digitsOnly;
+        $zaloDigits = (str_starts_with($digitsOnly, '84') && strlen($digitsOnly) === 11) ? ('0' . substr($digitsOnly, 2)) : $digitsOnly;
+
+        return [
+            'resCode' => $resCode,
+            'custName' => $custName,
+            'custPhone' => $custPhone,
+            'custEmail' => $custEmail,
+            'rawDate' => $rawDate,
+            'fullDateVi' => $fullDateVi,
+            'shortDayMonthVi' => $shortDayMonthVi,
+            'resTime' => $resTime,
+            'guests' => $guests,
+            'partyDetailVi' => $partyDetailVi,
+            'zoneShort' => $zoneShort,
+            'zoneFullVi' => $zoneFullVi,
+            'locale' => $locale,
+            'languageNameVi' => $languageNameVi,
+            'isFestive' => $isFestive,
+            'festiveEveningVi' => $festiveEveningVi,
+            'staffItems' => $staffItems,
+            'hasPreorderItems' => ($staffItems !== []),
+            'hasDecor' => $hasDecor,
+            'decorPrice' => $decorPrice,
+            'hasMarketPrice' => $hasMarketPrice,
+            'estimatedTotal' => $estimatedTotal,
+            'guestNote' => $guestNote,
+            'hasAllergy' => $hasAllergy,
+            'needsChildChair' => $needsChildChair,
+            'prepItems' => $prepItems,
+            'waDigits' => $waDigits,
+            'zaloDigits' => $zaloDigits,
+        ];
+    }
+
+    /**
+     * Build Staff Alert HTML email template in clear operational Vietnamese (Round 2).
      */
     protected function buildStaffReservationEmailHtml(array $data): string
     {
-        $resCode = htmlspecialchars($data['reservation_code'] ?? 'BB-00000');
-        $custName = htmlspecialchars($data['customer_name'] ?? 'Khách Hàng');
-        $custPhone = htmlspecialchars($data['customer_phone'] ?? '');
-        $custEmail = htmlspecialchars($data['customer_email'] ?? '');
-        $resDate = htmlspecialchars($data['reservation_date'] ?? date('Y-m-d'));
-        $resTime = htmlspecialchars($data['reservation_time'] ?? '18:30');
-        $guests = (int) ($data['guest_count'] ?? 2);
-        $zoneLabel = htmlspecialchars($data['preferred_zone_label'] ?? 'Khu Bãi Cát');
-        $specialReq = htmlspecialchars($data['special_request'] ?? '');
-        $manageUrl = url('/admin/bamboo-cms?tab=reservations');
+        $ctx = $this->prepareStaffReservationEmailContext($data);
+
+        $resCode = htmlspecialchars($ctx['resCode'], ENT_QUOTES, 'UTF-8');
+        $custName = htmlspecialchars($ctx['custName'], ENT_QUOTES, 'UTF-8');
+        $custPhone = htmlspecialchars($ctx['custPhone'], ENT_QUOTES, 'UTF-8');
+        $custEmail = htmlspecialchars($ctx['custEmail'], ENT_QUOTES, 'UTF-8');
+        $resDate = htmlspecialchars($ctx['fullDateVi'], ENT_QUOTES, 'UTF-8');
+        $resTime = htmlspecialchars($ctx['resTime'], ENT_QUOTES, 'UTF-8');
+        $partyDetail = htmlspecialchars($ctx['partyDetailVi'], ENT_QUOTES, 'UTF-8');
+        $zoneLabel = htmlspecialchars($ctx['zoneFullVi'], ENT_QUOTES, 'UTF-8');
+        $langName = htmlspecialchars($ctx['languageNameVi'], ENT_QUOTES, 'UTF-8');
+        $manageUrl = htmlspecialchars(url('/admin/bamboo-cms?tab=reservations'), ENT_QUOTES, 'UTF-8');
         $createdAtStr = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y');
 
-        $emailStatusNote = !empty($custEmail)
-            ? "<span style='color: #166534; font-weight: bold;'>{$custEmail} (Đã gửi xác nhận đặt bàn tự động)</span>"
-            : "<span style='color: #9CA3AF; font-style: italic;'>Khách không để lại email</span>";
+        $emailStatusNote = $custEmail !== ''
+            ? "<span style='color: #166534; font-weight: bold;'>{$custEmail} (Đã gửi email tiếp nhận tự động)</span>"
+            : "<span style='color: #6B7280; font-style: italic;'>Khách không để lại email</span>";
 
         $staffDepositRow = '';
         if (!empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0) {
             $depAmtFmt = EventDepositService::formatVnd((float) $data['deposit_amount']);
             $depUnitFmt = EventDepositService::formatVnd((float) ($data['deposit_unit_amount'] ?? 0));
-            $depAdults = (int) ($data['adults'] ?? $guests);
+            $depAdults = (int) ($data['adults'] ?? $ctx['guests']);
             $depKids = (int) ($data['kids'] ?? 0);
-            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Sự kiện'));
+            $depEvent = htmlspecialchars((string) ($data['deposit_reason'] ?? 'Sự kiện'), ENT_QUOTES, 'UTF-8');
             $kidsTxt = $depKids > 0 ? " + {$depKids} trẻ em miễn" : '';
             $staffDepositRow = "
                 <tr>
-                    <td style='padding: 9px 12px; border: 1px solid #F59E0B; background: #FEF3C7; font-weight: bold; color: #92400E;'>💰 Trạng thái cọc:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #F59E0B; background: #FEF3C7; font-weight: bold; color: #92400E;'>Trạng thái cọc:</td>
                     <td style='padding: 9px 12px; border: 1px solid #F59E0B; background: #FFFBEB; font-weight: bold; color: #B45309;'>
                         Chờ cọc: {$depAmtFmt} ({$depAdults} NL × {$depUnitFmt}{$kidsTxt})<br>
-                        <span style='color: #1E40AF; font-size: 13px;'>🎉 Sự kiện: {$depEvent}</span>
+                        <span style='color: #1E40AF; font-size: 13px;'>Sự kiện: {$depEvent}</span>
                     </td>
                 </tr>";
         }
+
+        $festiveRow = $ctx['isFestive']
+            ? "<tr>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Tối lễ hội:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #92400E;'>" . htmlspecialchars($ctx['festiveEveningVi'], ENT_QUOTES, 'UTF-8') . "</td>
+                </tr>"
+            : '';
+
+        // Preorder table (B.4)
+        $preorderSectionHtml = '';
+        if ($ctx['hasPreorderItems'] || $ctx['hasDecor']) {
+            $rowsHtml = '';
+            foreach ($ctx['staffItems'] as $item) {
+                $iName = htmlspecialchars((string) $item['name_vi'], ENT_QUOTES, 'UTF-8');
+                $iQty = (int) $item['qty'];
+                $iUnit = htmlspecialchars((string) $item['unit_price_text'], ENT_QUOTES, 'UTF-8');
+                $iSub = htmlspecialchars((string) $item['subtotal_text'], ENT_QUOTES, 'UTF-8');
+                $subCellStyle = !empty($item['is_market_price'])
+                    ? "color: #B91C1C; font-weight: bold;"
+                    : "color: #111827; font-weight: bold;";
+                $rowsHtml .= "
+                    <tr>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; color: #111827;'>{$iName}</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: center;'>{$iQty}</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; color: #4B5563;'>{$iUnit}</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; {$subCellStyle}'>{$iSub}</td>
+                    </tr>";
+            }
+            if ($ctx['hasDecor']) {
+                $dFmt = EventDepositService::formatVnd((float) $ctx['decorPrice']);
+                $rowsHtml .= "
+                    <tr>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; color: #111827;'>Trang trí bàn lãng mạn (nến, khăn, hoa hồng)</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: center;'>1</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; color: #4B5563;'>{$dFmt}</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; color: #111827; font-weight: bold;'>{$dFmt}</td>
+                    </tr>";
+            }
+
+            $totalDisplay = $ctx['estimatedTotal'] > 0
+                ? EventDepositService::formatVnd((float) $ctx['estimatedTotal']) . ($ctx['hasMarketPrice'] ? ' (+ món thời giá)' : '')
+                : ($ctx['hasMarketPrice'] ? 'Chờ báo giá món thời giá' : '0đ');
+
+            $preorderSectionHtml = "
+            <div style='margin-bottom: 18px;'>
+                <div style='font-weight: bold; font-size: 14px; color: #78350F; text-transform: uppercase; margin-bottom: 8px;'>Món đặt trước & Dịch vụ kèm</div>
+                <table style='width: 100%; border-collapse: collapse; font-size: 13.5px; background: #ffffff;'>
+                    <thead>
+                        <tr style='background: #FAF3E8; color: #78350F;'>
+                            <th style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: left;'>Món (Tên tiếng Việt)</th>
+                            <th style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: center; width: 46px;'>SL</th>
+                            <th style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; width: 105px;'>Đơn giá</th>
+                            <th style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; width: 140px;'>Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {$rowsHtml}
+                        <tr style='background: #FEF3C7;'>
+                            <td colspan='3' style='padding: 9px 10px; border: 1px solid #E5DEC9; font-weight: bold; color: #78350F;'>Tổng tạm tính</td>
+                            <td style='padding: 9px 10px; border: 1px solid #E5DEC9; text-align: right; font-weight: 800; color: #9E2A2B; font-size: 15px;'>" . htmlspecialchars($totalDisplay, ENT_QUOTES, 'UTF-8') . "</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>";
+        }
+
+        // Guest request box + Red Allergy alert (B.5)
+        $guestNoteHtml = $ctx['guestNote'] !== ''
+            ? nl2br(htmlspecialchars($ctx['guestNote'], ENT_QUOTES, 'UTF-8'))
+            : "<span style='color: #6B7280; font-style: italic;'>Không có ghi chú thêm</span>";
+        $allergyBadge = $ctx['hasAllergy']
+            ? "<span style='display: inline-block; background: #DC2626; color: #ffffff; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 9999px; margin-left: 8px;'>⚠ DỊ ỨNG</span>"
+            : '';
+        $noteBoxBorder = $ctx['hasAllergy'] ? '#DC2626' : '#D97706';
+        $noteBoxBg = $ctx['hasAllergy'] ? '#FEF2F2' : '#FFFBEB';
+        $noteBoxTitleColor = $ctx['hasAllergy'] ? '#991B1B' : '#92400E';
+
+        $guestRequestBoxHtml = "
+            <div style='background: {$noteBoxBg}; border: 2px solid {$noteBoxBorder}; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;'>
+                <div style='font-weight: 800; font-size: 14px; color: {$noteBoxTitleColor}; margin-bottom: 6px;'>
+                    YÊU CẦU CỦA KHÁCH{$allergyBadge}
+                </div>
+                <div style='font-size: 14px; line-height: 1.6; color: #111827;'>{$guestNoteHtml}</div>
+            </div>";
+
+        // Auto-generated preparation checklist (B.6)
+        $prepHtml = '';
+        if ($ctx['prepItems'] !== []) {
+            $li = '';
+            foreach ($ctx['prepItems'] as $pItem) {
+                $li .= "<li style='margin: 4px 0;'>" . htmlspecialchars($pItem, ENT_QUOTES, 'UTF-8') . '</li>';
+            }
+            $prepHtml = "
+            <div style='background: #F0FDF4; border: 1px solid #86EFAC; border-left: 4px solid #16A34A; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;'>
+                <div style='font-weight: 800; font-size: 13.5px; color: #166534; text-transform: uppercase; margin-bottom: 6px;'>Việc cần chuẩn bị</div>
+                <ul style='margin: 0; padding-left: 18px; color: #14532D; font-size: 13.5px; font-weight: 600;'>{$li}</ul>
+            </div>";
+        }
+
+        $waHref = $ctx['waDigits'] !== '' ? 'https://wa.me/' . htmlspecialchars($ctx['waDigits'], ENT_QUOTES, 'UTF-8') : '#';
+        $zaloHref = $ctx['zaloDigits'] !== '' ? 'https://zalo.me/' . htmlspecialchars($ctx['zaloDigits'], ENT_QUOTES, 'UTF-8') : '#';
 
         return "
 <!DOCTYPE html>
 <html lang='vi'>
 <head>
     <meta charset='utf-8'>
-    <title>Thông Báo Đặt Bàn Mới - Bamboo Restaurant</title>
+    <title>Thông Báo Đặt Bàn Mới #{$resCode} - Bamboo Restaurant</title>
 </head>
-<body style='margin: 0; padding: 20px 10px; background-color: #F8F9FA; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;'>
-    <div style='max-width: 620px; margin: 0 auto; border: 2px solid #D4A359; border-radius: 14px; overflow: hidden; background: #FFFDF9; box-shadow: 0 4px 15px rgba(0,0,0,0.06);'>
+<body style='margin: 0; padding: 20px 10px; background-color: #F8F9FA; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Arial, sans-serif;'>
+    <div style='max-width: 640px; margin: 0 auto; border: 2px solid #D4A359; border-radius: 14px; overflow: hidden; background: #FFFDF9; box-shadow: 0 4px 15px rgba(0,0,0,0.06);'>
         
-        <div style='background: #1A1614; color: #D4A359; padding: 20px 24px; border-bottom: 3px solid #D4A359;'>
+        <div style='background: #1A1614; color: #D4A359; padding: 18px 24px; border-bottom: 3px solid #D4A359;'>
             <table width='100%' cellspacing='0' cellpadding='0'>
                 <tr>
                     <td style='vertical-align: middle;'>
-                        <h2 style='margin: 0; font-size: 19px; color: #ffffff;'>🏮 THÔNG BÁO KHÁCH ĐẶT BÀN GIỮ CHỖ MỚI</h2>
-                        <div style='color: #D4A359; font-size: 13px; margin-top: 4px;'>Bamboo Restaurant • Dinh Bà, Ông Lang, Phú Quốc</div>
+                        <h2 style='margin: 0; font-size: 18px; color: #ffffff;'>PHIẾU ĐẶT BÀN MỚI #{$resCode}</h2>
+                        <div style='color: #D4A359; font-size: 13px; margin-top: 4px;'>Bamboo Restaurant Phú Quốc • Hệ thống Lễ tân & Bếp</div>
                     </td>
-                    <td align='right' style='width: 80px;'>
-                        <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo' width='60' style='background: #ffffff; padding: 4px; border-radius: 8px;'>
+                    <td align='right' style='width: 72px;'>
+                        <img src='https://bamboorestaurant.vn/images/bamboo/bamboo-logo.png' alt='Bamboo' width='56' style='background: #ffffff; padding: 4px; border-radius: 8px;'>
                     </td>
                 </tr>
             </table>
         </div>
 
-        <div style='padding: 22px 24px; color: #241E1B; font-size: 14px;'>
-            <p style='margin-top: 0; font-size: 15px;'>
-                Hệ thống vừa nhận được một yêu cầu <strong>Đặt bàn giữ chỗ trước</strong> từ website:
-            </p>
+        <div style='padding: 20px 24px; color: #241E1B; font-size: 14px;'>
+            <!-- TOP ACTION CALLOUT (B.2) -->
+            <div style='background: #EFF6FF; border: 2px solid #2563EB; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;'>
+                <div style='font-weight: 800; color: #1E3A8A; font-size: 14px; margin-bottom: 10px;'>
+                    Gọi/nhắn khách xác nhận trong 2 giờ (9:00–21:00) – khách dùng ngôn ngữ: <span style='color: #B91C1C;'>{$langName}</span>
+                </div>
+                <div>
+                    <a href='{$waHref}' style='display: inline-block; background: #16A34A; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>WhatsApp ({$custPhone})</a>
+                    <a href='{$zaloHref}' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>Zalo ({$custPhone})</a>
+                    <a href='tel:{$custPhone}' style='display: inline-block; background: #B91C1C; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>Gọi ngay ({$custPhone})</a>
+                    <a href='{$manageUrl}' style='display: inline-block; background: #1F2937; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 0;'>Mở phiếu trong Admin</a>
+                </div>
+            </div>
 
-            <table style='width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px;'>
+            <!-- INFO TABLE (B.3) -->
+            <table style='width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;'>
                 <tr>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold; width: 38%;'>Mã phiếu giữ bàn:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold; width: 34%;'>Mã đặt bàn:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #9E2A2B; font-size: 16px;'>#{$resCode}</td>
                 </tr>
                 <tr>
@@ -2662,7 +3777,6 @@ class BambooSystemController extends Controller
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số điện thoại:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>
                         <a href='tel:{$custPhone}' style='color: #9E2A2B; font-weight: bold; text-decoration: none;'>{$custPhone}</a>
-                        <a href='https://wa.me/" . preg_replace('/[^0-9]/', '', $custPhone) . "' style='margin-left: 8px; color: #16A34A; text-decoration: none; font-size: 12px; font-weight: bold;'>(Mở WhatsApp)</a>
                     </td>
                 </tr>
                 <tr>
@@ -2670,37 +3784,38 @@ class BambooSystemController extends Controller
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>{$emailStatusNote}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Thời gian khách đến:</td>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #166534; font-size: 15px;'>{$resTime} — Ngày {$resDate}</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Ngày & giờ đến:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #166534; font-size: 15px;'>{$resTime} — {$resDate}</td>
                 </tr>
+                {$festiveRow}
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số lượng khách:</td>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'><strong>{$guests} người</strong></td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'><strong>{$partyDetail}</strong></td>
                 </tr>
                 {$staffDepositRow}
                 <tr>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Khu vực muốn ngồi:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Khu vực bàn:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold;'>{$zoneLabel}</td>
                 </tr>
                 <tr>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Ghi chú đặc biệt:</td>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>" . ($specialReq ?: '—') . "</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Ngôn ngữ khách:</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #1E40AF;'>{$langName}</td>
                 </tr>
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Thời điểm gửi phiếu:</td>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; color: #666;'>{$createdAtStr}</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; color: #6B7280;'>{$createdAtStr}</td>
                 </tr>
             </table>
 
-            <div style='margin-top: 22px; text-align: center;'>
-                <a href='{$manageUrl}' style='display: inline-block; background: #9E2A2B; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 26px; border-radius: 8px; font-size: 14px;'>
-                    📋 Mở Quản Lý Đặt Bàn & Xếp Bàn Ngay
-                </a>
-            </div>
+            {$preorderSectionHtml}
+
+            {$guestRequestBoxHtml}
+
+            {$prepHtml}
         </div>
 
         <div style='background: #FAF3E8; color: #78350F; text-align: center; padding: 12px; font-size: 12px; border-top: 1px solid #E5DEC9;'>
-            Bamboo Restaurant • Hotline / WhatsApp: +84 989 259 626 • Email: bamboorestaurant.vn@gmail.com
+            Bamboo Restaurant Phú Quốc • Hotline / WhatsApp: +84 989 259 626 • Email: bamboorestaurant.vn@gmail.com
         </div>
     </div>
 </body>
@@ -3122,6 +4237,11 @@ class BambooSystemController extends Controller
                 if (!Schema::hasColumn('bamboo_reservations', 'locale')) {
                     Schema::table('bamboo_reservations', function ($table) {
                         $table->string('locale', 10)->default('en')->after('notes');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'preorder_json')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->longText('preorder_json')->nullable()->after('notes');
                     });
                 }
                 if (!Schema::hasColumn('bamboo_reservations', 'thank_you_sent_at')) {
@@ -4233,6 +5353,13 @@ class BambooSystemController extends Controller
             $targetEmail = trim((string) ($cms['reservation_notify_email'] ?? 'bamboorestaurant.vn@gmail.com')) ?: 'bamboorestaurant.vn@gmail.com';
             $zoneLabel = ($r->preferred_zone ?? 'beach') === 'beach' ? 'Khu Bãi Cát (Beachside)' : 'Khu Trong Nhà (Indoor)';
 
+            $decodedPreorder = null;
+            if (!empty($r->preorder_json) && is_string($r->preorder_json)) {
+                $decoded = json_decode($r->preorder_json, true);
+                if (is_array($decoded)) {
+                    $decodedPreorder = $this->normalizePreorderPayload($decoded);
+                }
+            }
             $resData = [
                 'reservation_code' => $r->reservation_code,
                 'customer_name' => $r->customer_name,
@@ -4243,8 +5370,10 @@ class BambooSystemController extends Controller
                 'guest_count' => $r->guest_count,
                 'adults' => $r->adults ?? $r->guest_count,
                 'kids' => $r->kids ?? 0,
+                'preferred_zone' => $r->preferred_zone ?? 'beach',
                 'preferred_zone_label' => $zoneLabel,
                 'special_request' => $r->notes ?? '',
+                'preorder' => $decodedPreorder,
                 'locale' => $r->locale ?? 'en',
             ];
 
