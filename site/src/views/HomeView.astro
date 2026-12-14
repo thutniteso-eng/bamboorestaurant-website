@@ -2,7 +2,6 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import DishDetailDialog from '@/components/DishDetailDialog.astro';
 import Reviews from '@/components/Reviews.astro';
-import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
 import FestiveHeroCard from '@/components/FestiveHeroCard.astro';
 import FestiveHomeSection from '@/components/FestiveHomeSection.astro';
 import { Image, getImage } from 'astro:assets';
@@ -469,7 +468,6 @@ const heroDeskWebp = await getImage({ src: heroDesktopImg, widths: [1024, 1440, 
       <h2 class="section-title">{t('home.bookTitle')}</h2>
       <p class="book-desc">
         {t('home.bookLead')}
-        <FestiveDepositNote lang={currentLocale} block={true} />
       </p>
       <form class="book-strip" action={getLocalizedPath('/book/', currentLocale)} method="get">
         <label class="strip-field">

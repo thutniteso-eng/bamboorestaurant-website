@@ -7,10 +7,10 @@ import {
   isFestiveDate
 } from '../src/lib/festive-date.mjs';
 import {
+  FESTIVE_DECOR_PRICE_VND,
   FESTIVE_BOOKING_SLOTS,
-  calculateFestiveEstimates,
+  calculateFestivePreorderTotals,
   buildFestivePosNote,
-  buildBookPageFestiveNote,
   isVietnamAfterHours,
   formatVndByLocale
 } from '../src/lib/festive-booking.mjs';
@@ -18,203 +18,167 @@ import {
 const LOCALES = ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh'];
 
 test('Festive date period boundaries (Asia/Ho_Chi_Minh UTC+7)', () => {
-  // Now -> 25/12/2026 23:59:59 +07:00 => p1
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2026-12-10T10:00')), 'p1');
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2026-12-25T23:59:59')), 'p1');
 
-  // 26/12/2026 00:00:00 -> 01/01/2027 23:59:59 +07:00 => p2
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2026-12-26T00:00:00')), 'p2');
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2026-12-27T10:00')), 'p2');
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2027-01-01T23:59:59')), 'p2');
 
-  // From 02/01/2027 00:00:00 +07:00 => p3
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2027-01-02T00:00:00')), 'p3');
   assert.equal(getFestivePeriod(parseVietnamTimestamp('2027-01-02T10:00')), 'p3');
 
-  // Explicit UTC & timezone offset boundary checks (A2)
   assert.equal(getFestivePeriod(Date.parse('2026-12-25T23:59:59+07:00')), 'p1');
   assert.equal(getFestivePeriod(Date.parse('2026-12-26T00:00:00+07:00')), 'p2');
   assert.equal(getFestivePeriod(Date.parse('2027-01-01T23:59:59+07:00')), 'p2');
   assert.equal(getFestivePeriod(Date.parse('2027-01-02T00:00:00+07:00')), 'p3');
   assert.equal(getFestivePeriod(Date.parse('2026-12-25T17:00:00Z')), 'p2');
 
-  // Booking form blocked dates
   for (const d of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
     assert.equal(isFestiveDate(d), true, `${d} must be flagged as festive`);
   }
   assert.equal(isFestiveDate('2026-12-26'), false, '2026-12-26 must remain normal');
 });
 
-test('Festive i18n integrity: set names in English, prices/times/dates exact, no caught-fish claims', () => {
+test('AG-029 i18n integrity: no set-menu/deposit copy in festive namespace, verbatim §6 & §9 strings, 8 locales synced', () => {
   const i18nDir = new URL('../src/i18n/', import.meta.url);
   const en = JSON.parse(fs.readFileSync(new URL('en.json', i18nDir), 'utf8')).festive;
-
-  assert.equal(
-    en.bar1,
-    '🎄 Christmas 24–25 Dec & 🥂 New Year 31 Dec–1 Jan by the sea · Set menus from 550,000₫ · Book now →'
-  );
-  assert.equal(
-    en.bar2,
-    '🥂 New Year by the sea · 31 Dec & 1 Jan · Set menus from 550,000₫ · Book now →'
-  );
-  assert.equal(en.homeCardTitle1, '🎄 Christmas & New Year by the sea');
-  assert.equal(en.homeCardTitle2, '🥂 New Year by the sea');
-  assert.equal(en.homeCardDates1, '24, 25 & 31 Dec, 1 Jan · 17:00–22:00');
-  assert.equal(en.homeCardDates2, '31 Dec & 1 Jan · 17:00–22:00');
-  assert.equal(en.homeCardPrice, 'Festive set menus from 550,000₫ per guest');
-  assert.equal(en.homeCardCta, 'See the festive programme');
-  assert.equal(en.ctaChooseSets, 'Choose your set menu');
-  assert.equal(en.depositTitle, 'Deposit: 500,000₫ per adult');
-  assert.equal(en.depositL1, 'Deducted from your final bill. Kids under 12: no deposit.');
-
   const vi = JSON.parse(fs.readFileSync(new URL('vi.json', i18nDir), 'utf8')).festive;
-  assert.equal(vi.homeCardTitle1, '🎄 Giáng Sinh & Năm mới bên biển');
-  assert.equal(vi.homeCardTitle2, '🥂 Đón năm mới bên biển');
-  assert.equal(vi.homeCardDates1, '24, 25, 31/12 & 01/01 · 17:00–22:00');
-  assert.equal(vi.homeCardDates2, '31/12 & 01/01 · 17:00–22:00');
-  assert.equal(vi.homeCardPrice, 'Set menu lễ hội từ 550.000đ/khách');
-  assert.equal(vi.homeCardCta, 'Xem chương trình');
-  assert.equal(vi.ctaChooseSets, 'Chọn set & đặt bàn');
-  assert.equal(vi.depositTitle, 'Đặt cọc: 500.000đ/người lớn');
-  assert.equal(vi.depositL1, 'Trừ thẳng vào hóa đơn. Trẻ em dưới 12 tuổi không cần cọc.');
 
-  const requiredSetNames = [
-    'Ong Lang Classic',
-    'Island Seafood',
-    'Lobster Sharing',
-    'Royal Solo Lobster',
-    'Green Festive'
-  ];
+  // §6 & §9 verbatim EN checks
+  assert.equal(en.preorderLine, 'Pre-order your dinner online');
+  assert.equal(en.dishesTitle, 'Choose your dishes');
+  assert.equal(en.dishRequired, 'Please choose at least one dish to send your request.');
+  assert.equal(en.estEmpty, 'No dishes chosen yet — please choose at least one dish.');
+  assert.equal(
+    en.formMsgWeb,
+    'Festive evening (17:00–22:00): please book on our festive page, where you choose your dishes in advance.'
+  );
+  assert.equal(en.formMsgLink, 'Book & choose your dishes');
+  assert.equal(en.decorTitle, 'Romantic table décor');
+  assert.equal(en.decorPrice, '+{price} per table');
+  assert.equal(en.statusSending, 'Sending your request…');
+  assert.equal(en.waEveningUnchosen, '(not chosen yet)');
+  assert.equal(en.homeCardPrice, en.preorderLine);
 
-  const requiredDigitsPriceChecks = [
-    ['bar1', /550[.,\s]?000/],
-    ['bar2', /550[.,\s]?000/],
-    ['homeCardPrice', /550[.,\s]?000/],
+  // §6 & §9 verbatim VI checks
+  assert.equal(vi.preorderLine, 'Đặt món trước online');
+  assert.equal(vi.dishesTitle, 'Chọn món trước');
+  assert.equal(vi.dishRequired, 'Vui lòng chọn ít nhất 1 món để gửi yêu cầu.');
+  assert.equal(vi.estEmpty, 'Chưa chọn món — vui lòng chọn ít nhất 1 món.');
+  assert.equal(
+    vi.formMsgWeb,
+    'Tối lễ hội (17:00–22:00): quý khách vui lòng đặt bàn tại trang lễ hội để chọn món trước.'
+  );
+  assert.equal(vi.formMsgLink, 'Đặt bàn & chọn món');
+  assert.equal(vi.decorPrice, '+{price}/bàn');
+  assert.equal(vi.waEveningUnchosen, '(chưa chọn)');
+  assert.equal(vi.waCartNone, '- chưa chọn món');
+  assert.equal(vi.homeCardPrice, vi.preorderLine);
+
+  const requiredPatterns = [
+    ['countItems', /\{count\}/],
+    ['decorPrice', /\{price\}/],
+    ['estGuestsLine', /\{adults\}.*\{kids\}/],
+    ['barNote', /2.*9[:h]00[–\-〜]21[:h]00/],
+    ['successBody', /2.*9[:h]00[–\-〜]21[:h]00/],
+    ['successAfterHours', /9[:h]00[–\-〜]21[:h]00/],
+    ['formMsgWeb', /17[:h]00[–\-〜]22[:h]00/],
     ['homeCardDates1', /17[:h]00[–-]22[:h]00/],
     ['homeCardDates2', /17[:h]00[–-]22[:h]00/],
-    ['set3Portion', /500g/],
-    ['set3Portion', /2/],
-    ['set4Portion', /500g/],
-    ['depositTitle', /500[.,\s]?000/],
     ['optEvening24', /24/],
     ['optEvening25', /25/],
     ['optEvening31', /31/],
-    ['optEvening01', /2027/],
-    ['progSlot1', /17[:h]00\s*[–-]\s*18[:h]00.*17[:h]45[–-]17[:h]50/],
-    ['dep1', /500[.,\s]?000/],
-    ['dep2', /500[.,\s]?000/],
-    ['seoDesc', /550[.,\s]?000/],
-    ['set1Price', /690[.,\s]?000/],
-    ['set2Price', /890[.,\s]?000/],
-    ['set3Price', /1[.,\s]?350[.,\s]?000/],
-    ['set4Price', /1[.,\s]?790[.,\s]?000/],
-    ['set5Price', /550[.,\s]?000/],
-    ['depositText', /500[.,\s]?000/],
-    ['datesXmas', /17[:h]00[–-]22[:h]00/],
-    ['datesNy', /17[:h]00[–-]22[:h]00/],
-    ['card1Slot1', /17[:h]00\s*[–-]\s*18[:h]00.*17[:h]45/],
-    ['card1Slot2', /18[:h]00\s*[–-]\s*20[:h]30/],
-    ['card1Slot3', /20[:h]30\s*[–-]\s*22[:h]00/],
-    ['card2Slot1', /17[:h]00\s*[–-]\s*18[:h]00.*17[:h]50/],
-    ['card2Slot2', /18[:h]00\s*[–-]\s*20[:h]30/],
-    ['card2Slot3', /20[:h]30\s*[–-]\s*22[:h]00/],
-    ['cancelRow1FullRefund', /21/],
-    ['cancelRow1NonRefund', /22/],
-    ['cancelRow2FullRefund', /22/],
-    ['cancelRow2NonRefund', /23/],
-    ['cancelRow3FullRefund', /28/],
-    ['cancelRow3NonRefund', /29/],
-    ['cancelRow4FullRefund', /29/],
-    ['cancelRow4NonRefund', /30/],
-    ['depositL1', /12/],
-    ['lblKids', /12/],
-    ['barNote', /2.*9[:h]00[–-]21[:h]00/],
-    ['estDeposit', /500[.,\s]?000/],
-    ['successBody', /2.*9[:h]00[–-]21[:h]00/],
-    ['successAfterHours', /9[:h]00[–-]21[:h]00/],
-    ['formMsgWeb', /17[:h]00[–-]22[:h]00.*2.*9[:h]00[–-]21[:h]00.*500[.,\s]?000.*12/]
+    ['optEvening01', /2027/]
   ];
+
+  const forbiddenFestiveRegex =
+    /set menu|set 1|set 2|set 3|set 4|set 5|550[.,\s]?000|500[.,\s]?000|deposit|đặt cọc|\bcọc\b|acompte|anzahlung|предоплат|예약금|デポジット|定金|vang sủi|sparkling|welcome drink|festive cake|small.*gift|quà nhỏ|đánh bắt|live lobster|\b0?8:00\b/i;
 
   for (const lang of LOCALES) {
     const full = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, i18nDir), 'utf8'));
     const dict = full.festive;
     assert.ok(dict, `${lang}.json must contain festive namespace`);
     assert.equal(full.book.phonePlaceholder.includes('989 259 626'), false, `${lang}: phonePlaceholder must not use restaurant phone`);
-    assert.equal(dict.dep1.toLowerCase().includes('whatsapp'), false, `${lang}: dep1 must not mention WhatsApp`);
-    assert.equal(dict.dep2.toLowerCase().includes('whatsapp'), false, `${lang}: dep2 must not mention WhatsApp`);
-    assert.match(dict.dep1, /12/, `${lang}: dep1 must mention under 12`);
-    assert.match(dict.dep2, /12/, `${lang}: dep2 must mention under 12`);
 
-    const allSets = [dict.set1Title, dict.set2Title, dict.set3Title, dict.set4Title, dict.set5Title].join(' | ');
-    for (const setName of requiredSetNames) {
-      assert.ok(allSets.includes(setName), `${lang}: set name "${setName}" must remain in English`);
-    }
-
-    for (const [key, pattern] of requiredDigitsPriceChecks) {
+    for (const [key, pattern] of requiredPatterns) {
       assert.match(dict[key], pattern, `${lang}.festive.${key} failed pattern check (${pattern})`);
     }
 
-    const combinedText = Object.values(dict).join(' ').toLowerCase();
-    assert.equal(combinedText.includes('đánh bắt'), false, `${lang}: must not contain "đánh bắt"`);
-    assert.equal(combinedText.includes('live lobster'), false, `${lang}: must not contain "live lobster"`);
-    assert.equal(/\b0?8:00\b/.test(combinedText), false, `${lang}: must not contain 8:00 opening hours`);
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(forbiddenFestiveRegex.test(String(v)), false, `${lang}.festive.${k} contains forbidden string: ${v}`);
+    }
   }
 });
 
-test('AG-024 estimates, Vietnamese POS note §3, book page prefix §4, and API slot validation', () => {
-  const est = calculateFestiveEstimates(
-    [
-      { id: 'set1', qty: 1 },
-      { id: 'set3', qty: 2 }
-    ],
-    3
+test('AG-029 estimates, Market-price handling, Romantic Décor, and POS Vietnamese note §5', () => {
+  assert.equal(FESTIVE_DECOR_PRICE_VND, 490000);
+
+  // Regular dishes total (Tuna Tataki 350k x1 + Lobster 950k x2 = 2,250,000; + decor = 2,740,000)
+  const dishes = [
+    { id: 17, name_vi: 'Cá ngừ áp chảo (Tuna Tataki)', name: 'Tuna Tataki', price_vnd: 350000, qty: 1 },
+    { id: 18, name_vi: 'Tôm hùm 500g', name: 'Lobster 500g', price_vnd: 950000, qty: 2 }
+  ];
+  const noDecor = calculateFestivePreorderTotals(dishes, false);
+  assert.equal(noDecor.hasDishes, true);
+  assert.equal(noDecor.itemCount, 3);
+  assert.equal(noDecor.dishesTotalVnd, 2250000);
+  assert.equal(noDecor.decorTotalVnd, 0);
+  assert.equal(noDecor.grandTotalVnd, 2250000);
+  assert.equal(noDecor.hasMarketPrice, false);
+
+  const withDecor = calculateFestivePreorderTotals(dishes, true);
+  assert.equal(withDecor.decorTotalVnd, 490000);
+  assert.equal(withDecor.grandTotalVnd, 2740000);
+  assert.equal(formatVndByLocale(withDecor.grandTotalVnd, 'vi'), '2.740.000đ');
+
+  // Market-price dish counts as chosen dish, 0đ added to numeric total
+  const marketOnly = calculateFestivePreorderTotals(
+    [{ id: 18, name_vi: 'Tôm Hùm', price_vnd: 0, qty: 1 }],
+    false
   );
-  assert.equal(est.hasSets, true);
-  assert.equal(est.foodTotalVnd, 3390000);
-  assert.equal(est.depositTotalVnd, 1500000);
-  assert.equal(formatVndByLocale(est.foodTotalVnd, 'vi'), '3.390.000đ');
-  assert.equal(formatVndByLocale(est.depositTotalVnd, 'en'), '1,500,000₫');
+  assert.equal(marketOnly.hasDishes, true);
+  assert.equal(marketOnly.itemCount, 1);
+  assert.equal(marketOnly.dishesTotalVnd, 0);
+  assert.equal(marketOnly.grandTotalVnd, 0);
+  assert.equal(marketOnly.hasMarketPrice, true);
 
-  const noSetsEst = calculateFestiveEstimates([], 2);
-  assert.equal(noSetsEst.hasSets, false);
-  assert.equal(noSetsEst.foodTotalVnd, 0);
-  assert.equal(noSetsEst.depositTotalVnd, 1000000);
-
-  const noteWithSets = buildFestivePosNote({
+  // Exact §5 Vietnamese POS note (no CHỜ CỌC)
+  const noteFull = buildFestivePosNote({
     date: '2026-12-31',
-    adults: 3,
+    adults: 2,
     kids: 1,
-    chosenSets: [
-      { id: 'set1', enTitle: 'Set 1 – Ong Lang Classic', qty: 1 },
-      { id: 'set3', enTitle: 'Set 3 – Lobster Sharing', qty: 2 }
-    ],
+    chosenDishes: dishes,
+    decorEnabled: true,
     lang: 'ru',
     guestNote: 'Không ăn hành'
   });
   assert.equal(
-    noteWithSets,
-    '[LỄ HỘI – CHỜ CỌC] Tối Giao thừa 31/12\n' +
-      'NL: 3 · TE (<12t): 1 · Cọc: 1.500.000đ\n' +
-      'Set: Set 1 – Ong Lang Classic × 1; Set 3 – Lobster Sharing × 2\n' +
+    noteFull,
+    '[LỄ HỘI] Tối Giao thừa 31/12\n' +
+      'NL: 2 · TE: 1\n' +
+      'Món đặt trước: Cá ngừ áp chảo (Tuna Tataki) × 1; Tôm hùm 500g × 2\n' +
+      'Trang trí bàn lãng mạn: CÓ – 490.000đ\n' +
+      'Tạm tính: 2.740.000đ\n' +
       'Ngôn ngữ khách: ru\n' +
       'Ghi chú khách: Không ăn hành'
   );
+  assert.equal(noteFull.includes('CHỜ CỌC'), false, 'POS note must not mention CHỜ CỌC');
 
-  const noteNoSets = buildFestivePosNote({
+  // Truncation keeps dish list intact and trims guestNote only
+  const longNote = buildFestivePosNote({
     date: '2026-12-24',
     adults: 2,
     kids: 0,
-    chosenSets: [],
+    chosenDishes: dishes,
+    decorEnabled: false,
     lang: 'en',
-    guestNote: ''
+    guestNote: 'A'.repeat(1200),
+    maxLength: 260
   });
-  assert.ok(noteNoSets.includes('Set: chưa chọn'));
-  assert.ok(noteNoSets.includes('Tối Giáng Sinh 24/12'));
-
-  assert.equal(
-    buildBookPageFestiveNote('Near sea'),
-    '[LỄ HỘI – CHỜ CỌC] (chưa chọn set — đặt từ trang Đặt bàn)\nNear sea'
-  );
+  assert.ok(longNote.length <= 260);
+  assert.ok(longNote.includes('Tôm hùm 500g × 2'));
+  assert.ok(longNote.includes('Trang trí bàn lãng mạn: Không'));
 
   // Vietnam UTC+7 business hours check (9:00-21:00)
   assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T08:59:59+07:00')), true);
@@ -222,7 +186,6 @@ test('AG-024 estimates, Vietnamese POS note §3, book page prefix §4, and API s
   assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T20:59:59+07:00')), false);
   assert.equal(isVietnamAfterHours(Date.parse('2026-12-24T21:00:00+07:00')), true);
 
-  // API only accepts 30-min intervals 17:00-21:00 (no 17:15 / 17:45)
   assert.deepEqual(FESTIVE_BOOKING_SLOTS, [
     '17:00',
     '17:30',
@@ -236,43 +199,35 @@ test('AG-024 estimates, Vietnamese POS note §3, book page prefix §4, and API s
   ]);
 });
 
-test('AG-026a & AG-026: festive booking buttons never disabled, PDFs <= 1.5 MiB, and 8-locale keys exist', () => {
+test('AG-029 structural checks: FestiveView / BookingForm free of sets/deposits/PDFs, og:image clean', () => {
   const festiveView = fs.readFileSync(new URL('../src/views/FestiveView.astro', import.meta.url), 'utf8');
-  assert.equal(festiveView.includes('is-disabled'), false, 'FestiveView must not contain is-disabled');
+  const bookingForm = fs.readFileSync(new URL('../src/components/BookingForm.astro', import.meta.url), 'utf8');
+
+  assert.equal(festiveView.includes('is-disabled'), false);
+  assert.equal(festiveView.includes('/festive-2026/menus/'), false, 'FestiveView must not link set PDFs');
+  assert.equal(festiveView.includes('deposit_amount'), false, 'FestiveView must not display deposit_amount');
+  assert.equal(festiveView.includes('FestiveDepositNote'), false);
+  assert.equal(bookingForm.includes('FestiveDepositNote'), false);
+
   assert.match(festiveView, /data-booking-send-wa/);
   assert.match(festiveView, /data-festive-web-submit/);
+  assert.match(festiveView, /data-festive-dishes-section/);
+  assert.match(festiveView, /data-festive-decor-toggle/);
+  assert.match(festiveView, /data-festive-err-dishes/);
+  assert.match(festiveView, /DishDetailDialog/);
   assert.match(festiveView, /id="festive-email"/);
 
-  // Verify the 6 festive PDFs exist and are <= 1.5 MiB (and all-sets.pdf <= 1.2 MB per AG-026b)
-  const maxPdfBytes = Math.floor(1.5 * 1024 * 1024);
-  for (const fname of [
-    'bamboo-festive-2026-set1.pdf',
-    'bamboo-festive-2026-set2.pdf',
-    'bamboo-festive-2026-set3.pdf',
-    'bamboo-festive-2026-set4.pdf',
-    'bamboo-festive-2026-set5.pdf',
-    'bamboo-festive-2026-all-sets.pdf'
-  ]) {
-    const stat = fs.statSync(new URL(`../public/festive-2026/menus/${fname}`, import.meta.url));
-    const limit = fname === 'bamboo-festive-2026-all-sets.pdf' ? 1_200_000 : maxPdfBytes;
-    assert.ok(stat.size > 0 && stat.size <= limit, `${fname} size ${stat.size} exceeds limit (${limit})`);
-  }
   const ogStat = fs.statSync(new URL('../public/festive-2026/festive-og.jpg', import.meta.url));
   assert.ok(ogStat.size > 10000, 'festive-og.jpg missing or too small');
 
-  for (const lang of ['en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
+  for (const lang of LOCALES) {
     const json = JSON.parse(fs.readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
-    assert.ok(json.festive?.waEveningUnchosen?.trim(), `${lang} missing festive.waEveningUnchosen`);
-    assert.ok(json.festive?.pickEvening?.trim(), `${lang} missing festive.pickEvening`);
-    assert.ok(json.festive?.chooseEveningBtn?.trim(), `${lang} missing festive.chooseEveningBtn`);
-    assert.ok(json.festive?.estTitle?.trim(), `${lang} missing festive.estTitle`);
-    assert.ok(json.festive?.stickyCta?.trim(), `${lang} missing festive.stickyCta`);
-    assert.ok(json.festive?.setsHeading?.trim(), `${lang} missing festive.setsHeading`);
+    assert.ok(json.festive?.preorderLine?.trim());
+    assert.ok(json.festive?.dishesTitle?.trim());
+    assert.ok(json.festive?.dishRequired?.trim());
+    assert.ok(json.festive?.decorTitle?.trim());
+    assert.ok(json.festive?.estTotal?.trim());
+    assert.ok(json.festive?.formMsgWeb?.trim());
+    assert.ok(json.festive?.formMsgLink?.trim());
   }
-  const en = JSON.parse(fs.readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
-  const vi = JSON.parse(fs.readFileSync(new URL('../src/i18n/vi.json', import.meta.url), 'utf8'));
-  assert.equal(en.festive.waEveningUnchosen, '(not chosen yet)');
-  assert.equal(vi.festive.waEveningUnchosen, '(chưa chọn)');
-  assert.equal(en.festive.setsHeading, 'Five set menus');
-  assert.equal(vi.festive.setsHeading, 'Năm set menu');
 });

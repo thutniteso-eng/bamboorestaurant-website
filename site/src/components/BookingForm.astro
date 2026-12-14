@@ -1,6 +1,5 @@
 ---
 import { API_BASE } from '@/lib/api';
-import FestiveDepositNote from '@/components/FestiveDepositNote.astro';
 import { getLocalizedPath, useTranslations, DEFAULT_LOCALE, isValidLocale, type Locale } from '@/i18n';
 
 interface Props {
@@ -155,11 +154,16 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
       </div>
     </div>
 
-    <!-- Festive-date info banner (Hidden unless 24/12, 25/12, 31/12 or 01/01 chosen) -->
+    <!-- Festive-date redirect banner (Hidden unless 24/12, 25/12, 31/12 or 01/01 chosen) -->
     <div class="festive-booking-notice" hidden aria-live="polite" data-festive-booking-notice>
       <p class="festive-notice-msg">{t('festive.formMsgWeb')}</p>
       <div class="festive-notice-actions">
-        <a href={getLocalizedPath('/festive-2026/#sets', currentLocale)} class="btn-festive-sets-link">
+        <a
+          href={getLocalizedPath('/festive-2026/#book', currentLocale)}
+          data-festive-booking-link
+          data-festive-base-href={getLocalizedPath('/festive-2026/', currentLocale)}
+          class="btn-festive-sets-link"
+        >
           {t('festive.formMsgLink')} →
         </a>
       </div>
@@ -268,7 +272,6 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
       <p class="form-reassurance">
         <span data-book-free-nodep>{t('book.freeNoDeposit')}</span>
-        <FestiveDepositNote lang={currentLocale} block={true} />
       </p>
     </div>
   </form>
@@ -276,7 +279,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
 <script>
   import { isFestiveDate } from '@/lib/festive-date.mjs';
-  import { buildBookPageFestiveNote, isVietnamAfterHours } from '@/lib/festive-booking.mjs';
+  import { isVietnamAfterHours } from '@/lib/festive-booking.mjs';
 
   function initBookingWidgets() {
     const widgets = document.querySelectorAll('.booking-widget');
@@ -309,6 +312,7 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         ? Array.from(timeSelect.options).map((o) => ({ value: o.value, label: o.textContent || o.value }))
         : [];
       const festiveNotice = form?.querySelector('[data-festive-booking-notice]') as HTMLElement | null;
+      const festiveLink = form?.querySelector('[data-festive-booking-link]') as HTMLAnchorElement | null;
       const nameInput = form?.querySelector('#booking-name') as HTMLInputElement | null;
       const phoneInput = form?.querySelector('#booking-phone') as HTMLInputElement | null;
       const emailInput = form?.querySelector('#booking-email') as HTMLInputElement | null;
@@ -447,11 +451,23 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
           timeSelect.value = firstValidSlot;
         }
 
-        // Festive dates: show festive notice + link, hide 9am-9pm hint / free-no-deposit text (keep optional Email enabled)
+        // Festive dates (AG-029 §9): show festive notice + link (?date=...#book), lock submit button, keep freeNoDepEl visible
         if (festiveNotice) festiveNotice.hidden = !festiveDay;
         if (timeHint) timeHint.hidden = festiveDay;
-        if (freeNoDepEl) freeNoDepEl.hidden = festiveDay;
+        if (freeNoDepEl) freeNoDepEl.hidden = false;
         if (emailGroup) emailGroup.hidden = false;
+        if (submitBtn) {
+          submitBtn.disabled = festiveDay;
+          if (festiveDay) {
+            submitBtn.setAttribute('aria-disabled', 'true');
+          } else {
+            submitBtn.removeAttribute('aria-disabled');
+          }
+        }
+        if (festiveLink) {
+          const baseHref = festiveLink.dataset.festiveBaseHref || '/festive-2026/';
+          festiveLink.href = festiveDay ? `${baseHref}?date=${encodeURIComponent(selectedDate)}#book` : `${baseHref}#book`;
+        }
 
         // Check rainy season notice
         if (isRainySeason(selectedDate)) {
@@ -505,7 +521,8 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
       function setLoading(loading: boolean) {
         if (!submitBtn || !form) return;
-        submitBtn.disabled = loading;
+        const festiveDay = isFestiveDate((dateInput?.value || '').trim());
+        submitBtn.disabled = loading || festiveDay;
         form.setAttribute('aria-busy', loading ? 'true' : 'false');
 
         // Prevent double submit by disabling interactive fields during submission
@@ -541,14 +558,16 @@ const GUEST_OPTIONS = Array.from({ length: 30 }, (_, i) => i + 1);
         const formData = new FormData(form);
         const date = (formData.get('date') as string || '').trim();
         const festiveDay = isFestiveDate(date);
+        if (festiveDay) {
+          return;
+        }
         const name = (formData.get('name') as string || '').trim();
         const phone = (formData.get('phone') as string || '').trim();
         const email = (formData.get('email') as string || '').trim();
         const time = (formData.get('time') as string || '').trim();
         const guests = parseInt(formData.get('guests') as string, 10) || 2;
         const area = (formData.get('area') as string || 'sand').trim();
-        const rawNote = (formData.get('note') as string || '').trim();
-        const note = festiveDay ? buildBookPageFestiveNote(rawNote) : rawNote;
+        const note = (formData.get('note') as string || '').trim();
         const website = (formData.get('website') as string || '').trim();
 
         // 1. Validation Checks

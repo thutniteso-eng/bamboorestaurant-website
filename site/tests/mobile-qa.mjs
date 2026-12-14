@@ -266,7 +266,7 @@ for (const vp of VIEWPORTS) {
         const b = el.getBoundingClientRect();
         const cls = typeof el.className === 'string' ? el.className : '';
         const control = el.tagName !== 'A' || el.closest('header, nav, [role=dialog], dialog') || /btn|button|pill|action|cta/i.test(cls);
-        const minTap = el.closest('.set-stepper') ? 40 : 44;
+        const minTap = el.closest('.set-stepper, .dish-stepper') ? 40 : 44;
         if (control) {
           if (b.width < minTap || b.height < minTap) out.tap.push(label(el) + ` ${Math.round(b.width)}x${Math.round(b.height)} (needs ${minTap}x${minTap})`);
         } else {
@@ -615,19 +615,6 @@ for (const vp of VIEWPORTS) {
   if (!seoInfo.deskSticky || seoInfo.deskSticky.position !== 'sticky' || seoInfo.deskSticky.top !== '24px' || seoInfo.deskSticky.clippedAncestor) {
     fail('festive-seo', '/festive-2026/', `Desktop estimate sticky check failed: ${JSON.stringify(seoInfo.deskSticky)}`);
   }
-  for (const pdfPath of [
-    '/festive-2026/menus/bamboo-festive-2026-set1.pdf',
-    '/festive-2026/menus/bamboo-festive-2026-set2.pdf',
-    '/festive-2026/menus/bamboo-festive-2026-set3.pdf',
-    '/festive-2026/menus/bamboo-festive-2026-set4.pdf',
-    '/festive-2026/menus/bamboo-festive-2026-set5.pdf',
-    '/festive-2026/menus/bamboo-festive-2026-all-sets.pdf'
-  ]) {
-    const pdfRes = await fCtx.request.get(BASE + pdfPath);
-    if (pdfRes.status() !== 200) {
-      fail('festive-pdfs', pdfPath, `HTTP ${pdfRes.status()}`);
-    }
-  }
   for (const hl of ['x-default', 'en', 'vi', 'fr', 'de', 'ru', 'ko', 'ja', 'zh']) {
     if (!seoInfo.hreflangs.includes(hl)) fail('festive-seo', '/festive-2026/', `missing hreflang=${hl}`);
   }
@@ -639,8 +626,8 @@ for (const vp of VIEWPORTS) {
     expectedStarts.forEach((sd, i) => {
       if (graph[i].startDate !== sd) fail('festive-seo', '/festive-2026/', `Event ${i} startDate=${graph[i].startDate} != ${sd}`);
       if (graph[i].aggregateRating) fail('festive-seo', '/festive-2026/', `Event ${i} must not have aggregateRating`);
-      if (!graph[i].offers || graph[i].offers.lowPrice !== 550000 || graph[i].offers.highPrice !== 1790000) {
-        fail('festive-seo', '/festive-2026/', `Event ${i} offers prices invalid`);
+      if (graph[i].offers && (graph[i].offers.priceCurrency !== 'VND' || graph[i].offers.lowPrice <= 0 || graph[i].offers.highPrice < graph[i].offers.lowPrice)) {
+        fail('festive-seo', '/festive-2026/', `Event ${i} offers prices invalid: ${JSON.stringify(graph[i].offers)}`);
       }
     });
   }
@@ -678,13 +665,12 @@ for (const vp of VIEWPORTS) {
       period: document.querySelector('[data-festive-root]')?.getAttribute('data-period'),
       barHidden: !!document.getElementById('festiveAnnouncementBar')?.hidden,
       bookingBarHidden: !!document.querySelector('[data-festive-booking-bar]')?.hidden,
-      heroPriceHidden: !!document.querySelector('[data-festive-hero-price]')?.hidden,
-      qtyRowsHidden: [...document.querySelectorAll('[data-set-qty-row]')].every(el => el.hidden || getComputedStyle(el).display === 'none'),
+      heroPriceHidden: [...document.querySelectorAll('[data-festive-hero-price]')].every(el => el.hidden || getComputedStyle(el).display === 'none'),
       finalVisible: !document.querySelector('[data-festive-final-banner]')?.hidden,
       finalText: document.querySelector('[data-festive-final-text]')?.textContent?.trim() || '',
       allCtasHidden: [...document.querySelectorAll('[data-festive-cta]')].every(el => el.hidden || getComputedStyle(el).display === 'none')
     }));
-    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.heroPriceHidden || !p3.qtyRowsHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
+    if (p3.period !== 'p3' || !p3.barHidden || !p3.bookingBarHidden || !p3.heroPriceHidden || !p3.finalVisible || !p3.finalText || !p3.allCtasHidden) {
       fail('festive-now', 'preview p3', JSON.stringify(p3));
     }
 
@@ -740,138 +726,156 @@ for (const vp of VIEWPORTS) {
     }
   }
 
-  // (d) Booking form festive-date behavior on /book/ (AG-024 §4: 17:00-21:00 allowed, notice + link to #sets)
-  await fPage.goto(BASE + '/book/', { waitUntil: 'networkidle' });
-  for (const fDate of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
-    await fPage.locator('#booking-date').fill(fDate);
-    await fPage.locator('#booking-date').dispatchEvent('change');
-    const state = await fPage.evaluate(() => {
-      const visibleSlots = [...document.querySelectorAll('#booking-time option')]
-        .filter((o) => !o.hidden && !o.disabled)
-        .map((o) => o.value);
-      return {
-        optionCount: document.querySelectorAll('#booking-time option').length,
-        timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
-        areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
-        submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
-        emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
-        emailOptional: !document.querySelector('#booking-email')?.hasAttribute('required'),
-        timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
-        freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
-        noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
-        noticeHref: document.querySelector('[data-festive-booking-notice] a')?.getAttribute('href') || '',
-        visibleSlots
-      };
-    });
-    const allEvening =
-      state.optionCount <= 9 &&
-      state.visibleSlots.length > 0 &&
-      state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
-    if (
-      !state.timeVisible ||
-      !state.areaVisible ||
-      !state.submitVisible ||
-      !state.emailVisible ||
-      !state.emailOptional ||
-      !state.timeHintHidden ||
-      !state.freeNoDepHidden ||
-      !state.noticeVisible ||
-      !state.noticeHref.includes('/festive-2026/') ||
-      !allEvening
-    ) {
-      fail('festive-book', `/book/ date=${fDate}`, JSON.stringify(state));
-    }
-  }
-  await fPage.locator('#booking-date').fill('2026-12-26');
-  await fPage.locator('#booking-date').dispatchEvent('change');
-  const normalState = await fPage.evaluate(() => ({
-    timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
-    areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
-    submitVisible: !document.querySelector('[data-submit-btn]')?.hidden,
-    emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
-    timeHintVisible: !document.querySelector('[data-time-hint]')?.hidden,
-    freeNoDepVisible: !document.querySelector('[data-book-free-nodep]')?.hidden,
-    noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden,
-    hasMorningSlot: ![...document.querySelectorAll('#booking-time option')].find((o) => o.value === '09:00')?.hidden
-  }));
-  if (
-    !normalState.timeVisible ||
-    !normalState.areaVisible ||
-    !normalState.submitVisible ||
-    !normalState.emailVisible ||
-    !normalState.timeHintVisible ||
-    !normalState.freeNoDepVisible ||
-    !normalState.noticeHidden ||
-    !normalState.hasMorningSlot
-  ) {
-    fail('festive-book', '/book/ date=2026-12-26', JSON.stringify(normalState));
-  }
-
-  // (e) Set 3 minimum 2 + Cart WhatsApp message & estimates & inline web form check (EN + VI) per AG-024
-  for (const cartCase of [
-    {
-      url: '/festive-2026/',
-      estFood: '3,390,000₫',
-      estDeposit: '1,500,000₫',
-      expected:
-        "Hi Bamboo! I'd like to book New Year's Eve · Thu 31 Dec.\n" +
-        'Adults: 3 · Kids (under 12): 1\n' +
-        'Set menus:\n' +
-        '- Set 1 – Ong Lang Classic × 1 guest\n' +
-        '- Set 3 – Lobster Sharing × 2 guests\n' +
-        'Name: …\nArrival time: …\nSeating (sand / bamboo hall): …\nAllergies: …\n' +
-        'Please confirm and send the deposit details. Thank you!'
-    },
-    {
-      url: '/vi/festive-2026/',
-      estFood: '3.390.000đ',
-      estDeposit: '1.500.000đ',
-      expected:
-        'Chào Bamboo! Tôi muốn đặt bàn Giao thừa · Thứ Năm 31/12.\n' +
-        'Người lớn: 3 · Trẻ em (dưới 12 tuổi): 1\n' +
-        'Set menu:\n' +
-        '- Set 1 – Ong Lang Classic × 1 khách\n' +
-        '- Set 3 – Lobster Sharing × 2 khách\n' +
-        'Tên: …\nGiờ đến: …\nKhu vực (trên cát / nhà tre): …\nDị ứng: …\n' +
-        'Nhờ nhà hàng xác nhận và hướng dẫn đặt cọc. Cảm ơn!'
-    }
+  // (d) Booking form festive-date behavior on /book/ & /vi/book/ (AG-029 §2 + §9: freeNoDeposit visible, submit locked, link to ?date=...#book)
+  for (const bookCase of [
+    { bookPath: '/book/', festivePrefix: '/festive-2026/' },
+    { bookPath: '/vi/book/', festivePrefix: '/vi/festive-2026/' }
   ]) {
+    await fPage.goto(BASE + bookCase.bookPath, { waitUntil: 'networkidle' });
+    for (const fDate of ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']) {
+      await fPage.locator('#booking-date').fill(fDate);
+      await fPage.locator('#booking-date').dispatchEvent('change');
+      const state = await fPage.evaluate(() => {
+        const visibleSlots = [...document.querySelectorAll('#booking-time option')]
+          .filter((o) => !o.hidden && !o.disabled)
+          .map((o) => o.value);
+        const submitBtn = document.querySelector('[data-submit-btn]');
+        return {
+          optionCount: document.querySelectorAll('#booking-time option').length,
+          timeVisible: !document.querySelector('[data-field-group="time"]')?.hidden,
+          areaVisible: !document.querySelector('[data-field-group="area"]')?.hidden,
+          submitDisabled: !!submitBtn?.hasAttribute('disabled'),
+          submitAriaDisabled: submitBtn?.getAttribute('aria-disabled'),
+          emailVisible: !document.querySelector('[data-field-group="email"]')?.hidden,
+          emailOptional: !document.querySelector('#booking-email')?.hasAttribute('required'),
+          timeHintHidden: !!document.querySelector('[data-time-hint]')?.hidden,
+          freeNoDepHidden: !!document.querySelector('[data-book-free-nodep]')?.hidden,
+          noticeVisible: !document.querySelector('[data-festive-booking-notice]')?.hidden,
+          noticeHref: document.querySelector('[data-festive-booking-link]')?.getAttribute('href') || '',
+          visibleSlots
+        };
+      });
+      const allEvening =
+        state.optionCount <= 9 &&
+        state.visibleSlots.length > 0 &&
+        state.visibleSlots.every((s) => s >= '17:00' && s <= '21:00');
+      const expectedHref = `${bookCase.festivePrefix}?date=${fDate}#book`;
+      if (
+        !state.timeVisible ||
+        !state.areaVisible ||
+        !state.submitDisabled ||
+        state.submitAriaDisabled !== 'true' ||
+        !state.emailVisible ||
+        !state.emailOptional ||
+        !state.timeHintHidden ||
+        state.freeNoDepHidden ||
+        !state.noticeVisible ||
+        state.noticeHref !== expectedHref ||
+        !allEvening
+      ) {
+        fail('festive-book', `${bookCase.bookPath} date=${fDate}`, JSON.stringify(state));
+      }
+    }
+    await fPage.locator('#booking-date').fill('2026-12-26');
+    await fPage.locator('#booking-date').dispatchEvent('change');
+    const normalState = await fPage.evaluate(() => ({
+      submitDisabled: !!document.querySelector('[data-submit-btn]')?.hasAttribute('disabled'),
+      timeHintVisible: !document.querySelector('[data-time-hint]')?.hidden,
+      freeNoDepVisible: !document.querySelector('[data-book-free-nodep]')?.hidden,
+      noticeHidden: !!document.querySelector('[data-festive-booking-notice]')?.hidden,
+      hasMorningSlot: ![...document.querySelectorAll('#booking-time option')].find((o) => o.value === '09:00')?.hidden
+    }));
+    if (
+      normalState.submitDisabled ||
+      !normalState.timeHintVisible ||
+      !normalState.freeNoDepVisible ||
+      !normalState.noticeHidden ||
+      !normalState.hasMorningSlot
+    ) {
+      fail('festive-book', `${bookCase.bookPath} date=2026-12-26`, JSON.stringify(normalState));
+    }
+  }
+
+  // (e) AG-029 dish selector + decor + Market price + 0-dish error + deposit-free mock submit (EN + VI)
+  for (const cartCase of [
+    { url: '/festive-2026/', lang: 'en', decorLabel: 'Romantic table décor: Yes' },
+    { url: '/vi/festive-2026/', lang: 'vi', decorLabel: 'Trang trí bàn lãng mạn: Có' }
+  ]) {
+    const fJson = JSON.parse(fs.readFileSync(new URL(`../src/i18n/${cartCase.lang}.json`, import.meta.url), 'utf8')).festive;
+    let apiCalls = 0;
+    await fPage.route('**/reservation', async (route) => {
+      apiCalls += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, code: 'BB-AG029', deposit_amount: 1000000 })
+      });
+    });
+
     await fPage.goto(BASE + cartCase.url, { waitUntil: 'networkidle' });
-    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
-    const s3Plus = await fPage.locator('[data-set-id="set3"] [data-qty-val]').textContent();
-    if (s3Plus?.trim() !== '2') fail('festive-cart', cartCase.url, `Set 3 from 0 expected 2, got ${s3Plus}`);
-    await fPage.locator('[data-set-id="set3"] [data-qty-minus]').click();
-    const s3Minus = await fPage.locator('[data-set-id="set3"] [data-qty-minus]').locator('..').locator('[data-qty-val]').textContent();
-    if (s3Minus?.trim() !== '0') fail('festive-cart', cartCase.url, `Set 3 minus from 2 expected 0, got ${s3Minus}`);
-
     await fPage.locator('[data-evening-date="2026-12-31"]').click();
-    await fPage.locator('[data-adults-plus]').click();
-    await fPage.locator('[data-kids-plus]').click();
-    await fPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
-    await fPage.locator('[data-set-id="set3"] [data-qty-plus]').click();
+    await fPage.locator('#festive-name').fill('Guest Test');
+    await fPage.locator('#festive-phone').fill('0912345678');
 
-    const estFoodActual = await fPage.locator('[data-est-food-val]').textContent();
-    const estDepActual = await fPage.locator('[data-est-deposit-val]').textContent();
-    if (estFoodActual?.trim() !== cartCase.estFood || estDepActual?.trim() !== cartCase.estDeposit) {
-      fail('festive-cart', cartCase.url, `Estimates mismatch: food=${estFoodActual}, dep=${estDepActual}`);
+    // Submit with 0 dishes -> must show dishRequired, must NOT call API
+    await fPage.locator('[data-festive-web-submit]').click();
+    const zeroDishCheck = await fPage.evaluate(() => ({
+      errHidden: document.querySelector('[data-festive-err-dishes]')?.hasAttribute('hidden'),
+      errText: document.querySelector('[data-festive-err-dishes]')?.textContent?.trim() || '',
+      formHidden: document.querySelector('#festiveWebForm')?.hasAttribute('hidden')
+    }));
+    if (apiCalls !== 0 || zeroDishCheck.errHidden || zeroDishCheck.errText !== fJson.dishRequired || zeroDishCheck.formHidden) {
+      fail('ag029-zero-dish', cartCase.url, JSON.stringify({ apiCalls, zeroDishCheck }));
     }
 
-    const formState = await fPage.evaluate(() => {
-      const emailEl = document.querySelector('[data-festive-web-form] input[name="email"]');
-      return {
-        visible: !document.querySelector('[data-festive-web-form-wrap]')?.hasAttribute('hidden'),
-        hasOptionalEmail: !!emailEl && !emailEl.hasAttribute('required') && getComputedStyle(emailEl).display !== 'none'
-      };
-    });
-    if (!formState.visible || !formState.hasOptionalEmail) {
-      fail('festive-cart', cartCase.url, `Web booking form check failed: ${JSON.stringify(formState)}`);
+    // Search + Add a regular priced dish + Market-price dish + toggle decor -> check totals & WA link
+    const firstPriced = fPage.locator('[data-dish-row][data-dish-available="true"][data-dish-market="false"] [data-dish-add]').first();
+    const firstPricedPrice = Number(await fPage.locator('[data-dish-row][data-dish-available="true"][data-dish-market="false"]').first().getAttribute('data-dish-price-vnd') || '0');
+    await firstPriced.click();
+    await fPage.locator('[data-dish-row][data-dish-available="true"][data-dish-market="false"] [data-dish-plus]').first().click();
+
+    const marketBtn = fPage.locator('[data-dish-row][data-dish-available="true"][data-dish-market="true"] [data-dish-add]').first();
+    if (await marketBtn.count()) {
+      const mPanel = marketBtn.locator('xpath=ancestor::*[@data-cat-panel]');
+      const mCatId = await mPanel.getAttribute('data-cat-panel');
+      if (mCatId) {
+        await fPage.locator(`[data-cat-pill="${mCatId}"]`).click();
+      }
+      await marketBtn.click();
+      const marketNoteVis = await fPage.evaluate(() => !document.querySelector('[data-est-market-note]')?.hasAttribute('hidden'));
+      if (!marketNoteVis) fail('ag029-market', cartCase.url, 'Market-price note stayed hidden');
+    }
+
+    await fPage.locator('[data-festive-decor-toggle]').check();
+    const estState = await fPage.evaluate(() => ({
+      dishesVal: document.querySelector('[data-est-dishes-val]')?.textContent?.trim() || '',
+      decorVisible: !document.querySelector('[data-est-decor-row]')?.hasAttribute('hidden'),
+      grandVal: document.querySelector('[data-est-grand-total]')?.textContent?.trim() || ''
+    }));
+    const expectedDigits = String(firstPricedPrice * 2 + 490000).replace(/\B(?=(\d{3})+(?!\d))/g, '[.,\\s]');
+    if (!estState.decorVisible || !new RegExp(expectedDigits).test(estState.grandVal)) {
+      fail('ag029-estimate', cartCase.url, JSON.stringify({ firstPricedPrice, estState }));
     }
 
     const waHrefVal = await fPage.locator('[data-booking-send-wa]').getAttribute('href');
     const decoded = decodeURIComponent((waHrefVal || '').split('text=')[1] || '');
-    if (decoded !== cartCase.expected) {
-      fail('festive-cart', cartCase.url, `WA mismatch:\nGOT:\n${decoded}\nEXP:\n${cartCase.expected}`);
+    if (!decoded.includes(cartCase.decorLabel) || /deposit|đặt cọc|500[.,]000/i.test(decoded)) {
+      fail('ag029-wa', cartCase.url, `WA message invalid:\n${decoded}`);
     }
+
+    // Submit with chosen dishes -> mock API returns deposit_amount=1000000, UI MUST NOT display deposit
+    await fPage.locator('[data-festive-web-submit]').click();
+    await fPage.waitForSelector('[data-festive-web-success]:not([hidden])', { timeout: 5000 });
+    const successText = await fPage.locator('[data-festive-web-success]').textContent();
+    if (
+      apiCalls !== 1 ||
+      !successText?.includes('#BB-AG029') ||
+      !successText?.includes(fJson.successBody) ||
+      /1[.,\s]?000[.,\s]?000|deposit|đặt cọc/i.test(successText || '')
+    ) {
+      fail('ag029-success', cartCase.url, `Success check failed (apiCalls=${apiCalls}): ${successText}`);
+    }
+    await fPage.unroute('**/reservation');
   }
 
   // (f) AG-026a + AG-026c: all 8 languages — form visible by default, both buttons clickable, no disabled state
@@ -921,8 +925,9 @@ for (const vp of VIEWPORTS) {
       fail('ag026a-pick-evening', fUrl, JSON.stringify(afterPrompt));
     }
 
-    // Select an evening -> hint hides -> empty submit triggers name/phone errors
+    // Select an evening + 1 dish -> hint hides -> empty submit triggers name/phone errors
     await fPage.locator('[data-evening-date="2026-12-31"]').click();
+    await fPage.locator('[data-dish-row][data-dish-available="true"] [data-dish-add]').first().click();
     await fPage.locator('[data-festive-web-submit]').click();
     const afterEmptySubmit = await fPage.evaluate(() => ({
       hintHidden: document.querySelector('[data-pick-evening-hint]')?.hasAttribute('hidden'),
@@ -1078,7 +1083,7 @@ if (!fs.existsSync(webkitExe)) {
     // WebKit festive sticky bar + IntersectionObserver + QuickActionBar exclusion check
     if (vh === 844) {
       await wkPage.goto(BASE + '/vi/festive-2026/', { waitUntil: 'networkidle' });
-      await wkPage.locator('[data-set-id="set1"] [data-qty-plus]').click();
+      await wkPage.locator('[data-dish-row][data-dish-available="true"] [data-dish-add]').first().click();
       await wkPage.evaluate(() => window.scrollTo(0, 0));
       await wkPage.waitForTimeout(300);
       const stickyTopState = await wkPage.evaluate(() => {
@@ -1108,7 +1113,7 @@ if (!fs.existsSync(webkitExe)) {
     await wkCtx.close();
   }
 
-  // AG-026d: WebKit set-card button containment across 390, 360 and 320 widths (every button inside its card rect)
+  // AG-029: WebKit dish-row Add & stepper (+/-) containment across 390, 360 and 320 widths
   for (const wkSpec of [
     { name: 'webkit-390', width: 390, height: 844 },
     { name: 'webkit-360', width: 360, height: 740 },
@@ -1121,6 +1126,8 @@ if (!fs.existsSync(webkitExe)) {
     const wkCardPage = await wkCardCtx.newPage();
     for (const pPath of ['/festive-2026/', '/vi/festive-2026/']) {
       await wkCardPage.goto(BASE + pPath, { waitUntil: 'networkidle' });
+      const firstAvailAdd = wkCardPage.locator('[data-dish-row][data-dish-available="true"] [data-dish-add]').first();
+      if (await firstAvailAdd.count()) await firstAvailAdd.click();
       const cardIssues = await wkCardPage.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         const problems = [];
@@ -1129,29 +1136,29 @@ if (!fs.existsSync(webkitExe)) {
           const b = el.getBoundingClientRect();
           return s.display !== 'none' && s.visibility !== 'hidden' && b.width > 0 && b.height > 0;
         };
-        document.querySelectorAll('[data-set-card]').forEach(card => {
-          const id = card.getAttribute('data-set-id') || '?';
-          const cr = card.getBoundingClientRect();
-          if (cr.right > vw + 0.5) problems.push(`${id}: card right ${Math.round(cr.right)} > vw ${vw}`);
-          card.querySelectorAll('button, a').forEach(btn => {
+        document.querySelectorAll('[data-cat-panel]:not([hidden]) [data-dish-row]').forEach(row => {
+          const id = row.getAttribute('data-dish-id') || '?';
+          const cr = row.getBoundingClientRect();
+          if (cr.right > vw + 0.5) problems.push(`dish-${id}: row right ${Math.round(cr.right)} > vw ${vw}`);
+          row.querySelectorAll('button').forEach(btn => {
             if (!visible(btn)) return;
             const br = btn.getBoundingClientRect();
             const txt = (btn.textContent || btn.getAttribute('aria-label') || btn.className).trim().slice(0, 18);
             if (br.left < cr.left - 0.5 || br.right > cr.right + 0.5 || br.top < cr.top - 0.5 || br.bottom > cr.bottom + 0.5) {
-              problems.push(`${id} "${txt}": btn [${Math.round(br.left)}..${Math.round(br.right)}] outside card [${Math.round(cr.left)}..${Math.round(cr.right)}]`);
+              problems.push(`dish-${id} "${txt}": btn [${Math.round(br.left)}..${Math.round(br.right)}] outside row [${Math.round(cr.left)}..${Math.round(cr.right)}]`);
             }
             if (br.right > vw + 0.5) {
-              problems.push(`${id} "${txt}": btn right ${Math.round(br.right)} > vw ${vw}`);
+              problems.push(`dish-${id} "${txt}": btn right ${Math.round(br.right)} > vw ${vw}`);
             }
             if (btn.classList.contains('qty-btn') && (br.width < 40 || br.height < 40)) {
-              problems.push(`${id} "${txt}": qty-btn ${Math.round(br.width)}x${Math.round(br.height)} < 40x40`);
+              problems.push(`dish-${id} "${txt}": qty-btn ${Math.round(br.width)}x${Math.round(br.height)} < 40x40`);
             }
           });
         });
         return problems;
       });
       if (cardIssues.length) {
-        fail(wkSpec.name, pPath, `Set card button containment failed: ${cardIssues.join('; ')}`);
+        fail(wkSpec.name, pPath, `Dish row button containment failed: ${cardIssues.join('; ')}`);
       }
     }
     await wkCardCtx.close();

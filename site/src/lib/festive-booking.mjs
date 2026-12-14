@@ -1,14 +1,6 @@
-// Shared pure helpers for AG-024 festive web booking, temporary estimates, and POS Vietnamese notes.
+// Shared pure helpers for AG-029 festive dish pre-ordering, temporary estimates, and POS Vietnamese notes.
 
-export const FESTIVE_SET_PRICES_VND = {
-  set1: 690000,
-  set2: 890000,
-  set3: 1350000,
-  set4: 1790000,
-  set5: 550000
-};
-
-export const FESTIVE_DEPOSIT_PER_ADULT_VND = 500000;
+export const FESTIVE_DECOR_PRICE_VND = 490000;
 
 // Strictly matches 30-minute slots accepted by PublicApiController ($bookableSlots) for 17:00-21:00.
 export const FESTIVE_BOOKING_SLOTS = [
@@ -48,23 +40,39 @@ export function formatVndByLocale(amount, lang = 'en') {
   return `${digits}${fmt.suffix}`;
 }
 
-export function calculateFestiveEstimates(chosenSets = [], adults = 0) {
-  let foodTotalVnd = 0;
-  let hasSets = false;
-  if (Array.isArray(chosenSets)) {
-    for (const s of chosenSets) {
-      const qty = Math.max(0, parseInt(String(s?.qty ?? 0), 10) || 0);
+export function calculateFestivePreorderTotals(chosenDishes = [], decorEnabled = false) {
+  let itemCount = 0;
+  let dishesTotalVnd = 0;
+  let hasMarketPrice = false;
+
+  if (Array.isArray(chosenDishes)) {
+    for (const d of chosenDishes) {
+      const qty = Math.max(0, parseInt(String(d?.qty ?? 0), 10) || 0);
       if (qty <= 0) continue;
-      const unitPrice = Number.isFinite(Number(s?.priceVnd))
-        ? Number(s.priceVnd)
-        : (FESTIVE_SET_PRICES_VND[s?.id] || 0);
-      foodTotalVnd += unitPrice * qty;
-      hasSets = true;
+      itemCount += qty;
+      const rawPrice = d?.price_vnd;
+      const priceVnd = rawPrice !== null && rawPrice !== undefined && Number(rawPrice) > 0
+        ? Number(rawPrice)
+        : 0;
+      if (priceVnd > 0) {
+        dishesTotalVnd += priceVnd * qty;
+      } else {
+        hasMarketPrice = true;
+      }
     }
   }
-  const safeAdults = Math.max(0, parseInt(String(adults ?? 0), 10) || 0);
-  const depositTotalVnd = safeAdults * FESTIVE_DEPOSIT_PER_ADULT_VND;
-  return { hasSets, foodTotalVnd, depositTotalVnd };
+
+  const decorTotalVnd = decorEnabled ? FESTIVE_DECOR_PRICE_VND : 0;
+  const grandTotalVnd = dishesTotalVnd + decorTotalVnd;
+
+  return {
+    itemCount,
+    hasDishes: itemCount > 0,
+    dishesTotalVnd,
+    hasMarketPrice,
+    decorTotalVnd,
+    grandTotalVnd
+  };
 }
 
 export function isVietnamAfterHours(dateOrMs = Date.now()) {
@@ -80,7 +88,8 @@ export function buildFestivePosNote({
   date,
   adults,
   kids,
-  chosenSets = [],
+  chosenDishes = [],
+  decorEnabled = false,
   lang = 'en',
   guestNote = '',
   maxLength = 1000
@@ -88,25 +97,31 @@ export function buildFestivePosNote({
   const eveningName = FESTIVE_EVENING_VI_LABELS[date] || String(date || '');
   const safeAdults = Math.max(1, parseInt(String(adults ?? 1), 10) || 1);
   const safeKids = Math.max(0, parseInt(String(kids ?? 0), 10) || 0);
-  const depositFormatted = formatVndByLocale(safeAdults * FESTIVE_DEPOSIT_PER_ADULT_VND, 'vi');
+  const totals = calculateFestivePreorderTotals(chosenDishes, decorEnabled);
 
-  const activeSets = Array.isArray(chosenSets)
-    ? chosenSets.filter((s) => (parseInt(String(s?.qty ?? 0), 10) || 0) > 0)
+  const activeDishes = Array.isArray(chosenDishes)
+    ? chosenDishes.filter((d) => (parseInt(String(d?.qty ?? 0), 10) || 0) > 0)
     : [];
-  const setText = activeSets.length
-    ? activeSets
-        .map((s) => {
-          const title = String(s.enTitle || s.title || s.id || '').trim();
-          const qty = parseInt(String(s.qty), 10) || 0;
-          return `${title} × ${qty}`;
-        })
-        .join('; ')
-    : 'chưa chọn';
+  const dishesText = activeDishes
+    .map((d) => {
+      const title = String(d?.name_vi || d?.name || d?.id || '').trim();
+      const qty = parseInt(String(d.qty), 10) || 0;
+      return `${title} × ${qty}`;
+    })
+    .join('; ');
+
+  const decorLine = decorEnabled
+    ? `Trang trí bàn lãng mạn: CÓ – ${formatVndByLocale(FESTIVE_DECOR_PRICE_VND, 'vi')}`
+    : 'Trang trí bàn lãng mạn: Không';
+
+  const totalText = `${formatVndByLocale(totals.grandTotalVnd, 'vi')}${totals.hasMarketPrice ? ' (+ món thời giá)' : ''}`;
 
   const baseLines = [
-    `[LỄ HỘI – CHỜ CỌC] Tối ${eveningName}`,
-    `NL: ${safeAdults} · TE (<12t): ${safeKids} · Cọc: ${depositFormatted}`,
-    `Set: ${setText}`,
+    `[LỄ HỘI] Tối ${eveningName}`,
+    `NL: ${safeAdults} · TE: ${safeKids}`,
+    `Món đặt trước: ${dishesText}`,
+    decorLine,
+    `Tạm tính: ${totalText}`,
     `Ngôn ngữ khách: ${String(lang || 'en').trim()}`
   ];
 
@@ -124,15 +139,4 @@ export function buildFestivePosNote({
   const clippedGuest =
     trimmedGuest.length > remaining ? `${trimmedGuest.slice(0, Math.max(0, remaining - 1))}…` : trimmedGuest;
   return `${baseNote}${guestPrefix}${clippedGuest}`;
-}
-
-export function buildBookPageFestiveNote(guestNote = '', maxLength = 1000) {
-  const prefix = '[LỄ HỘI – CHỜ CỌC] (chưa chọn set — đặt từ trang Đặt bàn)';
-  const trimmed = String(guestNote || '').trim();
-  if (!trimmed) return prefix;
-  const joiner = '\n';
-  const remaining = maxLength - prefix.length - joiner.length;
-  if (remaining <= 0) return prefix;
-  const clipped = trimmed.length > remaining ? `${trimmed.slice(0, Math.max(0, remaining - 1))}…` : trimmed;
-  return `${prefix}${joiner}${clipped}`;
 }
