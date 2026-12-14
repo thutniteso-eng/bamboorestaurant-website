@@ -901,7 +901,7 @@ class BambooSystemController extends Controller
             'vi' => "Bamboo Restaurant – Đã nhận yêu cầu đặt bàn #{$resCode} ({$resTime}, {$shortDate})",
             'ru' => "Bamboo Restaurant – Запрос на бронирование получен #{$resCode} ({$resTime}, {$shortDate})",
             'de' => "Bamboo Restaurant – Reservierungsanfrage erhalten #{$resCode} ({$resTime}, {$shortDate})",
-            'ja' => "Bamboo Restaurant – ご予約リクエストを受付ました #{$resCode} ({$shortDate} {$resTime})",
+            'ja' => "Bamboo Restaurant – ご予約リクエストを受け付けました #{$resCode} ({$shortDate} {$resTime})",
             'ko' => "Bamboo Restaurant – 예약 요청이 접수되었습니다 #{$resCode} ({$shortDate} {$resTime})",
             'fr' => "Bamboo Restaurant – Demande de réservation reçue #{$resCode} ({$resTime}, {$shortDate})",
             'zh' => "Bamboo Restaurant – 已收到订座申请 #{$resCode} ({$shortDate} {$resTime})",
@@ -1507,7 +1507,7 @@ class BambooSystemController extends Controller
     {
         $rounded = max(0, (int) round((float) $amount));
         $fmt = match ($locale) {
-            'vi' => ['sep' => '.', 'suffix' => 'đ'],
+            'vi' => ['sep' => '.', 'suffix' => ' đ'],
             'fr' => ['sep' => ' ', 'suffix' => ' ₫'],
             'de' => ['sep' => '.', 'suffix' => ' ₫'],
             'ru' => ['sep' => ' ', 'suffix' => ' ₫'],
@@ -3430,8 +3430,8 @@ class BambooSystemController extends Controller
                 $staffItems[] = [
                     'name_vi' => (string) ($item['name_vi'] ?: ($item['name'] ?? 'Món đặt trước')),
                     'qty' => $qty,
-                    'unit_price_text' => $isMarket ? 'Thời giá' : EventDepositService::formatVnd($unitPrice),
-                    'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : EventDepositService::formatVnd($unitPrice * $qty),
+                    'unit_price_text' => $isMarket ? 'Thời giá' : $this->formatVndByLocale($unitPrice, 'vi'),
+                    'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : $this->formatVndByLocale($unitPrice * $qty, 'vi'),
                     'is_market_price' => $isMarket,
                 ];
             }
@@ -3495,8 +3495,8 @@ class BambooSystemController extends Controller
                         $staffItems[] = [
                             'name_vi' => $itemName,
                             'qty' => $qty,
-                            'unit_price_text' => $isMarket ? 'Thời giá' : ($unitPrice !== null ? EventDepositService::formatVnd($unitPrice) : 'Theo thực đơn'),
-                            'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : ($unitPrice !== null ? EventDepositService::formatVnd($unitPrice * $qty) : '—'),
+                            'unit_price_text' => $isMarket ? 'Thời giá' : ($unitPrice !== null ? $this->formatVndByLocale($unitPrice, 'vi') : 'Theo thực đơn'),
+                            'subtotal_text' => $isMarket ? 'Cần báo giá cho khách' : ($unitPrice !== null ? $this->formatVndByLocale($unitPrice * $qty, 'vi') : '—'),
                             'is_market_price' => $isMarket,
                         ];
                     }
@@ -3658,7 +3658,7 @@ class BambooSystemController extends Controller
                     </tr>";
             }
             if ($ctx['hasDecor']) {
-                $dFmt = EventDepositService::formatVnd((float) $ctx['decorPrice']);
+                $dFmt = $this->formatVndByLocale((float) $ctx['decorPrice'], 'vi');
                 $rowsHtml .= "
                     <tr>
                         <td style='padding: 8px 10px; border: 1px solid #E5DEC9; color: #111827;'>Trang trí bàn lãng mạn (nến, khăn, hoa hồng)</td>
@@ -3669,8 +3669,8 @@ class BambooSystemController extends Controller
             }
 
             $totalDisplay = $ctx['estimatedTotal'] > 0
-                ? EventDepositService::formatVnd((float) $ctx['estimatedTotal']) . ($ctx['hasMarketPrice'] ? ' (+ món thời giá)' : '')
-                : ($ctx['hasMarketPrice'] ? 'Chờ báo giá món thời giá' : '0đ');
+                ? $this->formatVndByLocale((float) $ctx['estimatedTotal'], 'vi') . ($ctx['hasMarketPrice'] ? ' (+ món thời giá)' : '')
+                : ($ctx['hasMarketPrice'] ? 'Chờ báo giá món thời giá' : '0 đ');
 
             $preorderSectionHtml = "
             <div style='margin-bottom: 18px;'>

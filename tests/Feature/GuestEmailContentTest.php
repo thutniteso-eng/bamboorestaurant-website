@@ -195,9 +195,12 @@ class GuestEmailContentTest extends TestCase
             $this->assertStringNotContainsString('Booking Code:', $html);
         }
 
-        // VI uppercase fix check
+        // VI uppercase fix + JA spelling check
         $viText = (string) $mText->invoke($ctrl, $data, 'vi');
         $this->assertStringContainsString('BAMBOO RESTAURANT PHÚ QUỐC - ĐÃ NHẬN YÊU CẦU ĐẶT BÀN', $viText);
+        $jaSubj = $ctrl->buildCustomerReservationEmailSubject($data, 'ja');
+        $this->assertStringContainsString('ご予約リクエストを受け付けました', $jaSubj);
+        $this->assertStringNotContainsString('受付ました', $jaSubj);
 
         // Unsupported locale must cleanly fall back to English (no mixed labels)
         $esHtml = (string) $mHtml->invoke($ctrl, $data, 'es');
@@ -329,13 +332,13 @@ class GuestEmailContentTest extends TestCase
         $this->assertStringContainsString('Gọi/nhắn khách xác nhận trong 2 giờ (9:00–21:00) – khách dùng ngôn ngữ:', $staffHtml);
         $this->assertStringContainsString('Tiếng Hàn', $staffHtml);
         $this->assertStringContainsString('Tôm Hùm (500g)', $staffHtml);
-        $this->assertStringContainsString('950.000đ', $staffHtml);
+        $this->assertStringContainsString('950.000 đ', $staffHtml);
         $this->assertStringContainsString('Cá Hồng Nướng Than', $staffHtml);
-        $this->assertStringContainsString('640.000đ', $staffHtml);
+        $this->assertStringContainsString('640.000 đ', $staffHtml);
         $this->assertStringContainsString('Cua biển hấp bia (1kg)', $staffHtml);
         $this->assertStringContainsString('Cần báo giá cho khách', $staffHtml);
         $this->assertStringContainsString('Trang trí bàn lãng mạn', $staffHtml);
-        $this->assertStringContainsString('2.080.000đ (+ món thời giá)', $staffHtml);
+        $this->assertStringContainsString('2.080.000 đ (+ món thời giá)', $staffHtml);
         $this->assertStringContainsString('⚠ DỊ ỨNG', $staffHtml);
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $staffHtml);
         $this->assertStringNotContainsString('<script>alert(1)</script>', $staffHtml);
@@ -358,6 +361,13 @@ class GuestEmailContentTest extends TestCase
         $this->assertStringNotContainsString('Prix du marché', $frFixedHtml);
         $this->assertStringNotContainsString('Market price', $frFixedHtml);
         $this->assertStringNotContainsString('Thời giá', $frFixedHtml);
+
+        // VI guest email also formats VND with space before 'đ'
+        $viFixedHtml = (string) $mHtml->invoke($ctrl, $fixedData, 'vi');
+        $this->assertStringContainsString('950.000 đ', $viFixedHtml);
+        $this->assertStringContainsString('320.000 đ', $viFixedHtml);
+        $this->assertStringContainsString('490.000 đ', $viFixedHtml);
+        $this->assertStringContainsString('1.760.000 đ', $viFixedHtml);
     }
 
     public function test_missing_preorder_and_guest_summary_still_works_and_falls_back_gracefully(): void
