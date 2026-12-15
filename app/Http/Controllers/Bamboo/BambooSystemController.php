@@ -78,15 +78,16 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Resolve customer bill language: session bill_lang -> seated reservation locale -> 'vi'.
+     * Resolve customer bill language, linked reservation code, and printed timestamp (HH:i) for UI state.
+     *
+     * @return array{lang: string, reservation_code: ?string, printed_at_hm: ?string}
      */
-    public static function resolveSessionBillLang(?object $session): string
+    public static function resolveSessionBillContext(?object $session): array
     {
         $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
         $saved = strtolower(trim((string) ($session->bill_lang ?? '')));
-        if ($saved !== '' && in_array($saved, $validLangs, true)) {
-            return $saved;
-        }
+        $lang = ($saved !== '' && in_array($saved, $validLangs, true)) ? $saved : null;
+        $reservationCode = null;
 
         $tableId = (int) ($session->dining_table_id ?? 0);
         if ($tableId > 0 && Schema::hasTable('bamboo_reservations')) {
@@ -103,15 +104,63 @@ class BambooSystemController extends Controller
                     ->orderByDesc('id')
                     ->first();
 
-                $resLoc = strtolower(trim((string) ($res->locale ?? '')));
-                if ($resLoc !== '' && in_array($resLoc, $validLangs, true)) {
-                    return $resLoc;
+                if ($res) {
+                    $resCode = trim((string) ($res->reservation_code ?? ''));
+                    if ($resCode !== '') {
+                        $reservationCode = $resCode;
+                    }
+                    if ($lang === null) {
+                        $resLoc = strtolower(trim((string) ($res->locale ?? '')));
+                        if ($resLoc !== '' && in_array($resLoc, $validLangs, true)) {
+                            $lang = $resLoc;
+                        }
+                    }
                 }
             } catch (\Throwable $e) {
             }
         }
 
-        return 'vi';
+        $printedAtHm = null;
+        $hasMethod = self::normalizePosPaymentMethod($session->payment_method ?? null) !== null;
+        if ($session && $hasMethod) {
+            try {
+                if (Schema::hasTable('bamboo_print_jobs')) {
+                    $q = DB::table('bamboo_print_jobs')
+                        ->where('dining_table_id', $tableId)
+                        ->where('job_type', 'customer_receipt')
+                        ->orderByDesc('id');
+                    if (!empty($session->opened_at)) {
+                        $q->where('created_at', '>=', $session->opened_at);
+                    }
+                    $job = $q->first();
+                    if ($job && !empty($job->created_at)) {
+                        $printedAtHm = \Carbon\Carbon::parse((string) $job->created_at)
+                            ->timezone('Asia/Ho_Chi_Minh')
+                            ->format('H:i');
+                    }
+                }
+                if ($printedAtHm === null && !empty($session->updated_at)) {
+                    $printedAtHm = \Carbon\Carbon::parse((string) $session->updated_at)
+                        ->timezone('Asia/Ho_Chi_Minh')
+                        ->format('H:i');
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return [
+            'lang' => $lang ?? 'vi',
+            'reservation_code' => $reservationCode,
+            'printed_at_hm' => $printedAtHm,
+        ];
+    }
+
+    /**
+     * Resolve customer bill language: session bill_lang -> seated reservation locale -> 'vi'.
+     */
+    public static function resolveSessionBillLang(?object $session): string
+    {
+        return self::resolveSessionBillContext($session)['lang'];
     }
 
     /**
@@ -7640,8 +7689,11 @@ class BambooSystemController extends Controller
                     'vietqr_bank' => $cms['bank_short_name'] ?? 'ICB',
                     'vietqr_account' => $cms['bank_account'] ?? '106877259008',
                     'vietqr_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+                    'vietqr_memo' => 'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) $t->table_code)),
                     'bill_lang' => $sess->bill_lang ?? null,
-                    'resolved_bill_lang' => self::resolveSessionBillLang($sess),
+                    'resolved_bill_lang' => ($billCtx = self::resolveSessionBillContext($sess))['lang'],
+                    'resolved_bill_source' => $billCtx['reservation_code'],
+                    'bill_printed_at_hm' => $billCtx['printed_at_hm'],
                     'payment_method' => self::normalizePosPaymentMethod($sess->payment_method ?? null),
                     'split_data' => !empty($sess->split_data) ? json_decode((string)$sess->split_data, true) : null,
                 ] : null,
@@ -8235,6 +8287,7 @@ class BambooSystemController extends Controller
                 'ok' => true,
                 'job_id' => $jobId,
                 'bill_lang' => $lang,
+                'bill_printed_at_hm' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i'),
                 'payment_method' => $paymentMethod ?? self::normalizePosPaymentMethod($session->payment_method ?? null),
                 'receipt_url' => $receiptUrl,
                 'message' => 'Đã gửi lệnh in tạm tính tới máy in LAN (192.168.1.199)!',

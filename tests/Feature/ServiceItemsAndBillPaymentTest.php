@@ -664,16 +664,42 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             'printer_station' => 'kitchen',
         ]);
 
+        // Before print_proforma: reservation_code='BB-RU01', lang='ru', printed_at_hm=null
+        $preCtx = BambooSystemController::resolveSessionBillContext(
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->first()
+        );
+        $this->assertSame('ru', $preCtx['lang']);
+        $this->assertSame('BB-RU01', $preCtx['reservation_code']);
+        $this->assertNull($preCtx['printed_at_hm']);
+
         // print_proforma without lang -> auto-resolves 'ru' from reservation locale + saves bill_lang='ru' and payment_method='bank_qr'
         $proRes = $this->postJson('/bamboo/api/pos/action', [
             'action' => 'print_proforma',
             'table_id' => 1,
             'payment_method' => 'bank_qr',
         ]);
-        $proRes->assertOk()->assertJson(['ok' => true, 'bill_lang' => 'ru', 'payment_method' => 'bank_qr']);
+        $proRes->assertOk()->assertJson(['ok' => true, 'bill_lang' => 'ru', 'payment_method' => 'bank_qr', 'bill_printed_at_hm' => '19:00']);
         $saved = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
         $this->assertSame('ru', $saved->bill_lang);
         $this->assertSame('bank_qr', $saved->payment_method);
+
+        $postCtx = BambooSystemController::resolveSessionBillContext($saved);
+        $this->assertSame('19:00', $postCtx['printed_at_hm']);
+
+        // Check C & D UI contracts in both POS views: 8 languages incl zh, no default 'cod' checked on print/unprinted checkout
+        $mobHtml = (string) file_get_contents(resource_path('views/bamboo/pos-mobile-app.blade.php'));
+        $this->assertStringContainsString('id="printBillModal"', $mobHtml);
+        $this->assertStringContainsString('data-lang="zh"', $mobHtml);
+        $this->assertStringContainsString('id="btnConfirmPrintBill" disabled', $mobHtml);
+        $this->assertStringContainsString('id="btnConfirmMobileCheckout" disabled', $mobHtml);
+        $this->assertStringNotContainsString('id="payCash" checked', $mobHtml);
+
+        $deskHtml = (string) file_get_contents(resource_path('views/bamboo/pos.blade.php'));
+        $this->assertStringContainsString('id="posPrintBillModal"', $deskHtml);
+        $this->assertStringContainsString('data-lang="zh"', $deskHtml);
+        $this->assertStringContainsString('id="btnConfirmDeskPrintBill" disabled', $deskHtml);
+        $this->assertStringContainsString('id="btnConfirmDesktopCheckout" disabled', $deskHtml);
+        $this->assertStringNotContainsString('id="payCash" value="cod" checked', $deskHtml);
 
         // checkout WITHOUT payment_method -> logs Log::warning AND inherits session payment_method ('bank_qr')
         Log::spy();

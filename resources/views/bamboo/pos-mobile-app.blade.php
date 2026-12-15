@@ -12,7 +12,7 @@
     <!-- Bootstrap 5.3 & FontAwesome 6 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -32,6 +32,151 @@
             user-select: none;
             -webkit-user-select: none;
             overflow-x: hidden;
+        }
+
+        /* AG-P037 Approved Bottom-Sheet Modal (In bill & Thu tiền) */
+        .ag-sheet-modal .modal-dialog {
+            margin: 0 auto;
+            max-width: 480px;
+            min-height: 100%;
+            display: flex;
+            align-items: flex-end;
+        }
+        .ag-sheet-modal .modal-content {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            width: 100%;
+        }
+        .ag-sheet-box {
+            background: #F7F4EE;
+            border-radius: 20px 20px 0 0;
+            padding: 10px 16px 20px;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            color: #1C2B2F;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .ag-sheet-grabber {
+            width: 40px;
+            height: 4px;
+            border-radius: 2px;
+            background: #C9C2B5;
+            align-self: center;
+            flex-shrink: 0;
+        }
+        .ag-lang-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ag-lang-btn {
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid #DCD6CB;
+            background: #FFFFFF;
+            color: #1C2B2F;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+        .ag-lang-btn.active {
+            border-color: #0E7C86;
+            background: #0E7C86;
+            color: #FFFFFF;
+        }
+        .ag-pay-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ag-pay-btn-tall {
+            height: 76px;
+            border-radius: 14px;
+            border: 1px solid #DCD6CB;
+            background: #FFFFFF;
+            color: #1C2B2F;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+        .ag-pay-btn-short {
+            height: 64px;
+            border-radius: 14px;
+            border: 1px solid #DCD6CB;
+            background: #FFFFFF;
+            color: #1C2B2F;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 0 6px;
+            text-align: center;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+        .ag-pay-btn-tall.active,
+        .ag-pay-btn-short.active {
+            border: 2px solid #0E7C86;
+            background: #E3F2F3;
+            color: #095A61;
+            font-weight: 700;
+        }
+        .ag-sheet-cta {
+            width: 100%;
+            height: 52px;
+            border-radius: 14px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0E7C86;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+        .ag-sheet-cta:disabled,
+        .ag-sheet-cta.is-disabled {
+            background: #E6E1D8;
+            color: #8C8579;
+            cursor: not-allowed;
+        }
+        .ag-cash-pill {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 18px;
+            border: 1px solid #DCD6CB;
+            background: #FFFFFF;
+            color: #1C2B2F;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        .ag-cash-pill.active {
+            border-color: #0E7C86;
+            background: #E3F2F3;
+            color: #095A61;
+            font-weight: 600;
         }
 
         /* Top Navbar */
@@ -747,7 +892,7 @@
                     </div>
                     <div class="d-flex gap-2 align-items-center">
                         <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-1 px-2" onclick="openMobileCancelTableModal()" title="Hủy bàn do nhập sai, lỗi"><i class="fa-solid fa-ban me-1"></i>HỦY BÀN</button>
-                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="reprintCurrentTable()"><i class="fa-solid fa-print"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-warning fw-bold py-1 px-2" id="btnHeaderInBill" onclick="openPrintBillSheet()" title="In bill tạm tính chọn ngôn ngữ & cách trả"><i class="fa-solid fa-receipt me-1"></i>In bill</button>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
                 </div>
@@ -842,13 +987,18 @@
                                     <span id="orderModalTotalDisplay">0 đ</span>
                                 </div>
                                 <div class="row g-2">
-                                    <div class="col-6">
-                                        <button class="btn btn-warning w-100 fw-bold py-2" id="btnCheckoutModal" onclick="openCheckoutModal()">
-                                            <i class="fa-solid fa-credit-card me-1"></i>THANH TOÁN
+                                    <div class="col-4">
+                                        <button type="button" class="btn btn-outline-dark w-100 fw-bold py-2 px-1" id="btnPrintBillModalTrigger" onclick="openPrintBillSheet()" style="font-size: 13px;">
+                                            <i class="fa-solid fa-receipt me-1"></i>In bill
                                         </button>
                                     </div>
-                                    <div class="col-6">
-                                        <button class="btn btn-success w-100 fw-bold py-2 shadow-sm" id="btnSendKitchenModal" onclick="printOrderTicket()">
+                                    <div class="col-4">
+                                        <button class="btn btn-warning w-100 fw-bold py-2 px-1" id="btnCheckoutModal" onclick="openCheckoutModal()" style="font-size: 13px;">
+                                            <i class="fa-solid fa-credit-card me-1"></i>Thu tiền
+                                        </button>
+                                    </div>
+                                    <div class="col-4">
+                                        <button class="btn btn-success w-100 fw-bold py-2 px-1 shadow-sm" id="btnSendKitchenModal" onclick="printOrderTicket()" style="font-size: 13px;">
                                             <i class="fa-solid fa-print me-1"></i>IN PHIẾU
                                         </button>
                                     </div>
@@ -861,74 +1011,146 @@
         </div>
     </div>
 
-    <!-- CHECKOUT MODAL -->
-    <div class="modal fade" id="checkoutModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
+    <!-- IN BILL SHEET (AG-P037 §C: 8 languages + mandatory 3 unselected payment buttons) -->
+    <div class="modal fade ag-sheet-modal" id="printBillModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header bg-success text-white py-2">
-                    <h5 class="modal-title fw-bold">Thanh Toán & In Hóa Đơn</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="text-center mb-3">
-                        <small class="text-muted">Số tiền cần thanh toán</small>
-                        <h2 class="fw-extrabold text-success mb-0" id="checkoutAmountDisplay">0 đ</h2>
-                    </div>
+                <div class="ag-sheet-box">
+                    <div class="ag-sheet-grabber"></div>
 
-                    <div class="btn-group w-100 mb-3" role="group">
-                        <input type="radio" class="btn-check" name="paymethod" id="payCash" checked onchange="togglePayMethod('cod')">
-                        <label class="btn btn-outline-success fw-bold" for="payCash">Tiền Mặt</label>
-                        <input type="radio" class="btn-check" name="paymethod" id="payQr" onchange="togglePayMethod('bank_qr')">
-                        <label class="btn btn-outline-success fw-bold" for="payQr">VietQR</label>
-                        <input type="radio" class="btn-check" name="paymethod" id="payCard" onchange="togglePayMethod('card')">
-                        <label class="btn btn-outline-success fw-bold" for="payCard">Quẹt Thẻ</label>
-                    </div>
-
-                    <div id="cashBox">
-                        <label class="form-label small fw-bold">Tiền khách đưa:</label>
-                        <div class="d-flex gap-1 flex-wrap mb-2" id="cashSuggestions"></div>
-                        <input type="number" class="form-control mb-2" id="cashInput" placeholder="Số tiền khách đưa..." oninput="calcChange()">
-                        <div class="d-flex justify-content-between fw-bold text-warning fs-6">
-                            <span>Tiền thừa trả khách:</span>
-                            <span id="changeDisplay">0 đ</span>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <div id="printBillMetaLine" style="font-size: 13px; color: #5B6B70;">Bàn -- · -- · 2 khách</div>
+                            <h5 style="margin: 0; font-size: 20px; font-weight: 700; color: #1C2B2F;">In bill</h5>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: #5B6B70;">Tổng thanh toán</div>
+                            <div id="printBillTotalDisplay" style="font-size: 22px; font-weight: 700; color: #0E7C86;">0 đ</div>
                         </div>
                     </div>
 
-                    <div id="qrBox" class="text-center d-none">
-                        <img id="vietQrImg" src="" class="img-fluid rounded border mb-2" style="max-height: 240px;">
-                        <div id="checkoutQrBankText" class="small fw-bold text-dark mb-1"></div>
-                        <p class="small text-muted mb-2">Khách quét mã chuyển khoản đúng số tiền, hệ thống sẽ tự động báo "Ting ting!" qua loa.</p>
-                        <div class="p-2 rounded-3" style="background: #ECFDF5; border: 1px dashed #10B981;">
-                            <div class="small text-success fw-bold mb-1" style="font-size: 11px;">
-                                <i class="fa-solid fa-bolt me-1"></i> Tự động xác nhận chuyển khoản VietQR + Loa đọc tiền về
-                            </div>
-                            <button type="button" class="btn btn-sm btn-primary fw-bold w-100 shadow-sm" id="btnMobSimulateWebhook" onclick="simulateMobileBankWebhook()">
-                                <i class="fa-solid fa-money-bill-transfer me-1"></i> ⚡ GIẢ LẬP KHÁCH CHUYỂN KHOẢN VIETQR (DEMO)
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+                            <div style="font-size: 15px; font-weight: 600;">Ngôn ngữ bill</div>
+                            <span id="printBillSourceNote" style="font-size: 12px; color: #5B6B70;"></span>
+                        </div>
+                        <div class="ag-lang-grid" id="printBillLangGrid">
+                            <button type="button" class="ag-lang-btn" data-lang="vi" onclick="selectPrintBillLang('vi')">VI</button>
+                            <button type="button" class="ag-lang-btn" data-lang="en" onclick="selectPrintBillLang('en')">EN</button>
+                            <button type="button" class="ag-lang-btn" data-lang="ru" onclick="selectPrintBillLang('ru')">RU</button>
+                            <button type="button" class="ag-lang-btn" data-lang="de" onclick="selectPrintBillLang('de')">DE</button>
+                            <button type="button" class="ag-lang-btn" data-lang="fr" onclick="selectPrintBillLang('fr')">FR</button>
+                            <button type="button" class="ag-lang-btn" data-lang="ja" onclick="selectPrintBillLang('ja')">JA</button>
+                            <button type="button" class="ag-lang-btn" data-lang="ko" onclick="selectPrintBillLang('ko')">KO</button>
+                            <button type="button" class="ag-lang-btn" data-lang="zh" onclick="selectPrintBillLang('zh')">ZH</button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div style="font-size: 15px; font-weight: 600;">Khách trả bằng <span style="color: #B42318;">*</span></div>
+                        <div class="ag-pay-grid" id="printBillPayGrid">
+                            <button type="button" class="ag-pay-btn-tall" data-method="cod" onclick="selectPrintBillPayMethod('cod')">
+                                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B7F3B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg>
+                                <span>Tiền mặt</span>
+                            </button>
+                            <button type="button" class="ag-pay-btn-tall" data-method="card" onclick="selectPrintBillPayMethod('card')">
+                                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C2B2F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>
+                                <span>Thẻ</span>
+                            </button>
+                            <button type="button" class="ag-pay-btn-tall" data-method="bank_qr" onclick="selectPrintBillPayMethod('bank_qr')">
+                                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E7C86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4"></path></svg>
+                                <span>Chuyển khoản</span>
+                            </button>
+                        </div>
+                        <div style="font-size: 12px; color: #8A4B00;">Chọn 1 cách trả để in bill. Chuyển khoản: bill in kèm mã VietQR đúng số tiền.</div>
+                    </div>
+
+                    <button type="button" class="ag-sheet-cta is-disabled" id="btnConfirmPrintBill" disabled onclick="confirmPrintBill()">In bill</button>
+                    <div style="font-size: 12px; color: #5B6B70; text-align: center;">Nút sáng lên khi đã chọn cách trả · ngôn ngữ và cách trả được nhớ cho bàn này</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHECKOUT / THU TIỀN & ĐÓNG BÀN SHEET (AG-P037 §D) -->
+    <div class="modal fade ag-sheet-modal" id="checkoutModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="ag-sheet-box">
+                    <div class="ag-sheet-grabber"></div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <div id="checkoutMetaLine" style="font-size: 13px; color: #5B6B70;">Bàn -- · chưa in bill</div>
+                            <h5 style="margin: 0; font-size: 20px; font-weight: 700; color: #1C2B2F;">Thu tiền &amp; đóng bàn</h5>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; color: #5B6B70;">Phải thu</div>
+                            <div id="checkoutAmountDisplay" style="font-size: 22px; font-weight: 700; color: #0E7C86;">0 đ</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+                            <div style="font-size: 15px; font-weight: 600;">Khách trả bằng</div>
+                            <span id="checkoutPaySubnote" style="font-size: 12px; color: #5B6B70;"></span>
+                        </div>
+                        <div class="ag-pay-grid" id="checkoutPayGrid">
+                            <button type="button" class="ag-pay-btn-short" data-method="cod" onclick="togglePayMethod('cod')">
+                                <span class="ag-check-icon d-none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#095A61" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                                <span>Tiền mặt</span>
+                            </button>
+                            <button type="button" class="ag-pay-btn-short" data-method="card" onclick="togglePayMethod('card')">
+                                <span class="ag-check-icon d-none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#095A61" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                                <span>Thẻ</span>
+                            </button>
+                            <button type="button" class="ag-pay-btn-short" data-method="bank_qr" onclick="togglePayMethod('bank_qr')">
+                                <span class="ag-check-icon d-none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#095A61" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></span>
+                                <span>Chuyển<br>khoản</span>
                             </button>
                         </div>
                     </div>
 
-                    <div id="cardBox" class="text-center d-none py-3 text-muted">
-                        <i class="fa-solid fa-credit-card fa-3x mb-2 text-primary"></i>
-                        <p class="mb-0">Quẹt thẻ trên máy POS ngân hàng, sau đó bấm xác nhận hoàn tất.</p>
+                    <!-- Box 1: Tiền mặt (chỉ hiện khi đang chọn Tiền mặt) -->
+                    <div id="cashBox" class="d-none" style="background: #FFFFFF; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #DCD6CB;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px;">
+                            <span>Khách đưa</span>
+                            <input type="number" id="cashInput" class="form-control form-control-sm text-end fw-bold" style="max-width: 160px; font-size: 15px; border-color: #DCD6CB;" placeholder="0" oninput="calcChange()">
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="cashSuggestions"></div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 15px; padding-top: 4px; border-top: 1px solid #EFECE5;">
+                            <span>Trả lại khách</span>
+                            <b id="changeDisplay" style="color: #1B7F3B;">0 đ</b>
+                        </div>
                     </div>
 
-                    <!-- Receipt Language Selector -->
-                    <div class="d-flex align-items-center justify-content-between p-2 mt-3 bg-light rounded border">
-                        <label class="form-label small fw-bold mb-0 text-dark"><i class="fa-solid fa-globe text-primary me-1"></i>Ngôn ngữ in hóa đơn:</label>
-                        <select class="form-select form-select-sm w-auto fw-bold text-dark border-primary py-1" id="mobiReceiptLang" onchange="localStorage.setItem('bamboo_receipt_lang', this.value)">
-                            <option value="vi">🇻🇳 Tiếng Việt</option>
-                            <option value="en">🇬🇧 English</option>
-                            <option value="ru">🇷🇺 Русский</option>
-                            <option value="de">🇩🇪 Deutsch</option>
-                            <option value="fr">🇫🇷 Français</option>
-                            <option value="ja">🇯🇵 日本語</option>
-                            <option value="ko">🇰🇷 한국어</option>
-                        </select>
+                    <!-- Box 2: Chuyển khoản (chỉ hiện khi đang chọn Chuyển khoản) -->
+                    <div id="qrBox" class="d-none" style="background: #FFFFFF; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #DCD6CB;">
+                        <div style="font-size: 14px; font-weight: 600; color: #1C2B2F;">Đã thấy tiền vào tài khoản?</div>
+                        <div id="checkoutQrInstruction" style="font-size: 13px; color: #5B6B70; line-height: 1.45;">Nội dung chuyển khoản: <b id="checkoutQrMemoText" style="color: #1C2B2F;">BAMBOO --</b>. Kiểm tra app ngân hàng trước khi đóng bàn.</div>
+                        <div class="pt-1" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="color: #0E7C86; font-size: 12px; font-weight: 600;" onclick="document.getElementById('checkoutQrPreviewCollapse').classList.toggle('d-none')">Hiện mã VietQR</button>
+                            <span id="checkoutQrBankText" style="font-size: 11px; color: #5B6B70;"></span>
+                        </div>
+                        <div id="checkoutQrPreviewCollapse" class="d-none text-center pt-1">
+                            <img id="vietQrImg" src="" alt="VietQR" class="img-fluid rounded border mb-2" style="max-height: 180px;">
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold w-100" id="btnMobSimulateWebhook" onclick="simulateMobileBankWebhook()" style="font-size: 11.5px;">⚡ Giả lập Webhook VietQR (Test)</button>
+                        </div>
                     </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-success fw-bold w-100 py-3" onclick="confirmCheckout()"><i class="fa-solid fa-print me-2"></i>HOÀN TẤT & TỰ ĐỘNG IN BILL</button>
+
+                    <!-- Box 3: Thẻ (chỉ hiện khi đang chọn Thẻ) -->
+                    <div id="cardBox" class="d-none" style="background: #FFFFFF; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #DCD6CB;">
+                        <div style="font-size: 14px; font-weight: 600; color: #1C2B2F;">Đã quẹt thẻ thành công trên máy POS?</div>
+                        <div style="font-size: 13px; color: #5B6B70; line-height: 1.45;">Xác nhận máy cà thẻ ngân hàng báo giao dịch thành công trước khi đóng bàn.</div>
+                    </div>
+
+                    <select class="d-none" id="mobiReceiptLang">
+                        <option value="vi">vi</option><option value="en">en</option><option value="ru">ru</option><option value="de">de</option>
+                        <option value="fr">fr</option><option value="ja">ja</option><option value="ko">ko</option><option value="zh">zh</option>
+                    </select>
+
+                    <button type="button" class="ag-sheet-cta is-disabled" id="btnConfirmMobileCheckout" disabled onclick="confirmCheckout()">Đã thu tiền · Đóng bàn</button>
+                    <div style="font-size: 12px; color: #5B6B70; text-align: center;">Bàn chưa in bill: phải chọn cách trả ở đây, không có ô chọn sẵn</div>
                 </div>
             </div>
         </div>
@@ -3271,19 +3493,135 @@
             }
         }
 
-        // Checkout Modal & VietQR
-        function openCheckoutModal() {
+        // Print Bill Bottom-Sheet (AG-P037 §C) & Checkout Bottom-Sheet (AG-P037 §D)
+        let printBillLang = 'vi';
+        let printBillMethod = null;
+        let currentPayMethod = null;
+
+        function buildQuickCashSuggestions(totalAmt) {
+            const amt = Math.max(0, Math.round(Number(totalAmt || 0)));
+            const out = [amt];
+            if (amt <= 0) return out;
+            const step100 = Math.ceil((amt + 1) / 100000) * 100000;
+            const step500 = Math.ceil((amt + 1) / 500000) * 500000;
+            const step1000 = Math.ceil((amt + 1) / 1000000) * 1000000;
+            for (const cand of [step100, step500, step1000, step1000 + 500000]) {
+                if (cand > amt && !out.includes(cand)) out.push(cand);
+                if (out.length >= 4) break;
+            }
+            return out;
+        }
+
+        function openPrintBillSheet() {
+            const tbl = appState.activeTable;
+            const sess = tbl?.session;
+            if (!sess?.id) {
+                alert('Bàn chưa có hóa đơn để in bill!');
+                return;
+            }
+
+            const zoneLabel = tbl.zone_name || 'Nhà Hàng';
+            const pax = sess.guest_count || 2;
+            document.getElementById('printBillMetaLine').innerText = `${tbl.name} · ${zoneLabel} · ${pax} khách`;
+            document.getElementById('printBillTotalDisplay').innerText = formatVnd(sess.total_amount);
+
+            const defaultLang = sess.resolved_bill_lang || sess.bill_lang || 'vi';
+            const resCode = sess.resolved_bill_source || '';
+            document.getElementById('printBillSourceNote').innerText = resCode ? `theo đặt bàn #${resCode}` : '';
+
+            selectPrintBillLang(defaultLang);
+            selectPrintBillPayMethod(null); // NEVER pre-select a payment method when opening "In bill"
+
+            new bootstrap.Modal(document.getElementById('printBillModal')).show();
+        }
+
+        function selectPrintBillLang(lang) {
+            printBillLang = lang || 'vi';
+            document.querySelectorAll('#printBillLangGrid .ag-lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === printBillLang);
+            });
+            const el = document.getElementById('mobiReceiptLang');
+            if (el) el.value = printBillLang;
+        }
+
+        function selectPrintBillPayMethod(method) {
+            printBillMethod = method || null;
+            document.querySelectorAll('#printBillPayGrid .ag-pay-btn-tall').forEach(btn => {
+                btn.classList.toggle('active', printBillMethod !== null && btn.dataset.method === printBillMethod);
+            });
+            const cta = document.getElementById('btnConfirmPrintBill');
+            if (cta) {
+                const enabled = printBillMethod !== null;
+                cta.disabled = !enabled;
+                cta.classList.toggle('is-disabled', !enabled);
+            }
+        }
+
+        async function confirmPrintBill() {
             const sess = appState.activeTable?.session;
+            if (!sess?.id || !printBillMethod) return;
+
+            const btn = document.getElementById('btnConfirmPrintBill');
+            const orig = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Đang gửi lệnh in...';
+
+            try {
+                const res = await apiCall('/print-jobs/reprint', 'POST', {
+                    type: 'receipt',
+                    session_id: sess.id,
+                    paper_width: appState.printPrefs?.paperWidth || '80mm',
+                    lang: printBillLang,
+                    payment_method: printBillMethod,
+                });
+                if (res && res.ok) {
+                    sess.bill_lang = res.bill_lang || printBillLang;
+                    sess.resolved_bill_lang = sess.bill_lang;
+                    sess.payment_method = res.payment_method || printBillMethod;
+                    sess.bill_printed_at_hm = res.bill_printed_at_hm || sess.bill_printed_at_hm || new Date().toTimeString().slice(0, 5);
+                    localStorage.setItem('bamboo_receipt_lang', sess.bill_lang);
+
+                    if (res.job) {
+                        executeMobilePrint(res.job.print_url, res.job.rawbt_url, res.job.escpos_base64, `In bill ${appState.activeTable.name}`, [], res.job.id ? [Number(res.job.id)] : null);
+                    }
+                    bootstrap.Modal.getInstance(document.getElementById('printBillModal'))?.hide();
+                    syncDeltaTick(true);
+                } else {
+                    alert(res?.message || 'Không thể gửi lệnh in bill');
+                }
+            } catch (err) {
+                alert('Lỗi kết nối: ' + err.message);
+            } finally {
+                btn.disabled = (printBillMethod === null);
+                btn.innerText = orig;
+            }
+        }
+
+        function openCheckoutModal() {
+            const tbl = appState.activeTable;
+            const sess = tbl?.session;
             if (!sess) return;
+
+            const billLang = sess.resolved_bill_lang || sess.bill_lang || 'vi';
+            const printedMethod = (sess.bill_printed_at_hm && sess.payment_method) ? sess.payment_method : null;
+
+            document.getElementById('checkoutMetaLine').innerText = printedMethod
+                ? `${tbl.name} · bill đã in ${sess.bill_printed_at_hm} (${billLang.toUpperCase()})`
+                : `${tbl.name} · chưa in bill`;
             document.getElementById('checkoutAmountDisplay').innerText = formatVnd(sess.total_amount);
+            document.getElementById('checkoutPaySubnote').innerText = printedMethod
+                ? 'đã chọn khi in bill · đổi được'
+                : 'chọn cách trả để đóng bàn';
+
+            const memo = sess.vietqr_memo || ('BAMBOO ' + (tbl.table_code || 'BAN').toUpperCase().replace(/-/g, ' '));
+            document.getElementById('checkoutQrMemoText').innerText = memo;
 
             let qrUrl = sess.vietqr_url;
             if (!qrUrl && appState.vietqr) {
                 const bId = appState.vietqr.bank_short_name || 'ICB';
                 const bAcc = appState.vietqr.bank_account || '106877259008';
                 const bHold = encodeURIComponent(appState.vietqr.bank_holder || 'TA NGOC THU');
-                const bInfo = encodeURIComponent('BAMBOO ' + (appState.activeTable?.table_code || 'BAN').toUpperCase());
-                qrUrl = `https://img.vietqr.io/image/${bId}-${bAcc}-compact2.png?amount=${Math.round(sess.total_amount)}&addInfo=${bInfo}&accountName=${bHold}`;
+                qrUrl = `https://img.vietqr.io/image/${bId}-${bAcc}-compact2.png?amount=${Math.round(sess.total_amount)}&addInfo=${encodeURIComponent(memo)}&accountName=${bHold}`;
             }
             document.getElementById('vietQrImg').src = qrUrl || '';
 
@@ -3293,58 +3631,77 @@
                 const bId = vqr.bank_short_name || sess.vietqr_bank || 'ICB';
                 const bAcc = vqr.bank_account || sess.vietqr_account || '106877259008';
                 const bHold = vqr.bank_holder || sess.vietqr_holder || 'TA NGOC THU';
-                qrText.innerText = `${bId} - ${bAcc} (${bHold})`;
+                qrText.innerText = `${bId} · ${bAcc} (${bHold})`;
             }
 
-            // Render cash suggestions
-            const amt = sess.total_amount;
-            const sug = [amt, Math.ceil(amt / 50000) * 50000, Math.ceil(amt / 100000) * 100000, Math.ceil(amt / 500000) * 500000];
-            const unique = [...new Set(sug)];
-            document.getElementById('cashSuggestions').innerHTML = unique.map(v => `
-                <button class="btn btn-sm btn-outline-success py-0 px-2" onclick="setCashAmount(${v})">${v === amt ? 'Đưa đủ' : formatVnd(v)}</button>
+            const amt = Number(sess.total_amount || 0);
+            const pills = buildQuickCashSuggestions(amt);
+            document.getElementById('cashSuggestions').innerHTML = pills.map(v => `
+                <button type="button" class="ag-cash-pill" data-val="${v}" onclick="setCashAmount(${v})">${v === Math.round(amt) ? 'Đưa đủ' : Number(v).toLocaleString('vi-VN')}</button>
             `).join('');
 
-            setCashAmount(amt);
-            const savedLang = localStorage.getItem('bamboo_receipt_lang') || 'vi';
             const langEl = document.getElementById('mobiReceiptLang');
-            if (langEl) langEl.value = savedLang;
+            if (langEl) langEl.value = billLang;
+
+            setCashAmount(Math.round(amt));
+            document.getElementById('checkoutQrPreviewCollapse')?.classList.add('d-none');
+
+            // CRITICAL AG-P037 §D: pre-select ONLY if table already printed bill with a payment method; otherwise NONE!
+            togglePayMethod(printedMethod);
             new bootstrap.Modal(document.getElementById('checkoutModal')).show();
         }
 
-        let currentPayMethod = 'cod';
         function togglePayMethod(m) {
-            currentPayMethod = m;
-            document.getElementById('cashBox').classList.toggle('d-none', m !== 'cod');
-            document.getElementById('qrBox').classList.toggle('d-none', m !== 'bank_qr');
-            document.getElementById('cardBox').classList.toggle('d-none', m !== 'card');
+            currentPayMethod = m || null;
+            document.querySelectorAll('#checkoutPayGrid .ag-pay-btn-short').forEach(btn => {
+                const isSel = currentPayMethod !== null && btn.dataset.method === currentPayMethod;
+                btn.classList.toggle('active', isSel);
+                btn.querySelector('.ag-check-icon')?.classList.toggle('d-none', !isSel);
+            });
+            document.getElementById('cashBox').classList.toggle('d-none', currentPayMethod !== 'cod');
+            document.getElementById('qrBox').classList.toggle('d-none', currentPayMethod !== 'bank_qr');
+            document.getElementById('cardBox').classList.toggle('d-none', currentPayMethod !== 'card');
+
+            const cta = document.getElementById('btnConfirmMobileCheckout');
+            if (cta) {
+                const enabled = currentPayMethod !== null;
+                cta.disabled = !enabled;
+                cta.classList.toggle('is-disabled', !enabled);
+            }
         }
 
         function setCashAmount(v) {
             document.getElementById('cashInput').value = v;
+            document.querySelectorAll('#cashSuggestions .ag-cash-pill').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.val) === Number(v));
+            });
             calcChange();
         }
 
         function calcChange() {
             const amt = appState.activeTable?.session?.total_amount || 0;
-            const cash = parseFloat(document.getElementById('cashInput').value) || amt;
+            const rawVal = document.getElementById('cashInput').value;
+            const cash = rawVal === '' ? amt : (parseFloat(rawVal) || 0);
             const change = Math.max(0, cash - amt);
             document.getElementById('changeDisplay').innerText = formatVnd(change);
         }
 
         async function confirmCheckout() {
-            const lang = document.getElementById('mobiReceiptLang')?.value || localStorage.getItem('bamboo_receipt_lang') || 'vi';
+            if (!currentPayMethod) return;
+            const sess = appState.activeTable?.session;
+            const lang = sess?.resolved_bill_lang || sess?.bill_lang || document.getElementById('mobiReceiptLang')?.value || 'vi';
             const res = await apiCall('/tables/action', 'POST', {
                 action: 'checkout',
                 table_id: appState.activeTable.id,
                 payment_method: currentPayMethod,
-                cash_received: parseFloat(document.getElementById('cashInput').value),
+                cash_received: parseFloat(document.getElementById('cashInput').value) || Number(sess?.total_amount || 0),
                 paper_width: appState.printPrefs.paperWidth,
                 lang: lang
             });
 
             if (res.ok) {
                 const pWidth = appState.printPrefs?.paperWidth || '80mm';
-                const printUrl = res.receipt_url || `/pos/print/receipt/${res.session_id || appState.activeTable?.session?.id}?paper=${pWidth}&lang=${lang}`;
+                const printUrl = res.receipt_url || `/pos/print/receipt/${res.session_id || sess?.id}?paper=${pWidth}&lang=${lang}`;
                 executeMobilePrint(printUrl, res.receipt_job?.rawbt_url, res.receipt_job?.escpos_base64, 'Hóa đơn thanh toán', [], res.receipt_job?.id ? [Number(res.receipt_job.id)] : null);
                 bootstrap.Modal.getInstance(document.getElementById('checkoutModal'))?.hide();
                 bootstrap.Modal.getInstance(document.getElementById('orderModal'))?.hide();

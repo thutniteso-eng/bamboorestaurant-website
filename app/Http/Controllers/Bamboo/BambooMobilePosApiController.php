@@ -468,8 +468,11 @@ class BambooMobilePosApiController extends Controller
                         'total_amount' => (float) $sess->total_amount,
                         'opened_at' => $sess->opened_at,
                         'bill_lang' => $sess->bill_lang ?? null,
-                        'resolved_bill_lang' => BambooSystemController::resolveSessionBillLang($sess),
+                        'resolved_bill_lang' => ($billCtx = BambooSystemController::resolveSessionBillContext($sess))['lang'],
+                        'resolved_bill_source' => $billCtx['reservation_code'],
+                        'bill_printed_at_hm' => $billCtx['printed_at_hm'],
                         'payment_method' => BambooSystemController::normalizePosPaymentMethod($sess->payment_method ?? null),
+                        'vietqr_memo' => 'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) $t->table_code)),
                         'items' => $flatItems,
                         'cancelled_items' => $cancelledItems,
                         'vietqr_url' => BambooPrintService::generateVietQrUrl(
@@ -867,8 +870,11 @@ class BambooMobilePosApiController extends Controller
                     'minutes_seated' => $minutesSeated,
                     'wait_level' => $waitLevel,
                     'bill_lang' => $sess->bill_lang ?? null,
-                    'resolved_bill_lang' => BambooSystemController::resolveSessionBillLang($sess),
+                    'resolved_bill_lang' => ($billCtx = BambooSystemController::resolveSessionBillContext($sess))['lang'],
+                    'resolved_bill_source' => $billCtx['reservation_code'],
+                    'bill_printed_at_hm' => $billCtx['printed_at_hm'],
                     'payment_method' => BambooSystemController::normalizePosPaymentMethod($sess->payment_method ?? null),
+                    'vietqr_memo' => 'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) $t->table_code)),
                     'items' => $flatItems,
                     'cancelled_items' => $cancelledItems,
                     'orders_summary' => $orders->map(fn($o) => [
@@ -1975,6 +1981,7 @@ class BambooMobilePosApiController extends Controller
             return response()->json([
                 'ok' => true,
                 'bill_lang' => $lang,
+                'bill_printed_at_hm' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i'),
                 'payment_method' => $paymentMethod ?? BambooSystemController::normalizePosPaymentMethod($sessionRow->payment_method ?? null),
                 'message' => 'Đã phát lệnh in lại Hóa đơn khách hàng!',
                 'job' => [
