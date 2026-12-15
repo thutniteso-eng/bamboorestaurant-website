@@ -4,6 +4,7 @@ use App\Http\Controllers\Bamboo\BambooAdminScreensController;
 use App\Http\Controllers\Bamboo\BambooManagementModulesController;
 use App\Http\Controllers\Bamboo\BambooMobilePosApiController;
 use App\Http\Controllers\Bamboo\BambooSystemController;
+use App\Http\Controllers\Bamboo\OwnerDashboardController;
 use App\Http\Middleware\BambooStaffAuth;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -33,6 +34,7 @@ Route::get('/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQr
 Route::middleware([BambooStaffAuth::class])->group(function () {
     // 15 Dedicated Admin Screens (Separated 1 Screen per Section with Left Sidebar)
     Route::get('/admin/bamboo', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'dashboard'))->name('bamboo.admin.dashboard');
+    Route::get('/admin/bamboo/dashboard-data', [OwnerDashboardController::class, 'data'])->name('bamboo.admin.dashboard.data');
     Route::get('/admin/bamboo/revenue', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'revenue'))->name('bamboo.admin.revenue');
     Route::get('/admin/bamboo/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.bestselling.screen');
     Route::get('/admin/bamboo/expenses/voice', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-voice'))->name('bamboo.admin.expenses.voice.screen');

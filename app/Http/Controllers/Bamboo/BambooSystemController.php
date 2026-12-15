@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Bamboo;
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\BambooPrintService;
 use App\Services\Bamboo\EventDepositService;
+use App\Services\Bamboo\OwnerDashboardService;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -5433,7 +5434,7 @@ class BambooSystemController extends Controller
      */
     public function buildZReportData(): array
     {
-        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
+        $todayStart = OwnerDashboardService::todayVnStartString();
         $closedToday = DB::table('bamboo_table_sessions')
             ->where('status', 'closed')
             ->where('closed_at', '>=', $todayStart)
@@ -5442,11 +5443,13 @@ class BambooSystemController extends Controller
         $realClosed = $closedToday->where('is_test', 0);
         $testClosed = $closedToday->where('is_test', 1);
 
-        $realRev = (float) $realClosed->sum('total_amount');
+        $paySummary = OwnerDashboardService::summarizeSessionsByPaymentGroup($realClosed);
+        $realRev = $paySummary['total'];
         $testRev = (float) $testClosed->sum('total_amount');
-        $cashRev = (float) $realClosed->where('payment_method', 'cod')->sum('total_amount');
-        $bankRev = (float) $realClosed->where('payment_method', 'bamboo_bank')->sum('total_amount');
-        $cardRev = (float) $realClosed->where('payment_method', 'bamboo_card')->sum('total_amount');
+        $cashRev = $paySummary['cash'];
+        $bankRev = $paySummary['bank_qr'];
+        $cardRev = $paySummary['card'];
+        $otherRev = $paySummary['other'];
         $discountTotal = (float) $realClosed->sum('discount_amount');
 
         $sessIds = $realClosed->pluck('id');
@@ -5470,6 +5473,7 @@ class BambooSystemController extends Controller
             'cash_revenue' => $cashRev,
             'bank_revenue' => $bankRev,
             'card_revenue' => $cardRev,
+            'other_revenue' => $otherRev,
             'discount_total' => $discountTotal,
             'top_dishes' => $topDishes,
         ];
@@ -5604,9 +5608,7 @@ class BambooSystemController extends Controller
             });
         $tables = DB::table('dining_tables')->orderBy('priority')->get();
 
-        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
-        
-        // Query closed sessions with table and order summary for Revenue & Billing Management
+        $todayStart = OwnerDashboardService::todayVnStartString();
         $allClosedSessions = DB::table('bamboo_table_sessions')
             ->leftJoin('dining_tables', 'bamboo_table_sessions.dining_table_id', '=', 'dining_tables.id')
             ->select(
@@ -5635,7 +5637,7 @@ class BambooSystemController extends Controller
                 return $s;
             });
 
-        $closedToday = $allClosedSessions->filter(fn($s) => $s->closed_at && strtotime((string)$s->closed_at) >= $todayStart->timestamp);
+        $closedToday = $allClosedSessions->filter(fn($s) => $s->closed_at && (string)$s->closed_at >= $todayStart);
         $realClosedToday = $closedToday->where('is_test', 0);
         $testClosedToday = $closedToday->where('is_test', 1);
 
@@ -5648,9 +5650,10 @@ class BambooSystemController extends Controller
                 DATE(closed_at) as report_date,
                 COUNT(CASE WHEN is_test = 0 THEN 1 END) as real_orders_count,
                 SUM(CASE WHEN is_test = 0 THEN total_amount ELSE 0 END) as real_revenue,
-                SUM(CASE WHEN is_test = 0 AND payment_method = 'cod' THEN total_amount ELSE 0 END) as real_cash,
-                SUM(CASE WHEN is_test = 0 AND payment_method = 'bamboo_bank' THEN total_amount ELSE 0 END) as real_bank,
-                SUM(CASE WHEN is_test = 0 AND payment_method = 'bamboo_card' THEN total_amount ELSE 0 END) as real_card,
+                SUM(CASE WHEN is_test = 0 AND LOWER(TRIM(COALESCE(payment_method,''))) IN ('cod','cash') THEN total_amount ELSE 0 END) as real_cash,
+                SUM(CASE WHEN is_test = 0 AND LOWER(TRIM(COALESCE(payment_method,''))) IN ('bank_qr','bamboo_bank','transfer') THEN total_amount ELSE 0 END) as real_bank,
+                SUM(CASE WHEN is_test = 0 AND LOWER(TRIM(COALESCE(payment_method,''))) IN ('card','bamboo_card') THEN total_amount ELSE 0 END) as real_card,
+                SUM(CASE WHEN is_test = 0 AND LOWER(TRIM(COALESCE(payment_method,''))) NOT IN ('cod','cash','bank_qr','bamboo_bank','transfer','card','bamboo_card') THEN total_amount ELSE 0 END) as real_other,
                 SUM(CASE WHEN is_test = 0 THEN guest_count ELSE 0 END) as total_guests,
                 COUNT(CASE WHEN is_test = 1 THEN 1 END) as test_orders_count,
                 SUM(CASE WHEN is_test = 1 THEN total_amount ELSE 0 END) as test_revenue
@@ -5666,6 +5669,7 @@ class BambooSystemController extends Controller
                 $day->real_cash = (float) ($day->real_cash ?? 0);
                 $day->real_bank = (float) ($day->real_bank ?? 0);
                 $day->real_card = (float) ($day->real_card ?? 0);
+                $day->real_other = (float) ($day->real_other ?? 0);
                 $day->real_orders_count = (int) ($day->real_orders_count ?? 0);
                 $day->total_guests = (int) ($day->total_guests ?? 0);
                 $day->test_orders_count = (int) ($day->test_orders_count ?? 0);
@@ -5768,6 +5772,8 @@ class BambooSystemController extends Controller
             }
         }
 
+        $todayPayAdmin = OwnerDashboardService::summarizeSessionsByPaymentGroup($realClosedToday);
+        $todayVnDate = OwnerDashboardService::todayVnDateString();
         return view('bamboo.admin-cms', [
             'activeTab' => $request->query('tab', 'overview'),
             'staffUser' => $staffUser,
@@ -5792,11 +5798,12 @@ class BambooSystemController extends Controller
                 'all_test_revenue' => (float) $testAllClosed->sum('total_amount'),
                 'all_real_orders' => $realAllClosed->count(),
                 'all_test_orders' => $testAllClosed->count(),
-                'today_cash' => (float) $realClosedToday->where('payment_method', 'cod')->sum('total_amount'),
-                'today_bank' => (float) $realClosedToday->where('payment_method', 'bamboo_bank')->sum('total_amount'),
-                'today_card' => (float) $realClosedToday->where('payment_method', 'bamboo_card')->sum('total_amount'),
+                'today_cash' => $todayPayAdmin['cash'],
+                'today_bank' => $todayPayAdmin['bank_qr'],
+                'today_card' => $todayPayAdmin['card'],
+                'today_other' => $todayPayAdmin['other'],
                 'pending_reservations' => $reservations->where('status', 'pending')->count(),
-                'today_reservations' => $reservations->where('reservation_date', now()->toDateString())->count(),
+                'today_reservations' => $reservations->where('reservation_date', $todayVnDate)->count(),
                 'total_dishes' => $menus->count(),
                 'total_printers' => $printers->where('is_enabled', 1)->count(),
                 'total_tables' => $tables->count(),
@@ -7608,7 +7615,7 @@ class BambooSystemController extends Controller
             ->get()
             ->map($enrichPrintJob);
 
-        $todayStart = now()->timezone('Asia/Ho_Chi_Minh')->startOfDay()->utc();
+        $todayStart = OwnerDashboardService::todayVnStartString();
         $closedToday = DB::table('bamboo_table_sessions')
             ->leftJoin('dining_tables', 'bamboo_table_sessions.dining_table_id', '=', 'dining_tables.id')
             ->select(
@@ -7718,6 +7725,7 @@ class BambooSystemController extends Controller
             ? DB::table('bamboo_waitlist')->where('status', 'waiting')->orderBy('created_at')->get()
             : collect();
 
+        $posTodayPay = OwnerDashboardService::summarizeSessionsByPaymentGroup($realClosedToday);
         $stats = [
             'total_tables' => $tables->count(),
             'occupied_count' => $openSessions->count(),
@@ -7727,11 +7735,12 @@ class BambooSystemController extends Controller
             'attention_count' => $tablesPayload->where('status', 'attention')->count(),
             'pending_reservations_count' => $pendingReservations->where('is_pending_unassigned', true)->count(),
             'open_revenue' => (float) $openSessions->sum('total_amount'),
-            'closed_revenue_today' => (float) $realClosedToday->sum('total_amount'),
+            'closed_revenue_today' => $posTodayPay['total'],
             'test_revenue_today' => (float) $testClosedToday->sum('total_amount'),
-            'cash_revenue_today' => (float) $realClosedToday->where('payment_method', 'cod')->sum('total_amount'),
-            'bank_revenue_today' => (float) $realClosedToday->where('payment_method', 'bamboo_bank')->sum('total_amount'),
-            'card_revenue_today' => (float) $realClosedToday->where('payment_method', 'bamboo_card')->sum('total_amount'),
+            'cash_revenue_today' => $posTodayPay['cash'],
+            'bank_revenue_today' => $posTodayPay['bank_qr'],
+            'card_revenue_today' => $posTodayPay['card'],
+            'other_revenue_today' => $posTodayPay['other'],
             'closed_bills_today' => $realClosedToday->count(),
             'test_bills_today' => $testClosedToday->count(),
         ];

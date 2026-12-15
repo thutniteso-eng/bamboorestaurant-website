@@ -37,7 +37,7 @@ class BambooStaffAuth
             }
         }
 
-        if ($request->expectsJson() || $request->is('bamboo/api/*') || $request->is('admin/bamboo-cms/action')) {
+        if ($request->expectsJson() || $request->is('bamboo/api/*') || $request->is('admin/bamboo-cms/action') || $request->is('admin/bamboo/dashboard-data')) {
             return response()->json([
                 'ok' => false,
                 'message' => 'Truy cập bị từ chối: Chức năng này chỉ dành cho Nhân viên & Quản trị viên đã đăng nhập.',

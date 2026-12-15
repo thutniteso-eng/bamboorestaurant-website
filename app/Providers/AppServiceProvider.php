@@ -27,6 +27,15 @@ class AppServiceProvider extends ServiceProvider
         if (!class_exists(\App\Http\Controllers\Bamboo\BambooAdminScreensController::class) && is_file(app_path('Http/Controllers/Bamboo/BambooAdminScreensController.php'))) {
             require_once app_path('Http/Controllers/Bamboo/BambooAdminScreensController.php');
         }
+        if (!class_exists(\App\Services\Bamboo\OwnerDashboardService::class) && is_file(app_path('Services/Bamboo/OwnerDashboardService.php'))) {
+            require_once app_path('Services/Bamboo/OwnerDashboardService.php');
+        }
+        if (!class_exists(\App\Http\Controllers\Bamboo\OwnerDashboardController::class) && is_file(app_path('Http/Controllers/Bamboo/OwnerDashboardController.php'))) {
+            require_once app_path('Http/Controllers/Bamboo/OwnerDashboardController.php');
+        }
+        if (!class_exists(\App\Console\Commands\OwnerDailySummaryCommand::class) && is_file(app_path('Console/Commands/OwnerDailySummaryCommand.php'))) {
+            require_once app_path('Console/Commands/OwnerDailySummaryCommand.php');
+        }
     }
 
     /**

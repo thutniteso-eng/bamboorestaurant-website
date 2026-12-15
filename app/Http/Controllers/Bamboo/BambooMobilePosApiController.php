@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Bamboo;
 
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\BambooPrintService;
+use App\Services\Bamboo\OwnerDashboardService;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -2320,18 +2321,22 @@ class BambooMobilePosApiController extends Controller
                 'dining_tables.zone_name'
             )
             ->where('bamboo_table_sessions.status', 'closed')
+            ->where('bamboo_table_sessions.is_test', 0)
             ->whereDate('bamboo_table_sessions.closed_at', $date)
             ->orderByDesc('bamboo_table_sessions.closed_at')
             ->get();
 
         $openSessions = DB::table('bamboo_table_sessions')
             ->whereIn('status', ['open', 'billing'])
+            ->where('is_test', 0)
             ->get();
 
-        $cashTotal = (float) $closedSessions->whereIn('payment_method', ['cod', 'cash'])->sum('total_amount');
-        $qrTotal = (float) $closedSessions->whereIn('payment_method', ['bank_qr', 'transfer'])->sum('total_amount');
-        $cardTotal = (float) $closedSessions->where('payment_method', 'card')->sum('total_amount');
-        $totalRevenue = $cashTotal + $qrTotal + $cardTotal;
+        $paymentSummary = OwnerDashboardService::summarizeSessionsByPaymentGroup($closedSessions);
+        $cashTotal = $paymentSummary['cash'];
+        $qrTotal = $paymentSummary['bank_qr'];
+        $cardTotal = $paymentSummary['card'];
+        $otherTotal = $paymentSummary['other'];
+        $totalRevenue = $paymentSummary['total'];
 
         // Top selling dishes on selected date
         $todayOrderIds = DB::table('orders')
@@ -2374,6 +2379,7 @@ class BambooMobilePosApiController extends Controller
                 'cash_revenue' => $cashTotal,
                 'vietqr_revenue' => $qrTotal,
                 'card_revenue' => $cardTotal,
+                'other_revenue' => $otherTotal,
                 'closed_bills_count' => $closedSessions->count(),
                 'open_tables_count' => $openSessions->count(),
                 'open_floor_revenue' => (float) $openSessions->sum('total_amount'),
