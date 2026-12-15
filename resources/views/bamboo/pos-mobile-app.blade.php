@@ -386,6 +386,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow">
                     <li><h6 class="dropdown-header" id="staffRoleHeader">Quản lý (Manager)</h6></li>
+                    <li id="managerDashboardMenuLi" class="d-none"><a class="dropdown-item fw-bold" href="/admin/bamboo">📊 Dashboard</a></li>
                     <li><button class="dropdown-item" onclick="openPinLoginModal()"><i class="fa-solid fa-users me-2"></i>Đổi nhân viên (PIN)</button></li>
                     <li><button class="dropdown-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon me-2"></i>Giao diện Sáng/Tối</button></li>
                     <li><hr class="dropdown-divider"></li>
@@ -2128,6 +2129,8 @@
             [navTables, navKds, navReservations, navReports, navStaff, navSettings].forEach(b => {
                 if (b) b.classList.remove('d-none');
             });
+            const mgrDashLi = document.getElementById('managerDashboardMenuLi');
+            if (mgrDashLi) mgrDashLi.classList.toggle('d-none', role !== 'manager');
 
             if (role === 'kitchen') {
                 // Kitchen staff only works with KDS order tickets

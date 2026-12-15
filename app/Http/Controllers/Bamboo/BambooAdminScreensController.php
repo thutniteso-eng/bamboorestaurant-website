@@ -338,6 +338,11 @@ class BambooAdminScreensController extends Controller
         $today = now()->timezone('Asia/Ho_Chi_Minh')->toDateString();
         $currentMonth = now()->timezone('Asia/Ho_Chi_Minh')->format('Y-m');
 
+        $isOwnerSuperUser = AdminAuth::check() && (
+            (int) (AdminAuth::getUser()?->super_user ?? 0) === 1
+            || (AdminAuth::getUser() && method_exists(AdminAuth::getUser(), 'isSuperUser') && AdminAuth::getUser()->isSuperUser())
+        );
+
         // Chuẩn bị dữ liệu cơ sở (chỉ tải dữ liệu cần thiết cho màn hình hiện tại)
         $viewData = [
             'activeScreen' => $screenKey,
@@ -347,6 +352,7 @@ class BambooAdminScreensController extends Controller
             'staffUser' => $staffUser,
             'staff' => $staffUser,
             'staffToken' => $staffToken,
+            'isOwnerSuperUser' => $isOwnerSuperUser,
             'today' => $today,
             'currentMonth' => $currentMonth,
             'reportSubView' => $request->query('report_view', $request->query('view', 'monthly')),

@@ -744,6 +744,18 @@ class OwnerDashboardTest extends TestCase
 
         $rBookings->assertStatus(200)->assertJson(['ok' => true, 'tab' => 'bookings']);
         $this->assertLessThanOrEqual(10, $bookingsQueries, "bookings tab executed {$bookingsQueries} queries (limit 10)");
+
+        // 5. /admin/bamboo HTML renders Phase 2 UI only for super_user=1, fallback for super_user=0
+        $this->get('/admin/bamboo')->assertStatus(200)
+            ->assertSee('Bảng điều hành Bamboo')
+            ->assertSee('/admin/bamboo/dashboard-data')
+            ->assertSee('Món')
+            ->assertSee('· bản 2');
+
+        AdminAuth::login($nonSuper);
+        $this->get('/admin/bamboo')->assertStatus(200)
+            ->assertSee('yêu cầu quyền Chủ quán')
+            ->assertDontSee('id="tabOwnerToday"', false);
     }
 
     public function test_owner_daily_summary_artisan_dry_run(): void
@@ -756,6 +768,11 @@ class OwnerDashboardTest extends TestCase
             'dining_table_id' => 1, 'session_code' => 'NIGHT-1', 'status' => 'closed', 'is_test' => 0,
             'guest_count' => 3, 'total_amount' => 1500000, 'payment_method' => 'bamboo_card', 'payment_status' => 'paid',
             'opened_at' => '2026-12-15 19:00:00', 'closed_at' => '2026-12-15 20:30:00',
+        ]);
+        DB::table('bamboo_table_sessions')->insert([
+            'dining_table_id' => 12, 'session_code' => 'NIGHT-OPEN', 'status' => 'open', 'is_test' => 0,
+            'guest_count' => 2, 'total_amount' => 450000, 'payment_method' => 'cod', 'payment_status' => 'pending',
+            'opened_at' => '2026-12-15 22:00:00', 'closed_at' => null,
         ]);
         $orderId = DB::table('orders')->insertGetId([
             'dining_table_id' => 1, 'table_session_id' => $sessId, 'is_test' => 0,
@@ -779,6 +796,7 @@ class OwnerDashboardTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         Http::assertNothingSent();
+        $this->assertStringContainsString('Tính đến 23:15 · Còn 1 bàn đang mở', $out);
         $this->assertStringContainsString('1.500.000 đ', $out);
         $this->assertStringContainsString('Thẻ 1.500.000 đ', $out);
         $this->assertStringContainsString('Tôm Hùm (500g)', $out);

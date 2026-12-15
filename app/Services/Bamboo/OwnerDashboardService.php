@@ -660,9 +660,15 @@ class OwnerDashboardService
         }
 
         $fmt = static fn (float $v): string => number_format($v, 0, ',', '.') . ' đ';
+        $openCount = (int) ($cards['open_tables']['count'] ?? 0);
+        $cutoffLine = '⏱️ Tính đến ' . $nowVn->format('H:i');
+        if ($openCount > 0) {
+            $cutoffLine .= ' · Còn ' . $openCount . ' bàn đang mở';
+        }
 
         $lines = [
             '🎋 BAMBOO — TỔNG KẾT CHỦ QUÁN ' . $nowVn->format('d/m/Y') . ' (' . $nowVn->format('H:i') . ')',
+            $cutoffLine,
             '━━━━━━━━━━━━━━━━━━━━━━',
             '💰 Đã thu: ' . $fmt((float) $paid['value']) . ' (' . $deltaStr . ')',
             '🪑 Số bàn đã thanh toán: ' . (int) $paid['bills_count'] . ' bàn · TB/bàn: ' . $fmt((float) $avgBill['value']),
