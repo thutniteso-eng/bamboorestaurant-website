@@ -2443,7 +2443,6 @@
                 'Pragma': 'no-cache'
             };
             if (token) {
-                headers['Authorization'] = 'Bearer ' + token;
                 headers['X-Bamboo-Token'] = token;
             }
 
@@ -4187,18 +4186,14 @@
 
         try {
             const token = getPosStaffToken();
-            const headers = {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': getPosCsrfToken()
-            };
-            if (token) {
-                headers['Authorization'] = 'Bearer ' + token;
-                headers['X-Bamboo-Token'] = token;
-            }
             const res = await fetch('/bamboo/api/pos/action', {
                 method: 'POST',
-                headers: headers,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(token ? { 'X-Bamboo-Token': token } : {}),
+                    'X-CSRF-TOKEN': getPosCsrfToken(),
+                },
                 body: JSON.stringify({
                     action: 'print_proforma',
                     table_id: selectedTableId,
@@ -4334,18 +4329,14 @@
         const isEinvoice = document.getElementById('chkPosEInvoice')?.checked || false;
         const posCsrfToken = typeof getPosCsrfToken === 'function' ? getPosCsrfToken() : (typeof POS_CSRF !== 'undefined' ? POS_CSRF : '');
         const token = getPosStaffToken();
-        const headers = {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': posCsrfToken
-        };
-        if (token) {
-            headers['Authorization'] = 'Bearer ' + token;
-            headers['X-Bamboo-Token'] = token;
-        }
         const res = await fetch('/bamboo/api/pos/action', {
             method: 'POST',
-            headers: headers,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                ...(token ? { 'X-Bamboo-Token': token } : {}),
+                'X-CSRF-TOKEN': posCsrfToken,
+            },
             body: JSON.stringify({
                 action: 'checkout',
                 table_id: selectedTableId,
