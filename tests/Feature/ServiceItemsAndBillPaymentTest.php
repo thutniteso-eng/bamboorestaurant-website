@@ -370,7 +370,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
         // Menu 83: Beach Umbrella (menu has legacy printer_station='kitchen' but category 3 has printer_station='none')
         // Menu 89: Coconut with Rum (real menu_id 89, bar)
         DB::table('menus')->insert([
-            ['menu_id' => 18, 'menu_name' => 'Grilled Lobster (500g) (Depend On Price)', 'menu_name_vi' => 'Tôm Hùm Nướng (500g) / Grilled Lobster (500g)', 'menu_price' => 950000, 'printer_station' => 'kitchen', 'menu_status' => 1],
+            ['menu_id' => 18, 'menu_name' => 'Lobster (Depend On Price)', 'menu_name_vi' => 'Tôm Hùm / Lobster', 'menu_price' => 950000, 'printer_station' => 'kitchen', 'menu_status' => 1],
             ['menu_id' => 83, 'menu_name' => 'Beach Sunbed & Umbrella', 'menu_name_vi' => 'Thuê Ghế & Dù Bãi Biển', 'menu_price' => 100000, 'printer_station' => 'kitchen', 'menu_status' => 1],
             ['menu_id' => 89, 'menu_name' => 'Coconut with Rum', 'menu_name_vi' => 'Coconut with Rum', 'menu_price' => 120000, 'printer_station' => 'bar', 'menu_status' => 1],
         ]);
@@ -513,7 +513,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             'updated_at' => '2026-12-15 12:30:00',
         ]);
         DB::table('order_menus')->insert([
-            ['order_id' => $closedOrd, 'menu_id' => 18, 'name' => 'Tôm Hùm Nướng (500g) / Grilled Lobster (500g)', 'quantity' => 1, 'price' => 950000, 'subtotal' => 950000, 'printer_station' => 'kitchen'],
+            ['order_id' => $closedOrd, 'menu_id' => 18, 'name' => 'Tôm Hùm / Lobster', 'quantity' => 1, 'price' => 950000, 'subtotal' => 950000, 'printer_station' => 'kitchen'],
             ['order_id' => $closedOrd, 'menu_id' => 83, 'name' => 'Thuê Ghế & Dù Bãi Biển', 'quantity' => 1, 'price' => 100000, 'subtotal' => 100000, 'printer_station' => 'none'],
             ['order_id' => $closedOrd, 'menu_id' => 89, 'name' => 'Coconut with Rum', 'quantity' => 1, 'price' => 120000, 'subtotal' => 120000, 'printer_station' => 'bar'],
         ]);
@@ -579,7 +579,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
         DB::table('order_menus')->insert([
             'order_id' => $foodOpenOrd,
             'menu_id' => 18,
-            'name' => 'Tôm Hùm Nướng (500g)',
+            'name' => 'Tôm Hùm',
             'quantity' => 1,
             'price' => 950000,
             'subtotal' => 950000,
@@ -591,7 +591,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
 
         $topNames = array_column($todayTab['top_items'], 'name');
         $this->assertNotContains('Thuê Ghế & Dù Bãi Biển', $topNames);
-        $this->assertContains('Tôm Hùm Nướng (500g)', $topNames);
+        $this->assertContains('Tôm Hùm', $topNames);
         $this->assertContains('Dừa Tươi Pha Rượu Rum', $topNames);
         $this->assertSame(2, $todayTab['services_today']['count']);
         $this->assertEquals(200000.0, $todayTab['services_today']['revenue']);
@@ -615,7 +615,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             array_column($best['drink_section']['items'], 'dish_name')
         );
         $this->assertNotContains('Thuê Ghế & Dù Bãi Biển', $bestDishes);
-        $this->assertContains('Tôm Hùm Nướng (500g)', $bestDishes);
+        $this->assertContains('Tôm Hùm', $bestDishes);
         $this->assertContains('Dừa Tươi Pha Rượu Rum', $bestDishes);
     }
 
@@ -767,8 +767,8 @@ class ServiceItemsAndBillPaymentTest extends TestCase
         ]);
         $this->assertSame('Changed Fish Dish', $printService->translateDishName(18, 'Món Cá Mới Đổi', 'ru'));
         DB::table('menus')->where('menu_id', 18)->update([
-            'menu_name' => 'Grilled Lobster (500g) (Depend On Price)',
-            'menu_name_vi' => 'Tôm Hùm Nướng (500g) / Grilled Lobster (500g)',
+            'menu_name' => 'Lobster (Depend On Price)',
+            'menu_name_vi' => 'Tôm Hùm / Lobster',
         ]);
 
         // Render customer bill HTML across all 8 languages including custom weight item "1.2kg"
@@ -794,7 +794,7 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             'updated_at' => now(),
         ]);
         DB::table('order_menus')->insert([
-            ['order_id' => $orderId, 'menu_id' => 18, 'name' => 'Tôm Hùm Nướng (500g)', 'quantity' => 1, 'price' => 950000, 'subtotal' => 950000, 'is_custom' => 0, 'printer_station' => 'kitchen'],
+            ['order_id' => $orderId, 'menu_id' => 18, 'name' => 'Tôm Hùm', 'quantity' => 1, 'price' => 950000, 'subtotal' => 950000, 'is_custom' => 0, 'printer_station' => 'kitchen'],
             ['order_id' => $orderId, 'menu_id' => 0, 'name' => 'Grouper 1.2kg', 'quantity' => 1, 'price' => 1400000, 'subtotal' => 1400000, 'is_custom' => 1, 'printer_station' => 'kitchen'],
         ]);
 
@@ -805,6 +805,9 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             $html = $resp->getContent();
             $this->assertStringContainsString('Grouper 1.2kg', $html);
             $this->assertStringNotContainsString('Grouper 1.2Kg', $html);
+            if ($lang === 'ru') {
+                $this->assertStringContainsString('Лобстер', $html);
+            }
             if ($lang !== 'vi') {
                 $this->assertStringNotContainsString('Số khách:', $html);
                 $this->assertStringNotContainsString('ĐÁNH GIÁ 5 SAO', $html);

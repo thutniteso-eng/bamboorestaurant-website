@@ -408,27 +408,27 @@
     }
   },
   "18": {
-    "source_vi": "Tôm Hùm (500g)",
+    "source_vi": "Tôm Hùm",
     "en": {
-      "name": "Lobster (500g)"
+      "name": "Lobster"
     },
     "ru": {
-      "name": "Лобстер (500 г)"
+      "name": "Лобстер"
     },
     "de": {
-      "name": "Hummer (500 g)"
+      "name": "Hummer"
     },
     "fr": {
-      "name": "Langouste (500 g)"
+      "name": "Langouste"
     },
     "ja": {
-      "name": "ロブスター（500g）"
+      "name": "ロブスター"
     },
     "ko": {
-      "name": "랍스터 (500g)"
+      "name": "랍스터"
     },
     "zh": {
-      "name": "龙虾 (500克)"
+      "name": "龙虾"
     }
   },
   "19": {

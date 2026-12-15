@@ -1127,7 +1127,8 @@ class BambooPrintService
             $lang = $payload['lang'] ?? 'vi';
             $escposI18n = [
                 'vi' => [
-                    'table' => 'BAN', 'order' => 'Ma don', 'round' => 'Luot', 'time' => 'Gio',
+                    'table' => 'BAN', 'order' => 'Ma don', 'round' => 'Luot', 'time' => 'Gio', 'guests_unit' => 'khach',
+                    'time_in' => 'Gio khach vao ban:', 'time_order' => 'Xac nhan order:   ',
                     'subtotal' => 'Tam tinh:', 'discount' => 'Giam gia:', 'total' => 'TONG CONG:',
                     'pay_method' => 'Thanh toan:', 'cash' => 'Tien mat', 'bank' => 'Chuyen khoan VietQR', 'card' => 'Quet the POS',
                     'cash_received' => 'Khach dua:', 'change_due' => 'Tien thua:',
@@ -1135,7 +1136,8 @@ class BambooPrintService
                     'thanks1' => 'Cam on Quy Khach & Hen Gap Lai!', 'thanks2' => 'Thank you for dining at Bamboo!',
                 ],
                 'en' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time',
+                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
+                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
                     'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL DUE:',
                     'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'Bank Transfer VietQR', 'card' => 'POS Card',
                     'cash_received' => 'Received:', 'change_due' => 'Change Due:',
@@ -1143,7 +1145,8 @@ class BambooPrintService
                     'thanks1' => 'Thank you for dining with us!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
                 ],
                 'ru' => [
-                    'table' => 'STOL', 'order' => 'Zakaz #', 'round' => 'Podacha', 'time' => 'Vremya',
+                    'table' => 'STOL', 'order' => 'Zakaz #', 'round' => 'Podacha', 'time' => 'Vremya', 'guests_unit' => 'gost.',
+                    'time_in' => 'Posadka:          ', 'time_order' => 'Podtverzhd. zak.: ',
                     'subtotal' => 'Poditog:', 'discount' => 'Skidka:', 'total' => 'ITOGO K OPLATE:',
                     'pay_method' => 'Oplata:', 'cash' => 'Nalichnye (Cash)', 'bank' => 'VietQR Perevod', 'card' => 'Karta POS',
                     'cash_received' => 'Polucheno:', 'change_due' => 'Sdacha:',
@@ -1151,7 +1154,8 @@ class BambooPrintService
                     'thanks1' => 'Spasibo za vizit!', 'thanks2' => 'Thank you for dining at Bamboo!',
                 ],
                 'de' => [
-                    'table' => 'TISCH', 'order' => 'Bestell-Nr.', 'round' => 'Runde', 'time' => 'Uhrzeit',
+                    'table' => 'TISCH', 'order' => 'Bestell-Nr.', 'round' => 'Runde', 'time' => 'Uhrzeit', 'guests_unit' => 'Pers.',
+                    'time_in' => 'Ankunft:          ', 'time_order' => 'Bestellt um:      ',
                     'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMTBETRAG:',
                     'pay_method' => 'Zahlungsart:', 'cash' => 'Barzahlung (Cash)', 'bank' => 'Bankueberweisung', 'card' => 'Kartenzahlung',
                     'cash_received' => 'Erhalten:', 'change_due' => 'Rueckgeld:',
@@ -1159,7 +1163,8 @@ class BambooPrintService
                     'thanks1' => 'Vielen Dank fuer Ihren Besuch!', 'thanks2' => 'Auf Wiedersehen im Bamboo Phu Quoc!',
                 ],
                 'fr' => [
-                    'table' => 'TABLE', 'order' => 'Commande #', 'round' => 'Service', 'time' => 'Heure',
+                    'table' => 'TABLE', 'order' => 'Commande #', 'round' => 'Service', 'time' => 'Heure', 'guests_unit' => 'pers.',
+                    'time_in' => 'Arrivee:          ', 'time_order' => 'Commande conf.:   ',
                     'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL A PAYER:',
                     'pay_method' => 'Reglement:', 'cash' => 'Especes (Cash)', 'bank' => 'Virement VietQR', 'card' => 'Carte POS',
                     'cash_received' => 'Recu:', 'change_due' => 'Rendu:',
@@ -1167,7 +1172,8 @@ class BambooPrintService
                     'thanks1' => 'Merci de votre visite!', 'thanks2' => 'Au plaisir de vous revoir au Bamboo!',
                 ],
                 'ja' => [
-                    'table' => 'TABLE', 'order' => 'Bill #', 'round' => 'Round', 'time' => 'Time',
+                    'table' => 'TABLE', 'order' => 'Bill #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
+                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
                     'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
                     'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
                     'cash_received' => 'Received:', 'change_due' => 'Change:',
@@ -1175,7 +1181,8 @@ class BambooPrintService
                     'thanks1' => 'Arigatou Gozaimashita!', 'thanks2' => 'Thank you for dining at Bamboo!',
                 ],
                 'ko' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time',
+                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
+                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
                     'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
                     'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
                     'cash_received' => 'Received:', 'change_due' => 'Change:',
@@ -1183,7 +1190,8 @@ class BambooPrintService
                     'thanks1' => 'Kamsahamnida! Thank you!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
                 ],
                 'zh' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time',
+                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
+                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
                     'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
                     'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
                     'cash_received' => 'Received:', 'change_due' => 'Change:',
@@ -1211,26 +1219,26 @@ class BambooPrintService
             $guestNum = (int) ($payload['guest_count'] ?? 0);
             $out .= $i18n['order'] . ": #" . ($payload['order_id'] ?? '---') . " | " . $i18n['round'] . ": #" . ($payload['round_number'] ?? 1);
             if ($guestNum > 0) {
-                $out .= " | " . $guestNum . " khach";
+                $out .= " | " . $guestNum . " " . ($i18n['guests_unit'] ?? 'pax');
             }
             $out .= "\n";
             if (!empty($payload['table_opened_at_display'])) {
-                $out .= "Gio khach vao ban: " . $payload['table_opened_at_display'] . "\n";
+                $out .= ($i18n['time_in'] ?? 'Time In:') . " " . $payload['table_opened_at_display'] . "\n";
             }
             if (!empty($payload['order_confirmed_at_display'])) {
-                $out .= "Xac nhan order:    " . $payload['order_confirmed_at_display'] . "\n";
+                $out .= ($i18n['time_order'] ?? 'Order Confirmed:') . " " . $payload['order_confirmed_at_display'] . "\n";
             }
             $out .= $i18n['time'] . ": " . ($payload['created_at_display'] ?? now()->format('H:i d/m/Y')) . "\n";
             $out .= $doubleDivider;
 
             foreach ($payload['items'] ?? [] as $item) {
                 $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 1);
-                $rawName = $item['name_vi'] ?? $item['name'] ?? 'Mon';
+                $rawName = (string) ($item['name_vi'] ?? $item['name'] ?? 'Mon');
                 if (($lang ?? 'vi') === 'vi' && str_contains($rawName, ' / ')) {
                     $parts = explode(' / ', $rawName, 2);
                     $rawName = trim($parts[0]);
                 }
-                $name = mb_convert_case($this->stripVietnameseAccents($rawName), MB_CASE_TITLE, 'UTF-8');
+                $name = $this->stripVietnameseAccents($rawName);
                 $price = number_format((float) ($item['price'] ?? 0), 0, ',', '.');
                 $sub = number_format((float) ($item['subtotal'] ?? 0), 0, ',', '.');
                 $out .= $esc . "!\x08"; // Bold dish name
