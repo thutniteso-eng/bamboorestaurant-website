@@ -639,6 +639,9 @@ class BambooMobilePosApiController extends Controller
     public function bootstrap(Request $request): JsonResponse
     {
         $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
         $data = $this->getBootstrapData($staff);
         return response()->json($data);
     }
@@ -1772,7 +1775,7 @@ class BambooMobilePosApiController extends Controller
                         $paperWidth = $job->paper_width ?: '80mm';
                         $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
                         $langParam = $payload['lang'] ?? $request->input('lang', 'vi');
-                        $tokenParam = $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+                        $tokenParam = (string) ($staff->api_token ?? '') ?: ($request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '');
                         $resData['receipt_job'] = [
                             'id' => (int) $job->id,
                             'station' => 'cashier',
@@ -1781,7 +1784,7 @@ class BambooMobilePosApiController extends Controller
                             'payload' => $payload,
                             'escpos_base64' => base64_encode($escPosBinary),
                             'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                            'print_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$langParam}&token={$tokenParam}"),
+                            'print_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$langParam}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
                         ];
                     }
                 }
@@ -1813,6 +1816,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function claimPrintJob(Request $request): JsonResponse
     {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
+
         $jobId = (int) $request->input('job_id', 0);
         $deviceId = substr(trim((string) $request->input('device_id', 'POS')), 0, 110);
 
@@ -1841,6 +1849,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function acknowledgePrintJobs(Request $request): JsonResponse
     {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
+
         $jobIds = (array) $request->input('job_ids', []);
         if ($request->has('job_id')) {
             $jobIds[] = (int) $request->input('job_id');
@@ -1872,6 +1885,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function printJobsStatus(Request $request): JsonResponse
     {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
+
         $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))), fn($v) => $v > 0));
         if (empty($ids)) {
             return response()->json(['ok' => false, 'message' => 'Thiếu mã lệnh in', 'jobs' => []], 422);
@@ -1925,7 +1943,7 @@ class BambooMobilePosApiController extends Controller
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             $payload = $job ? (json_decode((string) $job->payload, true) ?: []) : [];
             $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
-            $tokenParam = $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            $tokenParam = (string) ($staff->api_token ?? '') ?: ($request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '');
 
             return response()->json([
                 'ok' => true,
@@ -1938,7 +1956,7 @@ class BambooMobilePosApiController extends Controller
                     'payload' => $payload,
                     'escpos_base64' => base64_encode($escPosBinary),
                     'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => url("/pos/print/receipt/{$sessionId}?paper={$paperWidth}&lang={$lang}&token={$tokenParam}"),
+                    'print_url' => url("/pos/print/receipt/{$sessionId}?paper={$paperWidth}&lang={$lang}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
                 ],
             ]);
         }
@@ -2691,6 +2709,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function printersList(Request $request): JsonResponse
     {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
+
         $this->ensureDefaultPrintersSeeded();
         $printers = Schema::hasTable('bamboo_printers')
             ? DB::table('bamboo_printers')->orderBy('id')->get()
@@ -2792,6 +2815,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function testPrinter(Request $request): JsonResponse
     {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
+
         $printerId = (int) $request->input('printer_id', 0);
         $res = $this->printService->createTestPrintJob($printerId);
 
@@ -2881,7 +2909,25 @@ class BambooMobilePosApiController extends Controller
     public function renderPosMobileApp(Request $request)
     {
         $staff = $this->resolveStaffUser($request);
+        if (!$staff) {
+            $bootstrapData = [
+                'authenticated' => false,
+                'tables' => [],
+                'menus' => [],
+                'categories' => [],
+                'printers' => [],
+                'reservations' => [],
+                'reservations_pending_count' => 0,
+                'since_reservation_id' => 0,
+                'vietqr' => [],
+                'quick_modifiers' => ['kitchen' => [], 'bar' => []],
+                'wait_thresholds' => ['warning_minutes' => 15, 'overdue_minutes' => 30],
+            ];
+            return view('bamboo.pos-mobile-app', compact('bootstrapData'));
+        }
+
         $bootstrapData = $this->getBootstrapData($staff);
+        $bootstrapData['authenticated'] = true;
         return view('bamboo.pos-mobile-app', compact('bootstrapData'));
     }
 }

@@ -23,6 +23,43 @@ class BambooSystemController extends Controller
     ) {}
 
     /**
+     * Resolve the requesting authenticated staff member's own api_token (never a hardcoded fallback).
+     */
+    protected function resolveRequestingStaffToken(Request $request): string
+    {
+        $candidate = (string) (
+            $request->header('X-Bamboo-Token')
+            ?: $request->bearerToken()
+            ?: $request->input('token')
+            ?: $request->query('token')
+            ?: $request->cookie('bamboo_pos_token')
+            ?: ''
+        );
+
+        if ($candidate !== '' && Schema::hasColumn('admin_users', 'api_token')) {
+            $valid = DB::table('admin_users')
+                ->where('api_token', $candidate)
+                ->where('status', 1)
+                ->value('api_token');
+            if (!empty($valid)) {
+                return (string) $valid;
+            }
+        }
+
+        if (AdminAuth::check() && Schema::hasColumn('admin_users', 'api_token')) {
+            $adminToken = DB::table('admin_users')
+                ->where('user_id', AdminAuth::getId())
+                ->where('status', 1)
+                ->value('api_token');
+            if (!empty($adminToken)) {
+                return (string) $adminToken;
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * Load CMS Settings as key-value array.
      */
     public function getCmsSettings(): array
@@ -4513,13 +4550,14 @@ class BambooSystemController extends Controller
                 ?: $request->header('X-Bamboo-Token')
                 ?: $request->input('token')
                 ?: $request->cookie('bamboo_pos_token');
-            if ($staffToken === '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a') {
-                $isStaff = true;
-            } elseif (!empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
+            if (!empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
                 $isStaff = DB::table('admin_users')->where('api_token', $staffToken)->where('status', 1)->exists();
             }
         }
         $orderSource = $request->input('order_source', 'qr');
+        if ($orderSource === 'pos' && !$isStaff) {
+            return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
+        }
 
         // Determine authorized table ID
         if ($isStaff && $orderSource === 'pos') {
@@ -8107,8 +8145,8 @@ class BambooSystemController extends Controller
             }
             $jobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $lang);
 
-            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}&token={$tokenParam}");
+            $tokenParam = $this->resolveRequestingStaffToken($request);
+            $receiptUrl = url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$lang}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : '');
 
             return response()->json([
                 'ok' => true,
@@ -9046,13 +9084,13 @@ class BambooSystemController extends Controller
 
             $receiptJobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang);
 
-            $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+            $tokenParam = $this->resolveRequestingStaffToken($request);
 
             return response()->json([
                 'ok' => true,
                 'session_id' => $session->id,
                 'receipt_job_id' => $receiptJobId,
-                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+                'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
                 'message' => 'Đã thanh toán thành công! Bàn chuyển sang trạng thái [Đang Dọn Dẹp].',
             ]);
         }
@@ -9568,8 +9606,8 @@ class BambooSystemController extends Controller
             if ($isReceipt && !empty($payload['session_id'])) {
                 $sessId = (int) $payload['session_id'];
                 $rLang = $request->query('lang', $payload['lang'] ?? 'vi');
-                $tokenParam = $request->query('token', $request->bearerToken() ?: '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
-                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}&token={$tokenParam}");
+                $tokenParam = $this->resolveRequestingStaffToken($request);
+                return redirect()->to("/pos/print/receipt/{$sessId}?paper={$paperWidth}&lang={$rLang}" . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''));
             }
 
             return view('bamboo.thermal-print', [
@@ -10258,7 +10296,7 @@ class BambooSystemController extends Controller
             } catch (\Throwable $e) {}
         }
 
-        $tokenParam = $request->header('X-Bamboo-Token') ?: $request->bearerToken() ?: $request->query('token', '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a');
+        $tokenParam = $this->resolveRequestingStaffToken($request);
 
         return response()->json([
             'ok' => true,
@@ -10273,7 +10311,7 @@ class BambooSystemController extends Controller
             'tts_text' => $ttsText,
             'tts_url' => url('/bamboo/api/tts?text=' . urlencode($ttsText)),
             'receipt_job_id' => $receiptJobId,
-            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}&token={$tokenParam}"),
+            'receipt_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$receiptLang}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
             'message' => $alertMessage,
         ]);
     }

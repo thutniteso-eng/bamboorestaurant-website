@@ -3871,7 +3871,7 @@
         // và "cướp" lệnh in của LAN Relay). Lệnh in đã nằm trong hàng đợi máy chủ -> Relay đẩy thẳng tới máy in LAN.
         // Điện thoại chỉ theo dõi xác nhận; chỉ khi máy in không phản hồi mới hiện phương án in dự phòng.
         async function executeMobilePrint(rawUrl, rawbtUrl, escposBase64, title = 'Phiếu In', multipleJobs = [], jobIds = null) {
-            const token = localStorage.getItem('bamboo_pos_token') || '5649f6063e4f4de264df22da16e61a15438bcb05391f7392575d7a6f2b97ca3a';
+            const token = localStorage.getItem('bamboo_pos_token') || (appState && appState.token) || '';
             let printUrl = rawUrl || '';
             if (printUrl) {
                 if (!printUrl.includes('autoprint=')) printUrl += (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
