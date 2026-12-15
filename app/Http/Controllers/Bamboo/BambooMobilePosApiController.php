@@ -303,7 +303,8 @@ class BambooMobilePosApiController extends Controller
 
         $menus = DB::table('menus')
             ->join('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
-            ->select('menus.*', 'menu_categories.category_id')
+            ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+            ->select('menus.*', 'menu_categories.category_id', 'categories.printer_station as category_station')
             ->where('menus.menu_status', 1)
             ->orderBy('menus.menu_priority')
             ->get()
@@ -320,7 +321,7 @@ class BambooMobilePosApiController extends Controller
                     'shorthand_aliases' => $aliases,
                     'search_text' => strtolower($this->printService->stripVietnameseAccents(($m->menu_name_vi ?: '') . ' ' . $m->menu_name . ' ' . $aliases)),
                     'price' => (float) $m->menu_price,
-                    'printer_station' => $m->printer_station ?: 'kitchen',
+                    'printer_station' => BambooPrintService::resolvePrinterStation($m, (object) ['printer_station' => $m->category_station ?? null]),
                     'prep_time_minutes' => (int) ($m->prep_time_minutes ?? 15),
                     'serving_size_vi' => $m->serving_size_vi ?? '1 phần',
                     'ingredients_vi' => $m->ingredients_vi ?? '',
@@ -466,6 +467,9 @@ class BambooMobilePosApiController extends Controller
                         'discount_amount' => (float) $sess->discount_amount,
                         'total_amount' => (float) $sess->total_amount,
                         'opened_at' => $sess->opened_at,
+                        'bill_lang' => $sess->bill_lang ?? null,
+                        'resolved_bill_lang' => BambooSystemController::resolveSessionBillLang($sess),
+                        'payment_method' => BambooSystemController::normalizePosPaymentMethod($sess->payment_method ?? null),
                         'items' => $flatItems,
                         'cancelled_items' => $cancelledItems,
                         'vietqr_url' => BambooPrintService::generateVietQrUrl(
@@ -862,6 +866,9 @@ class BambooMobilePosApiController extends Controller
                     'last_order_time' => $lastOrderConfirmedTime,
                     'minutes_seated' => $minutesSeated,
                     'wait_level' => $waitLevel,
+                    'bill_lang' => $sess->bill_lang ?? null,
+                    'resolved_bill_lang' => BambooSystemController::resolveSessionBillLang($sess),
+                    'payment_method' => BambooSystemController::normalizePosPaymentMethod($sess->payment_method ?? null),
                     'items' => $flatItems,
                     'cancelled_items' => $cancelledItems,
                     'orders_summary' => $orders->map(fn($o) => [
@@ -1095,7 +1102,13 @@ class BambooMobilePosApiController extends Controller
         $targetPrinter = $request->input('target_printer', 'all');
 
         $menuIds = collect($rawItems)->pluck('menu_id')->map(fn($id) => (int) $id)->all();
-        $dbMenus = DB::table('menus')->whereIn('menu_id', $menuIds)->get()->keyBy('menu_id');
+        $dbMenus = DB::table('menus')
+            ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+            ->select('menus.*', 'categories.printer_station as category_station')
+            ->whereIn('menus.menu_id', $menuIds)
+            ->get()
+            ->keyBy('menu_id');
 
         $preparedItems = [];
         $orderTotal = 0.0;
@@ -1125,7 +1138,7 @@ class BambooMobilePosApiController extends Controller
                 'price' => $price,
                 'subtotal' => $subtotal,
                 'note' => $itemNote,
-                'printer_station' => $menuRow->printer_station ?: 'kitchen',
+                'printer_station' => BambooPrintService::resolvePrinterStation($menuRow, (object) ['printer_station' => $menuRow->category_station ?? null]),
             ];
         }
 
@@ -1932,13 +1945,27 @@ class BambooMobilePosApiController extends Controller
         $orderId = (int) $request->input('order_id', 0);
         $paperWidth = $request->input('paper_width', '80mm') === '58mm' ? '58mm' : '80mm';
 
-        $lang = strtolower(trim((string) $request->input('lang', 'vi')));
         $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
-        if (!in_array($lang, $validLangs, true)) {
-            $lang = 'vi';
-        }
+        $rawLang = strtolower(trim((string) ($request->input('lang') ?? '')));
+        $lang = in_array($rawLang, $validLangs, true) ? $rawLang : null;
 
         if ($type === 'receipt' && $sessionId > 0) {
+            $sessionRow = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+            $lang = $lang ?? BambooSystemController::resolveSessionBillLang($sessionRow);
+            $paymentMethod = BambooSystemController::normalizePosPaymentMethod($request->input('payment_method'));
+            if ($sessionRow) {
+                $sessUpd = ['updated_at' => now()];
+                if (Schema::hasColumn('bamboo_table_sessions', 'bill_lang')) {
+                    $sessUpd['bill_lang'] = $lang;
+                }
+                if ($paymentMethod !== null) {
+                    $sessUpd['payment_method'] = $paymentMethod;
+                }
+                if (count($sessUpd) > 1) {
+                    DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($sessUpd);
+                }
+            }
+
             $jobId = $this->printService->queueCustomerReceiptJob($sessionId, $paperWidth, $lang);
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             $payload = $job ? (json_decode((string) $job->payload, true) ?: []) : [];
@@ -1947,6 +1974,8 @@ class BambooMobilePosApiController extends Controller
 
             return response()->json([
                 'ok' => true,
+                'bill_lang' => $lang,
+                'payment_method' => $paymentMethod ?? BambooSystemController::normalizePosPaymentMethod($sessionRow->payment_method ?? null),
                 'message' => 'Đã phát lệnh in lại Hóa đơn khách hàng!',
                 'job' => [
                     'id' => $jobId,
@@ -1960,6 +1989,7 @@ class BambooMobilePosApiController extends Controller
                 ],
             ]);
         }
+        $lang = $lang ?? 'vi';
 
         if ($orderId <= 0 && $sessionId > 0) {
             $orderId = (int) DB::table('orders')
@@ -1977,6 +2007,14 @@ class BambooMobilePosApiController extends Controller
         $items = DB::table('order_menus')->where('order_id', $order->order_id)->get()->map(function ($it) {
             $mId = (int) $it->menu_id;
             $cleanVi = $this->printService->translateDishName($mId, (string) $it->name, 'vi');
+            $menuRow = $mId > 0 ? DB::table('menus')->where('menu_id', $mId)->first() : null;
+            $catRow = $mId > 0
+                ? DB::table('menu_categories')
+                    ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+                    ->where('menu_categories.menu_id', $mId)
+                    ->select('categories.printer_station')
+                    ->first()
+                : null;
             return [
                 'menu_id' => $mId,
                 'name_vi' => $cleanVi,
@@ -1985,7 +2023,7 @@ class BambooMobilePosApiController extends Controller
                 'price' => (float) $it->price,
                 'subtotal' => (float) $it->subtotal,
                 'note' => $it->comment ?? '',
-                'printer_station' => $it->printer_station ?? 'kitchen',
+                'printer_station' => BambooPrintService::resolvePrinterStation($menuRow, $catRow, $it),
             ];
         })->all();
 

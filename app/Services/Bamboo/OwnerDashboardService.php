@@ -329,8 +329,10 @@ class OwnerDashboardService
             })
             ->count();
 
-        // Query 5: Top 5 items today (excluding cancelled & test sessions)
-        $topItems = $this->fetchTopItemsForDay($todayStart, $todayEnd, 5);
+        // Query 5: Top 5 dishes/drinks today + separate service items summary (excluding cancelled & test sessions)
+        $topAndServices = $this->fetchDayTopAndServices($todayStart, $todayEnd, 5);
+        $topItems = $topAndServices['top_items'];
+        $servicesToday = $topAndServices['services_today'];
 
         // Query 6: Expenses today and this month (bamboo_expenses)
         $expenses = $this->fetchExpenseTotals($today, $monthStartDate);
@@ -416,6 +418,7 @@ class OwnerDashboardService
             'payment_mix' => $paymentMix,
             'area_mix' => $areaMix,
             'top_items' => $topItems,
+            'services_today' => $servicesToday,
         ];
     }
 
@@ -670,6 +673,9 @@ class OwnerDashboardService
             $topLines[] = 'Chưa có món phát sinh hôm nay.';
         }
 
+        $svcCount = (int) ($todayData['services_today']['count'] ?? 0);
+        $svcRevenue = (float) ($todayData['services_today']['revenue'] ?? 0.0);
+
         $fmt = static fn (float $v): string => number_format($v, 0, ',', '.') . ' đ';
         $openCount = (int) ($cards['open_tables']['count'] ?? 0);
         $cutoffLine = '⏱️ Tính đến ' . $nowVn->format('H:i');
@@ -692,6 +698,7 @@ class OwnerDashboardService
             '━━━━━━━━━━━━━━━━━━━━━━',
             '🔥 Top 5 món hôm nay:',
             ...$topLines,
+            '🏖️ Dịch vụ hôm nay: ' . $svcCount . ' lượt · ' . $fmt($svcRevenue),
             '━━━━━━━━━━━━━━━━━━━━━━',
             '📅 Đặt bàn ngày mai (' . Carbon::parse($tomorrow, 'Asia/Ho_Chi_Minh')->format('d/m') . '): '
                 . $tomorrowCount . ' đơn · ' . $tomorrowGuests . ' khách · ' . $tomorrowPending . ' đơn chưa xác nhận',
@@ -784,19 +791,66 @@ class OwnerDashboardService
             ];
         }
 
-        // 2b. Today's open table > 150 min without payment (human duration + provisional total)
-        $overdueTables = [];
+        // 2b. Today's open table > 150 min without payment (skip sessions that contain a service item)
+        $candidateOverdue = [];
         foreach ($activeSessions as $sess) {
             if ((string) ($sess->payment_status ?? '') === 'paid' || empty($sess->opened_at)) {
                 continue;
             }
             $minsOpen = (int) floor(($nowVn->timestamp - self::parseVnTimestamp((string) $sess->opened_at)) / 60);
             if ($minsOpen > self::OPEN_TABLE_ALERT_MINUTES) {
-                $label = $sess->table_name ?: ($sess->table_code ?: ('Bàn #' . $sess->id));
-                $durStr = self::formatHumanDuration($minsOpen);
-                $amtStr = number_format((float) ($sess->total_amount ?? 0), 0, ',', '.') . ' đ';
-                $overdueTables[] = "{$label} ({$durStr} · {$amtStr})";
+                $candidateOverdue[] = ['sess' => $sess, 'mins' => $minsOpen];
             }
+        }
+        $serviceSessionIds = [];
+        if ($candidateOverdue !== []) {
+            $candIds = array_map(static fn ($c) => (int) $c['sess']->id, $candidateOverdue);
+            $candItems = DB::table('order_menus as om')
+                ->join('orders as o', 'o.order_id', '=', 'om.order_id')
+                ->leftJoin('menus as m', 'm.menu_id', '=', 'om.menu_id')
+                ->leftJoin('menu_categories as mc', 'mc.menu_id', '=', 'om.menu_id')
+                ->leftJoin('categories as c', 'c.category_id', '=', 'mc.category_id')
+                ->whereIn('o.table_session_id', $candIds)
+                ->where(function ($q): void {
+                    $q->where('om.is_cancelled', 0)->orWhereNull('om.is_cancelled');
+                })
+                ->select([
+                    'o.table_session_id',
+                    'om.name',
+                    'om.printer_station as item_station',
+                    'm.printer_station as menu_station',
+                    'c.category_id',
+                    'c.name as category_name',
+                    'c.printer_station as category_station',
+                ])
+                ->get();
+            foreach ($candItems as $ci) {
+                $st = BambooPrintService::resolvePrinterStation(
+                    (object) ['printer_station' => $ci->menu_station],
+                    (object) ['printer_station' => $ci->category_station],
+                    !empty($ci->item_station) ? (object) ['printer_station' => $ci->item_station] : null
+                );
+                $cls = $this->bestSellingService->classifyFoodOrDrink(
+                    (string) ($ci->name ?? ''),
+                    $ci->category_name ?? null,
+                    $st,
+                    $ci->category_id ? (int) $ci->category_id : null
+                );
+                if ($cls === 'service' || BambooPrintService::isNonPrintableStation($st)) {
+                    $serviceSessionIds[(int) $ci->table_session_id] = true;
+                }
+            }
+        }
+        $overdueTables = [];
+        foreach ($candidateOverdue as $cand) {
+            $sess = $cand['sess'];
+            if (isset($serviceSessionIds[(int) $sess->id])) {
+                continue;
+            }
+            $label = $sess->table_name ?: ($sess->table_code ?: ('Bàn #' . $sess->id));
+            $durStr = self::formatHumanDuration($cand['mins']);
+            $amtStr = number_format((float) ($sess->total_amount ?? 0), 0, ',', '.') . ' đ';
+            $overdueTables[] = "{$label} ({$durStr} · {$amtStr})";
         }
         if ($overdueTables !== []) {
             $shownTables = implode(', ', array_slice($overdueTables, 0, 3));
@@ -1057,6 +1111,14 @@ class OwnerDashboardService
      */
     protected function fetchTopItemsForDay(string $dayStart, string $dayEnd, int $limit = 5): array
     {
+        return $this->fetchDayTopAndServices($dayStart, $dayEnd, $limit)['top_items'];
+    }
+
+    /**
+     * @return array{top_items: array<int, array<string, mixed>>, services_today: array{count: int, revenue: float}}
+     */
+    protected function fetchDayTopAndServices(string $dayStart, string $dayEnd, int $limit = 5): array
+    {
         $rows = DB::table('order_menus as om')
             ->join('orders as o', 'o.order_id', '=', 'om.order_id')
             ->leftJoin('bamboo_table_sessions as s', 's.id', '=', 'o.table_session_id')
@@ -1079,28 +1141,49 @@ class OwnerDashboardService
                 'om.name',
                 'om.quantity',
                 'om.subtotal',
-                'm.printer_station',
+                'om.printer_station as item_station',
+                'm.menu_name_vi',
+                'm.printer_station as menu_station',
                 'c.category_id',
                 'c.name as category_name',
+                'c.printer_station as category_station',
             ])
             ->get();
 
         $seenOrderMenu = [];
         $grouped = [];
+        $servicesCount = 0;
+        $servicesRevenue = 0.0;
         foreach ($rows as $r) {
             if (isset($seenOrderMenu[$r->order_menu_id])) {
                 continue;
             }
             $seenOrderMenu[$r->order_menu_id] = true;
 
-            $name = trim((string) ($r->name ?? 'Món khác'));
-            $key = ((int) $r->menu_id > 0) ? ('id_' . (int) $r->menu_id) : ('name_' . mb_strtolower($name, 'UTF-8'));
+            $rawName = trim((string) ($r->menu_name_vi ?: ($r->name ?? 'Món khác')));
+            $name = BambooPrintService::cleanVietnameseDishName($rawName);
+            $effectiveStation = BambooPrintService::resolvePrinterStation(
+                (object) ['printer_station' => $r->menu_station],
+                (object) ['printer_station' => $r->category_station],
+                !empty($r->item_station) ? (object) ['printer_station' => $r->item_station] : null
+            );
             $categoryType = $this->bestSellingService->classifyFoodOrDrink(
                 $name,
                 $r->category_name ?? null,
-                $r->printer_station ?? null,
+                $effectiveStation,
                 $r->category_id ? (int) $r->category_id : null
             );
+
+            $qty = max(0, (int) ($r->quantity ?? 0));
+            $sub = (float) ($r->subtotal ?? 0);
+
+            if ($categoryType === 'service' || BambooPrintService::isNonPrintableStation($effectiveStation)) {
+                $servicesCount += $qty;
+                $servicesRevenue += $sub;
+                continue;
+            }
+
+            $key = ((int) $r->menu_id > 0) ? ('id_' . (int) $r->menu_id) : ('name_' . mb_strtolower($name, 'UTF-8'));
 
             if (!isset($grouped[$key])) {
                 $grouped[$key] = [
@@ -1111,8 +1194,8 @@ class OwnerDashboardService
                     'revenue' => 0.0,
                 ];
             }
-            $grouped[$key]['qty'] += max(0, (int) ($r->quantity ?? 0));
-            $grouped[$key]['revenue'] += (float) ($r->subtotal ?? 0);
+            $grouped[$key]['qty'] += $qty;
+            $grouped[$key]['revenue'] += $sub;
         }
 
         usort($grouped, static function (array $a, array $b): int {
@@ -1120,7 +1203,13 @@ class OwnerDashboardService
             return $revCmp !== 0 ? $revCmp : ($b['qty'] <=> $a['qty']);
         });
 
-        return array_slice(array_values($grouped), 0, $limit);
+        return [
+            'top_items' => array_slice(array_values($grouped), 0, $limit),
+            'services_today' => [
+                'count' => $servicesCount,
+                'revenue' => round($servicesRevenue, 0),
+            ],
+        ];
     }
 
     /**

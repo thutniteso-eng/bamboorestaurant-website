@@ -339,8 +339,8 @@
                                     <i class="fa-solid fa-chevron-right" style="font-size: 11px; color: #77807A;"></i>
                                 </div>
                                 <div class="fw-bold od-num od-kpi-money" id="odNetToday" style="color: #1B7F3B;">0 ₫</div>
-                                <div class="small mt-1 od-num text-truncate" style="color: #5C6560; font-size: 11.5px;" id="odNetTodayDetail">Thu 0 − Chi 0</div>
-                                <div class="od-num text-truncate" style="color: #77807A; font-size: 10.5px;" id="odNetMonth">Tháng này: 0 ₫</div>
+                                <div class="small mt-1 od-num" style="color: #5C6560; font-size: 11.5px; line-height: 1.3; word-break: break-word;" id="odNetTodayDetail">Thu 0 − Chi 0</div>
+                                <div class="od-num" style="color: #77807A; font-size: 10.5px; line-height: 1.3; word-break: break-word;" id="odNetMonth">Tháng này: 0 ₫</div>
                             </a>
                         </div>
                     </div>
@@ -399,6 +399,7 @@
                     <div class="od-card p-3 mb-3">
                         <h6 class="fw-bold mb-2">Top 5 món hôm nay</h6>
                         <div id="odTopItemsList" class="d-flex flex-column gap-2"></div>
+                        <div id="odServicesTodayLine" class="small fw-semibold mt-2 pt-2 border-top od-num" style="color: #5C6560;">Dịch vụ hôm nay: 0 lượt · 0 ₫</div>
                     </div>
 
                     <!-- R1 Printer Status Card -->
@@ -723,6 +724,12 @@
                     <div class="fw-bold od-num text-dark flex-shrink-0 ms-2" style="white-space: nowrap;">${fmtVnd(it.revenue)}</div>
                 </div>`;
             }).join('');
+        }
+
+        const svc = data.services_today || {};
+        const svcLine = document.getElementById('odServicesTodayLine');
+        if (svcLine) {
+            svcLine.textContent = `Dịch vụ hôm nay: ${Number(svc.count || 0)} lượt · ${fmtVnd(svc.revenue || 0)}`;
         }
 
         const prn = data.printer_status || {};

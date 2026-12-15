@@ -1223,6 +1223,7 @@
                         <select id="mobileCustomDishStation" class="form-select form-select-sm fw-semibold">
                             <option value="kitchen">🍳 Bếp Nóng (Kitchen)</option>
                             <option value="bar">🍹 Quầy Bar & Pha Chế (Bar)</option>
+                            <option value="none">🏖️ Dịch vụ / Phụ thu (Không in bếp/bar)</option>
                         </select>
                     </div>
 
@@ -2883,7 +2884,8 @@
                     const badge = alreadyInBill ? `<span class="badge bg-warning text-dark ms-1" style="font-size: 10px;" title="Đã có trên bàn — sẽ cộng dồn số lượng">Đã có ${alreadyInBill.qty}x</span>` : '';
                     const menuObj = (appState.menus || []).find(m => Number(m.menu_id) === Number(c.menu_id));
                     const isBar = (menuObj && menuObj.printer_station === 'bar');
-                    const mods = isBar ? barMods : kitchenMods;
+                    const isService = (menuObj && ['none', 'service', 'no_print'].includes(menuObj.printer_station));
+                    const mods = isService ? [] : (isBar ? barMods : kitchenMods);
                     const curNotes = (c.note || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
                     const modChips = mods.map(mod => {
                         const isSel = curNotes.includes(mod.toLowerCase());
@@ -2939,7 +2941,7 @@
                                     <div class="fw-bold text-dark" style="font-size: 13px;">
                                         ${it.qty}x ${it.name}
                                         ${it.is_custom ? '<span class="badge bg-warning text-dark ms-1" style="font-size: 10px;">Món ngoài</span>' : ''}
-                                        ${it.printer_station ? `<span class="badge ${it.printer_station === 'bar' ? 'bg-info text-dark' : 'bg-secondary'} ms-1" style="font-size: 9px;">${it.printer_station === 'bar' ? 'BAR' : 'BẾP'}</span>` : ''}
+                                        ${it.printer_station ? `<span class="badge ${it.printer_station === 'bar' ? 'bg-info text-dark' : (['none','service','no_print'].includes(it.printer_station) ? 'bg-warning text-dark' : 'bg-secondary')} ms-1" style="font-size: 9px;">${it.printer_station === 'bar' ? 'BAR' : (['none','service','no_print'].includes(it.printer_station) ? 'DỊCH VỤ' : 'BẾP')}</span>` : ''}
                                     </div>
                                     ${it.note ? `<div class="text-danger" style="font-size: 11px;">* Ghi chú: ${it.note}</div>` : ''}
                                     <span class="badge bg-white text-secondary border" style="font-size: 10px;">Lượt #${it.round_number || 1}</span>
@@ -4210,7 +4212,7 @@
             const sessItems = appState.activeTable?.session?.items || [];
             const cartItems = appState.cart || [];
             const chosenIds = new Set([...sessItems.map(x => Number(x.menu_id)), ...cartItems.map(x => Number(x.menu_id))]);
-            const available = (appState.menus || []).filter(m => !m.is_sold_out && !chosenIds.has(Number(m.menu_id)));
+            const available = (appState.menus || []).filter(m => !m.is_sold_out && !['none', 'service', 'no_print'].includes(m.printer_station) && !chosenIds.has(Number(m.menu_id)));
 
             const hasDrink = [...sessItems, ...cartItems].some(x => {
                 const catItem = (appState.menus || []).find(m => Number(m.menu_id) === Number(x.menu_id));
@@ -4220,12 +4222,12 @@
             let picks = [];
             if (chosenIds.size > 0 && !hasDrink) {
                 const drinks = available.filter(m => m.printer_station === 'bar');
-                const foods = available.filter(m => m.printer_station !== 'bar');
+                const foods = available.filter(m => m.printer_station !== 'bar' && m.printer_station !== 'none');
                 picks = [...drinks.slice(0, 3), ...foods.slice(0, 1)];
                 if (titleEl) titleEl.innerText = '🍹 Bàn chưa có nước! Có thể bạn quan tâm:';
             } else {
                 const drinks = available.filter(m => m.printer_station === 'bar');
-                const foods = available.filter(m => m.printer_station !== 'bar');
+                const foods = available.filter(m => m.printer_station !== 'bar' && m.printer_station !== 'none');
                 picks = [...drinks.slice(0, 2), ...foods.slice(0, 2)];
                 if (titleEl) titleEl.innerText = 'Có thể bạn quan tâm:';
             }

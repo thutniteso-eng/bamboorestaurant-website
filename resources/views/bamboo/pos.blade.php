@@ -1480,6 +1480,7 @@
                     <select id="customDishStation" class="form-select fw-semibold">
                         <option value="kitchen">🔥 Bếp Nóng (Kitchen)</option>
                         <option value="bar">🍹 Quầy Bar & Đồ Uống (Bar)</option>
+                        <option value="none">🏖️ Dịch vụ / Phụ thu (Không in bếp/bar)</option>
                     </select>
                 </div>
 
@@ -2501,8 +2502,8 @@
         list.innerHTML = bills.map(b => {
             const isTest = parseInt(b.is_test) === 1;
             let payBadge = '<span class="badge bg-success">Tiền mặt</span>';
-            if (b.payment_method === 'bamboo_bank') payBadge = '<span class="badge bg-primary">VietQR</span>';
-            else if (b.payment_method === 'bamboo_card') payBadge = '<span class="badge bg-dark">Thẻ</span>';
+            if (b.payment_method === 'bamboo_bank' || b.payment_method === 'bank_qr') payBadge = '<span class="badge bg-primary">VietQR</span>';
+            else if (b.payment_method === 'bamboo_card' || b.payment_method === 'card') payBadge = '<span class="badge bg-dark">Thẻ</span>';
 
             return `
                 <tr>
@@ -2876,7 +2877,7 @@
                         <div class="fw-bold small text-dark">
                             ${it.qty}x ${it.name}
                             ${it.is_custom ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.65rem;">Món ngoài menu</span>' : ''}
-                            ${it.printer_station ? `<span class="badge ${it.printer_station === 'bar' ? 'bg-info text-dark' : 'bg-secondary'} ms-1" style="font-size:0.6rem;">${it.printer_station === 'bar' ? 'BAR' : 'BẾP'}</span>` : ''}
+                            ${it.printer_station ? `<span class="badge ${it.printer_station === 'bar' ? 'bg-info text-dark' : (['none','service','no_print'].includes(it.printer_station) ? 'bg-warning text-dark' : 'bg-secondary')} ms-1" style="font-size:0.6rem;">${it.printer_station === 'bar' ? 'BAR' : (['none','service','no_print'].includes(it.printer_station) ? 'DỊCH VỤ' : 'BẾP')}</span>` : ''}
                         </div>
                         ${it.note ? `<div class="text-danger fw-semibold" style="font-size:0.74rem;">* Ghi chú: ${it.note}</div>` : ''}
                         <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
@@ -4680,7 +4681,7 @@
         const draftIds = posDraftItems.map(x => Number(x.menu_id));
         const allChosen = new Set([...sentIds, ...draftIds]);
 
-        const available = (POS_ALL_CATALOG || []).filter(m => !m.is_sold_out && !allChosen.has(Number(m.menu_id)));
+        const available = (POS_ALL_CATALOG || []).filter(m => !m.is_sold_out && !['none', 'service', 'no_print'].includes(m.station) && !allChosen.has(Number(m.menu_id)));
         const hasDrink = [...(t?.session?.items || []), ...posDraftItems].some(i => {
             const catItem = (POS_ALL_CATALOG || []).find(c => Number(c.menu_id) === Number(i.menu_id));
             return (i.printer_station === 'bar' || catItem?.station === 'bar');
@@ -4689,12 +4690,12 @@
         let picks = [];
         if (allChosen.size > 0 && !hasDrink) {
             const drinks = available.filter(m => m.station === 'bar');
-            const sides = available.filter(m => m.station !== 'bar');
+            const sides = available.filter(m => m.station !== 'bar' && m.station !== 'none');
             picks = [...drinks.slice(0, 3), ...sides.slice(0, 1)];
             if (titleEl) titleEl.innerText = '🍹 Bàn chưa gọi nước! Có thể bạn quan tâm:';
         } else {
             const drinks = available.filter(m => m.station === 'bar');
-            const foods = available.filter(m => m.station !== 'bar');
+            const foods = available.filter(m => m.station !== 'bar' && m.station !== 'none');
             picks = [...drinks.slice(0, 2), ...foods.slice(0, 2)];
             if (titleEl) titleEl.innerText = 'Có thể bạn quan tâm:';
         }

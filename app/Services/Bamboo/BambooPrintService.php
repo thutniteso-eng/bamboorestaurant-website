@@ -10,6 +10,77 @@ use Illuminate\Support\Facades\Schema;
 class BambooPrintService
 {
     /**
+     * Resolve effective printer station using one consistent rule across every POS/KDS/Report path:
+     * 1. Order line snapshot printer_station if explicitly non-printable ('none'/'service'/'no_print')
+     * 2. Category printer_station === 'none' (service/no-print category ALWAYS wins over menu & stale DB default 'kitchen')
+     * 3. Order line snapshot printer_station if set
+     * 4. Menu printer_station if set
+     * 5. Category printer_station if set
+     * 6. Fallback 'kitchen'
+     */
+    public static function resolvePrinterStation(?object $menuRow = null, ?object $categoryRow = null, ?object $itemRow = null): string
+    {
+        $itemSt = $itemRow ? strtolower(trim((string) ($itemRow->printer_station ?? ''))) : '';
+        if (in_array($itemSt, ['none', 'service', 'no_print'], true)) {
+            return 'none';
+        }
+
+        $catSt = $categoryRow ? strtolower(trim((string) ($categoryRow->printer_station ?? ($categoryRow->category_station ?? '')))) : '';
+        if (in_array($catSt, ['none', 'service', 'no_print'], true)) {
+            return 'none';
+        }
+
+        if ($itemSt !== '') {
+            return $itemSt;
+        }
+
+        $menuSt = $menuRow ? strtolower(trim((string) ($menuRow->printer_station ?? ($menuRow->menu_station ?? '')))) : '';
+        if ($menuSt !== '') {
+            return in_array($menuSt, ['none', 'service', 'no_print'], true) ? 'none' : $menuSt;
+        }
+
+        if ($catSt !== '') {
+            return $catSt;
+        }
+
+        return 'kitchen';
+    }
+
+    public static function isNonPrintableStation(?string $station): bool
+    {
+        return in_array(strtolower(trim((string) $station)), ['none', 'service', 'no_print'], true);
+    }
+
+    public static function cleanVietnameseDishName(string $name): string
+    {
+        $clean = trim($name);
+        if (str_contains($clean, ' / ')) {
+            $clean = trim(explode(' / ', $clean, 2)[0]);
+        }
+        $clean = preg_replace('/\s*\((?:depend\s+on\s+price|thời\s*giá|thoi\s*gia)\)\s*/iu', ' ', $clean);
+        $clean = trim(preg_replace('/\s{2,}/u', ' ', (string) $clean));
+
+        $viOverrides = [
+            'Coconut with Rum' => 'Dừa Tươi Pha Rượu Rum',
+            'Whisky Coconut Coffee' => 'Cà Phê Dừa Pha Whisky',
+            'Bailey Coconut Coffee' => 'Cà Phê Dừa Pha Baileys',
+            'Coca-Cola / Sprite / Soda' => 'Nước Ngọt Coca / Sprite / Soda',
+        ];
+        return $viOverrides[$clean] ?? $clean;
+    }
+
+    public static function cleanEnglishDishName(string $name): string
+    {
+        $clean = trim($name);
+        if (str_contains($clean, ' / ')) {
+            $parts = explode(' / ', $clean, 2);
+            $clean = trim($parts[1] ?? $parts[0]);
+        }
+        $clean = preg_replace('/\s*\((?:depend\s+on\s+price|thời\s*giá|thoi\s*gia)\)\s*/iu', ' ', $clean);
+        return trim(preg_replace('/\s{2,}/u', ' ', (string) $clean));
+    }
+
+    /**
      * Get the primary active printer configured for a station (kitchen, bar, cashier).
      */
     public function getStationPrinter(string $station): ?object
@@ -404,6 +475,9 @@ class BambooPrintService
         ?int $orderId = null,
         string $paperWidth = '80mm'
     ): int {
+        if (self::isNonPrintableStation($station)) {
+            return 0;
+        }
         $printer = $this->getStationPrinter($station);
         $pWidth = $printer->paper_width ?? $paperWidth;
         $conn = $printer->connection_type ?? 'lan';
@@ -448,55 +522,284 @@ class BambooPrintService
     }
 
     /**
-     * Translate dish name to target language using stored i18n translations & menu table.
+     * Translate dish name to target language using verified menu_id + source_vi match & clean English fallback.
      */
     public function translateDishName(int $menuId, string $defaultName, string $lang = 'vi'): string
     {
-        static $dishI18n = null;
-        static $menusCache = [];
+        $lang = strtolower(trim($lang)) ?: 'vi';
 
-        if ($dishI18n === null) {
-            $dishI18nPath = storage_path('app/bamboo_dishes_i18n.json');
-            $dishI18n = file_exists($dishI18nPath) ? (json_decode(file_get_contents($dishI18nPath), true) ?: []) : [];
+        $dishI18nPath = storage_path('app/bamboo_dishes_i18n.json');
+        if (!file_exists($dishI18nPath)) {
+            $dishI18nPath = resource_path('data/bamboo_dishes_i18n.json');
+        }
+        $dishI18n = file_exists($dishI18nPath) ? (json_decode((string) file_get_contents($dishI18nPath), true) ?: []) : [];
+
+        if ($menuId <= 0) {
+            return trim($defaultName) !== '' ? trim($defaultName) : 'Món';
         }
 
-        if ($menuId > 0 && !array_key_exists($menuId, $menusCache)) {
-            $menusCache[$menuId] = DB::table('menus')->where('menu_id', $menuId)->first();
-        }
-        $menuRow = $menuId > 0 ? ($menusCache[$menuId] ?? null) : null;
+        $menuRow = DB::table('menus')->where('menu_id', $menuId)->first();
 
-        $nameVi = $menuRow?->menu_name_vi ?: $defaultName;
-        $nameEn = $menuRow?->menu_name ?: $defaultName;
+        $rawVi = (string) ($menuRow?->menu_name_vi ?: $defaultName);
+        $rawEn = (string) ($menuRow?->menu_name ?: $defaultName);
 
-        if (str_contains($nameVi, ' / ')) {
-            $parts = explode(' / ', $nameVi, 2);
-            $nameVi = trim($parts[0]);
-            if (empty($nameEn) || $nameEn === $defaultName) {
-                $nameEn = trim($parts[1]);
-            }
-        }
-
-        // Vietnamese map for any English-named drink items
-        $viOverrides = [
-            'Coconut with Rum' => 'Dừa Tươi Pha Rượu Rum',
-            'Whisky Coconut Coffee' => 'Cà Phê Dừa Pha Whisky',
-            'Bailey Coconut Coffee' => 'Cà Phê Dừa Pha Baileys',
-            'Coca-Cola / Sprite / Soda' => 'Nước Ngọt Coca / Sprite / Soda',
-        ];
-        if (isset($viOverrides[$nameVi])) {
-            $nameVi = $viOverrides[$nameVi];
+        $nameVi = self::cleanVietnameseDishName($rawVi);
+        $nameEn = self::cleanEnglishDishName($rawEn);
+        if ($nameEn === '' && str_contains($rawVi, ' / ')) {
+            $nameEn = self::cleanEnglishDishName($rawVi);
         }
 
         if ($lang === 'vi') {
-            return $nameVi;
+            return $nameVi ?: ($nameEn ?: $defaultName);
         }
 
         if ($lang === 'en') {
             return $nameEn ?: $nameVi;
         }
 
-        $trans = $dishI18n[(string) $menuId][$lang]['name'] ?? $dishI18n[$menuId][$lang]['name'] ?? null;
-        return $trans ?: ($nameEn ?: $nameVi);
+        $entry = $dishI18n[(string) $menuId] ?? $dishI18n[$menuId] ?? null;
+        if (is_array($entry)) {
+            $sourceVi = self::cleanVietnameseDishName((string) ($entry['source_vi'] ?? ''));
+            $matchesMenu = ($sourceVi === '') || (mb_strtolower($sourceVi, 'UTF-8') === mb_strtolower($nameVi, 'UTF-8'));
+            if ($matchesMenu) {
+                $trans = $entry[$lang]['name'] ?? (is_string($entry[$lang] ?? null) ? $entry[$lang] : null);
+                if (is_string($trans) && trim($trans) !== '') {
+                    return trim($trans);
+                }
+            }
+        }
+
+        return $nameEn ?: $nameVi;
+    }
+
+    /**
+     * Localize receipt table & zone strings across all 8 receipt languages.
+     *
+     * @return array{table_display: string, zone_display: string}
+     */
+    public static function localizeReceiptTableAndZone(?object $table, string $lang = 'vi'): array
+    {
+        $rawTableName = trim((string) ($table?->name ?? ''));
+        $rawZoneCode = strtolower(trim((string) ($table?->zone_code ?? '')));
+        $rawZoneName = trim((string) ($table?->zone_name ?? ''));
+
+        $codeSuffix = $rawTableName;
+        if (preg_match('/^(?:bàn|ban|table)\s+(.+)$/iu', $rawTableName, $m)) {
+            $codeSuffix = trim($m[1]);
+        } elseif ($codeSuffix === '' && !empty($table?->table_code)) {
+            $codeSuffix = strtoupper(str_replace(['ban-', '-'], ['', ' '], (string) $table->table_code));
+        }
+        if ($codeSuffix === '') {
+            $codeSuffix = '—';
+        }
+
+        $tableWord = match ($lang) {
+            'en' => 'Table',
+            'ru' => 'Стол',
+            'de' => 'Tisch',
+            'fr' => 'Table',
+            'ja' => 'テーブル',
+            'ko' => '테이블',
+            'zh' => '桌号',
+            default => 'Bàn',
+        };
+
+        $isBeach = ($rawZoneCode === 'beach') || (mb_stripos($rawZoneName, 'bãi') !== false) || (mb_stripos($rawZoneName, 'cát') !== false) || (mb_stripos($rawZoneName, 'sand') !== false);
+        $isIndoor = ($rawZoneCode === 'indoor') || (mb_stripos($rawZoneName, 'nhà') !== false) || (mb_stripos($rawZoneName, 'trong') !== false) || (mb_stripos($rawZoneName, 'hall') !== false);
+
+        if ($isBeach) {
+            $zoneDisplay = match ($lang) {
+                'en' => 'Beachfront',
+                'ru' => 'Пляж',
+                'de' => 'Strand',
+                'fr' => 'Plage',
+                'ja' => 'ビーチ席',
+                'ko' => '해변석',
+                'zh' => '沙滩区',
+                default => $rawZoneName ?: 'Bãi Cát',
+            };
+        } elseif ($isIndoor) {
+            $zoneDisplay = match ($lang) {
+                'en' => 'Bamboo Hall',
+                'ru' => 'В зале',
+                'de' => 'Innenbereich',
+                'fr' => 'Salle Bambou',
+                'ja' => '店内',
+                'ko' => '실내석',
+                'zh' => '室内',
+                default => $rawZoneName ?: 'Nhà Tre',
+            };
+        } else {
+            $zoneDisplay = $rawZoneName;
+        }
+
+        return [
+            'table_display' => trim($tableWord . ' ' . $codeSuffix),
+            'zone_display' => $zoneDisplay,
+        ];
+    }
+
+    /**
+     * Central 8-language receipt UI labels (used by both HTML thermal view & controllers).
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function getReceiptI18nAll(): array
+    {
+        return [
+            'vi' => [
+                'lang_name' => 'Tiếng Việt', 'flag' => '🇻🇳',
+                'title_closed' => 'HÓA ĐƠN THANH TOÁN', 'title_open' => 'PHIẾU TẠM TÍNH',
+                'bill_code' => 'Mã HĐ', 'time_in' => 'Giờ vào', 'time_order' => 'Giờ xác nhận order', 'time_print' => 'Giờ in',
+                'guests_label' => 'Số khách', 'guests_unit' => 'người',
+                'col_item' => 'Món ăn / Đồ uống', 'col_qty' => 'SL', 'col_price' => 'Đơn giá', 'col_amount' => 'Thành tiền',
+                'subtotal' => 'Tạm tính:', 'discount' => 'Giảm giá:', 'total' => 'TỔNG CỘNG:',
+                'split_part_label' => 'PHIẾU CHIA ĐỀU — PHẦN',
+                'pay_method' => 'Hình thức TT:', 'pay_cash' => 'Tiền mặt (Cash)',
+                'pay_bank' => 'Chuyển khoản (VietQR)', 'pay_card' => 'Quẹt thẻ (POS Card)',
+                'cash_received' => 'Khách đưa:', 'change_due' => 'Tiền thừa:',
+                'qr_prompt' => 'QUÉT VIETQR ĐỂ CHUYỂN KHOẢN NHANH', 'account_holder' => 'CHỦ TK:',
+                'review_title' => '⭐ ĐÁNH GIÁ 5 SAO GOOGLE MAPS & TRIPADVISOR',
+                'review_body' => 'Quý khách hài lòng với bữa ăn & dịch vụ hôm nay? Kính mời Quý khách quét mã QR để chia sẻ đánh giá 5 sao trên Google Maps & TripAdvisor!',
+                'review_footer' => '★ ★ ★ ★ ★ • Cảm ơn Quý khách!',
+                'thank_you' => 'Cảm ơn Quý khách & Hẹn gặp lại!',
+                'tagline' => 'Thank you for dining at Bamboo Phú Quốc!',
+                'address' => 'Dinh Bà, Ông Lang, Phú Quốc • ĐT: +84 989 259 626',
+            ],
+            'en' => [
+                'lang_name' => 'English', 'flag' => '🇬🇧',
+                'title_closed' => 'RECEIPT / TAX INVOICE', 'title_open' => 'PROFORMA INVOICE',
+                'bill_code' => 'Bill No', 'time_in' => 'Time In', 'time_order' => 'Order Confirmed', 'time_print' => 'Print Time',
+                'guests_label' => 'Guests', 'guests_unit' => 'pax',
+                'col_item' => 'Item / Dish', 'col_qty' => 'Qty', 'col_price' => 'Price', 'col_amount' => 'Amount',
+                'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL:',
+                'split_part_label' => 'SPLIT BILL — PART',
+                'pay_method' => 'Payment Method:', 'pay_cash' => 'Cash',
+                'pay_bank' => 'Bank Transfer (VietQR)', 'pay_card' => 'Credit / Debit Card',
+                'cash_received' => 'Cash Received:', 'change_due' => 'Change Due:',
+                'qr_prompt' => 'SCAN VIETQR FOR QUICK PAYMENT', 'account_holder' => 'BENEFICIARY:',
+                'review_title' => '⭐ 5-STAR REVIEW ON GOOGLE & TRIPADVISOR',
+                'review_body' => 'Enjoyed your meal & sunset today? Scan the QR code to share a 5-star review on Google Maps or TripAdvisor!',
+                'review_footer' => '★ ★ ★ ★ ★ • Thank you for dining at Bamboo!',
+                'thank_you' => 'Thank you for dining at Bamboo!',
+                'tagline' => 'Woodfire Seafood & Sunset Dining Phú Quốc',
+                'address' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island',
+            ],
+            'ru' => [
+                'lang_name' => 'Русский', 'flag' => '🇷🇺',
+                'title_closed' => 'КАССОВЫЙ ЧЕК', 'title_open' => 'ПРЕДВАРИТЕЛЬНЫЙ СЧЁТ',
+                'bill_code' => 'Чек №', 'time_in' => 'Посадка', 'time_order' => 'Время заказа', 'time_print' => 'Печать',
+                'guests_label' => 'Гостей', 'guests_unit' => 'чел.',
+                'col_item' => 'Блюдо / Напиток', 'col_qty' => 'К-во', 'col_price' => 'Цена', 'col_amount' => 'Сумма',
+                'subtotal' => 'Подытог:', 'discount' => 'Скидка:', 'total' => 'ИТОГО:',
+                'split_part_label' => 'РАЗДЕЛЬНЫЙ СЧЁТ — ЧАСТЬ',
+                'pay_method' => 'Способ оплаты:', 'pay_cash' => 'Наличные',
+                'pay_bank' => 'Перевод (VietQR)', 'pay_card' => 'Карта (POS)',
+                'cash_received' => 'Получено:', 'change_due' => 'Сдача:',
+                'qr_prompt' => 'ОТСКАНИРУЙТЕ VIETQR ДЛЯ ОПЛАТЫ', 'account_holder' => 'ПОЛУЧАТЕЛЬ:',
+                'review_title' => '⭐ ОЦЕНКА 5 ЗВЁЗД GOOGLE & TRIPADVISOR',
+                'review_body' => 'Понравился ужин и сервис сегодня? Отсканируйте QR-код, чтобы оставить отзыв 5★ на Google Картах и TripAdvisor!',
+                'review_footer' => '★ ★ ★ ★ ★ • Спасибо за ваш отзыв!',
+                'thank_you' => 'Спасибо за визит! Ждём вас снова!',
+                'tagline' => 'Ресторан Bamboo • Пляж Онг Ланг, Фукуок',
+                'address' => 'Динь Ба, пляж Онг Ланг, остров Фукуок',
+            ],
+            'de' => [
+                'lang_name' => 'Deutsch', 'flag' => '🇩🇪',
+                'title_closed' => 'ZAHLUNGSBELEG / RECHNUNG', 'title_open' => 'ZWISCHENRECHNUNG',
+                'bill_code' => 'Beleg-Nr.', 'time_in' => 'Ankunft', 'time_order' => 'Bestellt um', 'time_print' => 'Druckzeit',
+                'guests_label' => 'Gäste', 'guests_unit' => 'Pers.',
+                'col_item' => 'Artikel', 'col_qty' => 'Mge', 'col_price' => 'Preis', 'col_amount' => 'Betrag',
+                'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMT:',
+                'split_part_label' => 'GETEILTE RECHNUNG — TEIL',
+                'pay_method' => 'Zahlungsart:', 'pay_cash' => 'Barzahlung',
+                'pay_bank' => 'Überweisung (VietQR)', 'pay_card' => 'Kartenzahlung (POS)',
+                'cash_received' => 'Erhalten:', 'change_due' => 'Rückgeld:',
+                'qr_prompt' => 'VIETQR SCANNEN ZUR SCHNELLEN ZAHLUNG', 'account_holder' => 'KONTOINHABER:',
+                'review_title' => '⭐ 5-STERNE-BEWERTUNG GOOGLE & TRIPADVISOR',
+                'review_body' => 'Hat Ihnen das Essen & unser Service gefallen? Scannen Sie den QR-Code für eine 5★-Bewertung auf Google Maps & TripAdvisor!',
+                'review_footer' => '★ ★ ★ ★ ★ • Vielen Dank für Ihre Bewertung!',
+                'thank_you' => 'Vielen Dank für Ihren Besuch im Bamboo!',
+                'tagline' => 'Meeresfrüchte vom Holzfeuer & Sonnenuntergang',
+                'address' => 'Dinh Ba, Ong Lang Strand, Insel Phu Quoc',
+            ],
+            'fr' => [
+                'lang_name' => 'Français', 'flag' => '🇫🇷',
+                'title_closed' => 'ADDITION / REÇU DE PAIEMENT', 'title_open' => 'NOTE PROFORMA',
+                'bill_code' => 'Facture N°', 'time_in' => 'Arrivée', 'time_order' => 'Commande', 'time_print' => 'Édition',
+                'guests_label' => 'Couverts', 'guests_unit' => 'pers.',
+                'col_item' => 'Article / Plat', 'col_qty' => 'Qté', 'col_price' => 'P.U.', 'col_amount' => 'Montant',
+                'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL:',
+                'split_part_label' => 'ADDITION PARTAGÉE — PART',
+                'pay_method' => 'Mode de règlement:', 'pay_cash' => 'Espèces',
+                'pay_bank' => 'Virement (VietQR)', 'pay_card' => 'Carte bancaire (POS)',
+                'cash_received' => 'Reçu:', 'change_due' => 'Rendu:',
+                'qr_prompt' => 'SCANNEZ VIETQR POUR LE PAIEMENT', 'account_holder' => 'TITULAIRE:',
+                'review_title' => '⭐ AVIS 5 ÉTOILES GOOGLE & TRIPADVISOR',
+                'review_body' => 'Vous avez apprécié votre repas aujourd\'hui ? Scannez le QR code pour laisser 5 étoiles sur Google Maps et TripAdvisor !',
+                'review_footer' => '★ ★ ★ ★ ★ • Merci de votre visite au Bamboo !',
+                'thank_you' => 'Merci de votre visite et à très bientôt !',
+                'tagline' => 'Fruits de mer au feu de bois • Ong Lang, Phu Quoc',
+                'address' => 'Dinh Ba, Plage d\'Ong Lang, Île de Phu Quoc',
+            ],
+            'ja' => [
+                'lang_name' => '日本語', 'flag' => '🇯🇵',
+                'title_closed' => '領収書 / 会計票', 'title_open' => 'お勘定票（仮計算）',
+                'bill_code' => '伝票番号', 'time_in' => '入店時刻', 'time_order' => '注文確定', 'time_print' => '印刷日時',
+                'guests_label' => 'ご来店人数', 'guests_unit' => '名',
+                'col_item' => '品名', 'col_qty' => '数量', 'col_price' => '単価', 'col_amount' => '金額',
+                'subtotal' => '小計:', 'discount' => '割引額:', 'total' => '合計:',
+                'split_part_label' => '割り勘伝票 — パート',
+                'pay_method' => 'お支払方法:', 'pay_cash' => '現金',
+                'pay_bank' => '銀行振込 (VietQR)', 'pay_card' => 'カード (POS)',
+                'cash_received' => 'お預かり:', 'change_due' => 'お釣り:',
+                'qr_prompt' => 'QRコードをスキャンして素早くお支払い', 'account_holder' => '口座名義:',
+                'review_title' => '⭐ Googleマップ・TripAdvisor レビュー',
+                'review_body' => '本日のお食事はいかがでしたか？QRコードをスキャンして5つ星レビューをお寄せください！',
+                'review_footer' => '★ ★ ★ ★ ★ • ご来店ありがとうございます！',
+                'thank_you' => 'ご来店誠にありがとうございました！',
+                'tagline' => '炭火海鮮・サンセットダイニング バンブー',
+                'address' => 'フーコック島 オングラン海岸ディンバー',
+            ],
+            'ko' => [
+                'lang_name' => '한국어', 'flag' => '🇰🇷',
+                'title_closed' => '결제 영수증', 'title_open' => '주문 내역서 (임시 계산서)',
+                'bill_code' => '영수증 번호', 'time_in' => '입장 시간', 'time_order' => '주문 확인', 'time_print' => '발행 일시',
+                'guests_label' => '인원', 'guests_unit' => '명',
+                'col_item' => '메뉴명', 'col_qty' => '수량', 'col_price' => '단가', 'col_amount' => '금액',
+                'subtotal' => '주문 소계:', 'discount' => '할인 금액:', 'total' => '총 결제:',
+                'split_part_label' => '분할 결제 영수증 —',
+                'pay_method' => '결제 수단:', 'pay_cash' => '현금',
+                'pay_bank' => '계좌 이체 (VietQR)', 'pay_card' => '신용카드 (POS)',
+                'cash_received' => '받은 금액:', 'change_due' => '거스름돈:',
+                'qr_prompt' => '간편 계좌 이체를 위해 VietQR을 스캔하세요', 'account_holder' => '예금주:',
+                'review_title' => '⭐ 구글 지도 & 트립어드바이저 5점 리뷰',
+                'review_body' => '오늘 식사와 서비스가 만족스러우셨나요? QR 코드를 스캔하여 5점 리뷰를 남겨주세요!',
+                'review_footer' => '★ ★ ★ ★ ★ • 방문해 주셔서 감사합니다!',
+                'thank_you' => '방문해 주셔서 진심으로 감사드립니다!',
+                'tagline' => '푸꾸옥 옹랑 해변 숯불 해산물 다이닝',
+                'address' => '푸꾸옥 옹랑 해변 딘바',
+            ],
+            'zh' => [
+                'lang_name' => '中文', 'flag' => '🇨🇳',
+                'title_closed' => '结账单 / 发票', 'title_open' => '消费明细预订单',
+                'bill_code' => '账单号', 'time_in' => '入座时间', 'time_order' => '下单确认', 'time_print' => '打印时间',
+                'guests_label' => '用餐人数', 'guests_unit' => '位',
+                'col_item' => '菜品 / 饮品', 'col_qty' => '数量', 'col_price' => '单价', 'col_amount' => '小计',
+                'subtotal' => '菜品小计:', 'discount' => '折扣优惠:', 'total' => '实付总额:',
+                'split_part_label' => 'AA分账单 — 第',
+                'pay_method' => '支付方式:', 'pay_cash' => '现金',
+                'pay_bank' => '银行转账 (VietQR)', 'pay_card' => '刷卡支付 (POS)',
+                'cash_received' => '实收金额:', 'change_due' => '找零金额:',
+                'qr_prompt' => '扫描 VietQR 二维码快速付款', 'account_holder' => '收款人:',
+                'review_title' => '⭐ 欢迎在 Google Maps & TripAdvisor 给予5星好评',
+                'review_body' => '满意今天的美食与服务吗？欢迎扫描二维码，分享您的五星好评！',
+                'review_footer' => '★ ★ ★ ★ ★ • 感谢您的光临！',
+                'thank_you' => '感谢您光临 Bamboo，期待再次为您服务！',
+                'tagline' => '富国岛翁琅海滩炭烤海鲜与日落餐厅',
+                'address' => '富国岛翁琅海滩丁巴区',
+            ],
+        ];
     }
 
     /**
@@ -627,6 +930,7 @@ class BambooPrintService
             ? \Carbon\Carbon::parse((string) $lastOrderRow->created_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y')
             : $tableOpenedAtDisplay;
 
+        $tableLoc = self::localizeReceiptTableAndZone($table, $lang);
         $payload = [
             'is_receipt' => true,
             'lang' => $lang,
@@ -639,11 +943,11 @@ class BambooPrintService
             'session_code' => $session->session_code,
             'order_id' => $orders->last() ?: $session->id,
             'table_id' => $session->dining_table_id,
-            'table_name' => $table?->name ?? 'Bàn',
-            'zone_name' => $table?->zone_name ?? '',
+            'table_name' => $tableLoc['table_display'],
+            'zone_name' => $tableLoc['zone_display'],
             'round_number' => $session->total_rounds,
             'guest_count' => max(1, (int) ($session->guest_count ?: 1)),
-            'subtotal' => (float) $session->subtotal,
+            'subtotal' => (float) ($session->subtotal ?: ($session->total_amount + $session->discount_amount)),
             'discount_amount' => (float) $session->discount_amount,
             'total_amount' => (float) $session->total_amount,
             'payment_method' => $session->payment_method ?: 'cod',

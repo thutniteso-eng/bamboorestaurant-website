@@ -74,6 +74,7 @@
         .ticket-sheet {
             font-family: {!! $fontFamily !!};
             width: {{ $paperWidth === '58mm' ? '58mm' : '80mm' }};
+            box-sizing: border-box;
             margin: 0 auto;
             background: #fff;
             padding: {{ $paperWidth === '58mm' ? '3mm' : '4.5mm' }};
@@ -112,14 +113,23 @@
         }
         table.t-items {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
             color: #000;
         }
         table.t-items th, table.t-items td {
-            padding: 5px 0;
+            padding: 5px 2px;
             vertical-align: top;
             color: #000;
             font-weight: 800;
+        }
+        table.t-items th {
+            white-space: nowrap;
+        }
+        table.t-items td:first-child {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            padding-right: 4px;
         }
         .station-ticket-item {
             font-size: {{ $paperWidth === '58mm' ? '13.5px' : '15.5px' }};
@@ -337,19 +347,13 @@ function updateQueryParam(key, val) {
     @else
         <!-- CUSTOMER RECEIPT / PROFORMA BILL (CHỮ ĐẬM RÕ RÀNG, BỎ CÁC DÒNG THỪA, NỔI BẬT TỔNG CỘNG) -->
         @php
-            $t = $txt ?? [
-                'title_closed' => 'HÓA ĐƠN THANH TOÁN', 'title_open' => 'PHIẾU TẠM TÍNH',
-                'bill_code' => 'Mã HĐ', 'time_in' => 'Giờ vào', 'time_print' => 'Giờ in',
-                'col_item' => 'Món', 'col_qty' => 'SL', 'col_price' => 'Đơn giá', 'col_amount' => 'Thành tiền',
-                'subtotal' => 'Tạm tính:', 'discount' => 'Giảm giá:', 'total' => 'TỔNG CỘNG:',
-                'pay_method' => 'Hình thức TT:', 'pay_cash' => 'Tiền mặt (Cash)',
-                'pay_bank' => 'Chuyển khoản (VietQR)', 'pay_card' => 'Quẹt thẻ (POS Card)',
-                'cash_received' => 'Khách đưa:', 'change_due' => 'Tiền thừa:',
-                'qr_prompt' => 'QUÉT VIETQR ĐỂ CHUYỂN KHOẢN NHANH', 'account_holder' => 'CHỦ TK:',
-                'thank_you' => 'Cảm ơn Quý khách & Hẹn gặp lại!',
-                'tagline' => 'Thank you for dining at Bamboo Phú Quốc!',
-                'address' => 'Dinh Bà, Ông Lang, Phú Quốc • ĐT: +84 989 259 626',
-            ];
+            $t = $txt ?? \App\Services\Bamboo\BambooPrintService::getReceiptI18nAll()['vi'];
+            $tableLoc = \App\Services\Bamboo\BambooPrintService::localizeReceiptTableAndZone($table, $lang ?? 'vi');
+            $dispTable = $payload['table_name'] ?? $tableLoc['table_display'];
+            $dispZone = $payload['zone_name'] ?? $tableLoc['zone_display'];
+            $calcSubtotal = isset($subtotalAmount)
+                ? (float) $subtotalAmount
+                : (float) ($session->subtotal ?: ($session->total_amount + $session->discount_amount));
         @endphp
 
         <div class="t-center" style="color: #000;">
@@ -360,7 +364,7 @@ function updateQueryParam(key, val) {
                 {{ $session->status === 'closed' ? $t['title_closed'] : $t['title_open'] }}
             </div>
             <div style="font-size: {{ $paperWidth === '58mm' ? '14.5px' : '16.5px' }}; font-weight: 900; color: #000; margin-top: 2px;">
-                {{ mb_strtoupper($table?->name ?? 'BÀN', 'UTF-8') }} @if(!empty($table?->zone_name))({{ mb_convert_case($table->zone_name, MB_CASE_TITLE, 'UTF-8') }})@endif
+                {{ mb_strtoupper($dispTable, 'UTF-8') }} @if(!empty($dispZone))({{ $dispZone }})@endif
             </div>
         </div>
 
@@ -371,18 +375,18 @@ function updateQueryParam(key, val) {
             <div>{{ $t['time_order'] ?? 'Giờ xác nhận order' }}: <strong style="font-weight: 900;">{{ $orderConfirmedAtDisplay ?? ($session->opened_at ? \Carbon\Carbon::parse((string)$session->opened_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y') : '---') }}</strong></div>
             <div>{{ $t['time_print'] }}: <strong style="font-weight: 900;">{{ now()->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y') }}</strong></div>
             @if(!empty($session->guest_count))
-                <div>Số khách: <strong style="font-weight: 900;">{{ $session->guest_count }} người</strong></div>
+                <div>{{ $t['guests_label'] ?? 'Số khách' }}: <strong style="font-weight: 900;">{{ $session->guest_count }} {{ $t['guests_unit'] ?? 'người' }}</strong></div>
             @endif
         </div>
         <div class="t-double-divider"></div>
 
         <table class="t-items">
             <thead>
-                <tr style="border-bottom: 2px solid #000; font-size: {{ $paperWidth === '58mm' ? '11px' : '12.5px' }}; text-transform: uppercase; color: #000;">
-                    <th style="text-align:left; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_item'] }}</th>
-                    <th style="text-align:center; width: 12%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_qty'] }}</th>
-                    <th style="text-align:right; width: 23%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_price'] ?? 'Đơn giá' }}</th>
-                    <th style="text-align:right; width: 25%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_amount'] }}</th>
+                <tr style="border-bottom: 2px solid #000; font-size: {{ $paperWidth === '58mm' ? '10.5px' : '11.5px' }}; text-transform: uppercase; color: #000;">
+                    <th style="text-align:left; width: 44%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_item'] }}</th>
+                    <th style="text-align:center; width: 11%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_qty'] }}</th>
+                    <th style="text-align:right; width: 21%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_price'] ?? 'Đơn giá' }}</th>
+                    <th style="text-align:right; width: 24%; padding-bottom: 4px; font-weight: 900; color: #000;">{{ $t['col_amount'] }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -393,39 +397,52 @@ function updateQueryParam(key, val) {
                             $parts = explode(' / ', $itemRawName, 2);
                             $itemRawName = trim($parts[0]);
                         }
+                        $isCustomItem = !empty($it->is_custom) || (int) ($it->menu_id ?? 0) === 0;
+                        $formattedItemName = $isCustomItem
+                            ? $itemRawName
+                            : (
+                                ($itemRawName === mb_strtoupper($itemRawName, 'UTF-8') && preg_match('/[A-Z]/', $itemRawName))
+                                    ? mb_convert_case($itemRawName, MB_CASE_TITLE, 'UTF-8')
+                                    : $itemRawName
+                            );
                     @endphp
                     <tr style="border-bottom: 1px dashed #000;">
-                        <td style="padding: 5px 0; vertical-align: top; color: #000;">
+                        <td style="padding: 5px 4px 5px 0; vertical-align: top; color: #000;">
                             <div style="font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000;">
-                                {{ mb_convert_case($itemRawName, MB_CASE_TITLE, 'UTF-8') }}
+                                {{ $formattedItemName }}
                             </div>
                         </td>
-                        <td class="t-center" style="font-weight: 900; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000; padding: 5px 0; vertical-align: top;">{{ $it->quantity }}</td>
-                        <td class="t-right" style="font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '11.5px' : '13px' }}; color: #000; padding: 5px 0; vertical-align: top;">{{ number_format((float)$it->price, 0, ',', '.') }}</td>
-                        <td class="t-right" style="font-weight: 900; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000; padding: 5px 0; vertical-align: top;">{{ number_format((float)$it->subtotal, 0, ',', '.') }}</td>
+                        <td class="t-center" style="font-weight: 900; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000; padding: 5px 1px; vertical-align: top; white-space: nowrap;">{{ $it->quantity }}</td>
+                        <td class="t-right" style="font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '11.5px' : '13px' }}; color: #000; padding: 5px 1px; vertical-align: top; white-space: nowrap;">{{ number_format((float)$it->price, 0, ',', '.') }}</td>
+                        <td class="t-right" style="font-weight: 900; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000; padding: 5px 0 5px 1px; vertical-align: top; white-space: nowrap;">{{ number_format((float)$it->subtotal, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
+        <div class="t-divider"></div>
+        <div style="display:flex; justify-content:space-between; font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '12px' : '13.5px' }}; color: #000; margin-top: 2px;">
+            <span>{{ $t['subtotal'] }}</span>
+            <span style="white-space: nowrap;">{{ number_format($calcSubtotal, 0, ',', '.') }}&nbsp;₫</span>
+        </div>
+
         @if((float)$session->discount_amount > 0)
-            <div class="t-divider"></div>
-            <div style="display:flex; justify-content:space-between; font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '12.5px' : '14px' }}; color: #000;">
+            <div style="display:flex; justify-content:space-between; font-weight: 800; font-size: {{ $paperWidth === '58mm' ? '12.5px' : '14px' }}; color: #000; margin-top: 2px;">
                 <span>{{ $t['discount'] }}</span>
-                <span>-{{ number_format((float)$session->discount_amount, 0, ',', '.') }} ₫</span>
+                <span style="white-space: nowrap;">-{{ number_format((float)$session->discount_amount, 0, ',', '.') }}&nbsp;₫</span>
             </div>
         @endif
 
         <!-- TỔNG SỐ TIỀN KHÁCH PHẢI THANH TOÁN: ĐẬM MÀU, CỰC KỲ RÕ RÀNG NỔI BẬT -->
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size: {{ $paperWidth === '58mm' ? '16.5px' : '20px' }}; font-weight: 900; color: #000; margin-top: 6px; padding: 7px 0; border-top: 2.5px solid #000; border-bottom: 2.5px solid #000;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap: 6px; font-size: {{ $paperWidth === '58mm' ? '15.5px' : '18.5px' }}; font-weight: 900; color: #000; margin-top: 6px; padding: 7px 0; border-top: 2.5px solid #000; border-bottom: 2.5px solid #000;">
             <span>{{ $t['total'] }}</span>
-            <span style="font-size: {{ $paperWidth === '58mm' ? '17.5px' : '21px' }}; font-weight: 900; color: #000;">{{ number_format((float)$session->total_amount, 0, ',', '.') }} ₫</span>
+            <span style="font-size: {{ $paperWidth === '58mm' ? '16.5px' : '19.5px' }}; font-weight: 900; color: #000; white-space: nowrap;">{{ number_format((float)$session->total_amount, 0, ',', '.') }}&nbsp;₫</span>
         </div>
 
         @if(isset($splitPart) && $splitPart > 0 && isset($splitPartAmount))
             <div style="background: #000; color: #fff; padding: 6px; margin: 8px 0 4px 0; text-align: center; border-radius: 4px;">
-                <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">PHIẾU CHIA ĐỀU (PHẦN {{ $splitPart }}/{{ $splitTotalParts }})</div>
-                <div style="font-size: 18px; font-weight: 900; color: #FDE68A;">{{ number_format((float)$splitPartAmount, 0, ',', '.') }} ₫</div>
+                <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">{{ $t['split_part_label'] ?? 'PHIẾU CHIA ĐỀU — PHẦN' }} ({{ $splitPart }}/{{ $splitTotalParts }})</div>
+                <div style="font-size: 18px; font-weight: 900; color: #FDE68A;">{{ number_format((float)$splitPartAmount, 0, ',', '.') }}&nbsp;₫</div>
             </div>
         @endif
 
@@ -440,13 +457,13 @@ function updateQueryParam(key, val) {
 
         <!-- GOOGLE MAPS & TRIPADVISOR 5-STAR REVIEW BOOSTER -->
         <div class="t-center" style="margin: 6px 0; padding: 5px; border: 1.5px dashed #000; border-radius: 4px; color: #000;">
-            <div style="font-size: 11px; font-weight: 900; color: #000; letter-spacing: 0.3px;">⭐ ĐÁNH GIÁ 5 SAO GOOGLE MAPS & TRIPADVISOR</div>
+            <div style="font-size: 11px; font-weight: 900; color: #000; letter-spacing: 0.3px;">{{ $t['review_title'] ?? '⭐ ĐÁNH GIÁ 5 SAO GOOGLE MAPS & TRIPADVISOR' }}</div>
             <div style="font-size: 9.5px; font-weight: 700; margin: 3px 0; line-height: 1.3; color: #000;">
-                Quý khách hài lòng với bữa ăn & dịch vụ hôm nay? Kính mời Quý khách quét mã QR để chia sẻ đánh giá 5 sao trên Google Maps & TripAdvisor!
+                {{ $t['review_body'] ?? 'Quý khách hài lòng với bữa ăn & dịch vụ hôm nay? Kính mời Quý khách quét mã QR để chia sẻ đánh giá 5 sao trên Google Maps & TripAdvisor!' }}
             </div>
             <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=0&data=https%3A%2F%2Fmaps.app.goo.gl%2FRZxp8UF62TWE6ovq9" alt="Review QR" style="width: 80px; height: 80px; margin: 3px auto; display: block;">
             <div style="font-size: 8.5px; font-weight: 800; color: #000; margin-top: 1px;">
-                ★ ★ ★ ★ ★ • Thank you for dining with Bamboo Restaurant!
+                {{ $t['review_footer'] ?? '★ ★ ★ ★ ★ • Thank you for dining at Bamboo Restaurant!' }}
             </div>
         </div>
 

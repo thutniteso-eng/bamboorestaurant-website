@@ -146,8 +146,9 @@ class BambooBestSellingService
         $lowerName = mb_strtolower(trim((string) $dishName), 'UTF-8');
         $lowerCat = mb_strtolower(trim((string) $categoryName), 'UTF-8');
 
-        // 1. Loại trừ các dịch vụ bãi biển không phải đồ ăn / đồ uống (VD: Ghế tắm nắng, Massage, Chèo SUP)
+        // 1. Loại trừ các dịch vụ bãi biển không phải đồ ăn / đồ uống (VD: Ghế tắm nắng, Massage, Chèo SUP, hoặc trạm 'none')
         if (
+            BambooPrintService::isNonPrintableStation($station) ||
             str_contains($lowerCat, 'dịch vụ') ||
             preg_match('/\b(ghế tắm nắng|sunbed|massage|chèo sup|thuê phao)\b/iu', $lowerName) ||
             $lowerName === 'sup'
@@ -222,9 +223,13 @@ class BambooBestSellingService
         foreach ($catalogMenus as $m) {
             $mId = (int) $m->menu_id;
             $dishKey = 'menu_' . $mId;
-            $nameVi = $m->menu_name_vi ?: $m->menu_name;
+            $nameVi = BambooPrintService::cleanVietnameseDishName((string) ($m->menu_name_vi ?: $m->menu_name));
             $catName = $m->category_name_vi ?: ($m->category_name_en ?: 'Thực đơn');
-            $st = $m->menu_station ?: ($m->category_station ?: 'kitchen');
+            $st = BambooPrintService::resolvePrinterStation(
+                (object) ['printer_station' => $m->menu_station],
+                (object) ['printer_station' => $m->category_station],
+                null
+            );
             $catId = $m->category_id ? (int) $m->category_id : null;
 
             $itemGroup = $this->classifyFoodOrDrink($nameVi, $catName, $st, $catId);
@@ -288,9 +293,11 @@ class BambooBestSellingService
             $hasMenuSoldOut ? 'menus.is_sold_out as current_is_sold_out' : DB::raw('0 as current_is_sold_out'),
             'menus.image_url as current_image_url',
             'menus.printer_station as current_station',
+            'order_menus.printer_station as item_station',
             'categories.category_id',
             'categories.name as category_name_en',
             'categories.name_vi as category_name_vi',
+            'categories.printer_station as category_station',
             'bamboo_table_sessions.subtotal as session_subtotal',
             'bamboo_table_sessions.discount_amount as session_discount',
             'bamboo_table_sessions.total_amount as session_total',
@@ -306,9 +313,13 @@ class BambooBestSellingService
 
         foreach ($rawRows as $row) {
             $menuId = (int) ($row->menu_id ?? 0);
-            $snapshotNameClean = $this->extractCleanVietnameseDishName((string) $row->snapshot_name);
+            $snapshotNameClean = BambooPrintService::cleanVietnameseDishName($this->extractCleanVietnameseDishName((string) $row->snapshot_name));
             $catName = $row->category_name_vi ?: ($row->category_name_en ?: ($menuId === 0 ? 'Món theo yêu cầu' : 'Chưa phân nhóm'));
-            $st = $row->current_station ?: 'kitchen';
+            $st = BambooPrintService::resolvePrinterStation(
+                (object) ['printer_station' => $row->current_station],
+                (object) ['printer_station' => $row->category_station],
+                !empty($row->item_station) ? (object) ['printer_station' => $row->item_station] : null
+            );
             $catId = $row->category_id ? (int) $row->category_id : null;
 
             $itemGroup = $this->classifyFoodOrDrink($snapshotNameClean, $catName, $st, $catId);

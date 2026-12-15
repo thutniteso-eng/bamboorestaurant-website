@@ -1,0 +1,1850 @@
+{
+  "1": {
+    "source_vi": "Nem Rán Hà Nội",
+    "en": {
+      "name": "Fried Spring Roll Hanoi"
+    },
+    "ru": {
+      "name": "Ханойские жареные блинчики нэм"
+    },
+    "de": {
+      "name": "Knusprige Frühlingsrollen Hanoi"
+    },
+    "fr": {
+      "name": "Nems croustillants de Hanoï"
+    },
+    "ja": {
+      "name": "ハノイ風揚げ春巻き"
+    },
+    "ko": {
+      "name": "하노이식 튀김 스프링롤"
+    },
+    "zh": {
+      "name": "河内炸春卷"
+    }
+  },
+  "2": {
+    "source_vi": "Thịt Ba Chỉ Nướng",
+    "en": {
+      "name": "Grilled Pork Belly"
+    },
+    "ru": {
+      "name": "Свиная грудинка на гриле"
+    },
+    "de": {
+      "name": "Gegrillter Schweinebauch"
+    },
+    "fr": {
+      "name": "Poitrine de porc grillée"
+    },
+    "ja": {
+      "name": "豚バラ肉の炭火焼き"
+    },
+    "ko": {
+      "name": "삼겹살 숯불구이"
+    },
+    "zh": {
+      "name": "炭烤五花肉"
+    }
+  },
+  "3": {
+    "source_vi": "Ức Gà Chiên Bơ",
+    "en": {
+      "name": "Fried Chicken Breast with Butter"
+    },
+    "ru": {
+      "name": "Куриная грудка в сливочном масле"
+    },
+    "de": {
+      "name": "Hähnchenbrust in Butter gebraten"
+    },
+    "fr": {
+      "name": "Blanc de poulet poêlé au beurre"
+    },
+    "ja": {
+      "name": "鶏むね肉のバター焼き"
+    },
+    "ko": {
+      "name": "버터 치킨 브레스트 구이"
+    },
+    "zh": {
+      "name": "黄油煎鸡胸肉"
+    }
+  },
+  "4": {
+    "source_vi": "Sò Quạt Nướng",
+    "en": {
+      "name": "Grilled Scallops"
+    },
+    "ru": {
+      "name": "Морские гребешки на гриле"
+    },
+    "de": {
+      "name": "Gegrillte Jakobsmuscheln"
+    },
+    "fr": {
+      "name": "Coquilles Saint-Jacques grillées"
+    },
+    "ja": {
+      "name": "ホタテ貝の炭火焼き"
+    },
+    "ko": {
+      "name": "가리비 숯불구이"
+    },
+    "zh": {
+      "name": "炭烤扇贝"
+    }
+  },
+  "5": {
+    "source_vi": "Khoai Tây Chiên",
+    "en": {
+      "name": "French Fries"
+    },
+    "ru": {
+      "name": "Картофель фри"
+    },
+    "de": {
+      "name": "Pommes frites"
+    },
+    "fr": {
+      "name": "Frites dorées"
+    },
+    "ja": {
+      "name": "フライドポテト"
+    },
+    "ko": {
+      "name": "감자튀김"
+    },
+    "zh": {
+      "name": "炸薯条"
+    }
+  },
+  "6": {
+    "source_vi": "Ngô Chiên Bơ",
+    "en": {
+      "name": "Fried Corn Butter"
+    },
+    "ru": {
+      "name": "Кукуруза жареная с маслом"
+    },
+    "de": {
+      "name": "Mais in Butter gebraten"
+    },
+    "fr": {
+      "name": "Maïs sauté au beurre"
+    },
+    "ja": {
+      "name": "バターコーン炒め"
+    },
+    "ko": {
+      "name": "버터 옥수수 볶음"
+    },
+    "zh": {
+      "name": "黄油炒玉米"
+    }
+  },
+  "7": {
+    "source_vi": "Cánh Gà Chiên Mắm",
+    "en": {
+      "name": "Fried Chicken Wing with Fish Sauce"
+    },
+    "ru": {
+      "name": "Куриные крылышки в рыбном соусе"
+    },
+    "de": {
+      "name": "Hähnchenflügel mit Fischsauce"
+    },
+    "fr": {
+      "name": "Ailes de poulet à la sauce nuoc-mâm"
+    },
+    "ja": {
+      "name": "手羽先のヌクマム揚げ"
+    },
+    "ko": {
+      "name": "피시소스 닭날개 튀김"
+    },
+    "zh": {
+      "name": "鱼露炸鸡翅"
+    }
+  },
+  "8": {
+    "source_vi": "Cánh Gà Chiên Giòn",
+    "en": {
+      "name": "Deep Fried Chicken Wing"
+    },
+    "ru": {
+      "name": "Хрустящие куриные крылышки"
+    },
+    "de": {
+      "name": "Knusprige Hähnchenflügel"
+    },
+    "fr": {
+      "name": "Ailes de poulet croustillantes"
+    },
+    "ja": {
+      "name": "手羽先の唐揚げ"
+    },
+    "ko": {
+      "name": "바삭한 닭날개 튀김"
+    },
+    "zh": {
+      "name": "脆皮炸鸡翅"
+    }
+  },
+  "9": {
+    "source_vi": "Mực Nướng Muối Ớt",
+    "en": {
+      "name": "Grilled Squid with Salt Chilli"
+    },
+    "ru": {
+      "name": "Кальмар на гриле с солью и чили"
+    },
+    "de": {
+      "name": "Gegrillter Tintenfisch mit Chili-Salz"
+    },
+    "fr": {
+      "name": "Calamar grillé au sel et piment"
+    },
+    "ja": {
+      "name": "イカの唐辛子塩焼き"
+    },
+    "ko": {
+      "name": "칠리 소금 오징어 구이"
+    },
+    "zh": {
+      "name": "椒盐烤鱿鱼"
+    }
+  },
+  "10": {
+    "source_vi": "Mực Hấp",
+    "en": {
+      "name": "Steamed Squid"
+    },
+    "ru": {
+      "name": "Кальмар на пару"
+    },
+    "de": {
+      "name": "Gedämpfter Tintenfisch"
+    },
+    "fr": {
+      "name": "Calamar à la vapeur"
+    },
+    "ja": {
+      "name": "蒸しイカ"
+    },
+    "ko": {
+      "name": "오징어 찜"
+    },
+    "zh": {
+      "name": "清蒸鱿鱼"
+    }
+  },
+  "11": {
+    "source_vi": "Mực Chiên Bơ",
+    "en": {
+      "name": "Fried Squid Butter"
+    },
+    "ru": {
+      "name": "Кальмар жареный в масле"
+    },
+    "de": {
+      "name": "Tintenfisch in Butter gebraten"
+    },
+    "fr": {
+      "name": "Calamar sauté au beurre"
+    },
+    "ja": {
+      "name": "イカのバター焼き"
+    },
+    "ko": {
+      "name": "버터 오징어 구이"
+    },
+    "zh": {
+      "name": "黄油煎鱿鱼"
+    }
+  },
+  "12": {
+    "source_vi": "Mực Xào Thập Cẩm",
+    "en": {
+      "name": "Mixed Stir-Fried Squid"
+    },
+    "ru": {
+      "name": "Кальмар жареный с овощами"
+    },
+    "de": {
+      "name": "Gebratener Tintenfisch mit Gemüse"
+    },
+    "fr": {
+      "name": "Calamar sauté aux légumes"
+    },
+    "ja": {
+      "name": "イカと野菜の炒め物"
+    },
+    "ko": {
+      "name": "야채 오징어 볶음"
+    },
+    "zh": {
+      "name": "什锦炒鱿鱼"
+    }
+  },
+  "13": {
+    "source_vi": "Tôm Hấp",
+    "en": {
+      "name": "Steamed Shrimp"
+    },
+    "ru": {
+      "name": "Креветки на пару"
+    },
+    "de": {
+      "name": "Gedämpfte Garnelen"
+    },
+    "fr": {
+      "name": "Crevettes à la vapeur"
+    },
+    "ja": {
+      "name": "蒸し海老"
+    },
+    "ko": {
+      "name": "새우 찜"
+    },
+    "zh": {
+      "name": "白灼虾"
+    }
+  },
+  "14": {
+    "source_vi": "Tôm Hấp Nước Dừa",
+    "en": {
+      "name": "Shrimp Steamed in Coconut Water"
+    },
+    "ru": {
+      "name": "Креветки на пару в кокосовом соке"
+    },
+    "de": {
+      "name": "Garnelen in Kokoswasser gedämpft"
+    },
+    "fr": {
+      "name": "Crevettes à la vapeur d'eau de coco"
+    },
+    "ja": {
+      "name": "海老のココナッツ蒸し"
+    },
+    "ko": {
+      "name": "코코넛 워터 새우 찜"
+    },
+    "zh": {
+      "name": "椰汁蒸虾"
+    }
+  },
+  "15": {
+    "source_vi": "Tôm Nướng Bơ Tỏi",
+    "en": {
+      "name": "Grilled Shrimp with Garlic Butter"
+    },
+    "ru": {
+      "name": "Креветки на гриле с чесночным маслом"
+    },
+    "de": {
+      "name": "Gegrillte Garnelen mit Knoblauchbutter"
+    },
+    "fr": {
+      "name": "Crevettes grillées au beurre à l'ail"
+    },
+    "ja": {
+      "name": "海老のガーリックバター焼き"
+    },
+    "ko": {
+      "name": "갈릭 버터 새우 구이"
+    },
+    "zh": {
+      "name": "蒜蓉黄油烤虾"
+    }
+  },
+  "16": {
+    "source_vi": "Cá Hồng Nướng Than",
+    "en": {
+      "name": "Woodfire Grilled Snapper"
+    },
+    "ru": {
+      "name": "Красный луциан на дровяном гриле"
+    },
+    "de": {
+      "name": "Schnapper vom Holzfeuergrill"
+    },
+    "fr": {
+      "name": "Vivaneau grillé au feu de bois"
+    },
+    "ja": {
+      "name": "フエダイの薪火焼き"
+    },
+    "ko": {
+      "name": "도미 참나무 숯불구이"
+    },
+    "zh": {
+      "name": "木火烤红鲷鱼"
+    }
+  },
+  "17": {
+    "source_vi": "Tuna Tataki",
+    "en": {
+      "name": "Tuna Tataki"
+    },
+    "ru": {
+      "name": "Татаки из тунца"
+    },
+    "de": {
+      "name": "Thunfisch-Tataki"
+    },
+    "fr": {
+      "name": "Tataki de thon"
+    },
+    "ja": {
+      "name": "マグロのタタキ"
+    },
+    "ko": {
+      "name": "참치 타다키"
+    },
+    "zh": {
+      "name": "炙烤金枪鱼刺身"
+    }
+  },
+  "18": {
+    "source_vi": "Tôm Hùm (500g)",
+    "en": {
+      "name": "Lobster (500g)"
+    },
+    "ru": {
+      "name": "Лобстер (500 г)"
+    },
+    "de": {
+      "name": "Hummer (500 g)"
+    },
+    "fr": {
+      "name": "Langouste (500 g)"
+    },
+    "ja": {
+      "name": "ロブスター（500g）"
+    },
+    "ko": {
+      "name": "랍스터 (500g)"
+    },
+    "zh": {
+      "name": "龙虾 (500克)"
+    }
+  },
+  "19": {
+    "source_vi": "Cơm Rang Hải Sản",
+    "en": {
+      "name": "Seafood Fried Rice"
+    },
+    "ru": {
+      "name": "Жареный рис с морепродуктами"
+    },
+    "de": {
+      "name": "Gebratener Reis mit Meeresfrüchten"
+    },
+    "fr": {
+      "name": "Riz sauté aux fruits de mer"
+    },
+    "ja": {
+      "name": "海鮮チャーハン"
+    },
+    "ko": {
+      "name": "해산물 볶음밥"
+    },
+    "zh": {
+      "name": "海鲜炒饭"
+    }
+  },
+  "20": {
+    "source_vi": "Cơm Rang Gà",
+    "en": {
+      "name": "Chicken Fried Rice"
+    },
+    "ru": {
+      "name": "Жареный рис с курицей"
+    },
+    "de": {
+      "name": "Gebratener Reis mit Hähnchen"
+    },
+    "fr": {
+      "name": "Riz sauté au poulet"
+    },
+    "ja": {
+      "name": "チキンチャーハン"
+    },
+    "ko": {
+      "name": "치킨 볶음밥"
+    },
+    "zh": {
+      "name": "鸡肉炒饭"
+    }
+  },
+  "21": {
+    "source_vi": "Cơm Rang Thập Cẩm",
+    "en": {
+      "name": "Mixed Fried Rice"
+    },
+    "ru": {
+      "name": "Жареный рис ассорти"
+    },
+    "de": {
+      "name": "Gemischter gebratener Reis"
+    },
+    "fr": {
+      "name": "Riz sauté mixte"
+    },
+    "ja": {
+      "name": "五目チャーハン"
+    },
+    "ko": {
+      "name": "모둠 볶음밥"
+    },
+    "zh": {
+      "name": "什锦炒饭"
+    }
+  },
+  "22": {
+    "source_vi": "Cơm Rang Trứng Tỏi",
+    "en": {
+      "name": "Egg Fried Rice with Garlic"
+    },
+    "ru": {
+      "name": "Жареный рис с яйцом и чесноком"
+    },
+    "de": {
+      "name": "Eier-Knoblauch-Bratreis"
+    },
+    "fr": {
+      "name": "Riz sauté à l'œuf et à l'ail"
+    },
+    "ja": {
+      "name": "ガーリック卵チャーハン"
+    },
+    "ko": {
+      "name": "마늘 계란 볶음밥"
+    },
+    "zh": {
+      "name": "蒜蓉蛋炒饭"
+    }
+  },
+  "23": {
+    "source_vi": "Cơm Trắng",
+    "en": {
+      "name": "Steamed Rice"
+    },
+    "ru": {
+      "name": "Отварной белый рис"
+    },
+    "de": {
+      "name": "Gedämpfter Reis"
+    },
+    "fr": {
+      "name": "Riz blanc vapeur"
+    },
+    "ja": {
+      "name": "白ご飯"
+    },
+    "ko": {
+      "name": "공기밥"
+    },
+    "zh": {
+      "name": "白米饭"
+    }
+  },
+  "24": {
+    "source_vi": "Mì Xào Rau",
+    "en": {
+      "name": "Stir-Fried Noodles with Vegetables"
+    },
+    "ru": {
+      "name": "Жареная лапша с овощами"
+    },
+    "de": {
+      "name": "Gebratene Nudeln mit Gemüse"
+    },
+    "fr": {
+      "name": "Nouilles sautées aux légumes"
+    },
+    "ja": {
+      "name": "野菜焼きそば"
+    },
+    "ko": {
+      "name": "야채 볶음면"
+    },
+    "zh": {
+      "name": "素菜炒面"
+    }
+  },
+  "25": {
+    "source_vi": "Mì Xào Bò",
+    "en": {
+      "name": "Stir-Fried Noodles with Beef"
+    },
+    "ru": {
+      "name": "Жареная лапша с говядиной"
+    },
+    "de": {
+      "name": "Gebratene Nudeln mit Rindfleisch"
+    },
+    "fr": {
+      "name": "Nouilles sautées au bœuf"
+    },
+    "ja": {
+      "name": "牛肉焼きそば"
+    },
+    "ko": {
+      "name": "소고기 볶음면"
+    },
+    "zh": {
+      "name": "牛肉炒面"
+    }
+  },
+  "26": {
+    "source_vi": "Mì Xào Gà",
+    "en": {
+      "name": "Stir-Fried Noodles with Chicken"
+    },
+    "ru": {
+      "name": "Жареная лапша с курицей"
+    },
+    "de": {
+      "name": "Gebratene Nudeln mit Hähnchen"
+    },
+    "fr": {
+      "name": "Nouilles sautées au poulet"
+    },
+    "ja": {
+      "name": "鶏肉焼きそば"
+    },
+    "ko": {
+      "name": "치킨 볶음면"
+    },
+    "zh": {
+      "name": "鸡肉炒面"
+    }
+  },
+  "27": {
+    "source_vi": "Mì Xào Hải Sản",
+    "en": {
+      "name": "Stir-Fried Noodles with Seafood"
+    },
+    "ru": {
+      "name": "Жареная лапша с морепродуктами"
+    },
+    "de": {
+      "name": "Gebratene Nudeln mit Meeresfrüchten"
+    },
+    "fr": {
+      "name": "Nouilles sautées aux fruits de mer"
+    },
+    "ja": {
+      "name": "海鮮焼きそば"
+    },
+    "ko": {
+      "name": "해산물 볶음면"
+    },
+    "zh": {
+      "name": "海鲜炒面"
+    }
+  },
+  "28": {
+    "source_vi": "Súp Lơ Xào Tỏi",
+    "en": {
+      "name": "Stir-Fried Broccoli with Garlic"
+    },
+    "ru": {
+      "name": "Брокколи жареная с чесноком"
+    },
+    "de": {
+      "name": "Brokkoli mit Knoblauch gebraten"
+    },
+    "fr": {
+      "name": "Brocoli sauté à l'ail"
+    },
+    "ja": {
+      "name": "ブロッコリーのニンニク炒め"
+    },
+    "ko": {
+      "name": "마늘 브로콜리 볶음"
+    },
+    "zh": {
+      "name": "蒜蓉炒西兰花"
+    }
+  },
+  "29": {
+    "source_vi": "Cải Chíp Xào Tỏi",
+    "en": {
+      "name": "Stir-Fried Bok Choy with Garlic"
+    },
+    "ru": {
+      "name": "Бок-чой жареный с чесноком"
+    },
+    "de": {
+      "name": "Pak Choi mit Knoblauch gebraten"
+    },
+    "fr": {
+      "name": "Pak choï sauté à l'ail"
+    },
+    "ja": {
+      "name": "チンゲン菜のニンニク炒め"
+    },
+    "ko": {
+      "name": "청경채 마늘 볶음"
+    },
+    "zh": {
+      "name": "蒜蓉炒上海青"
+    }
+  },
+  "30": {
+    "source_vi": "Rau Muống Xào Tỏi",
+    "en": {
+      "name": "Stir-Fried Morning Glory with Garlic"
+    },
+    "ru": {
+      "name": "Водяной шпинат с чесноком"
+    },
+    "de": {
+      "name": "Wasserspinat mit Knoblauch"
+    },
+    "fr": {
+      "name": "Liserons d'eau sautés à l'ail"
+    },
+    "ja": {
+      "name": "空芯菜のニンニク炒め"
+    },
+    "ko": {
+      "name": "모닝글로리 마늘 볶음"
+    },
+    "zh": {
+      "name": "蒜蓉空心菜"
+    }
+  },
+  "31": {
+    "source_vi": "Rau Muống Luộc",
+    "en": {
+      "name": "Boiled Morning Glory"
+    },
+    "ru": {
+      "name": "Отварной водяной шпинат"
+    },
+    "de": {
+      "name": "Gekochter Wasserspinat"
+    },
+    "fr": {
+      "name": "Liserons d'eau bouillis"
+    },
+    "ja": {
+      "name": "茹で空芯菜"
+    },
+    "ko": {
+      "name": "데친 모닝글로리"
+    },
+    "zh": {
+      "name": "白灼空心菜"
+    }
+  },
+  "32": {
+    "source_vi": "Rau Củ Luộc",
+    "en": {
+      "name": "Boiled Mixed Vegetables"
+    },
+    "ru": {
+      "name": "Отварные овощи ассорти"
+    },
+    "de": {
+      "name": "Gekochtes gemischtes Gemüse"
+    },
+    "fr": {
+      "name": "Légumes variés bouillis"
+    },
+    "ja": {
+      "name": "温野菜盛り合わせ"
+    },
+    "ko": {
+      "name": "모둠 데친 야채"
+    },
+    "zh": {
+      "name": "白灼时蔬"
+    }
+  },
+  "33": {
+    "source_vi": "Salad",
+    "en": {
+      "name": "Fresh Garden Salad"
+    },
+    "ru": {
+      "name": "Свежий овощной салат"
+    },
+    "de": {
+      "name": "Frischer Gartensalat"
+    },
+    "fr": {
+      "name": "Salade fraîche du jardin"
+    },
+    "ja": {
+      "name": "フレッシュサラダ"
+    },
+    "ko": {
+      "name": "신선한 가든 샐러드"
+    },
+    "zh": {
+      "name": "田园鲜蔬沙拉"
+    }
+  },
+  "34": {
+    "source_vi": "Cà Phê Nóng",
+    "en": {
+      "name": "Hot Coffee"
+    },
+    "ru": {
+      "name": "Горячий чёрный кофе"
+    },
+    "de": {
+      "name": "Heißer Kaffee"
+    },
+    "fr": {
+      "name": "Café noir chaud"
+    },
+    "ja": {
+      "name": "ホットコーヒー"
+    },
+    "ko": {
+      "name": "따뜻한 아메리카노 / 블랙커피"
+    },
+    "zh": {
+      "name": "热黑咖啡"
+    }
+  },
+  "35": {
+    "source_vi": "Cà Phê Sữa Nóng",
+    "en": {
+      "name": "Hot Coffee with Milk"
+    },
+    "ru": {
+      "name": "Горячий кофе со сгущённым молоком"
+    },
+    "de": {
+      "name": "Heißer Kaffee mit Kondensmilch"
+    },
+    "fr": {
+      "name": "Café chaud au lait concentré"
+    },
+    "ja": {
+      "name": "ベトナム風ホットミルクコーヒー"
+    },
+    "ko": {
+      "name": "따뜻한 연유 커피"
+    },
+    "zh": {
+      "name": "热炼乳咖啡"
+    }
+  },
+  "36": {
+    "source_vi": "Cà Phê Đá",
+    "en": {
+      "name": "Iced Coffee"
+    },
+    "ru": {
+      "name": "Холодный чёрный кофе со льдом"
+    },
+    "de": {
+      "name": "Eiskaffee schwarz"
+    },
+    "fr": {
+      "name": "Café noir glacé"
+    },
+    "ja": {
+      "name": "アイスコーヒー"
+    },
+    "ko": {
+      "name": "아이스 블랙커피"
+    },
+    "zh": {
+      "name": "冰美式咖啡"
+    }
+  },
+  "37": {
+    "source_vi": "Cafe Sữa Đá",
+    "en": {
+      "name": "Iced Coffee with Milk"
+    },
+    "ru": {
+      "name": "Холодный кофе со сгущённым молоком"
+    },
+    "de": {
+      "name": "Vietnamesischer Eiskaffee mit Milch"
+    },
+    "fr": {
+      "name": "Café glacé au lait concentré"
+    },
+    "ja": {
+      "name": "ベトナム風アイスミルクコーヒー"
+    },
+    "ko": {
+      "name": "아이스 연유 커피 (카페 쓰어다)"
+    },
+    "zh": {
+      "name": "冰炼乳咖啡"
+    }
+  },
+  "38": {
+    "source_vi": "Cà Phê Cốt Dừa",
+    "en": {
+      "name": "Coconut Coffee"
+    },
+    "ru": {
+      "name": "Кокосовый кофе-смузи"
+    },
+    "de": {
+      "name": "Kokosnuss-Kaffee"
+    },
+    "fr": {
+      "name": "Café glacé à la noix de coco"
+    },
+    "ja": {
+      "name": "ココナッツコーヒー"
+    },
+    "ko": {
+      "name": "코코넛 커피 스무디"
+    },
+    "zh": {
+      "name": "椰香冰咖啡"
+    }
+  },
+  "39": {
+    "source_vi": "Sinh Tố Xoài",
+    "en": {
+      "name": "Mango Smoothie"
+    },
+    "ru": {
+      "name": "Смузи из манго"
+    },
+    "de": {
+      "name": "Mango-Smoothie"
+    },
+    "fr": {
+      "name": "Smoothie à la mangue"
+    },
+    "ja": {
+      "name": "マンゴースムージー"
+    },
+    "ko": {
+      "name": "망고 스무디"
+    },
+    "zh": {
+      "name": "芒果冰沙"
+    }
+  },
+  "40": {
+    "source_vi": "Sinh Tố Chanh Leo",
+    "en": {
+      "name": "Passion Fruit Smoothie"
+    },
+    "ru": {
+      "name": "Смузи из маракуйи"
+    },
+    "de": {
+      "name": "Maracuja-Smoothie"
+    },
+    "fr": {
+      "name": "Smoothie au fruit de la passion"
+    },
+    "ja": {
+      "name": "パッションフルーツスムージー"
+    },
+    "ko": {
+      "name": "패션후르츠 스무디"
+    },
+    "zh": {
+      "name": "百香果冰沙"
+    }
+  },
+  "41": {
+    "source_vi": "Sinh Tố Chuối",
+    "en": {
+      "name": "Banana Smoothie"
+    },
+    "ru": {
+      "name": "Банановый смузи"
+    },
+    "de": {
+      "name": "Bananen-Smoothie"
+    },
+    "fr": {
+      "name": "Smoothie à la banane"
+    },
+    "ja": {
+      "name": "バナナスムージー"
+    },
+    "ko": {
+      "name": "바나나 스무디"
+    },
+    "zh": {
+      "name": "香蕉奶昔"
+    }
+  },
+  "42": {
+    "source_vi": "Sinh Tố Dừa",
+    "en": {
+      "name": "Coconut Smoothie"
+    },
+    "ru": {
+      "name": "Кокосовый смузи"
+    },
+    "de": {
+      "name": "Kokosnuss-Smoothie"
+    },
+    "fr": {
+      "name": "Smoothie à la noix de coco"
+    },
+    "ja": {
+      "name": "ココナッツスムージー"
+    },
+    "ko": {
+      "name": "코코넛 스무디"
+    },
+    "zh": {
+      "name": "椰子冰沙"
+    }
+  },
+  "43": {
+    "source_vi": "Nước Ép Dưa Hấu",
+    "en": {
+      "name": "Watermelon Juice"
+    },
+    "ru": {
+      "name": "Свежевыжатый арбузный сок"
+    },
+    "de": {
+      "name": "Frischer Wassermelonensaft"
+    },
+    "fr": {
+      "name": "Jus de pastèque frais"
+    },
+    "ja": {
+      "name": "スイカジュース"
+    },
+    "ko": {
+      "name": "수박 주스"
+    },
+    "zh": {
+      "name": "鲜榨西瓜汁"
+    }
+  },
+  "44": {
+    "source_vi": "Nước Ép Cà Rốt",
+    "en": {
+      "name": "Carrot Juice"
+    },
+    "ru": {
+      "name": "Морковный сок"
+    },
+    "de": {
+      "name": "Karottensaft"
+    },
+    "fr": {
+      "name": "Jus de carotte frais"
+    },
+    "ja": {
+      "name": "キャロットジュース"
+    },
+    "ko": {
+      "name": "당근 주스"
+    },
+    "zh": {
+      "name": "鲜榨胡萝卜汁"
+    }
+  },
+  "45": {
+    "source_vi": "Nước Chanh",
+    "en": {
+      "name": "Fresh Lemon Juice"
+    },
+    "ru": {
+      "name": "Свежий лимонад"
+    },
+    "de": {
+      "name": "Frische Zitronenlimonade"
+    },
+    "fr": {
+      "name": "Citronnade fraîche"
+    },
+    "ja": {
+      "name": "フレッシュレモネード"
+    },
+    "ko": {
+      "name": "레몬 주스"
+    },
+    "zh": {
+      "name": "鲜柠檬汁"
+    }
+  },
+  "46": {
+    "source_vi": "Trà Tắc",
+    "en": {
+      "name": "Kumquat Iced Tea"
+    },
+    "ru": {
+      "name": "Холодный чай с кумкватом"
+    },
+    "de": {
+      "name": "Kumquat-Eistee"
+    },
+    "fr": {
+      "name": "Thé glacé au kumquat"
+    },
+    "ja": {
+      "name": "金柑アイスティー"
+    },
+    "ko": {
+      "name": "금귤 아이스티"
+    },
+    "zh": {
+      "name": "金橘冰茶"
+    }
+  },
+  "47": {
+    "source_vi": "Dừa Tươi",
+    "en": {
+      "name": "Fresh Coconut"
+    },
+    "ru": {
+      "name": "Свежий кокос"
+    },
+    "de": {
+      "name": "Frische Trinkkokosnuss"
+    },
+    "fr": {
+      "name": "Noix de coco fraîche"
+    },
+    "ja": {
+      "name": "フレッシュココナッツ"
+    },
+    "ko": {
+      "name": "생코코넛 주스"
+    },
+    "zh": {
+      "name": "新鲜椰青"
+    }
+  },
+  "48": {
+    "source_vi": "Nước Ép Cam",
+    "en": {
+      "name": "Orange Juice"
+    },
+    "ru": {
+      "name": "Свежевыжатый апельсиновый сок"
+    },
+    "de": {
+      "name": "Frischer Orangensaft"
+    },
+    "fr": {
+      "name": "Jus d'orange frais"
+    },
+    "ja": {
+      "name": "オレンジジュース"
+    },
+    "ko": {
+      "name": "오렌지 주스"
+    },
+    "zh": {
+      "name": "鲜榨橙汁"
+    }
+  },
+  "49": {
+    "source_vi": "Nước Ép Dứa",
+    "en": {
+      "name": "Pineapple Juice"
+    },
+    "ru": {
+      "name": "Ананасовый сок"
+    },
+    "de": {
+      "name": "Ananassaft"
+    },
+    "fr": {
+      "name": "Jus d'ananas frais"
+    },
+    "ja": {
+      "name": "パイナップルジュース"
+    },
+    "ko": {
+      "name": "파인애플 주스"
+    },
+    "zh": {
+      "name": "鲜榨菠萝汁"
+    }
+  },
+  "50": {
+    "source_vi": "Bia Sài Gòn Đỏ",
+    "en": {
+      "name": "Saigon Premium"
+    },
+    "ru": {
+      "name": "Пиво Saigon Premium"
+    },
+    "de": {
+      "name": "Saigon Premium Bier"
+    },
+    "fr": {
+      "name": "Bière Saigon Premium"
+    },
+    "ja": {
+      "name": "サイゴン・プレミアムビール"
+    },
+    "ko": {
+      "name": "사이공 프리미엄 맥주"
+    },
+    "zh": {
+      "name": "西贡红标啤酒"
+    }
+  },
+  "51": {
+    "source_vi": "Bia Sài Gòn Xanh",
+    "en": {
+      "name": "Saigon Special Beer"
+    },
+    "ru": {
+      "name": "Пиво Saigon Special"
+    },
+    "de": {
+      "name": "Saigon Special Bier"
+    },
+    "fr": {
+      "name": "Bière Saigon Special"
+    },
+    "ja": {
+      "name": "サイゴン・スペシャルビール"
+    },
+    "ko": {
+      "name": "사이공 스페셜 맥주"
+    },
+    "zh": {
+      "name": "西贡绿标特酿啤酒"
+    }
+  },
+  "52": {
+    "source_vi": "Bia Bivina",
+    "en": {
+      "name": "Bivina Beer"
+    },
+    "ru": {
+      "name": "Пиво Bivina"
+    },
+    "de": {
+      "name": "Bivina Bier"
+    },
+    "fr": {
+      "name": "Bière Bivina"
+    },
+    "ja": {
+      "name": "ビビナビール"
+    },
+    "ko": {
+      "name": "비비나 맥주"
+    },
+    "zh": {
+      "name": "Bivina 啤酒"
+    }
+  },
+  "53": {
+    "source_vi": "Coca",
+    "en": {
+      "name": "Coca-Cola"
+    },
+    "ru": {
+      "name": "Кока-Кола"
+    },
+    "de": {
+      "name": "Coca-Cola"
+    },
+    "fr": {
+      "name": "Coca-Cola"
+    },
+    "ja": {
+      "name": "コカ・コーラ"
+    },
+    "ko": {
+      "name": "코카콜라"
+    },
+    "zh": {
+      "name": "可口可乐"
+    }
+  },
+  "54": {
+    "source_vi": "7up",
+    "en": {
+      "name": "7Up"
+    },
+    "ru": {
+      "name": "7Up"
+    },
+    "de": {
+      "name": "7Up"
+    },
+    "fr": {
+      "name": "7Up"
+    },
+    "ja": {
+      "name": "セブンアップ"
+    },
+    "ko": {
+      "name": "칠성사이다 / 7Up"
+    },
+    "zh": {
+      "name": "七喜"
+    }
+  },
+  "55": {
+    "source_vi": "Soda",
+    "en": {
+      "name": "Soda Water"
+    },
+    "ru": {
+      "name": "Содовая вода"
+    },
+    "de": {
+      "name": "Sodawasser"
+    },
+    "fr": {
+      "name": "Eau gazeuse"
+    },
+    "ja": {
+      "name": "ソーダ水"
+    },
+    "ko": {
+      "name": "탄산수"
+    },
+    "zh": {
+      "name": "苏打水"
+    }
+  },
+  "56": {
+    "source_vi": "Tonic",
+    "en": {
+      "name": "Tonic Water"
+    },
+    "ru": {
+      "name": "Тоник"
+    },
+    "de": {
+      "name": "Tonic Water"
+    },
+    "fr": {
+      "name": "Tonic"
+    },
+    "ja": {
+      "name": "トニックウォーター"
+    },
+    "ko": {
+      "name": "토닉워터"
+    },
+    "zh": {
+      "name": "汤力水"
+    }
+  },
+  "57": {
+    "source_vi": "Nước Suối",
+    "en": {
+      "name": "Mineral Water"
+    },
+    "ru": {
+      "name": "Минеральная вода"
+    },
+    "de": {
+      "name": "Mineralwasser"
+    },
+    "fr": {
+      "name": "Eau minérale"
+    },
+    "ja": {
+      "name": "ミネラルウォーター"
+    },
+    "ko": {
+      "name": "생수"
+    },
+    "zh": {
+      "name": "矿泉水"
+    }
+  },
+  "58": {
+    "source_vi": "Mojito",
+    "en": {
+      "name": "Mojito"
+    },
+    "ru": {
+      "name": "Мохито"
+    },
+    "de": {
+      "name": "Mojito"
+    },
+    "fr": {
+      "name": "Mojito"
+    },
+    "ja": {
+      "name": "モヒート"
+    },
+    "ko": {
+      "name": "모히토"
+    },
+    "zh": {
+      "name": "莫吉托"
+    }
+  },
+  "59": {
+    "source_vi": "Margarita",
+    "en": {
+      "name": "Margarita"
+    },
+    "ru": {
+      "name": "Маргарита"
+    },
+    "de": {
+      "name": "Margarita"
+    },
+    "fr": {
+      "name": "Margarita"
+    },
+    "ja": {
+      "name": "マルガリータ"
+    },
+    "ko": {
+      "name": "마가리타"
+    },
+    "zh": {
+      "name": "玛格丽特"
+    }
+  },
+  "60": {
+    "source_vi": "Pina Colada",
+    "en": {
+      "name": "Piña Colada"
+    },
+    "ru": {
+      "name": "Пина Колада"
+    },
+    "de": {
+      "name": "Piña Colada"
+    },
+    "fr": {
+      "name": "Piña Colada"
+    },
+    "ja": {
+      "name": "ピニャコラーダ"
+    },
+    "ko": {
+      "name": "피나 콜라다"
+    },
+    "zh": {
+      "name": "椰林飘香"
+    }
+  },
+  "61": {
+    "source_vi": "Gin Tonic",
+    "en": {
+      "name": "Gin Tonic"
+    },
+    "ru": {
+      "name": "Джин-тоник"
+    },
+    "de": {
+      "name": "Gin Tonic"
+    },
+    "fr": {
+      "name": "Gin Tonic"
+    },
+    "ja": {
+      "name": "ジントニック"
+    },
+    "ko": {
+      "name": "진토닉"
+    },
+    "zh": {
+      "name": "金汤力"
+    }
+  },
+  "62": {
+    "source_vi": "Coconut with Rum",
+    "en": {
+      "name": "Coconut with Rum"
+    },
+    "ru": {
+      "name": "Свежий кокос с ромом"
+    },
+    "de": {
+      "name": "Kokosnuss mit Rum"
+    },
+    "fr": {
+      "name": "Noix de coco au rhum"
+    },
+    "ja": {
+      "name": "ラム入りココナッツ"
+    },
+    "ko": {
+      "name": "럼 코코넛"
+    },
+    "zh": {
+      "name": "朗姆酒椰青"
+    }
+  },
+  "63": {
+    "source_vi": "Whisky Coconut Coffee",
+    "en": {
+      "name": "Whisky Coconut Coffee"
+    },
+    "ru": {
+      "name": "Кокосовый кофе с виски"
+    },
+    "de": {
+      "name": "Whisky-Kokos-Kaffee"
+    },
+    "fr": {
+      "name": "Café coco au whisky"
+    },
+    "ja": {
+      "name": "ウイスキー・ココナッツコーヒー"
+    },
+    "ko": {
+      "name": "위스키 코코넛 커피"
+    },
+    "zh": {
+      "name": "威士忌椰香咖啡"
+    }
+  },
+  "64": {
+    "source_vi": "Vang Đà Lạt (Ly)",
+    "en": {
+      "name": "Dalat Wine (Glass)"
+    },
+    "ru": {
+      "name": "Вино Далат (бокал)"
+    },
+    "de": {
+      "name": "Dalat-Wein (Glas)"
+    },
+    "fr": {
+      "name": "Vin de Dalat (verre)"
+    },
+    "ja": {
+      "name": "ダラットワイン（グラス）"
+    },
+    "ko": {
+      "name": "달랏 와인 (잔)"
+    },
+    "zh": {
+      "name": "大叻红酒 (杯)"
+    }
+  },
+  "65": {
+    "source_vi": "Vang Đà Lạt (Chai)",
+    "en": {
+      "name": "Dalat Wine (Bottle)"
+    },
+    "ru": {
+      "name": "Вино Далат (бутылка)"
+    },
+    "de": {
+      "name": "Dalat-Wein (Flasche)"
+    },
+    "fr": {
+      "name": "Vin de Dalat (bouteille)"
+    },
+    "ja": {
+      "name": "ダラットワイン（ボトル）"
+    },
+    "ko": {
+      "name": "달랏 와인 (병)"
+    },
+    "zh": {
+      "name": "大叻红酒 (瓶)"
+    }
+  },
+  "66": {
+    "source_vi": "Vang G7 Chile (Ly)",
+    "en": {
+      "name": "G7 Chile Wine (Glass)"
+    },
+    "ru": {
+      "name": "Чилийское вино G7 (бокал)"
+    },
+    "de": {
+      "name": "G7 Chile-Wein (Glas)"
+    },
+    "fr": {
+      "name": "Vin G7 Chili (verre)"
+    },
+    "ja": {
+      "name": "チリ産G7ワイン（グラス）"
+    },
+    "ko": {
+      "name": "칠레 G7 와인 (잔)"
+    },
+    "zh": {
+      "name": "智利G7葡萄酒 (杯)"
+    }
+  },
+  "67": {
+    "source_vi": "Vang G7 Chile (Chai)",
+    "en": {
+      "name": "G7 Chile Wine (Bottle)"
+    },
+    "ru": {
+      "name": "Чилийское вино G7 (бутылка)"
+    },
+    "de": {
+      "name": "G7 Chile-Wein (Flasche)"
+    },
+    "fr": {
+      "name": "Vin G7 Chili (bouteille)"
+    },
+    "ja": {
+      "name": "チリ産G7ワイン（ボトル）"
+    },
+    "ko": {
+      "name": "칠레 G7 와인 (병)"
+    },
+    "zh": {
+      "name": "智利G7葡萄酒 (瓶)"
+    }
+  },
+  "68": {
+    "source_vi": "Ghế tắm nắng",
+    "en": {
+      "name": "Sunbed"
+    },
+    "ru": {
+      "name": "Шезлонг на пляже"
+    },
+    "de": {
+      "name": "Sonnenliege am Strand"
+    },
+    "fr": {
+      "name": "Transat de plage"
+    },
+    "ja": {
+      "name": "ビーチサンベッド"
+    },
+    "ko": {
+      "name": "해변 선베드"
+    },
+    "zh": {
+      "name": "沙滩躺椅"
+    }
+  },
+  "69": {
+    "source_vi": "Kem",
+    "en": {
+      "name": "Ice Cream"
+    },
+    "ru": {
+      "name": "Мороженое"
+    },
+    "de": {
+      "name": "Eiscreme"
+    },
+    "fr": {
+      "name": "Glace"
+    },
+    "ja": {
+      "name": "アイスクリーム"
+    },
+    "ko": {
+      "name": "아이스크림"
+    },
+    "zh": {
+      "name": "冰淇淋"
+    }
+  },
+  "70": {
+    "source_vi": "ICE Cream Luxury",
+    "en": {
+      "name": "Luxury Ice Cream"
+    },
+    "ru": {
+      "name": "Мороженое премиум"
+    },
+    "de": {
+      "name": "Premium-Eiscreme"
+    },
+    "fr": {
+      "name": "Glace gastronomique"
+    },
+    "ja": {
+      "name": "プレミアムアイスクリーム"
+    },
+    "ko": {
+      "name": "프리미엄 아이스크림"
+    },
+    "zh": {
+      "name": "奢华冰淇淋"
+    }
+  },
+  "83": {
+    "source_vi": "Salad Cá Ngừ",
+    "en": {
+      "name": "Tuna Salad"
+    },
+    "ru": {
+      "name": "Салат с тунцом"
+    },
+    "de": {
+      "name": "Thunfischsalat"
+    },
+    "fr": {
+      "name": "Salade au thon"
+    },
+    "ja": {
+      "name": "ツナサラダ"
+    },
+    "ko": {
+      "name": "참치 샐러드"
+    },
+    "zh": {
+      "name": "金枪鱼沙拉"
+    }
+  },
+  "84": {
+    "source_vi": "Cá Ngừ Ngâm Tương Kèm Bơ & Rong Biển",
+    "en": {
+      "name": "Soy-Marinated Tuna with Avocado & Seaweed"
+    },
+    "ru": {
+      "name": "Тунец в соевом соусе с авокадо и водорослями"
+    },
+    "de": {
+      "name": "Soja-marinierter Thunfisch mit Avocado & Algen"
+    },
+    "fr": {
+      "name": "Thon mariné au soja, avocat et algues"
+    },
+    "ja": {
+      "name": "漬けマグロとアボカド・海藻添え"
+    },
+    "ko": {
+      "name": "간장 숙성 참치와 아보카도 & 해조류"
+    },
+    "zh": {
+      "name": "酱油渍金枪鱼配牛油果海藻"
+    }
+  },
+  "85": {
+    "source_vi": "Spicy Sushi Tuna Bake",
+    "en": {
+      "name": "Spicy Sushi Tuna Bake"
+    },
+    "ru": {
+      "name": "Запечённый острый ролл с тунцом"
+    },
+    "de": {
+      "name": "Würziger gebackener Thunfisch-Sushi"
+    },
+    "fr": {
+      "name": "Sushi épicé au thon gratiné"
+    },
+    "ja": {
+      "name": "スパイシーツナの炙り寿司"
+    },
+    "ko": {
+      "name": "스파이시 참치 베이크 스시"
+    },
+    "zh": {
+      "name": "辣味焗金枪鱼寿司"
+    }
+  },
+  "86": {
+    "source_vi": "Đậu Phụ Tẩm Mỡ Hành",
+    "en": {
+      "name": "Fried Tofu with Scallion Oil"
+    },
+    "ru": {
+      "name": "Жареный тофу с зелёным луком"
+    },
+    "de": {
+      "name": "Gebratener Tofu mit Frühlingszwiebelöl"
+    },
+    "fr": {
+      "name": "Tofu frit à l'huile de ciboule"
+    },
+    "ja": {
+      "name": "揚げ豆腐のネギ油がけ"
+    },
+    "ko": {
+      "name": "파기름 두부 튀김"
+    },
+    "zh": {
+      "name": "葱油炸豆腐"
+    }
+  },
+  "87": {
+    "source_vi": "Chả Lá Lốt",
+    "en": {
+      "name": "Minced Pork in Betel Leaves"
+    },
+    "ru": {
+      "name": "Свиные рулетики в листьях лолот"
+    },
+    "de": {
+      "name": "Schweinefleisch in Betelblättern"
+    },
+    "fr": {
+      "name": "Boulettes de porc en feuilles de bétel"
+    },
+    "ja": {
+      "name": "豚ひき肉のロット葉包み焼き"
+    },
+    "ko": {
+      "name": "라롯 잎 돼지고기 구이 (짜라롯)"
+    },
+    "zh": {
+      "name": "槟榔叶烤猪肉卷"
+    }
+  },
+  "88": {
+    "source_vi": "Tôm Sốt Chua Ngọt (Kèm Cơm Trắng Hoặc Bún)",
+    "en": {
+      "name": "Sweet & Sour Shrimp (with Rice or Noodles)"
+    },
+    "ru": {
+      "name": "Кисло-сладкие креветки (с рисом или лапшой)"
+    },
+    "de": {
+      "name": "Süß-saure Garnelen (mit Reis oder Nudeln)"
+    },
+    "fr": {
+      "name": "Crevettes aigre-douce (riz ou vermicelles)"
+    },
+    "ja": {
+      "name": "海老の甘酢炒め（ご飯または麺付き）"
+    },
+    "ko": {
+      "name": "새콤달콤 탕수 새우 (밥 또는 면 포함)"
+    },
+    "zh": {
+      "name": "糖醋大虾（配米饭或米粉）"
+    }
+  },
+  "89": {
+    "source_vi": "Nem Tươi Cuốn Tôm",
+    "en": {
+      "name": "Fresh Spring Rolls with Shrimp"
+    },
+    "ru": {
+      "name": "Свежие спринг-роллы с креветкой"
+    },
+    "de": {
+      "name": "Frische Sommerrollen mit Garnelen"
+    },
+    "fr": {
+      "name": "Rouleaux de printemps frais aux crevettes"
+    },
+    "ja": {
+      "name": "海老の生春巻き"
+    },
+    "ko": {
+      "name": "새우 월남쌈 (생춘권)"
+    },
+    "zh": {
+      "name": "鲜虾米纸春卷"
+    }
+  }
+}

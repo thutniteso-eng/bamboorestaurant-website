@@ -12,6 +12,7 @@ use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -57,6 +58,60 @@ class BambooSystemController extends Controller
         }
 
         return '';
+    }
+
+    /**
+     * Normalize payment method values across desktop, mobile POS, and legacy records.
+     */
+    public static function normalizePosPaymentMethod(?string $method): ?string
+    {
+        $norm = strtolower(trim((string) $method));
+        if ($norm === '') {
+            return null;
+        }
+        return match ($norm) {
+            'cod', 'cash' => 'cod',
+            'card', 'bamboo_card' => 'card',
+            'bank_qr', 'bamboo_bank', 'vietqr', 'bank' => 'bank_qr',
+            default => 'cod',
+        };
+    }
+
+    /**
+     * Resolve customer bill language: session bill_lang -> seated reservation locale -> 'vi'.
+     */
+    public static function resolveSessionBillLang(?object $session): string
+    {
+        $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
+        $saved = strtolower(trim((string) ($session->bill_lang ?? '')));
+        if ($saved !== '' && in_array($saved, $validLangs, true)) {
+            return $saved;
+        }
+
+        $tableId = (int) ($session->dining_table_id ?? 0);
+        if ($tableId > 0 && Schema::hasTable('bamboo_reservations')) {
+            try {
+                $today = now()->timezone('Asia/Ho_Chi_Minh')->toDateString();
+                $res = DB::table('bamboo_reservations')
+                    ->where('assigned_table_id', $tableId)
+                    ->whereIn('status', ['seated', 'confirmed', 'pending'])
+                    ->where('reservation_date', '<=', $today)
+                    ->whereNotNull('locale')
+                    ->where('locale', '!=', '')
+                    ->orderByRaw("CASE WHEN reservation_date = ? THEN 0 ELSE 1 END", [$today])
+                    ->orderByDesc('reservation_date')
+                    ->orderByDesc('id')
+                    ->first();
+
+                $resLoc = strtolower(trim((string) ($res->locale ?? '')));
+                if ($resLoc !== '' && in_array($resLoc, $validLangs, true)) {
+                    return $resLoc;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return 'vi';
     }
 
     /**
@@ -4636,7 +4691,7 @@ class BambooSystemController extends Controller
             $orderTotal += $subtotal;
             $totalQty += $qty;
 
-            $station = $menuRow->printer_station ?: ($menuRow->category_station ?: 'kitchen');
+            $station = BambooPrintService::resolvePrinterStation($menuRow, (object) ['printer_station' => $menuRow->category_station]);
 
             $preparedItems[] = [
                 'menu_id' => $mId,
@@ -5628,9 +5683,14 @@ class BambooSystemController extends Controller
         $categories = DB::table('categories')->orderBy('priority')->get();
         $menus = DB::table('menus')
             ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
-            ->select('menus.*', 'menu_categories.category_id')
+            ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+            ->select('menus.*', 'menu_categories.category_id', 'categories.printer_station as category_station')
             ->orderBy('menus.menu_priority')
-            ->get();
+            ->get()
+            ->map(function ($m) {
+                $m->printer_station = BambooPrintService::resolvePrinterStation($m, (object) ['printer_station' => $m->category_station ?? null]);
+                return $m;
+            });
         $reservations = DB::table('bamboo_reservations')
             ->orderByDesc('id')
             ->limit(100)
@@ -7181,6 +7241,7 @@ class BambooSystemController extends Controller
             return response()->json([
                 'ok' => true,
                 'session' => $session,
+                'resolved_bill_lang' => self::resolveSessionBillLang($session),
                 'items' => array_values($merged),
                 'reprint_url_vi' => url("/pos/print/receipt/{$sessionId}?lang=vi"),
                 'reprint_url_en' => url("/pos/print/receipt/{$sessionId}?lang=en"),
@@ -7189,6 +7250,7 @@ class BambooSystemController extends Controller
                 'reprint_url_fr' => url("/pos/print/receipt/{$sessionId}?lang=fr"),
                 'reprint_url_ja' => url("/pos/print/receipt/{$sessionId}?lang=ja"),
                 'reprint_url_ko' => url("/pos/print/receipt/{$sessionId}?lang=ko"),
+                'reprint_url_zh' => url("/pos/print/receipt/{$sessionId}?lang=zh"),
             ]);
         }
 
@@ -7578,6 +7640,9 @@ class BambooSystemController extends Controller
                     'vietqr_bank' => $cms['bank_short_name'] ?? 'ICB',
                     'vietqr_account' => $cms['bank_account'] ?? '106877259008',
                     'vietqr_holder' => $cms['bank_holder'] ?? 'TA NGOC THU',
+                    'bill_lang' => $sess->bill_lang ?? null,
+                    'resolved_bill_lang' => self::resolveSessionBillLang($sess),
+                    'payment_method' => self::normalizePosPaymentMethod($sess->payment_method ?? null),
                     'split_data' => !empty($sess->split_data) ? json_decode((string)$sess->split_data, true) : null,
                 ] : null,
             ];
@@ -7831,18 +7896,25 @@ class BambooSystemController extends Controller
                 'overdue_minutes' => $waitOverdueMins,
             ],
             'all_dishes' => DB::table('menus')
+                ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+                ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
                 ->select(
-                    'menu_id',
-                    'menu_name',
-                    'menu_name_vi',
-                    'menu_price',
-                    'printer_station',
-                    'is_sold_out',
-                    DB::raw(Schema::hasColumn('menus', 'shorthand_aliases') ? 'shorthand_aliases' : "'' as shorthand_aliases")
+                    'menus.menu_id',
+                    'menus.menu_name',
+                    'menus.menu_name_vi',
+                    'menus.menu_price',
+                    'menus.printer_station',
+                    'categories.printer_station as category_station',
+                    'menus.is_sold_out',
+                    DB::raw(Schema::hasColumn('menus', 'shorthand_aliases') ? 'menus.shorthand_aliases' : "'' as shorthand_aliases")
                 )
-                ->where('menu_status', 1)
-                ->orderBy('menu_name_vi')
-                ->get(),
+                ->where('menus.menu_status', 1)
+                ->orderBy('menus.menu_name_vi')
+                ->get()
+                ->map(function ($m) {
+                    $m->printer_station = BambooPrintService::resolvePrinterStation($m, (object) ['printer_station' => $m->category_station ?? null]);
+                    return $m;
+                }),
         ], 200, [
             'Cache-Control' => 'no-cache, no-store, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
@@ -8138,11 +8210,22 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Bàn này chưa có hóa đơn tạm tính!'], 422);
             }
             $paperWidth = $request->input('paper_width', '80mm');
-            $lang = (string) $request->input('lang', $request->query('lang', 'vi'));
             $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
-            if (!in_array($lang, $validLangs, true)) {
-                $lang = 'vi';
+            $rawLang = strtolower(trim((string) ($request->input('lang') ?? $request->query('lang') ?? '')));
+            $lang = in_array($rawLang, $validLangs, true) ? $rawLang : self::resolveSessionBillLang($session);
+            $paymentMethod = self::normalizePosPaymentMethod($request->input('payment_method'));
+
+            $sessUpd = ['updated_at' => now()];
+            if (Schema::hasColumn('bamboo_table_sessions', 'bill_lang')) {
+                $sessUpd['bill_lang'] = $lang;
             }
+            if ($paymentMethod !== null) {
+                $sessUpd['payment_method'] = $paymentMethod;
+            }
+            if (count($sessUpd) > 1) {
+                DB::table('bamboo_table_sessions')->where('id', $session->id)->update($sessUpd);
+            }
+
             $jobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $lang);
 
             $tokenParam = $this->resolveRequestingStaffToken($request);
@@ -8151,6 +8234,8 @@ class BambooSystemController extends Controller
             return response()->json([
                 'ok' => true,
                 'job_id' => $jobId,
+                'bill_lang' => $lang,
+                'payment_method' => $paymentMethod ?? self::normalizePosPaymentMethod($session->payment_method ?? null),
                 'receipt_url' => $receiptUrl,
                 'message' => 'Đã gửi lệnh in tạm tính tới máy in LAN (192.168.1.199)!',
             ]);
@@ -8762,14 +8847,18 @@ class BambooSystemController extends Controller
             $tableName = $table ? $table->name : "Bàn {$tableId}";
             $zoneName = $table ? $table->zone_name : "";
 
-            // Xác định trạm chế biến của món (Bếp hay Bar)
-            $station = 'kitchen';
-            if (!empty($item->printer_station)) {
-                $station = $item->printer_station;
-            } elseif ($item->menu_id > 0) {
-                $menu = DB::table('menus')->where('menu_id', $item->menu_id)->first();
-                $station = ($menu && $menu->printer_station === 'bar') ? 'bar' : 'kitchen';
-            }
+            // Xác định trạm chế biến của món (Bếp / Bar / Dịch vụ 'none')
+            $menuRowForStation = $item->menu_id > 0
+                ? DB::table('menus')->where('menu_id', $item->menu_id)->first()
+                : null;
+            $catRowForStation = $item->menu_id > 0
+                ? DB::table('menu_categories')
+                    ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+                    ->where('menu_categories.menu_id', $item->menu_id)
+                    ->select('categories.printer_station')
+                    ->first()
+                : null;
+            $station = BambooPrintService::resolvePrinterStation($menuRowForStation, $catRowForStation, $item);
 
             $unitPrice = (float) $item->price;
 
@@ -8859,28 +8948,34 @@ class BambooSystemController extends Controller
                 ]);
             }
 
-            // PHÁT LỆNH IN PHIẾU BÁO HỦY MÓN TỨC THÌ TỚI MÁY IN BẾP / BAR
-            $voidJobId = $this->printService->queueVoidStationTicketJob(
-                diningTableId: (int) ($table?->id ?? $tableId),
-                tableName: $tableName,
-                zoneName: $zoneName,
-                itemName: $item->name,
-                qtyCancelled: $qtyCancelled,
-                unitPrice: $unitPrice,
-                station: $station,
-                reason: $cancelReason,
-                cancelledBy: $cancelledBy,
-                orderId: $item->order_id
-            );
+            // PHÁT LỆNH IN PHIẾU BÁO HỦY MÓN TỨC THÌ TỚI MÁY IN BẾP / BAR (Dịch vụ 'none' không in phiếu)
+            if (BambooPrintService::isNonPrintableStation($station)) {
+                $voidJobId = null;
+            } else {
+                $voidJobId = $this->printService->queueVoidStationTicketJob(
+                    diningTableId: (int) ($table?->id ?? $tableId),
+                    tableName: $tableName,
+                    zoneName: $zoneName,
+                    itemName: $item->name,
+                    qtyCancelled: $qtyCancelled,
+                    unitPrice: $unitPrice,
+                    station: $station,
+                    reason: $cancelReason,
+                    cancelledBy: $cancelledBy,
+                    orderId: $item->order_id
+                );
+            }
 
             return response()->json([
                 'ok' => true,
                 'void_job_id' => $voidJobId,
-                'print_url' => url("/pos/print/job/{$voidJobId}?paper=80mm&autoprint=1"),
+                'print_url' => $voidJobId ? url("/pos/print/job/{$voidJobId}?paper=80mm&autoprint=1") : null,
                 'item_name' => $item->name,
                 'qty_cancelled' => $qtyCancelled,
                 'station' => $station,
-                'message' => "Đã hủy {$qtyCancelled}x '{$item->name}' và bắn phiếu báo hủy về " . ($station === 'bar' ? 'Quầy Bar' : 'Bếp Nóng') . "!",
+                'message' => $voidJobId
+                    ? "Đã hủy {$qtyCancelled}x '{$item->name}' và bắn phiếu báo hủy về " . ($station === 'bar' ? 'Quầy Bar' : 'Bếp Nóng') . "!"
+                    : "Đã hủy {$qtyCancelled}x dịch vụ '{$item->name}' (không in phiếu bếp/bar)!",
             ]);
         }
 
@@ -8889,7 +8984,12 @@ class BambooSystemController extends Controller
             $customName = trim((string) $request->input('name', 'Món theo yêu cầu'));
             $customPrice = max(0, (float) $request->input('price', 0));
             $customQty = max(1, (int) $request->input('qty', 1));
-            $station = in_array($request->input('station'), ['bar', 'kitchen'], true) ? $request->input('station') : 'kitchen';
+            $rawStation = strtolower(trim((string) $request->input('station', 'kitchen')));
+            if (BambooPrintService::isNonPrintableStation($rawStation)) {
+                $station = 'none';
+            } else {
+                $station = in_array($rawStation, ['bar', 'kitchen'], true) ? $rawStation : 'kitchen';
+            }
             $note = trim((string) $request->input('note', ''));
             $staffName = trim((string) ($request->input('staff_name') ?: 'Nhân viên phục vụ'));
 
@@ -8961,6 +9061,16 @@ class BambooSystemController extends Controller
                 'updated_at' => now(),
             ]);
 
+            if (BambooPrintService::isNonPrintableStation($station)) {
+                return response()->json([
+                    'ok' => true,
+                    'order_menu_id' => $orderMenuId,
+                    'print_job_id' => null,
+                    'station' => 'none',
+                    'message' => "Đã thêm dịch vụ '{$customName}' vào {$table->name} (không in bếp/bar)!",
+                ]);
+            }
+
             // Phát lệnh in phiếu Order ngay tới Bếp / Bar
             $printer = $this->printService->getStationPrinter($station);
             $paperWidth = $printer->paper_width ?? '80mm';
@@ -9026,17 +9136,24 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Bàn này không có hóa đơn chờ thanh toán!'], 422);
             }
 
-            $paymentMethod = $request->input('payment_method', 'cod');
+            $rawPayment = $request->input('payment_method');
+            $paymentMethod = self::normalizePosPaymentMethod($rawPayment !== null ? (string) $rawPayment : null);
+            if ($paymentMethod === null) {
+                Log::warning('POS checkout missing payment_method; falling back', [
+                    'session_id' => $session->id,
+                    'table_id' => $tableId,
+                    'session_payment_method' => $session->payment_method ?? null,
+                ]);
+                $paymentMethod = self::normalizePosPaymentMethod($session->payment_method ?? null) ?? 'cod';
+            }
             $cashReceived = (float) ($request->input('cash_received') ?: $session->total_amount);
             $changeDue = max(0, $cashReceived - (float) $session->total_amount);
             $paperWidth = $request->input('paper_width', '80mm');
-            $receiptLang = (string) $request->input('lang', 'vi');
             $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
-            if (!in_array($receiptLang, $validLangs, true)) {
-                $receiptLang = 'vi';
-            }
+            $rawLang = strtolower(trim((string) ($request->input('lang') ?? '')));
+            $receiptLang = in_array($rawLang, $validLangs, true) ? $rawLang : self::resolveSessionBillLang($session);
 
-            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
+            $checkoutUpdate = [
                 'status' => 'closed',
                 'payment_method' => $paymentMethod,
                 'payment_status' => 'paid',
@@ -9044,7 +9161,11 @@ class BambooSystemController extends Controller
                 'change_due' => $changeDue,
                 'closed_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('bamboo_table_sessions', 'bill_lang')) {
+                $checkoutUpdate['bill_lang'] = $receiptLang;
+            }
+            DB::table('bamboo_table_sessions')->where('id', $session->id)->update($checkoutUpdate);
 
             $orderUpdateData = [
                 'payment' => $paymentMethod,
@@ -9731,162 +9852,25 @@ class BambooSystemController extends Controller
         $items = collect(array_values($mergedItems));
 
         // 2. Requirement 3: 100% Multi-Language Customer Receipt (Cashier selected)
-        $lang = strtolower(trim((string) $request->query('lang', 'vi')));
         $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
-        if (!in_array($lang, $validLangs, true)) {
-            $lang = 'vi';
-        }
+        $rawLang = strtolower(trim((string) ($request->query('lang') ?? '')));
+        $lang = in_array($rawLang, $validLangs, true) ? $rawLang : self::resolveSessionBillLang($session);
 
-        $receiptI18nAll = [
-            'vi' => [
-                'lang_name' => 'Tiếng Việt', 'flag' => '🇻🇳',
-                'title_closed' => 'HÓA ĐƠN THANH TOÁN', 'title_open' => 'PHIẾU TẠM TÍNH',
-                'bill_code' => 'Mã HĐ', 'time_in' => 'Giờ vào', 'time_print' => 'Giờ in',
-                'col_item' => 'Món ăn / Đồ uống', 'col_qty' => 'SL', 'col_price' => 'Đơn giá', 'col_amount' => 'Thành tiền',
-                'subtotal' => 'Tạm tính:', 'discount' => 'Giảm giá:', 'total' => 'TỔNG CỘNG:',
-                'pay_method' => 'Hình thức TT:', 'pay_cash' => 'Tiền mặt (Cash)',
-                'pay_bank' => 'Chuyển khoản (VietQR)', 'pay_card' => 'Quẹt thẻ (POS Card)',
-                'cash_received' => 'Khách đưa:', 'change_due' => 'Tiền thừa:',
-                'qr_prompt' => 'QUÉT VIETQR ĐỂ CHUYỂN KHOẢN NHANH', 'account_holder' => 'CHỦ TK:',
-                'thank_you' => 'Cảm ơn Quý khách & Hẹn gặp lại!',
-                'tagline' => 'Thank you for dining at Bamboo Phú Quốc!',
-                'address' => 'Dinh Bà, Ông Lang, Phú Quốc • ĐT: +84 989 259 626',
-            ],
-            'en' => [
-                'lang_name' => 'English', 'flag' => '🇬🇧',
-                'title_closed' => 'RECEIPT / TAX INVOICE', 'title_open' => 'PROFORMA INVOICE',
-                'bill_code' => 'Bill No', 'time_in' => 'Time In', 'time_print' => 'Print Time',
-                'col_item' => 'Item / Dish', 'col_qty' => 'Qty', 'col_price' => 'Price', 'col_amount' => 'Amount',
-                'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
-                'pay_method' => 'Payment Method:', 'pay_cash' => 'Cash',
-                'pay_bank' => 'Bank Transfer (VietQR)', 'pay_card' => 'Credit / Debit Card',
-                'cash_received' => 'Cash Received:', 'change_due' => 'Change Due:',
-                'qr_prompt' => 'SCAN VIETQR FOR QUICK PAYMENT', 'account_holder' => 'BENEFICIARY:',
-                'thank_you' => 'Thank you for dining at Bamboo!',
-                'tagline' => 'Woodfire Seafood & Sunset Dining Phú Quốc',
-                'address' => 'Dinh Ba, Ong Lang Beach, Phu Quoc Island',
-            ],
-            'ru' => [
-                'lang_name' => 'Русский', 'flag' => '🇷🇺',
-                'title_closed' => 'КАССОВЫЙ ЧЕК', 'title_open' => 'ПРЕДВАРИТЕЛЬНЫЙ СЧЁТ',
-                'bill_code' => 'Чек №', 'time_in' => 'Время посадки', 'time_print' => 'Время печати',
-                'col_item' => 'Блюдо / Напиток', 'col_qty' => 'Кол-во', 'col_price' => 'Цена', 'col_amount' => 'Сумма',
-                'subtotal' => 'Подытог:', 'discount' => 'Скидка:', 'total' => 'ИТОГО К ОПЛАТЕ:',
-                'pay_method' => 'Способ оплаты:', 'pay_cash' => 'Наличные (Cash)',
-                'pay_bank' => 'Банковский перевод (VietQR)', 'pay_card' => 'Банковская карта (POS)',
-                'cash_received' => 'Получено:', 'change_due' => 'Сдача:',
-                'qr_prompt' => 'ОТСКАНИРУЙТЕ VIETQR ДЛЯ ОПЛАТЫ', 'account_holder' => 'ПОЛУЧАТЕЛЬ:',
-                'thank_you' => 'Спасибо за визит! Ждём вас снова!',
-                'tagline' => 'Ресторан Bamboo • Пляж Онг Ланг, Фукуок',
-                'address' => 'Динь Ба, пляж Онг Ланг, остров Фукуок',
-            ],
-            'de' => [
-                'lang_name' => 'Deutsch', 'flag' => '🇩🇪',
-                'title_closed' => 'ZAHLUNGSBELEG / RECHNUNG', 'title_open' => 'ZWISCHENRECHNUNG',
-                'bill_code' => 'Beleg-Nr.', 'time_in' => 'Ankunft', 'time_print' => 'Druckzeit',
-                'col_item' => 'Artikel / Speise', 'col_qty' => 'Menge', 'col_price' => 'Einzelpreis', 'col_amount' => 'Betrag',
-                'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMTBETRAG:',
-                'pay_method' => 'Zahlungsart:', 'pay_cash' => 'Barzahlung (Cash)',
-                'pay_bank' => 'Banküberweisung (VietQR)', 'pay_card' => 'Kartenzahlung (POS)',
-                'cash_received' => 'Erhalten:', 'change_due' => 'Rückgeld:',
-                'qr_prompt' => 'VIETQR SCANNEN ZUR SCHNELLEN ZAHLUNG', 'account_holder' => 'KONTOINHABER:',
-                'thank_you' => 'Vielen Dank für Ihren Besuch im Bamboo!',
-                'tagline' => 'Meeresfrüchte vom Holzfeuer & Sonnenuntergang',
-                'address' => 'Dinh Ba, Ong Lang Strand, Insel Phu Quoc',
-            ],
-            'fr' => [
-                'lang_name' => 'Français', 'flag' => '🇫🇷',
-                'title_closed' => 'ADDITION / REÇU DE PAIEMENT', 'title_open' => 'NOTE PROFORMA',
-                'bill_code' => 'Facture N°', 'time_in' => 'Heure d\'arrivée', 'time_print' => 'Heure d\'édition',
-                'col_item' => 'Article / Plat', 'col_qty' => 'Qté', 'col_price' => 'Prix unit.', 'col_amount' => 'Montant',
-                'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL À PAYER:',
-                'pay_method' => 'Mode de règlement:', 'pay_cash' => 'Espèces (Cash)',
-                'pay_bank' => 'Virement bancaire (VietQR)', 'pay_card' => 'Carte bancaire (POS)',
-                'cash_received' => 'Reçu:', 'change_due' => 'Rendu:',
-                'qr_prompt' => 'SCANNEZ VIETQR POUR LE PAIEMENT', 'account_holder' => 'TITULAIRE:',
-                'thank_you' => 'Merci de votre visite et à très bientôt !',
-                'tagline' => 'Fruits de mer au feu de bois • Ong Lang, Phu Quoc',
-                'address' => 'Dinh Ba, Plage d\'Ong Lang, Île de Phu Quoc',
-            ],
-            'ja' => [
-                'lang_name' => '日本語', 'flag' => '🇯🇵',
-                'title_closed' => '領収書 / 会計票', 'title_open' => 'お勘定票（仮計算）',
-                'bill_code' => '伝票番号', 'time_in' => '入店時刻', 'time_print' => '印刷日時',
-                'col_item' => '品名', 'col_qty' => '数量', 'col_price' => '単価', 'col_amount' => '金額',
-                'subtotal' => '小計:', 'discount' => '割引額:', 'total' => '合計金額:',
-                'pay_method' => 'お支払方法:', 'pay_cash' => '現金 (Cash)',
-                'pay_bank' => '銀行振込 (VietQR)', 'pay_card' => 'クレジットカード (POS)',
-                'cash_received' => 'お預かり:', 'change_due' => 'お釣り:',
-                'qr_prompt' => 'QRコードをスキャンして素早くお支払い', 'account_holder' => '口座名義:',
-                'thank_you' => 'ご来店誠にありがとうございました！',
-                'tagline' => '炭火海鮮・サンセットダイニング バンブー',
-                'address' => 'フーコック島 オングラン海岸ディンバー',
-            ],
-            'ko' => [
-                'lang_name' => '한국어', 'flag' => '🇰🇷',
-                'title_closed' => '결제 영수증', 'title_open' => '주문 내역서 (임시 계산서)',
-                'bill_code' => '영수증 번호', 'time_in' => '입장 시간', 'time_print' => '발행 일시',
-                'col_item' => '메뉴명', 'col_qty' => '수량', 'col_price' => '단가', 'col_amount' => '금액',
-                'subtotal' => '주문 소계:', 'discount' => '할인 금액:', 'total' => '총 결제금액:',
-                'pay_method' => '결제 수단:', 'pay_cash' => '현금 (Cash)',
-                'pay_bank' => '계좌 이체 (VietQR)', 'pay_card' => '신용카드 (POS)',
-                'cash_received' => '받은 금액:', 'change_due' => '거스름돈:',
-                'qr_prompt' => '간편 계좌 이체를 위해 VietQR을 스캔하세요', 'account_holder' => '예금주:',
-                'thank_you' => '대나무 식당을 찾아주셔서 진심으로 감사드립니다!',
-                'tagline' => '푸꾸옥 옹랑 해변 숯불 해산물 다이닝',
-                'address' => '푸꾸옥 옹랑 해변 딘바',
-            ],
-            'zh' => [
-                'lang_name' => '中文', 'flag' => '🇨🇳',
-                'title_closed' => '结账单 / 发票', 'title_open' => '消费明细预订单',
-                'bill_code' => '账单号', 'time_in' => '入座时间', 'time_print' => '打印时间',
-                'col_item' => '菜品 / 饮品', 'col_qty' => '数量', 'col_price' => '单价', 'col_amount' => '小计',
-                'subtotal' => '菜品金额:', 'discount' => '折扣优惠:', 'total' => '实付总额:',
-                'pay_method' => '支付方式:', 'pay_cash' => '现金 (Cash)',
-                'pay_bank' => '银行转账 (VietQR)', 'pay_card' => '刷卡支付 (POS)',
-                'cash_received' => '实收金额:', 'change_due' => '找零金额:',
-                'qr_prompt' => '扫描 VietQR 二维码快速付款', 'account_holder' => '收款人:',
-                'thank_you' => '感谢您光临 Bamboo 餐厅，期待再次为您服务！',
-                'tagline' => '富国岛翁琅海滩炭烤海鲜与日落餐厅',
-                'address' => '富国岛翁琅海滩 Dinh Ba',
-            ],
-        ];
-
+        $receiptI18nAll = BambooPrintService::getReceiptI18nAll();
         $txt = $receiptI18nAll[$lang] ?? $receiptI18nAll['vi'];
-
-        // Dish name translation
-        $dishI18nPath = storage_path('app/bamboo_dishes_i18n.json');
-        $dishI18n = file_exists($dishI18nPath) ? json_decode(file_get_contents($dishI18nPath), true) : [];
-        $menuIds = $items->pluck('menu_id')->filter()->unique()->all();
-        $menus = !empty($menuIds) ? DB::table('menus')->whereIn('menu_id', $menuIds)->get()->keyBy('menu_id') : collect();
 
         foreach ($items as $it) {
             $mId = (int) $it->menu_id;
-            $menuRow = $menus->get($mId);
-
-            $nameVi = $menuRow?->menu_name_vi ?: $it->name;
-            $nameEn = $menuRow?->menu_name ?: $it->name;
-
-            if (str_contains($nameVi, ' / ')) {
-                $parts = explode(' / ', $nameVi, 2);
-                $nameVi = trim($parts[0]);
-                if (empty($nameEn) || $nameEn === $it->name) $nameEn = trim($parts[1]);
-            }
-
-            if ($lang === 'vi') {
-                $it->display_name = $nameVi;
-            } elseif ($lang === 'en') {
-                $it->display_name = $nameEn ?: $nameVi;
-            } else {
-                $trans = $dishI18n[(string) $mId][$lang]['name'] ?? $dishI18n[$mId][$lang]['name'] ?? null;
-                $it->display_name = $trans ?: ($nameEn ?: $nameVi);
-            }
+            $it->display_name = $this->printService->translateDishName($mId, (string) $it->name, $lang);
         }
+
+        $tableLoc = BambooPrintService::localizeReceiptTableAndZone($table, $lang);
+        $subtotalAmount = (float) ($session->subtotal ?: ($session->total_amount + $session->discount_amount));
 
         $payload = [
             'title' => $session->status === 'closed' ? $txt['title_closed'] : $txt['title_open'],
-            'table_name' => $table?->name ?? 'Bàn',
-            'zone_name' => $table?->zone_name ?? '',
+            'table_name' => $tableLoc['table_display'],
+            'zone_name' => $tableLoc['zone_display'],
             'order_id' => $session->session_code,
             'round_number' => $session->total_rounds,
             'table_opened_at_display' => $tableOpenedAtDisplay,
@@ -9955,6 +9939,7 @@ class BambooSystemController extends Controller
             'sizeChoice' => $sizeChoice,
             'session' => $session,
             'table' => $table,
+            'subtotalAmount' => $subtotalAmount,
             'items' => $items,
             'payload' => $payload,
             'vietQrUrl' => $vietQrUrl,
@@ -10068,6 +10053,7 @@ class BambooSystemController extends Controller
             'einvoice' => $inv,
             'session' => $session,
             'table' => $table,
+            'subtotalAmount' => $subtotalAmount,
             'items' => $items,
             'cms' => $cms,
         ]);
@@ -10332,8 +10318,11 @@ class BambooSystemController extends Controller
         }
 
         $menus = DB::table('menus')
-            ->where('menu_status', 1)
-            ->orderBy('menu_priority')
+            ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
+            ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+            ->select('menus.*', 'categories.printer_station as category_station')
+            ->where('menus.menu_status', 1)
+            ->orderBy('menus.menu_priority')
             ->get();
 
         $stripAccents = function (string $str): string {
@@ -10375,7 +10364,7 @@ class BambooSystemController extends Controller
                 'name_vi' => $nameVi,
                 'name_en' => $nameEn,
                 'price' => (float) $m->menu_price,
-                'printer_station' => $m->printer_station ?: 'kitchen',
+                'printer_station' => BambooPrintService::resolvePrinterStation($m, (object) ['printer_station' => $m->category_station ?? null]),
                 'image_url' => $m->image_url ?: '/images/bamboo/bamboo-logo.png',
                 'is_sold_out' => (int) ($m->is_sold_out ?? 0),
                 'norm_vi' => $normVi,
