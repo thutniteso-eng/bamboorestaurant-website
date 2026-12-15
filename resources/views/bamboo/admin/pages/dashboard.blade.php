@@ -12,7 +12,7 @@
             background: #F7F4EE;
             color: #18221D;
             margin: -1rem -1.15rem -4.5rem -1.15rem;
-            padding: 1rem 1rem 5.25rem 1rem;
+            padding: 0.65rem 0.9rem 5.25rem 0.9rem;
             min-height: calc(100vh - 58px);
             max-width: 100vw;
             overflow-x: hidden;
@@ -35,6 +35,30 @@
         .od-num {
             font-variant-numeric: tabular-nums;
             letter-spacing: -0.02em;
+        }
+        .od-kpi-money {
+            font-size: clamp(1.12rem, 4.4vw, 1.45rem);
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .od-mix-row {
+            display: flex;
+            flex-wrap: nowrap !important;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .od-mix-label {
+            display: flex;
+            flex-wrap: nowrap !important;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .od-mix-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .od-btn-refresh {
             min-height: 44px;
@@ -185,10 +209,14 @@
             min-height: 44px;
             border-radius: 12px;
             font-weight: 700;
+            font-size: 13.5px;
+            white-space: nowrap;
+            padding: 0 6px;
+            min-width: 0;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 5px;
             text-decoration: none;
         }
     </style>
@@ -226,13 +254,13 @@
                     </div>
                 </div>
             @else
-                <!-- 1. Header Strip -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <!-- 1. Header Strip (Desktop only; mobile <992px uses single-row topbar for R4) -->
+                <div class="d-none d-lg-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h4 class="fw-bold mb-0" style="color: #14221B; font-size: 1.25rem;">Bảng điều hành Bamboo</h4>
                         <div class="d-flex align-items-center gap-2 mt-1">
                             <span class="d-inline-block rounded-circle" style="width: 8px; height: 8px; background: #1B7F3B;"></span>
-                            <small class="fw-semibold" style="color: #5B645F;" id="odUpdatedLabel">Đang tải dữ liệu...</small>
+                            <small class="fw-semibold" style="color: #5B645F;" id="odUpdatedLabel">Cập nhật lúc --:-- · tự làm mới mỗi phút</small>
                         </div>
                     </div>
                     <button type="button" class="od-btn-refresh" id="odRefreshBtn" onclick="refreshOwnerDashboard(true)">
@@ -241,11 +269,8 @@
                     </button>
                 </div>
 
-                <!-- 2. Alerts Bar (hidden when empty) -->
-                <div id="ownerAlertsBar" class="d-none mb-3 flex-column gap-2"></div>
-
-                <!-- 3. Tab Chips (Hôm nay, Đặt bàn, Món · bản 2, Vận hành · bản 2) -->
-                <div class="od-tabs-row mb-3" role="tablist">
+                <!-- 2. Tab Chips (Hôm nay, Đặt bàn, Món · bản 2, Vận hành · bản 2) -->
+                <div class="od-tabs-row mb-2" role="tablist">
                     <button type="button" class="od-chip-tab active" id="odTabBtnToday" onclick="switchOwnerTab('today')">
                         <i class="fa-solid fa-chart-line"></i>
                         <span>Hôm nay</span>
@@ -265,85 +290,76 @@
                     </button>
                 </div>
 
+                <!-- 3. Alerts Bar (R2: right under tabs, above KPIs; hidden when empty) -->
+                <div id="ownerAlertsBar" class="d-none mb-2 flex-column" style="gap: 6px;"></div>
+
                 <!-- Error banner -->
-                <div id="ownerDashError" class="od-alert-red p-3 mb-3 d-none small fw-semibold"></div>
+                <div id="ownerDashError" class="od-alert-red p-3 mb-2 d-none small fw-semibold"></div>
 
                 <!-- 4. TAB: HÔM NAY -->
                 <section id="tabOwnerToday">
-                    <!-- 4 Main KPI Cards -->
-                    <div class="row g-2 g-md-3 mb-3">
+                    <!-- 4 Main KPI Cards (R5 mockup: Đã thu | Đang mở bàn | Bàn đã thanh toán | Thu - Chi hôm nay) -->
+                    <div class="row g-2 g-md-3 mb-2">
                         <div class="col-6 col-xl-3">
-                            <div class="od-card p-3 h-100">
-                                <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                            <div class="od-card p-2 p-md-3 h-100">
+                                <div class="d-flex justify-content-between align-items-start gap-1 mb-1" style="flex-wrap: nowrap !important;">
                                     <span class="small fw-semibold" style="color: #5C6560;">Đã thu</span>
-                                    <span id="odPaidDelta" class="od-delta-flat">—</span>
+                                    <span id="odPaidDelta" class="od-delta-flat flex-shrink-0">—</span>
                                 </div>
-                                <div class="fs-4 fw-bold od-num" style="color: #0E7C86;" id="odPaidValue">0 ₫</div>
-                                <div class="small mt-1" style="color: #5C6560; font-size: 12px;" id="odPaidSub">0 bàn đã thanh toán</div>
+                                <div class="fw-bold od-num od-kpi-money" style="color: #0E7C86;" id="odPaidValue">0 ₫</div>
+                                <div class="small mt-1 text-truncate" style="color: #5C6560; font-size: 11.5px;" id="odPaidSub">so với tuần trước</div>
                             </div>
                         </div>
 
                         <div class="col-6 col-xl-3">
-                            <div class="od-card p-3 h-100">
+                            <div class="od-card p-2 p-md-3 h-100">
                                 <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
                                     <span class="small fw-semibold" style="color: #5C6560;">Đang mở bàn</span>
-                                    <span id="odOpenDelta" class="od-delta-flat">—</span>
                                 </div>
                                 <div class="fs-4 fw-bold od-num text-dark" id="odOpenCount">0 bàn</div>
-                                <div class="small mt-1 od-num" style="color: #5C6560; font-size: 12px;" id="odOpenSub">Tạm tính: 0 ₫</div>
+                                <div class="small mt-1 od-num" style="color: #5C6560; font-size: 11.5px;" id="odOpenSub">Tạm tính 0 ₫</div>
                             </div>
                         </div>
 
                         <div class="col-6 col-xl-3">
-                            <div class="od-card p-3 h-100">
-                                <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
-                                    <span class="small fw-semibold" style="color: #5C6560;">Số khách</span>
-                                    <span id="odGuestsDelta" class="od-delta-flat">—</span>
+                            <div class="od-card p-2 p-md-3 h-100">
+                                <div class="d-flex justify-content-between align-items-start gap-1 mb-1" style="flex-wrap: nowrap !important;">
+                                    <span class="small fw-semibold" style="color: #5C6560;">Bàn đã thanh toán</span>
+                                    <span id="odAvgBillDelta" class="od-delta-flat flex-shrink-0">—</span>
                                 </div>
-                                <div class="fs-4 fw-bold od-num text-dark" id="odGuestsCount">0 khách</div>
-                                <div class="small mt-1" style="color: #77807A; font-size: 11px;" id="odGuestsNote">tham khảo (mặc định 2 khách)</div>
+                                <div class="fs-4 fw-bold od-num text-dark" id="odPaidBillsCount">0 bàn</div>
+                                <div class="small mt-1 od-num text-truncate" style="color: #5C6560; font-size: 11.5px;" id="odAvgBillSub">TB/bàn 0 ₫</div>
                             </div>
                         </div>
 
                         <div class="col-6 col-xl-3">
-                            <div class="od-card p-3 h-100">
-                                <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
-                                    <span class="small fw-semibold" style="color: #5C6560;">TB / bàn</span>
-                                    <span id="odAvgBillDelta" class="od-delta-flat">—</span>
+                            <a href="/admin/bamboo/expenses/reports{{ $tokenSuffix }}" class="od-card p-2 p-md-3 h-100 d-block text-decoration-none text-dark">
+                                <div class="d-flex justify-content-between align-items-center gap-1 mb-1" style="flex-wrap: nowrap !important;">
+                                    <span class="small fw-semibold" style="color: #0E7C86;">Thu – Chi hôm nay</span>
+                                    <i class="fa-solid fa-chevron-right" style="font-size: 11px; color: #77807A;"></i>
                                 </div>
-                                <div class="fs-4 fw-bold od-num text-dark" id="odAvgBillValue">0 ₫</div>
-                                <div class="small mt-1 od-num" style="color: #77807A; font-size: 11.5px;" id="odAvgGuestSub">TB/khách: 0 ₫ (tham khảo)</div>
-                            </div>
+                                <div class="fw-bold od-num od-kpi-money" id="odNetToday" style="color: #1B7F3B;">0 ₫</div>
+                                <div class="small mt-1 od-num text-truncate" style="color: #5C6560; font-size: 11.5px;" id="odNetTodayDetail">Thu 0 − Chi 0</div>
+                                <div class="od-num text-truncate" style="color: #77807A; font-size: 10.5px;" id="odNetMonth">Tháng này: 0 ₫</div>
+                            </a>
                         </div>
                     </div>
 
-                    <!-- Secondary Row: Thu - Chi & Món bị huỷ hôm nay -->
-                    <div class="row g-2 g-md-3 mb-3">
-                        <div class="col-12 col-lg-6">
-                            <a href="/admin/bamboo/expenses/reports{{ $tokenSuffix }}" class="od-card p-3 h-100 d-block text-decoration-none text-dark">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-bold" style="color: #0E7C86;"><i class="fa-solid fa-scale-balanced me-1"></i>Thu – Chi</span>
-                                    <span class="badge rounded-pill" style="background: #EFECE5; color: #5C6560; font-size: 11px;">theo chi phí đã nhập <i class="fa-solid fa-chevron-right ms-1"></i></span>
-                                </div>
-                                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-                                    <div class="fs-4 fw-bold od-num" id="odNetToday" style="color: #1B7F3B;">0 ₫</div>
-                                    <div class="small od-num" style="color: #5C6560;" id="odNetTodayDetail">Thu 0 ₫ − Chi 0 ₫</div>
-                                </div>
-                                <div class="small mt-1 od-num" style="color: #5C6560; font-size: 12px;" id="odNetMonth">Tháng này: 0 ₫</div>
-                            </a>
-                        </div>
+                    <!-- Grey Guest Reference Line (R5) -->
+                    <div class="mb-2 px-1 od-num" style="color: #77807A; font-size: 11.5px;" id="odGuestsRefLine">
+                        0 khách · TB/khách 0 ₫ (tham khảo — nhiều bàn để mặc định 2 khách)
+                    </div>
 
-                        <div class="col-12 col-lg-6">
-                            <div class="od-card p-3 h-100">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small fw-bold" style="color: #8A4B00;"><i class="fa-solid fa-ban me-1"></i>Món bị huỷ hôm nay</span>
-                                    <span class="badge rounded-pill" style="background: #FFF4E0; color: #8A4B00; font-size: 11px;">Nhật ký POS</span>
-                                </div>
-                                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-                                    <div class="fs-4 fw-bold od-num" id="odVoidsCount" style="color: #B42318;">0 lượt</div>
-                                    <div class="fs-5 fw-bold od-num" id="odVoidsAmount" style="color: #5C6560;">0 ₫</div>
-                                </div>
-                                <div class="small mt-1" style="color: #77807A; font-size: 12px;">Tổng lượt hủy món & hủy bàn ghi nhận hôm nay</div>
+                    <!-- Món bị huỷ hôm nay (compact strip; Thu-Chi is Card #4 above so no duplication) -->
+                    <div class="od-card px-3 py-2 mb-3">
+                        <div class="od-mix-row">
+                            <div class="od-mix-label">
+                                <span class="small fw-bold" style="color: #8A4B00;"><i class="fa-solid fa-ban me-1"></i>Món bị huỷ hôm nay</span>
+                                <span class="badge rounded-pill d-none d-sm-inline-block" style="background: #FFF4E0; color: #8A4B00; font-size: 10.5px;">Nhật ký POS</span>
+                            </div>
+                            <div class="d-flex align-items-baseline gap-2 flex-shrink-0 od-num" style="flex-wrap: nowrap !important;">
+                                <span class="fw-bold" id="odVoidsCount" style="color: #B42318;">0 lượt</span>
+                                <span class="small fw-semibold" id="odVoidsAmount" style="color: #5C6560;">0 ₫</span>
                             </div>
                         </div>
                     </div>
@@ -380,9 +396,20 @@
                     </div>
 
                     <!-- Top 5 Items Today -->
-                    <div class="od-card p-3">
+                    <div class="od-card p-3 mb-3">
                         <h6 class="fw-bold mb-2">Top 5 món hôm nay</h6>
                         <div id="odTopItemsList" class="d-flex flex-column gap-2"></div>
+                    </div>
+
+                    <!-- R1 Printer Status Card -->
+                    <div class="od-card p-3" id="ownerPrinterStatusCard">
+                        <div class="od-mix-row">
+                            <div class="od-mix-label">
+                                <span id="odPrinterDot" class="rounded-circle d-inline-block flex-shrink-0" style="width: 10px; height: 10px; background: #1B7F3B;"></span>
+                                <span class="small fw-semibold text-dark" id="odPrinterText">Máy in bình thường · Đang kiểm tra...</span>
+                            </div>
+                            <i class="fa-solid fa-print text-muted flex-shrink-0"></i>
+                        </div>
                     </div>
                 </section>
 
@@ -443,7 +470,7 @@
                         <div id="odModalPreorderBody"></div>
                     </div>
                 </div>
-                <div class="modal-footer bg-white border-top p-3 d-grid gap-2" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="modal-footer bg-white border-top p-3 d-grid gap-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
                     <a href="#" id="odModalBtnCall" class="od-action-btn text-white" style="background: #14221B;">
                         <i class="fa-solid fa-phone"></i><span>Gọi</span>
                     </a>
@@ -514,14 +541,19 @@
             const isRed = a.severity === 'red';
             const cls = isRed ? 'od-alert-red' : 'od-alert-amber';
             const icon = isRed ? 'fa-triangle-exclamation' : 'fa-circle-exclamation';
-            return `<div class="${cls} px-3 py-2 d-flex align-items-start gap-2 small fw-bold">
-                <i class="fa-solid ${icon} mt-1"></i>
-                <span>${esc(a.message)}</span>
+            const title = a.title || a.message || '';
+            const detail = a.detail || '';
+            return `<div class="${cls} px-3 py-2 d-flex align-items-start gap-2" style="flex-wrap: nowrap !important;">
+                <i class="fa-solid ${icon} flex-shrink-0" style="margin-top: 3px; font-size: 13px;"></i>
+                <div class="min-w-0">
+                    <div class="fw-bold" style="font-size: 12.5px; line-height: 1.3;">${esc(title)}</div>
+                    ${detail ? `<div class="fw-normal" style="font-size: 12px; line-height: 1.3; opacity: 0.92; margin-top: 2px;">${esc(detail)}</div>` : ''}
+                </div>
             </div>`;
         }).join('');
     }
 
-    function renderStackedMix(trackId, legendId, items, palette, valueKey, extraSuffixFn) {
+    function renderStackedMix(trackId, legendId, items, palette, valueKey, extraSuffixFn, shortLabelMap = null) {
         const track = document.getElementById(trackId);
         const legend = document.getElementById(legendId);
         if (!track || !legend) return;
@@ -539,14 +571,15 @@
         legend.innerHTML = (items || []).map(i => {
             const color = palette[i.key] || '#94A3B8';
             const val = fmtVnd(i[valueKey]);
+            const labelText = (shortLabelMap && shortLabelMap[i.key]) ? shortLabelMap[i.key] : i.label;
             const extra = extraSuffixFn ? extraSuffixFn(i) : '';
-            return `<div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="rounded-circle d-inline-block" style="width:10px; height:10px; background:${color};"></span>
-                    <span class="fw-semibold text-dark">${esc(i.label)}</span>
-                    ${extra ? `<span class="text-muted">${esc(extra)}</span>` : ''}
+            return `<div class="od-mix-row">
+                <div class="od-mix-label">
+                    <span class="rounded-circle d-inline-block flex-shrink-0" style="width:9px; height:9px; background:${color};"></span>
+                    <span class="fw-semibold text-dark od-mix-name">${esc(labelText)}</span>
+                    ${extra ? `<span class="text-muted flex-shrink-0" style="font-size:11.5px;">${esc(extra)}</span>` : ''}
                 </div>
-                <div class="fw-bold od-num text-dark">${val} <span class="text-muted fw-normal">(${Number(i.pct || 0).toLocaleString('vi-VN')}%)</span></div>
+                <div class="fw-bold od-num text-dark flex-shrink-0" style="white-space: nowrap;">${val} <span class="text-muted fw-normal">(${Number(i.pct || 0).toLocaleString('vi-VN')}%)</span></div>
             </div>`;
         }).join('');
     }
@@ -626,36 +659,32 @@
         const avgGuest = cards.avg_per_guest || {};
         const net = cards.net_cashflow || {};
         const voids = cards.voids_today || {};
+        const shortComp = data.comparison_short || 'so với tuần trước';
 
         document.getElementById('odPaidValue').textContent = fmtVnd(paid.value);
-        document.getElementById('odPaidSub').textContent = `${paid.bills_count || 0} bàn đã thanh toán`;
+        document.getElementById('odPaidSub').textContent = shortComp;
         applyDeltaEl('odPaidDelta', paid.delta_pct);
 
         document.getElementById('odOpenCount').textContent = `${open.count || 0} bàn`;
-        document.getElementById('odOpenSub').textContent = `Tạm tính: ${fmtVnd(open.provisional_revenue)}`;
-        applyDeltaEl('odOpenDelta', open.delta_pct);
+        document.getElementById('odOpenSub').textContent = `Tạm tính ${fmtVnd(open.provisional_revenue)}`;
 
-        document.getElementById('odGuestsCount').textContent = `${guests.count || 0} khách`;
-        document.getElementById('odGuestsNote').textContent = guests.note || 'tham khảo (mặc định 2 khách)';
-        applyDeltaEl('odGuestsDelta', guests.delta_pct);
-
-        document.getElementById('odAvgBillValue').textContent = fmtVnd(avgBill.value);
-        document.getElementById('odAvgGuestSub').textContent = `TB/khách: ${fmtVnd(avgGuest.value)} (tham khảo)`;
+        document.getElementById('odPaidBillsCount').textContent = `${paid.bills_count || 0} bàn`;
+        document.getElementById('odAvgBillSub').textContent = `TB/bàn ${fmtVnd(avgBill.value)}`;
         applyDeltaEl('odAvgBillDelta', avgBill.delta_pct);
 
         const netTodayEl = document.getElementById('odNetToday');
         const netTodayVal = Number(net.today_net || 0);
         netTodayEl.textContent = (netTodayVal >= 0 ? '+' : '') + fmtVnd(netTodayVal);
         netTodayEl.style.color = netTodayVal >= 0 ? '#1B7F3B' : '#B42318';
-        document.getElementById('odNetTodayDetail').textContent = `Thu ${fmtVnd(net.today_revenue)} − Chi ${fmtVnd(net.today_expense)}`;
-        document.getElementById('odNetMonth').textContent = `Tháng này: ${fmtVnd(net.month_net)} (Thu ${fmtVnd(net.month_revenue)} − Chi ${fmtVnd(net.month_expense)})`;
+        document.getElementById('odNetTodayDetail').textContent = `Thu ${new Intl.NumberFormat('vi-VN').format(Math.round(Number(net.today_revenue || 0)))} − Chi ${new Intl.NumberFormat('vi-VN').format(Math.round(Number(net.today_expense || 0)))}`;
+        document.getElementById('odNetMonth').textContent = `Tháng này: ${fmtVnd(net.month_net)}`;
+
+        document.getElementById('odGuestsRefLine').textContent = `${guests.count || 0} khách · TB/khách ${fmtVnd(avgGuest.value)} (tham khảo — nhiều bàn để mặc định 2 khách)`;
 
         document.getElementById('odVoidsCount').textContent = `${voids.count || 0} lượt`;
         document.getElementById('odVoidsAmount').textContent = fmtVnd(voids.amount);
 
-        if (data.comparison_label) {
-            document.getElementById('odComparisonCaption').textContent = `Cột: hôm nay · Đường đứt: ${data.comparison_label}`;
-        }
+        document.getElementById('odComparisonCaption').textContent = `Cột: hôm nay · Đường đứt: ${shortComp}`;
 
         renderHourlyChart(data.hourly_revenue || []);
         renderStackedMix(
@@ -664,7 +693,8 @@
             data.payment_mix || [],
             { cash: '#1B7F3B', card: '#0E7C86', bank_qr: '#D97706', other: '#64748B' },
             'amount',
-            (i) => `(${i.count || 0} đơn)`
+            (i) => `(${i.count || 0} đơn)`,
+            { bank_qr: 'CK / QR' }
         );
         renderStackedMix(
             'odAreaTrack',
@@ -682,17 +712,30 @@
         } else {
             topList.innerHTML = items.map((it, idx) => {
                 const typeLabel = it.type === 'drink' ? 'Đồ uống' : (it.type === 'service' ? 'Dịch vụ' : 'Món ăn');
-                return `<div class="d-flex justify-content-between align-items-center py-2 ${idx < items.length - 1 ? 'border-bottom' : ''}">
-                    <div class="d-flex align-items-center gap-2 min-w-0">
-                        <span class="badge rounded-circle d-inline-flex align-items-center justify-content-center" style="width:24px; height:24px; background:#EFECE5; color:#18221D;">${idx + 1}</span>
+                return `<div class="od-mix-row py-2 ${idx < items.length - 1 ? 'border-bottom' : ''}">
+                    <div class="od-mix-label">
+                        <span class="badge rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:24px; height:24px; background:#EFECE5; color:#18221D;">${idx + 1}</span>
                         <div class="min-w-0">
                             <div class="fw-semibold text-dark text-truncate">${esc(it.name)}</div>
                             <small class="text-muted" style="font-size:11.5px;">${typeLabel} · ${it.qty} phần</small>
                         </div>
                     </div>
-                    <div class="fw-bold od-num text-dark flex-shrink-0 ms-2">${fmtVnd(it.revenue)}</div>
+                    <div class="fw-bold od-num text-dark flex-shrink-0 ms-2" style="white-space: nowrap;">${fmtVnd(it.revenue)}</div>
                 </div>`;
             }).join('');
+        }
+
+        const prn = data.printer_status || {};
+        const prnCard = document.getElementById('ownerPrinterStatusCard');
+        const prnDot = document.getElementById('odPrinterDot');
+        const prnText = document.getElementById('odPrinterText');
+        if (prnCard && prnDot && prnText) {
+            const isHealthy = prn.ok !== false;
+            const isRed = !isHealthy && prn.severity === 'red';
+            prnCard.className = isHealthy ? 'od-card p-3' : (isRed ? 'od-alert-red p-3' : 'od-alert-amber p-3');
+            prnDot.style.background = isHealthy ? '#1B7F3B' : (isRed ? '#B42318' : '#8A4B00');
+            prnText.style.color = isHealthy ? '#18221D' : (isRed ? '#B42318' : '#8A4B00');
+            prnText.textContent = prn.label || 'Máy in bình thường · 0 phiếu hôm nay';
         }
     }
 
@@ -792,11 +835,26 @@
         const stCls = b.status === 'confirmed' ? 'od-status-confirmed' : (b.status === 'cancelled' ? 'od-status-cancelled' : 'od-status-pending');
         document.getElementById('odModalStatus').innerHTML = `<span class="badge rounded-pill ${stCls}">${esc(b.status_label)}</span>`;
 
+        function fmtDdMmHm(rawTs) {
+            const m = String(rawTs || '').match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/);
+            if (m) return `${m[3]}/${m[2]} ${m[4]}`;
+            return String(rawTs || '');
+        }
+        function depositStatusVi(status) {
+            const s = String(status || '').toLowerCase();
+            if (s === 'pending' || s === 'waiting') return 'chờ chuyển';
+            if (s === 'paid' || s === 'confirmed') return 'đã nhận';
+            if (s === 'refunded') return 'đã hoàn';
+            if (s === 'cancelled') return 'đã huỷ';
+            if (s === 'exempt') return 'miễn cọc';
+            return status || 'chờ chuyển';
+        }
+
         const comms = [];
-        comms.push(b.confirmation_email_sent_at ? `Email xác nhận đã gửi: ${esc(b.confirmation_email_sent_at)}` : 'Email xác nhận bàn: chưa gửi');
-        comms.push(b.whatsapp_opened_at ? `Đã mở WhatsApp: ${esc(b.whatsapp_opened_at)}` : 'WhatsApp: chưa mở từ POS/Admin');
+        comms.push(b.confirmation_email_sent_at ? `Email xác nhận đã gửi: ${esc(fmtDdMmHm(b.confirmation_email_sent_at))}` : 'Email xác nhận bàn: chưa gửi');
+        comms.push(b.whatsapp_opened_at ? `Đã mở WhatsApp: ${esc(fmtDdMmHm(b.whatsapp_opened_at))}` : 'WhatsApp: chưa mở từ POS/Admin');
         if (b.deposit_required) {
-            comms.push(`Cọc sự kiện: ${fmtVnd(b.deposit_amount)} (${esc(b.deposit_status)})`);
+            comms.push(`Cọc sự kiện: ${fmtVnd(b.deposit_amount)} (${esc(depositStatusVi(b.deposit_status))})`);
         }
         document.getElementById('odModalCommsBody').innerHTML = comms.map(c => `<div>• ${c}</div>`).join('');
 
@@ -840,8 +898,10 @@
 
     window.refreshOwnerDashboard = async function (forceFresh = false) {
         const icon = document.getElementById('odRefreshIcon');
+        const iconMob = document.getElementById('odRefreshIconMobile');
         const errBox = document.getElementById('ownerDashError');
         if (icon) icon.classList.add('fa-spin');
+        if (iconMob) iconMob.classList.add('fa-spin');
         if (errBox) errBox.classList.add('d-none');
 
         try {
@@ -855,7 +915,12 @@
                 throw new Error(json.message || `HTTP ${res.status}`);
             }
 
-            document.getElementById('odUpdatedLabel').textContent = `Cập nhật lúc ${json.updated_at || '--:--'}`;
+            const updLine = `Cập nhật lúc ${json.updated_at || '--:--'} · tự làm mới mỗi phút`;
+            const desktopLbl = document.getElementById('odUpdatedLabel');
+            const mobLbl = document.getElementById('odUpdatedMobileLine');
+            if (desktopLbl) desktopLbl.textContent = updLine;
+            if (mobLbl) mobLbl.textContent = updLine;
+
             renderAlerts(json.alerts || []);
 
             if (currentTab === 'today') {
@@ -870,6 +935,7 @@
             }
         } finally {
             if (icon) icon.classList.remove('fa-spin');
+            if (iconMob) iconMob.classList.remove('fa-spin');
         }
     };
 

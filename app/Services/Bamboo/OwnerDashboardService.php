@@ -292,8 +292,8 @@ class OwnerDashboardService
             ->whereBetween('closed_at', [$monthStart, $todayEnd])
             ->sum('total_amount');
 
-        // Query 3: Active open sessions (also feeds Alert #2 open_table_too_long)
-        $openSessions = DB::table('bamboo_table_sessions as s')
+        // Query 3: Active open sessions vs stuck prior-day sessions (R3)
+        $allOpenSessions = DB::table('bamboo_table_sessions as s')
             ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
             ->whereIn('s.status', ['open', 'billing'])
             ->where('s.is_test', 0)
@@ -309,14 +309,20 @@ class OwnerDashboardService
             ])
             ->get();
 
+        $splitSessions = $this->splitOpenAndStuckSessions($allOpenSessions, $nowVn);
+        $openSessions = $splitSessions['active'];
+        $stuckSessions = $splitSessions['stuck'];
+
         $openRevenue = (float) $openSessions->sum(fn ($s) => (float) ($s->total_amount ?? 0));
         $openCount = $openSessions->count();
 
-        // Query 4: Historical open tables at same time last week (best-effort comparison)
+        // Query 4: Historical open tables at same time last week (only sessions opened <= 12 h before cutoff)
+        $lastWeekActiveFloor = $nowVn->copy()->subDays(7)->subHours(12)->format('Y-m-d H:i:s');
         $openLastWeekCount = (int) DB::table('bamboo_table_sessions')
             ->where('is_test', 0)
             ->where('status', '!=', 'cancelled')
             ->where('opened_at', '<=', $lastWeekCutoff)
+            ->where('opened_at', '>=', $lastWeekActiveFloor)
             ->where(function ($q) use ($lastWeekCutoff): void {
                 $q->whereNull('closed_at')
                     ->orWhere('closed_at', '>', $lastWeekCutoff);
@@ -332,8 +338,11 @@ class OwnerDashboardService
         // Query 7: Today's voids (count + value from bamboo_void_logs)
         $voidsToday = $this->fetchVoidTotals($todayStart, $todayCutoff);
 
-        // Queries 8 & 9 (+ reuse openSessions): Alerts bar
-        $alerts = $this->buildAlerts($nowVn, $openSessions);
+        // Query 8: Print health (shared across printer status card & red alert -> stays <= 10 queries)
+        $printHealth = $this->inspectPrintHealth($nowVn);
+
+        // Query 9 (+ reuse openSessions, stuckSessions, printHealth): Alerts bar
+        $alerts = $this->buildAlerts($nowVn, $openSessions, $stuckSessions, $printHealth);
 
         $paymentSummary = self::summarizeSessionsByPaymentGroup($todayClosed);
         $paymentMix = $this->formatPaymentMix($paymentSummary);
@@ -355,7 +364,9 @@ class OwnerDashboardService
             'updated_at' => $nowVn->format('H:i'),
             'date' => $today,
             'comparison_label' => 'so với cùng thứ tuần trước tới ' . $nowVn->format('H:i'),
+            'comparison_short' => 'so với ' . $this->vietnameseWeekdayShort($nowVn) . ' trước',
             'alerts' => $alerts,
+            'printer_status' => $printHealth['printer_status'],
             'cards' => [
                 'paid_today' => [
                     'value' => round($todayStats['paid'], 0),
@@ -711,78 +722,98 @@ class OwnerDashboardService
     }
 
     /**
-     * Evaluate the 4 operational alerts; returns [] when healthy so UI bar stays hidden.
+     * Evaluate operational alerts; returns [] when healthy so UI bar stays hidden.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function buildAlerts(Carbon $nowVn, ?iterable $preloadedOpenSessions = null): array
-    {
+    public function buildAlerts(
+        Carbon $nowVn,
+        ?iterable $preloadedActiveOpenSessions = null,
+        ?iterable $preloadedStuckSessions = null,
+        ?array $preloadedPrintHealth = null
+    ): array {
         $alerts = [];
         $today = $nowVn->toDateString();
-        $todayStart = $today . ' 00:00:00';
         $nowTime = $nowVn->format('H:i');
 
         // 1. Print delay (> 2 min pending or > 10 min since last printed while pending)
-        $printRow = DB::table('bamboo_print_jobs')
-            ->where(function ($q) use ($todayStart): void {
-                $q->where('created_at', '>=', $todayStart)
-                    ->orWhereIn('status', ['pending', 'printing']);
-            })
-            ->selectRaw("
-                COUNT(CASE WHEN status IN ('pending', 'printing') THEN 1 END) as pending_cnt,
-                MIN(CASE WHEN status IN ('pending', 'printing') THEN created_at END) as oldest_pending_at,
-                MAX(printed_at) as last_printed_at
-            ")
-            ->first();
-
-        $pendingCnt = (int) ($printRow->pending_cnt ?? 0);
-        if ($pendingCnt > 0 && !empty($printRow->oldest_pending_at)) {
-            $oldestMin = max(0, (int) floor(($nowVn->timestamp - self::parseVnTimestamp((string) $printRow->oldest_pending_at)) / 60));
-            $stallMin = !empty($printRow->last_printed_at)
-                ? max(0, (int) floor(($nowVn->timestamp - self::parseVnTimestamp((string) $printRow->last_printed_at)) / 60))
-                : $oldestMin;
-
-            if ($oldestMin > self::PRINT_PENDING_ALERT_MINUTES || $stallMin > self::PRINT_STALL_ALERT_MINUTES) {
-                $displayMin = max($oldestMin, $stallMin > self::PRINT_STALL_ALERT_MINUTES ? $stallMin : $oldestMin);
-                $alerts[] = [
-                    'type' => 'print_delay',
-                    'severity' => 'red',
-                    'message' => "Máy in chưa nhận phiếu {$displayMin} phút — kiểm tra laptop/dịch vụ in",
-                    'pending_count' => $pendingCnt,
-                    'minutes' => $displayMin,
-                ];
-            }
+        $printHealth = $preloadedPrintHealth ?? $this->inspectPrintHealth($nowVn);
+        if (!empty($printHealth['alert'])) {
+            $alerts[] = $printHealth['alert'];
         }
 
-        // 2. Open table > 150 min without payment
-        $openSessions = $preloadedOpenSessions ?? DB::table('bamboo_table_sessions as s')
-            ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
-            ->whereIn('s.status', ['open', 'billing'])
-            ->where('s.is_test', 0)
-            ->select(['s.id', 's.opened_at', 's.payment_status', 'dt.name as table_name', 'dt.table_code'])
-            ->get();
+        // 2 & R3. Split open sessions into today active vs stuck from prior days / > 12h
+        if ($preloadedActiveOpenSessions !== null && $preloadedStuckSessions !== null) {
+            $activeSessions = collect($preloadedActiveOpenSessions);
+            $stuckSessions = collect($preloadedStuckSessions);
+        } else {
+            $allOpen = $preloadedActiveOpenSessions ?? DB::table('bamboo_table_sessions as s')
+                ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
+                ->whereIn('s.status', ['open', 'billing'])
+                ->where('s.is_test', 0)
+                ->select(['s.id', 's.total_amount', 's.opened_at', 's.payment_status', 'dt.name as table_name', 'dt.table_code'])
+                ->get();
+            $split = $this->splitOpenAndStuckSessions($allOpen, $nowVn);
+            $activeSessions = $split['active'];
+            $stuckSessions = $split['stuck'];
+        }
 
+        // 2a. Separate red alert for stuck sessions (prior day / > 12 h)
+        if ($stuckSessions->isNotEmpty()) {
+            $stuckParts = [];
+            foreach ($stuckSessions as $sess) {
+                $label = $sess->table_name ?: ($sess->table_code ?: ('Bàn #' . $sess->id));
+                $shortTable = trim((string) preg_replace('/^Bàn\s+/iu', '', (string) $label)) ?: (string) $label;
+                $openedDt = !empty($sess->opened_at)
+                    ? Carbon::parse((string) $sess->opened_at, 'Asia/Ho_Chi_Minh')->format('d/m')
+                    : '--/--';
+                $stuckParts[] = "{$shortTable} từ {$openedDt}";
+            }
+            $stuckCount = $stuckSessions->count();
+            $shownStuck = implode(', ', array_slice($stuckParts, 0, 3));
+            $extraStuck = $stuckCount > 3 ? (' +' . ($stuckCount - 3) . ' bàn khác') : '';
+            $title = "{$stuckCount} bàn treo từ ngày trước ({$shownStuck}{$extraStuck}) — đóng hoặc huỷ trong POS";
+            $alerts[] = [
+                'type' => 'stuck_sessions',
+                'severity' => 'red',
+                'title' => $title,
+                'detail' => 'Không tính vào bàn đang mở hôm nay',
+                'message' => $title,
+                'count' => $stuckCount,
+                'tables' => $stuckParts,
+            ];
+        }
+
+        // 2b. Today's open table > 150 min without payment (human duration + provisional total)
         $overdueTables = [];
-        foreach ($openSessions as $sess) {
+        foreach ($activeSessions as $sess) {
             if ((string) ($sess->payment_status ?? '') === 'paid' || empty($sess->opened_at)) {
                 continue;
             }
             $minsOpen = (int) floor(($nowVn->timestamp - self::parseVnTimestamp((string) $sess->opened_at)) / 60);
             if ($minsOpen > self::OPEN_TABLE_ALERT_MINUTES) {
                 $label = $sess->table_name ?: ($sess->table_code ?: ('Bàn #' . $sess->id));
-                $overdueTables[] = "{$label} ({$minsOpen} phút)";
+                $durStr = self::formatHumanDuration($minsOpen);
+                $amtStr = number_format((float) ($sess->total_amount ?? 0), 0, ',', '.') . ' đ';
+                $overdueTables[] = "{$label} ({$durStr} · {$amtStr})";
             }
         }
         if ($overdueTables !== []) {
+            $shownTables = implode(', ', array_slice($overdueTables, 0, 3));
+            $extraTables = count($overdueTables) > 3 ? (' +' . (count($overdueTables) - 3) . ' bàn khác') : '';
+            $title = 'Bàn mở quá 150 phút chưa thanh toán';
+            $detail = $shownTables . $extraTables;
             $alerts[] = [
                 'type' => 'open_table_too_long',
                 'severity' => 'amber',
-                'message' => 'Bàn mở quá 150 phút chưa thanh toán: ' . implode(', ', $overdueTables),
+                'title' => $title,
+                'detail' => $detail,
+                'message' => $title . ': ' . $detail,
                 'tables' => $overdueTables,
             ];
         }
 
-        // 3 & 4. Pending reservations (created > 2 h ago OR scheduled today from now onward)
+        // 3 & 4. Pending reservations (created > 2 h ago OR scheduled today from now onward; NO duplicates!)
         $pendingBookings = DB::table('bamboo_reservations')
             ->where('status', 'pending')
             ->where('reservation_date', '>=', $today)
@@ -798,39 +829,203 @@ class OwnerDashboardService
                 continue;
             }
             $code = (string) $resv->reservation_code;
+            $rDate = (string) ($resv->reservation_date ?? '');
             $rTime = substr((string) ($resv->reservation_time ?? ''), 0, 5);
+            $whenLabel = $rDate === $today
+                ? (($rTime >= '17:00' ? 'tối nay' : 'hôm nay') . " {$rTime}")
+                : ($rTime . ' ' . Carbon::parse($rDate, 'Asia/Ho_Chi_Minh')->format('d/m'));
 
+            $listedInOverdue = false;
             if (!empty($resv->created_at)) {
                 $ageMin = (int) floor(($nowVn->timestamp - self::parseVnTimestamp((string) $resv->created_at)) / 60);
                 if ($ageMin > self::BOOKING_CONFIRM_ALERT_MINUTES) {
-                    $overdueBookings[] = "#{$code} ({$rTime} {$resv->reservation_date})";
+                    $overdueBookings[] = "#{$code} ({$whenLabel}, chờ " . self::formatHumanDuration($ageMin) . ')';
+                    $listedInOverdue = true;
                 }
             }
 
-            if ((string) $resv->reservation_date === $today && $rTime >= $nowTime) {
-                $tonightBookings[] = "#{$code} ({$rTime})";
+            if (!$listedInOverdue && $rDate === $today && $rTime >= $nowTime) {
+                $tonightBookings[] = "#{$code} ({$whenLabel})";
             }
         }
 
         if ($overdueBookings !== []) {
+            $shownOverdue = implode(', ', array_slice($overdueBookings, 0, 3));
+            $extraOverdue = count($overdueBookings) > 3 ? (' +' . (count($overdueBookings) - 3) . ' đơn khác') : '';
+            $title = 'Đặt bàn chờ xác nhận quá 2 giờ';
+            $detail = $shownOverdue . $extraOverdue;
             $alerts[] = [
                 'type' => 'booking_not_confirmed',
                 'severity' => 'amber',
-                'message' => 'Đặt bàn chờ xác nhận quá 2 giờ: ' . implode(', ', $overdueBookings),
+                'title' => $title,
+                'detail' => $detail,
+                'message' => $title . ': ' . $detail,
                 'codes' => $overdueBookings,
             ];
         }
 
         if ($tonightBookings !== []) {
+            $shownTonight = implode(', ', array_slice($tonightBookings, 0, 3));
+            $extraTonight = count($tonightBookings) > 3 ? (' +' . (count($tonightBookings) - 3) . ' đơn khác') : '';
+            $title = 'Đặt bàn hôm nay chưa xác nhận';
+            $detail = $shownTonight . $extraTonight;
             $alerts[] = [
                 'type' => 'tonight_not_confirmed',
                 'severity' => 'amber',
-                'message' => 'Đặt bàn hôm nay chưa xác nhận: ' . implode(', ', $tonightBookings),
+                'title' => $title,
+                'detail' => $detail,
+                'message' => $title . ': ' . $detail,
                 'codes' => $tonightBookings,
             ];
         }
 
         return $alerts;
+    }
+
+    /**
+     * Single-query print pipeline health inspector feeding both the red alert and footer printer card (R1).
+     *
+     * @return array{alert: ?array<string, mixed>, printer_status: array<string, mixed>}
+     */
+    protected function inspectPrintHealth(Carbon $nowVn): array
+    {
+        $todayStart = $nowVn->toDateString() . ' 00:00:00';
+        $jobs = DB::table('bamboo_print_jobs')
+            ->where(function ($q) use ($todayStart): void {
+                $q->where('created_at', '>=', $todayStart)
+                    ->orWhereIn('status', ['pending', 'printing']);
+            })
+            ->select(['status', 'created_at', 'printed_at'])
+            ->get();
+
+        $pendingCnt = 0;
+        $oldestPendingTs = null;
+        $lastPrintedTs = null;
+        $todayCount = 0;
+        $maxDelaySeconds = null;
+
+        foreach ($jobs as $job) {
+            $createdAt = (string) ($job->created_at ?? '');
+            $printedAt = (string) ($job->printed_at ?? '');
+            $status = (string) ($job->status ?? '');
+
+            $isToday = $createdAt !== '' && $createdAt >= $todayStart;
+            if ($isToday) {
+                $todayCount++;
+                if ($printedAt !== '') {
+                    $delaySec = max(0, self::parseVnTimestamp($printedAt) - self::parseVnTimestamp($createdAt));
+                    $maxDelaySeconds = $maxDelaySeconds === null ? $delaySec : max($maxDelaySeconds, $delaySec);
+                }
+            }
+
+            if ($printedAt !== '') {
+                $pTs = self::parseVnTimestamp($printedAt);
+                $lastPrintedTs = $lastPrintedTs === null ? $pTs : max($lastPrintedTs, $pTs);
+            }
+
+            if (in_array($status, ['pending', 'printing'], true)) {
+                $pendingCnt++;
+                if ($createdAt !== '') {
+                    $cTs = self::parseVnTimestamp($createdAt);
+                    $oldestPendingTs = $oldestPendingTs === null ? $cTs : min($oldestPendingTs, $cTs);
+                }
+            }
+        }
+
+        $alert = null;
+        if ($pendingCnt > 0 && $oldestPendingTs !== null) {
+            $oldestMin = max(0, (int) floor(($nowVn->timestamp - $oldestPendingTs) / 60));
+            $stallMin = $lastPrintedTs !== null
+                ? max(0, (int) floor(($nowVn->timestamp - $lastPrintedTs) / 60))
+                : $oldestMin;
+
+            if ($oldestMin > self::PRINT_PENDING_ALERT_MINUTES || $stallMin > self::PRINT_STALL_ALERT_MINUTES) {
+                $displayMin = max($oldestMin, $stallMin > self::PRINT_STALL_ALERT_MINUTES ? $stallMin : $oldestMin);
+                $durStr = self::formatHumanDuration($displayMin);
+                $title = "Máy in chưa nhận phiếu {$durStr}";
+                $detail = "Kiểm tra laptop / dịch vụ in ({$pendingCnt} phiếu chờ)";
+                $alert = [
+                    'type' => 'print_delay',
+                    'severity' => 'red',
+                    'title' => $title,
+                    'detail' => $detail,
+                    'message' => "{$title} — {$detail}",
+                    'pending_count' => $pendingCnt,
+                    'minutes' => $displayMin,
+                ];
+            }
+        }
+
+        if ($alert !== null) {
+            $label = "{$alert['title']} · {$todayCount} phiếu hôm nay";
+            $printerStatus = [
+                'ok' => false,
+                'severity' => 'red',
+                'today_count' => $todayCount,
+                'max_delay_seconds' => $maxDelaySeconds,
+                'pending_count' => $pendingCnt,
+                'label' => $label,
+            ];
+        } else {
+            $label = $maxDelaySeconds !== null
+                ? "Máy in bình thường · {$todayCount} phiếu hôm nay, chậm nhất {$maxDelaySeconds} giây"
+                : "Máy in bình thường · {$todayCount} phiếu hôm nay";
+            $printerStatus = [
+                'ok' => true,
+                'severity' => 'green',
+                'today_count' => $todayCount,
+                'max_delay_seconds' => $maxDelaySeconds,
+                'pending_count' => $pendingCnt,
+                'label' => $label,
+            ];
+        }
+
+        return [
+            'alert' => $alert,
+            'printer_status' => $printerStatus,
+        ];
+    }
+
+    /**
+     * Separate active today open sessions from stuck sessions opened before today 00:00 VN or > 12h ago (R3).
+     *
+     * @return array{active: \Illuminate\Support\Collection<int, object>, stuck: \Illuminate\Support\Collection<int, object>}
+     */
+    protected function splitOpenAndStuckSessions(iterable $openSessions, Carbon $nowVn): array
+    {
+        $todayStart = $nowVn->toDateString() . ' 00:00:00';
+        $twelveHoursAgo = $nowVn->copy()->subHours(12)->format('Y-m-d H:i:s');
+
+        $active = [];
+        $stuck = [];
+        foreach ($openSessions as $sess) {
+            $openedAt = (string) ($sess->opened_at ?? '');
+            if ($openedAt !== '' && ($openedAt < $todayStart || $openedAt < $twelveHoursAgo)) {
+                $stuck[] = $sess;
+            } else {
+                $active[] = $sess;
+            }
+        }
+
+        return [
+            'active' => collect($active),
+            'stuck' => collect($stuck),
+        ];
+    }
+
+    public static function formatHumanDuration(int $minutes): string
+    {
+        if ($minutes >= 1440) {
+            $days = intdiv($minutes, 1440);
+            return "{$days} ngày";
+        }
+        if ($minutes >= 60) {
+            $hours = intdiv($minutes, 60);
+            $rem = $minutes % 60;
+            return $rem > 0 ? "{$hours} giờ {$rem} phút" : "{$hours} giờ";
+        }
+
+        return max(1, $minutes) . ' phút';
     }
 
     /**
@@ -1160,6 +1355,19 @@ class OwnerDashboardService
             5 => 'Sáu',
             6 => 'Bảy',
             default => 'Chủ nhật',
+        };
+    }
+
+    protected function vietnameseWeekdayShort(Carbon $dt): string
+    {
+        return match ($dt->dayOfWeekIso) {
+            1 => 'T2',
+            2 => 'T3',
+            3 => 'T4',
+            4 => 'T5',
+            5 => 'T6',
+            6 => 'T7',
+            default => 'CN',
         };
     }
 }

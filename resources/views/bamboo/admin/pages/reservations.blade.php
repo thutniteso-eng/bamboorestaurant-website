@@ -98,11 +98,22 @@
                             </button>
                         </li>
                     </ul>
-                    <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="input-group input-group-sm" style="width: auto; min-width: 220px;">
+                            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" id="resCodeSearchInput" class="form-control" placeholder="Tìm mã (vd: BB-123)..." oninput="filterReservationsByCode(this.value)">
+                            <button type="button" id="resCodeClearBtn" class="btn btn-outline-secondary d-none" onclick="clearReservationCodeFilter()" title="Hiển thị tất cả">
+                                <i class="fa-solid fa-xmark"></i> Tất cả
+                            </button>
+                        </div>
                         <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" onclick="deleteTestReservations()">
                             <i class="fa-solid fa-trash-arrow-up me-1"></i> Xóa Phiếu Đặt Bàn Thử Nghiệm (Test)
                         </button>
                     </div>
+                </div>
+                <div id="resCodeFilterBanner" class="alert alert-info border-info py-2 px-3 small mb-3 d-none d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span id="resCodeFilterText" class="fw-semibold"></span>
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-bold py-0 px-2" onclick="clearReservationCodeFilter()">Hiển thị tất cả phiếu</button>
                 </div>
 
                 <div class="tab-content" id="reservationSplitTabContent">
@@ -355,4 +366,105 @@
 
 @section('scripts')
     @include('bamboo.admin.partials.cms-scripts')
+    <style>
+        tr.res-code-highlight {
+            outline: 3px solid #0E7C86 !important;
+            outline-offset: -2px;
+            background-color: #E6F4F5 !important;
+            box-shadow: 0 0 0 4px rgba(14, 124, 134, 0.16);
+        }
+        tr.res-code-highlight td {
+            background-color: #E6F4F5 !important;
+        }
+    </style>
+    <script>
+        (function () {
+            function normalizeCodeQuery(raw) {
+                return String(raw || '').trim().replace(/^#+/, '').toUpperCase();
+            }
+
+            window.filterReservationsByCode = function (rawQuery, exactAndScroll) {
+                const q = normalizeCodeQuery(rawQuery);
+                const input = document.getElementById('resCodeSearchInput');
+                const clearBtn = document.getElementById('resCodeClearBtn');
+                const banner = document.getElementById('resCodeFilterBanner');
+                const bannerText = document.getElementById('resCodeFilterText');
+
+                if (input && input.value !== String(rawQuery || '').trim().replace(/^#+/, '')) {
+                    input.value = q;
+                }
+                if (clearBtn) clearBtn.classList.toggle('d-none', q === '');
+
+                const allRows = Array.from(document.querySelectorAll('tr[data-reservation-code]'));
+                allRows.forEach(tr => tr.classList.remove('res-code-highlight'));
+
+                if (!q) {
+                    allRows.forEach(tr => tr.classList.remove('d-none'));
+                    if (banner) {
+                        banner.classList.add('d-none');
+                        banner.classList.remove('d-flex');
+                    }
+                    return;
+                }
+
+                let firstMatch = null;
+                let matchCount = 0;
+                allRows.forEach(tr => {
+                    const rowCode = normalizeCodeQuery(tr.getAttribute('data-reservation-code'));
+                    const matched = exactAndScroll ? (rowCode === q || rowCode.includes(q)) : rowCode.includes(q);
+                    tr.classList.toggle('d-none', !matched);
+                    if (matched) {
+                        matchCount++;
+                        tr.classList.add('res-code-highlight');
+                        if (!firstMatch) firstMatch = tr;
+                    }
+                });
+
+                if (banner && bannerText) {
+                    banner.classList.remove('d-none');
+                    banner.classList.add('d-flex');
+                    bannerText.textContent = matchCount > 0
+                        ? `Đang lọc mã #${q} (${matchCount} phiếu phù hợp)`
+                        : `Không tìm thấy phiếu nào có mã #${q}`;
+                }
+
+                if (firstMatch) {
+                    const pastPane = document.getElementById('pane-past-res');
+                    const inPast = pastPane && pastPane.contains(firstMatch);
+                    const tabBtn = document.getElementById(inPast ? 'btn-tab-past-res' : 'btn-tab-upcoming-res');
+                    if (tabBtn && typeof bootstrap !== 'undefined') {
+                        bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+                    }
+                    if (exactAndScroll) {
+                        setTimeout(() => {
+                            firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 180);
+                    }
+                }
+            };
+
+            window.clearReservationCodeFilter = function () {
+                const input = document.getElementById('resCodeSearchInput');
+                if (input) input.value = '';
+                window.filterReservationsByCode('', false);
+                try {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('code')) {
+                        url.searchParams.delete('code');
+                        window.history.replaceState({}, '', url.toString());
+                    }
+                } catch (_) {}
+            };
+
+            document.addEventListener('DOMContentLoaded', () => {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const codeParam = params.get('code');
+                    if (codeParam) {
+                        window.filterReservationsByCode(codeParam, true);
+                    }
+                } catch (_) {}
+            });
+        })();
+    </script>
 @endsection

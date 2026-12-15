@@ -23,7 +23,7 @@
                     $isUpcoming = ($resDateStr > $todayVn);
                     $daysDiff = ($resDateStr !== '') ? (int) round((strtotime($resDateStr) - strtotime($todayVn)) / 86400) : 0;
                 @endphp
-                <tr class="reservation-row-{{ $r->id }} {{ $isToday ? 'table-warning bg-opacity-25' : '' }}">
+                <tr class="reservation-row-{{ $r->id }} {{ $isToday ? 'table-warning bg-opacity-25' : '' }}" data-reservation-code="{{ $r->reservation_code }}">
                     <td>
                         <span class="badge bg-danger-subtle text-danger border border-danger fw-bold mb-1">{{ $r->reservation_code }}</span>
                         @if($isToday)

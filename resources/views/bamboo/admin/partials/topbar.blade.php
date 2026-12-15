@@ -1,8 +1,39 @@
 @php
     $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
+    $isOwnerDashScreen = ($activeScreen ?? '') === 'dashboard';
+    $vnTodayDm = now()->timezone('Asia/Ho_Chi_Minh')->format('d/m');
 @endphp
-<header class="admin-topbar bg-white border-bottom px-3 px-lg-4 py-2 sticky-top shadow-sm">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+<header class="admin-topbar bg-white border-bottom px-2 px-lg-4 py-2 sticky-top shadow-sm" style="{{ $isOwnerDashScreen ? 'background:#FFFFFF !important;' : '' }}">
+    @if($isOwnerDashScreen)
+        {{-- R4: Compact single-row mobile header (<992px) saving vertical space so KPIs fit above fold --}}
+        <div class="d-flex d-lg-none align-items-center justify-content-between gap-2" style="flex-wrap: nowrap !important;">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1" style="flex-wrap: nowrap !important;">
+                <button type="button" class="btn btn-dark border-warning text-warning d-inline-flex align-items-center justify-content-center flex-shrink-0 p-0" style="width:44px; height:44px; border-radius:12px;" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar" aria-label="Menu 15 mục">
+                    <i class="fa-solid fa-bars fs-6"></i>
+                </button>
+                <div class="min-w-0">
+                    <div class="fw-bold text-dark text-truncate" style="font-size:15px; line-height:1.2; color:#14221B !important;">
+                        Bamboo <span class="fw-semibold" style="color:#0E7C86;">· {{ $vnTodayDm }}</span>
+                    </div>
+                    <div class="text-truncate" id="odUpdatedMobileLine" style="font-size:11px; color:#5B645F; line-height:1.25;">
+                        Cập nhật lúc --:-- · tự làm mới mỗi phút
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0" style="flex-wrap: nowrap !important;">
+                <a href="/pos{{ $tokenSuffix }}" class="btn btn-warning text-dark fw-bold d-inline-flex align-items-center justify-content-center p-0 shadow-sm" style="width:44px; height:44px; border-radius:12px;" title="Mở POS" aria-label="Mở POS">
+                    <i class="fa-solid fa-cash-register fs-6"></i>
+                </a>
+                @if(!empty($isOwnerSuperUser))
+                    <button type="button" id="odRefreshBtnMobile" onclick="if(typeof refreshOwnerDashboard==='function') refreshOwnerDashboard(true);" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center p-0" style="width:44px; height:44px; border-radius:12px; border-color:#DDD6C8; color:#0E7C86; background:#FFFFFF;" title="Làm mới dữ liệu" aria-label="Làm mới">
+                        <i class="fa-solid fa-rotate-right fs-6" id="odRefreshIconMobile"></i>
+                    </button>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    <div class="{{ $isOwnerDashScreen ? 'd-none d-lg-flex' : 'd-flex' }} flex-wrap justify-content-between align-items-center gap-2">
         <div class="d-flex align-items-center gap-2">
             <!-- Nút mở Sidebar trên Mobile / Tablet -->
             <button type="button" class="btn btn-sm btn-dark d-lg-none px-2 py-1 fw-bold text-warning border-warning" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar">

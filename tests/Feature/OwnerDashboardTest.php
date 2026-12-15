@@ -553,17 +553,22 @@ class OwnerDashboardTest extends TestCase
             'created_at' => '2026-12-15 15:56:00',
             'updated_at' => '2026-12-15 15:56:00',
         ]);
-        // 2. Open table > 150 min ON (165 min) + test session > 150 min ignored
+        // 2. Open table > 150 min ON (165 min -> 2 giờ 45 phút, 450.000 đ) + test session > 150 min ignored
         DB::table('bamboo_table_sessions')->insert([
-            ['dining_table_id' => 12, 'session_code' => 'LONG-1', 'status' => 'open', 'is_test' => 0, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 13:15:00'],
-            ['dining_table_id' => 1, 'session_code' => 'LONG-TEST', 'status' => 'open', 'is_test' => 1, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 10:00:00'],
+            ['dining_table_id' => 12, 'session_code' => 'LONG-1', 'status' => 'open', 'is_test' => 0, 'total_amount' => 450000, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 13:15:00'],
+            ['dining_table_id' => 1, 'session_code' => 'LONG-TEST', 'status' => 'open', 'is_test' => 1, 'total_amount' => 999000, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 10:00:00'],
         ]);
-        // 3 & 4. Pending booking > 2 h ago AND tonight unconfirmed (+ test booking ignored)
+        // 3 & 4. Pending booking > 2 h ago (#RES-LATE) AND a separate tonight pending (< 2 h, #RES-NIGHT) (+ test ignored)
         DB::table('bamboo_reservations')->insert([
             [
                 'reservation_code' => 'RES-LATE', 'customer_name' => 'Anna', 'customer_phone' => '0901112222',
                 'customer_email' => 'anna@guest.de', 'guest_count' => 2, 'reservation_date' => '2026-12-15',
                 'reservation_time' => '19:00', 'status' => 'pending', 'created_at' => '2026-12-15 13:00:00',
+            ],
+            [
+                'reservation_code' => 'RES-NIGHT', 'customer_name' => 'Minh', 'customer_phone' => '0901114444',
+                'customer_email' => 'minh@guest.vn', 'guest_count' => 4, 'reservation_date' => '2026-12-15',
+                'reservation_time' => '19:30', 'status' => 'pending', 'created_at' => '2026-12-15 15:10:00',
             ],
             [
                 'reservation_code' => 'RES-TEST', 'customer_name' => 'TEST CLAUDE', 'customer_phone' => '0901113333',
@@ -585,12 +590,19 @@ class OwnerDashboardTest extends TestCase
         $this->assertStringContainsString('Máy in chưa nhận phiếu 4 phút', $printAlert['message']);
 
         $tableAlert = collect($alerts)->firstWhere('type', 'open_table_too_long');
-        $this->assertStringContainsString('Bàn B2 (165 phút)', $tableAlert['message']);
+        $this->assertStringContainsString('Bàn B2 (2 giờ 45 phút · 450.000 đ)', $tableAlert['message']);
         $this->assertStringNotContainsString('Bàn A1', $tableAlert['message']);
 
+        // R2 de-duplication: #RES-LATE is only in booking_not_confirmed, NOT duplicated in tonight_not_confirmed
         $bookAlert = collect($alerts)->firstWhere('type', 'booking_not_confirmed');
         $this->assertStringContainsString('#RES-LATE', $bookAlert['message']);
+        $this->assertStringContainsString('tối nay 19:00', $bookAlert['message']);
+        $this->assertStringNotContainsString('#RES-NIGHT', $bookAlert['message']);
         $this->assertStringNotContainsString('#RES-TEST', $bookAlert['message']);
+
+        $tonightAlert = collect($alerts)->firstWhere('type', 'tonight_not_confirmed');
+        $this->assertStringContainsString('#RES-NIGHT', $tonightAlert['message']);
+        $this->assertStringNotContainsString('#RES-LATE', $tonightAlert['message']);
     }
 
     public function test_bookings_tab_grouping_festive_preorder_and_test_exclusion(): void
@@ -750,12 +762,95 @@ class OwnerDashboardTest extends TestCase
             ->assertSee('Bảng điều hành Bamboo')
             ->assertSee('/admin/bamboo/dashboard-data')
             ->assertSee('Món')
-            ->assertSee('· bản 2');
+            ->assertSee('· bản 2')
+            ->assertSee('ownerPrinterStatusCard');
+
+        // 6. R7 /admin/bamboo/reservations renders data-reservation-code + filter handler
+        $this->get('/admin/bamboo/reservations?code=BB-123')->assertStatus(200)
+            ->assertSee('filterReservationsByCode')
+            ->assertSee('resCodeFilterBanner');
 
         AdminAuth::login($nonSuper);
         $this->get('/admin/bamboo')->assertStatus(200)
             ->assertSee('yêu cầu quyền Chủ quán')
             ->assertDontSee('id="tabOwnerToday"', false);
+    }
+
+    public function test_r3_stuck_sessions_excluded_red_alert_r1_printer_and_r2_max3_cap(): void
+    {
+        $now = Carbon::create(2026, 12, 15, 23, 15, 0, 'Asia/Ho_Chi_Minh');
+        Carbon::setTestNow($now);
+        $service = app(OwnerDashboardService::class);
+
+        // Stuck prior-day open session (opened 18/11 -> must be EXCLUDED from open_tables & daily summary!)
+        // Same-day >12h open session (opened 09:30 -> >12h before 23:15 -> ALSO stuck!)
+        // Active open session today (opened 22:00 -> counts!)
+        DB::table('bamboo_table_sessions')->insert([
+            [
+                'dining_table_id' => 1, 'session_code' => 'STUCK-OLD', 'status' => 'open', 'is_test' => 0,
+                'total_amount' => 5000000, 'payment_status' => 'pending', 'opened_at' => '2026-11-18 19:00:00',
+            ],
+            [
+                'dining_table_id' => 12, 'session_code' => 'STUCK-12H', 'status' => 'open', 'is_test' => 0,
+                'total_amount' => 1200000, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 09:30:00',
+            ],
+            [
+                'dining_table_id' => 12, 'session_code' => 'ACT-1', 'status' => 'open', 'is_test' => 0,
+                'total_amount' => 600000, 'payment_status' => 'pending', 'opened_at' => '2026-12-15 22:00:00',
+            ],
+        ]);
+
+        // Healthy print jobs today -> R1 green summary with max delay in seconds
+        DB::table('bamboo_print_jobs')->insert([
+            ['status' => 'completed', 'created_at' => '2026-12-15 19:00:00', 'printed_at' => '2026-12-15 19:00:03'],
+            ['status' => 'completed', 'created_at' => '2026-12-15 19:05:00', 'printed_at' => '2026-12-15 19:05:09'],
+        ]);
+
+        // 5 overdue pending reservations -> max 3 shown + "+2 đơn khác", and NONE duplicated in tonight_not_confirmed
+        for ($i = 1; $i <= 5; $i++) {
+            DB::table('bamboo_reservations')->insert([
+                'reservation_code' => "OVER-{$i}",
+                'customer_name' => "Guest {$i}",
+                'customer_phone' => "090200000{$i}",
+                'guest_count' => 2,
+                'reservation_date' => '2026-12-15',
+                'reservation_time' => '23:30',
+                'status' => 'pending',
+                'created_at' => '2026-12-15 19:00:00',
+            ]);
+        }
+
+        $todayData = $service->buildTodayTab($now);
+
+        // R3 exclusion: only ACT-1 counts (1 table, 600,000 đ)
+        $this->assertSame(1, $todayData['cards']['open_tables']['count']);
+        $this->assertEquals(600000.0, $todayData['cards']['open_tables']['provisional_revenue']);
+        $this->assertSame('so với T3 trước', $todayData['comparison_short']);
+
+        // R1 printer healthy
+        $this->assertTrue($todayData['printer_status']['ok']);
+        $this->assertSame('Máy in bình thường · 2 phiếu hôm nay, chậm nhất 9 giây', $todayData['printer_status']['label']);
+
+        // Alerts: red stuck_sessions + amber booking_not_confirmed capping at 3 (+2 đơn khác), no tonight duplicate, no open_table_too_long!
+        $alerts = collect($todayData['alerts']);
+        $this->assertNull($alerts->firstWhere('type', 'open_table_too_long'));
+        $this->assertNull($alerts->firstWhere('type', 'tonight_not_confirmed'));
+
+        $stuckAlert = $alerts->firstWhere('type', 'stuck_sessions');
+        $this->assertNotNull($stuckAlert);
+        $this->assertSame('red', $stuckAlert['severity']);
+        $this->assertStringContainsString('2 bàn treo từ ngày trước', $stuckAlert['title']);
+        $this->assertStringContainsString('A1 từ 18/11', $stuckAlert['title']);
+        $this->assertStringContainsString('đóng hoặc huỷ trong POS', $stuckAlert['title']);
+
+        $bookAlert = $alerts->firstWhere('type', 'booking_not_confirmed');
+        $this->assertNotNull($bookAlert);
+        $this->assertStringContainsString('+2 đơn khác', $bookAlert['detail']);
+        $this->assertStringContainsString('chờ 4 giờ 15 phút', $bookAlert['detail']);
+
+        // 23:15 summary respects active count = 1 ("Còn 1 bàn đang mở")
+        $summary = $service->buildDailySummary($now);
+        $this->assertStringContainsString('Tính đến 23:15 · Còn 1 bàn đang mở', $summary['message']);
     }
 
     public function test_owner_daily_summary_artisan_dry_run(): void
