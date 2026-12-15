@@ -875,6 +875,550 @@ class BambooSystemController extends Controller
     }
 
     /**
+     * Build email subject for "TABLE CONFIRMED" notification strictly matching AG-P032 spec (8 locales).
+     */
+    public function buildCustomerTableConfirmedEmailSubject(array $data, string $locale = 'en'): string
+    {
+        $resCode = $data['reservation_code'] ?? 'BB-00000';
+        $resDate = (string) ($data['reservation_date'] ?? date('Y-m-d'));
+        $resTime = substr(trim((string) ($data['reservation_time'] ?? '18:30')), 0, 5);
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = in_array(strtolower(trim($locale)), $supportedLocales, true) ? strtolower(trim($locale)) : 'en';
+        $shortDate = $this->formatReservationDateByLocale($resDate, $locale, true);
+
+        $subjects = [
+            'vi' => "Bamboo Restaurant – Đã xác nhận bàn #{$resCode} ({$resTime}, {$shortDate})",
+            'en' => "Bamboo Restaurant – Table confirmed #{$resCode} ({$resTime}, {$shortDate})",
+            'fr' => "Bamboo Restaurant – Table confirmée #{$resCode} ({$resTime}, {$shortDate})",
+            'de' => "Bamboo Restaurant – Tisch bestätigt #{$resCode} ({$resTime}, {$shortDate})",
+            'ru' => "Bamboo Restaurant – Столик подтверждён #{$resCode} ({$resTime}, {$shortDate})",
+            'ko' => "Bamboo Restaurant – 예약 확정 #{$resCode} ({$shortDate} {$resTime})",
+            'ja' => "Bamboo Restaurant – ご予約確定 #{$resCode}（{$shortDate} {$resTime}）",
+            'zh' => "Bamboo Restaurant – 订座已确认 #{$resCode}（{$shortDate} {$resTime}）",
+        ];
+
+        return $subjects[$locale] ?? $subjects['en'];
+    }
+
+    /**
+     * Send "TABLE CONFIRMED" HTML + Plain-Text email to guest when staff confirms reservation.
+     */
+    public function sendCustomerTableConfirmedEmail(string $customerEmail, array $data, string $locale = 'en'): array
+    {
+        $resCode = $data['reservation_code'] ?? '';
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $locale = in_array(strtolower(trim($locale)), $supportedLocales, true) ? strtolower(trim($locale)) : 'en';
+
+        $data['email_mode'] = 'confirmed';
+        $subject = $this->buildCustomerTableConfirmedEmailSubject($data, $locale);
+        $fromName = ($locale === 'vi') ? 'Bamboo Restaurant Phú Quốc' : 'Bamboo Restaurant Phu Quoc';
+
+        $html = $this->buildCustomerReservationEmailHtml($data, $locale);
+        $plainText = $this->buildCustomerReservationEmailPlainText($data, $locale);
+
+        return $this->executeSendEmail(
+            $customerEmail,
+            $subject,
+            $html,
+            'bamboorestaurant.vn@gmail.com',
+            $fromName,
+            $plainText,
+            $resCode
+        );
+    }
+
+    /**
+     * Normalize phone number into E.164 digits (without '+') for wa.me links.
+     * Rules: strip whitespace/punctuation; 0xxxxxxxxx (VN) -> 84xxxxxxxxx; +cc... -> cc...
+     */
+    public function normalizePhoneForWhatsApp(?string $rawPhone): ?string
+    {
+        $raw = trim((string) $rawPhone);
+        if ($raw === '' || preg_match('/[a-zA-Z]/', $raw)) {
+            return null;
+        }
+        $hasPlus = str_starts_with($raw, '+');
+        $digits = preg_replace('/[^0-9]/', '', $raw) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+        if ($hasPlus) {
+            $normalized = $digits;
+        } elseif (str_starts_with($digits, '00')) {
+            $normalized = substr($digits, 2);
+        } elseif (str_starts_with($digits, '0')) {
+            $normalized = '84' . substr($digits, 1);
+        } else {
+            $normalized = $digits;
+        }
+
+        if (!preg_match('/^[1-9][0-9]{7,14}$/', $normalized)) {
+            return null;
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Format assigned dining table label cleanly in guest's locale.
+     */
+    protected function formatAssignedTableByLocale(?int $assignedTableId, string $locale = 'en', ?string $rawTableName = null): string
+    {
+        if ($assignedTableId === null || $assignedTableId <= 0) {
+            return '';
+        }
+
+        $num = str_pad((string) $assignedTableId, 2, '0', STR_PAD_LEFT);
+        if ($rawTableName === null) {
+            try {
+                if (Schema::hasTable('dining_tables')) {
+                    $row = DB::table('dining_tables')->where('id', $assignedTableId)->select('name')->first();
+                    if ($row && !empty($row->name)) {
+                        $rawTableName = (string) $row->name;
+                    }
+                }
+            } catch (\Throwable $e) {
+                $rawTableName = null;
+            }
+        }
+
+        if ($rawTableName !== null && preg_match('/(?:bàn|table)\s*0*(\d+)/iu', $rawTableName, $m)) {
+            $num = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+        } elseif ($rawTableName !== null && $locale === 'vi') {
+            return $rawTableName;
+        }
+
+        return match ($locale) {
+            'vi' => "Bàn {$num}",
+            'fr' => "Table {$num}",
+            'de' => "Tisch {$num}",
+            'ru' => "Столик {$num}",
+            'ko' => "테이블 {$num}",
+            'ja' => "テーブル {$num}",
+            'zh' => "{$num}号桌",
+            default => "Table {$num}",
+        };
+    }
+
+    /**
+     * Build 1 concise pre-order summary line for WhatsApp confirmation message in guest's locale.
+     */
+    protected function buildReservationPreorderWhatsAppLine(?array $preorder, string $locale = 'en'): string
+    {
+        if ($preorder === null) {
+            return '';
+        }
+        $items = is_array($preorder['items'] ?? null) ? $preorder['items'] : [];
+        $decorEnabled = !empty($preorder['decor']['enabled']);
+        if ($items === [] && !$decorEnabled) {
+            return '';
+        }
+
+        $itemParts = [];
+        foreach ($items as $it) {
+            $qty = max(1, (int) ($it['qty'] ?? 1));
+            $name = ($locale === 'vi')
+                ? (string) ($it['name_vi'] ?: ($it['name'] ?? ''))
+                : (string) (($it['name'] ?? '') !== '' ? $it['name'] : ($it['name_en'] ?? ($it['name_vi'] ?? '')));
+            $name = trim($name);
+            if ($name !== '') {
+                $itemParts[] = "{$name} × {$qty}";
+            }
+        }
+        if ($itemParts === [] && !$decorEnabled) {
+            return '';
+        }
+
+        $labels = [
+            'vi' => ['pre' => 'Món đặt trước', 'decor' => 'Trang trí bàn lãng mạn (nến, khăn, hoa hồng)', 'total' => 'Tổng tạm tính'],
+            'en' => ['pre' => 'Pre-order Items', 'decor' => 'Romantic table decoration (candles, table runner, roses)', 'total' => 'Estimated total'],
+            'fr' => ['pre' => 'Plats précommandés', 'decor' => 'Décoration romantique de table (bougies, chemin de table, roses)', 'total' => 'Total estimatif'],
+            'de' => ['pre' => 'Vorbestellte Speisen', 'decor' => 'Romantische Tischdekoration (Kerzen, Tischläufer, Rosen)', 'total' => 'Geschätzte Gesamtsumme'],
+            'ru' => ['pre' => 'Предзаказ блюд', 'decor' => 'Романтическое оформление стола (свечи, скатерть, розы)', 'total' => 'Предварительный итог'],
+            'ko' => ['pre' => '사전 주문 내역', 'decor' => '로맨틱 테이블 데코레이션 (캔들, 테이블 러너, 장미)', 'total' => '예상 합계'],
+            'ja' => ['pre' => '事前ご注文内容', 'decor' => 'ロマンチックテーブル装飾（キャンドル・クロス・バラ）', 'total' => '概算合計'],
+            'zh' => ['pre' => '预订菜品', 'decor' => '浪漫餐桌布置（蜡烛、桌旗、玫瑰花）', 'total' => '预估总额'],
+        ];
+        $l = $labels[$locale] ?? $labels['en'];
+
+        $segments = [];
+        if ($itemParts !== []) {
+            $segments[] = "{$l['pre']}: " . implode(', ', $itemParts);
+        }
+        if ($decorEnabled) {
+            $segments[] = $l['decor'];
+        }
+        $total = (int) ($preorder['total'] ?? 0);
+        if ($total > 0) {
+            $segments[] = "{$l['total']}: " . $this->formatVndByLocale($total, $locale);
+        }
+
+        return $segments !== [] ? ('• ' . implode('. ', $segments)) : '';
+    }
+
+    /**
+     * Build normalized 1-tap WhatsApp confirmation URL and localized multi-line message (AG-P032 §2b).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildReservationWhatsAppConfirmPayload(object|array $reservation, ?int $overrideTableId = null): array
+    {
+        $r = is_array($reservation) ? (object) $reservation : $reservation;
+        $supportedLocales = ['en', 'vi', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'];
+        $rawLoc = strtolower(trim((string) ($r->locale ?? '')));
+        if (!in_array($rawLoc, $supportedLocales, true)) {
+            $rawLoc = $this->detectCustomerLocale((string) ($r->customer_phone ?? ''), (string) ($r->notes ?? ''));
+        }
+        $locale = in_array($rawLoc, $supportedLocales, true) ? $rawLoc : 'en';
+
+        $phone = (string) ($r->customer_phone ?? '');
+        $digits = $this->normalizePhoneForWhatsApp($phone);
+
+        $name = trim((string) ($r->customer_name ?? ($locale === 'vi' ? 'Quý Khách' : 'Guest')));
+        $code = trim((string) ($r->reservation_code ?? 'BB-00000'));
+        $rawDate = (string) ($r->reservation_date ?? date('Y-m-d'));
+        $date = $this->formatReservationDateByLocale($rawDate, $locale, false);
+        $time = substr(trim((string) ($r->reservation_time ?? '18:30')), 0, 5);
+        $maps = 'https://maps.app.goo.gl/RZxp8UF62TWE6ovq9';
+
+        $rawPre = $r->preorder ?? ($r->preorder_json ?? null);
+        $preorder = $this->normalizePreorderPayload($rawPre);
+
+        $guestCount = max(1, (int) ($r->guest_count ?? 2));
+        $adults = (isset($r->adults) && $r->adults !== null)
+            ? max(1, (int) $r->adults)
+            : ($preorder['adults'] ?? null);
+        $kids = (isset($r->kids) && $r->kids !== null)
+            ? max(0, (int) $r->kids)
+            : ($preorder['kids'] ?? 0);
+        $showBreakdown = ($adults !== null && ($adults + $kids) === $guestCount) || ($kids > 0);
+        $guests = $this->formatGuestCountByLocale($guestCount, $adults, $kids, $locale, $showBreakdown);
+
+        $rawZone = strtolower(trim((string) ($r->preferred_zone ?? 'beach')));
+        $isHall = in_array($rawZone, ['indoor', 'hall'], true);
+        $shortAreas = [
+            'vi' => $isHall ? 'Trong nhà' : 'Bãi cát',
+            'en' => $isHall ? 'Indoor (bamboo hall)' : 'On the beach (sand)',
+            'fr' => $isHall ? 'En salle (bambou)' : 'Sur la plage (sable)',
+            'de' => $isHall ? 'Innen (Bambushalle)' : 'Am Strand (im Sand)',
+            'ru' => $isHall ? 'В зале' : 'На песке у моря',
+            'ko' => $isHall ? '실내 (대나무 홀)' : '해변 모래사장',
+            'ja' => $isHall ? '店内（竹のホール）' : 'ビーチ（砂浜席）',
+            'zh' => $isHall ? '室内（竹厅）' : '沙滩区',
+        ];
+        $area = $shortAreas[$locale] ?? $shortAreas['en'];
+
+        $effectiveTableId = $overrideTableId ?? (!empty($r->assigned_table_id) ? (int) $r->assigned_table_id : null);
+        $tableCode = '';
+        if ($effectiveTableId !== null && $effectiveTableId > 0) {
+            $rawTableName = isset($r->assigned_table_name) ? trim((string) $r->assigned_table_name) : '';
+            if ($rawTableName === '') {
+                try {
+                    if (Schema::hasTable('dining_tables')) {
+                        $tRow = DB::table('dining_tables')->where('id', $effectiveTableId)->select('name')->first();
+                        if ($tRow && !empty($tRow->name)) {
+                            $rawTableName = trim((string) $tRow->name);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    $rawTableName = '';
+                }
+            }
+            if ($rawTableName !== '') {
+                if (preg_match('/^(?:bàn|table)\s+(.+)$/iu', $rawTableName, $tm)) {
+                    $tableCode = trim($tm[1]);
+                } else {
+                    $tableCode = $rawTableName;
+                }
+            } else {
+                $tableCode = str_pad((string) $effectiveTableId, 2, '0', STR_PAD_LEFT);
+            }
+        }
+
+        $tableSuffix = '';
+        if ($tableCode !== '') {
+            $tableSuffix = match ($locale) {
+                'vi' => " – Bàn {$tableCode}",
+                'fr' => " – Table {$tableCode}",
+                'de' => " – Tisch {$tableCode}",
+                'ru' => " – столик {$tableCode}",
+                'ko' => " – {$tableCode}번 테이블",
+                'ja' => " – {$tableCode}番テーブル",
+                'zh' => " – {$tableCode}号桌",
+                default => " – Table {$tableCode}",
+            };
+        }
+
+        $preorderLine = $this->buildReservationPreorderWhatsAppLine($preorder, $locale);
+        $preLine = $preorderLine !== '' ? "\n{$preorderLine}" : '';
+
+        $templates = [
+            'vi' => "Kính chào Quý khách {$name},\n"
+                . "Bamboo Restaurant Phú Quốc xin xác nhận bàn của Quý khách:\n"
+                . "• Mã đặt bàn: #{$code}\n"
+                . "• Thời gian: {$time}, {$date}\n"
+                . "• Số khách: {$guests}\n"
+                . "• Khu vực: {$area}{$tableSuffix}{$preLine}\n"
+                . "Nếu có thay đổi, Quý khách vui lòng trả lời tin nhắn này. Rất hân hạnh được đón tiếp!\n"
+                . "Chỉ đường: {$maps}",
+            'en' => "Dear {$name},\n"
+                . "This is Bamboo Restaurant Phu Quoc. Your table is confirmed:\n"
+                . "• Booking code: #{$code}\n"
+                . "• Time: {$time}, {$date}\n"
+                . "• Guests: {$guests}\n"
+                . "• Area: {$area}{$tableSuffix}{$preLine}\n"
+                . "If anything changes, just reply to this message. We look forward to welcoming you!\n"
+                . "Directions: {$maps}",
+            'fr' => "Bonjour {$name},\n"
+                . "Ici Bamboo Restaurant Phu Quoc. Votre table est confirmée :\n"
+                . "• Code de réservation : #{$code}\n"
+                . "• Heure : {$time}, {$date}\n"
+                . "• Personnes : {$guests}\n"
+                . "• Espace : {$area}{$tableSuffix}{$preLine}\n"
+                . "En cas de changement, répondez simplement à ce message. Au plaisir de vous accueillir !\n"
+                . "Itinéraire : {$maps}",
+            'de' => "Hallo {$name},\n"
+                . "hier ist das Bamboo Restaurant Phu Quoc. Ihr Tisch ist bestätigt:\n"
+                . "• Buchungscode: #{$code}\n"
+                . "• Zeit: {$time}, {$date}\n"
+                . "• Personen: {$guests}\n"
+                . "• Bereich: {$area}{$tableSuffix}{$preLine}\n"
+                . "Falls sich etwas ändert, antworten Sie einfach auf diese Nachricht. Wir freuen uns auf Sie!\n"
+                . "Anfahrt: {$maps}",
+            'ru' => "Здравствуйте, {$name}!\n"
+                . "Это Bamboo Restaurant Phu Quoc. Ваш столик подтверждён:\n"
+                . "• Код брони: #{$code}\n"
+                . "• Время: {$time}, {$date}\n"
+                . "• Гостей: {$guests}\n"
+                . "• Зона: {$area}{$tableSuffix}{$preLine}\n"
+                . "Если планы изменятся, просто ответьте на это сообщение. Ждём вас!\n"
+                . "Как добраться: {$maps}",
+            'ko' => "{$name}님, 안녕하세요.\n"
+                . "Bamboo Restaurant Phu Quoc입니다. 예약이 확정되었습니다.\n"
+                . "• 예약 번호: #{$code}\n"
+                . "• 시간: {$date} {$time}\n"
+                . "• 인원: {$guests}\n"
+                . "• 좌석: {$area}{$tableSuffix}{$preLine}\n"
+                . "변경 사항이 있으시면 이 메시지에 답장해 주세요. 방문을 기다리겠습니다!\n"
+                . "길안내: {$maps}",
+            'ja' => "{$name}様\n"
+                . "Bamboo Restaurant Phu Quocです。ご予約が確定しました。\n"
+                . "• 予約番号：#{$code}\n"
+                . "• 日時：{$date} {$time}\n"
+                . "• 人数：{$guests}\n"
+                . "• お席：{$area}{$tableSuffix}{$preLine}\n"
+                . "ご変更がある場合は、このメッセージにご返信ください。ご来店をお待ちしております！\n"
+                . "道順：{$maps}",
+            'zh' => "{$name}您好，\n"
+                . "这里是Bamboo Restaurant Phu Quoc，您的座位已确认：\n"
+                . "• 预订编号：#{$code}\n"
+                . "• 时间：{$date} {$time}\n"
+                . "• 人数：{$guests}\n"
+                . "• 区域：{$area}{$tableSuffix}{$preLine}\n"
+                . "如有变动，请直接回复此消息。期待您的光临！\n"
+                . "路线：{$maps}",
+        ];
+
+        $message = $templates[$locale] ?? $templates['en'];
+        $openedAt = !empty($r->whatsapp_opened_at) ? (string) $r->whatsapp_opened_at : null;
+        $openedLabel = $openedAt ? ('Đã mở WhatsApp lúc ' . date('H:i d/m', strtotime($openedAt))) : null;
+
+        return [
+            'valid' => ($digits !== null),
+            'phone_digits' => $digits,
+            'url' => $digits !== null ? ('https://wa.me/' . $digits . '?text=' . rawurlencode($message)) : null,
+            'message' => $message,
+            'error' => $digits !== null ? null : 'Số điện thoại không hợp lệ cho WhatsApp',
+            'locale' => $locale,
+            'opened_at' => $openedAt,
+            'opened_label' => $openedLabel,
+        ];
+    }
+
+    /**
+     * Record timestamp when Admin or POS Mobile taps 1-click WhatsApp button (never marks guaranteed delivery).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function markReservationWhatsAppOpened(int $resId): ?array
+    {
+        $this->ensureReservationSchema();
+        $r = DB::table('bamboo_reservations')->where('id', $resId)->first();
+        if (!$r) {
+            return null;
+        }
+        $now = now('Asia/Ho_Chi_Minh');
+        if (Schema::hasColumn('bamboo_reservations', 'whatsapp_opened_at')) {
+            DB::table('bamboo_reservations')->where('id', $resId)->update([
+                'whatsapp_opened_at' => $now,
+                'updated_at' => now(),
+            ]);
+        }
+        $label = 'Đã mở WhatsApp lúc ' . $now->format('H:i d/m');
+        return [
+            'ok' => true,
+            'reservation_id' => $resId,
+            'whatsapp_opened_at' => $now->toDateTimeString(),
+            'whatsapp_opened_label' => $label,
+            'message' => $label,
+        ];
+    }
+
+    /**
+     * Save reservation status/table update and trigger one-time automated TABLE CONFIRMED email when first moving to confirmed.
+     *
+     * @return array<string, mixed>
+     */
+    public function processReservationStatusUpdate(
+        int $resId,
+        string $newStatus,
+        ?int $assignedTableId = null,
+        bool $forceSendEmail = false
+    ): array {
+        $this->ensureReservationSchema();
+        $r = DB::table('bamboo_reservations')->where('id', $resId)->first();
+        if (!$r) {
+            return ['ok' => false, 'status_code' => 404, 'message' => 'Không tìm thấy phiếu đặt bàn!'];
+        }
+
+        $oldStatus = (string) ($r->status ?? 'pending');
+        $effectiveTableId = ($assignedTableId !== null && $assignedTableId > 0)
+            ? $assignedTableId
+            : ($forceSendEmail && !empty($r->assigned_table_id) ? (int) $r->assigned_table_id : null);
+
+        $email = trim((string) ($r->customer_email ?? ''));
+        $hasValidEmail = ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL));
+
+        if ($forceSendEmail && !$hasValidEmail) {
+            return [
+                'ok' => false,
+                'status_code' => 422,
+                'message' => 'Phiếu đặt bàn này chưa có email hợp lệ của khách hàng!',
+            ];
+        }
+
+        // Always persist status/table first so email failure never blocks status update.
+        DB::table('bamboo_reservations')->where('id', $resId)->update([
+            'status' => $newStatus,
+            'assigned_table_id' => $effectiveTableId,
+            'updated_at' => now(),
+        ]);
+
+        if (Schema::hasTable('reservations') && !empty($r->reservation_code)) {
+            try {
+                $statusIdMap = [
+                    'pending' => 1,
+                    'confirmed' => 2,
+                    'seated' => 3,
+                    'completed' => 4,
+                    'cancelled' => 5,
+                ];
+                if (isset($statusIdMap[$newStatus])) {
+                    DB::table('reservations')
+                        ->where('comment', 'like', "%[Code: {$r->reservation_code}]%")
+                        ->update(['status_id' => $statusIdMap[$newStatus], 'updated_at' => now()]);
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal mirror sync
+            }
+        }
+
+        $shouldSend = $forceSendEmail || ($oldStatus !== 'confirmed' && $newStatus === 'confirmed');
+        $emailAttempted = false;
+        $emailOk = false;
+        $emailNotice = null;
+        $emailStatusText = (string) ($r->email_status ?? '');
+
+        $locale = trim((string) ($r->locale ?? ''));
+        if (!in_array($locale, ['vi', 'en', 'ru', 'de', 'ja', 'ko', 'fr', 'zh'], true)) {
+            $locale = $this->detectCustomerLocale((string) ($r->customer_phone ?? ''), (string) ($r->notes ?? ''));
+        }
+
+        if ($shouldSend && $hasValidEmail) {
+            $emailAttempted = true;
+            $decodedPreorder = null;
+            if (!empty($r->preorder_json) && is_string($r->preorder_json)) {
+                $decoded = json_decode($r->preorder_json, true);
+                if (is_array($decoded)) {
+                    $decodedPreorder = $this->normalizePreorderPayload($decoded);
+                }
+            }
+
+            $resData = [
+                'reservation_code' => $r->reservation_code,
+                'customer_name' => $r->customer_name,
+                'customer_phone' => $r->customer_phone,
+                'customer_email' => $email,
+                'reservation_date' => $r->reservation_date,
+                'reservation_time' => substr((string) $r->reservation_time, 0, 5),
+                'guest_count' => (int) ($r->guest_count ?? 2),
+                'adults' => $r->adults ?? $r->guest_count,
+                'kids' => $r->kids ?? 0,
+                'adults_explicit' => true,
+                'preferred_zone' => $r->preferred_zone ?? 'beach',
+                'assigned_table_id' => $effectiveTableId,
+                'special_request' => $r->notes ?? '',
+                'preorder' => $decodedPreorder,
+                'locale' => $locale,
+                'email_mode' => 'confirmed',
+            ];
+
+            $sendRes = $this->sendCustomerTableConfirmedEmail($email, $resData, $locale);
+            $tsStr = now('Asia/Ho_Chi_Minh')->format('H:i d/m');
+            $updateEmailCols = [];
+
+            if (!empty($sendRes['ok'])) {
+                $emailOk = true;
+                $emailStatusText = "Xác nhận bàn [{$locale}]: Đã gửi {$email} lúc {$tsStr} (Thành công)";
+                $emailNotice = "Đã gửi email xác nhận tới {$email}";
+                if (Schema::hasColumn('bamboo_reservations', 'confirmation_email_sent_at')) {
+                    $updateEmailCols['confirmation_email_sent_at'] = now();
+                }
+            } else {
+                $errMsg = trim((string) ($sendRes['error'] ?? 'Lỗi máy chủ gửi email'));
+                $emailStatusText = "Xác nhận bàn [{$locale}]: Lỗi gửi {$email} lúc {$tsStr} ({$errMsg})";
+                $emailNotice = "Không gửi được email: {$errMsg}";
+            }
+
+            if (Schema::hasColumn('bamboo_reservations', 'email_status')) {
+                $updateEmailCols['email_status'] = $emailStatusText;
+                $updateEmailCols['email_notified_at'] = now();
+                if (empty($r->email_notified_to) && Schema::hasColumn('bamboo_reservations', 'email_notified_to')) {
+                    $updateEmailCols['email_notified_to'] = "Khách: {$email}";
+                }
+            }
+            if ($updateEmailCols !== []) {
+                DB::table('bamboo_reservations')->where('id', $resId)->update($updateEmailCols);
+            }
+        }
+
+        $freshRow = DB::table('bamboo_reservations')->where('id', $resId)->first() ?: $r;
+        $waPayload = $this->buildReservationWhatsAppConfirmPayload($freshRow, $effectiveTableId);
+
+        $msg = $forceSendEmail
+            ? ($emailOk ? $emailNotice : ($emailNotice ?: 'Không gửi được email xác nhận'))
+            : ($emailAttempted
+                ? "Đã lưu trạng thái giữ bàn! {$emailNotice}"
+                : 'Đã cập nhật trạng thái đặt bàn giữ chỗ!');
+
+        return [
+            'ok' => true,
+            'status_code' => 200,
+            'message' => $msg,
+            'reservation_id' => $resId,
+            'reservation_code' => $r->reservation_code,
+            'status' => $newStatus,
+            'assigned_table_id' => $effectiveTableId,
+            'customer_email' => $hasValidEmail ? $email : null,
+            'email_attempted' => $emailAttempted,
+            'email_ok' => $emailOk,
+            'email_notice' => $emailNotice,
+            'email_status' => $emailStatusText,
+            'whatsapp' => $waPayload,
+        ];
+    }
+
+    /**
      * Build localized subject line for guest booking request / deposit email.
      */
     public function buildCustomerReservationEmailSubject(array $data, string $locale = 'en'): string
@@ -1800,7 +2344,13 @@ class BambooSystemController extends Controller
         }
 
         $isDepositRequired = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0;
-        $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
+        $isConfirmedEmail = (($data['email_mode'] ?? '') === 'confirmed');
+        if ($isConfirmedEmail) {
+            $isDepositRequired = false;
+            $effectiveLocale = $locale;
+        } else {
+            $effectiveLocale = $isDepositRequired ? (($locale === 'vi') ? 'vi' : 'en') : $locale;
+        }
 
         $resCode = (string) ($data['reservation_code'] ?? 'BB-00000');
         $custName = (string) ($data['customer_name'] ?? ($effectiveLocale === 'vi' ? 'Quý Khách' : 'Guest'));
@@ -2225,6 +2775,103 @@ class BambooSystemController extends Controller
         ];
 
         $v = $dict[$effectiveLocale] ?? $dict['en'];
+        $v['changeNotice'] = '';
+        $v['lblAssignedTable'] = '';
+
+        $assignedTableId = !empty($data['assigned_table_id']) ? (int) $data['assigned_table_id'] : null;
+        $assignedTableLabel = $this->formatAssignedTableByLocale(
+            $assignedTableId,
+            $effectiveLocale,
+            isset($data['assigned_table_name']) ? (string) $data['assigned_table_name'] : null
+        );
+        $assignedTableLblMap = [
+            'vi' => 'Bàn đã xếp:',
+            'en' => 'Assigned Table:',
+            'fr' => 'Table attribuée :',
+            'de' => 'Zugewiesener Tisch:',
+            'ru' => 'Назначенный столик:',
+            'ko' => '배정 테이블:',
+            'ja' => 'ご案内テーブル:',
+            'zh' => '安排餐桌：',
+        ];
+        $v['lblAssignedTable'] = $assignedTableLblMap[$effectiveLocale] ?? 'Assigned Table:';
+
+        if ($isConfirmedEmail) {
+            $confirmedOverrides = [
+                'vi' => [
+                    'emailTitle' => 'ĐÃ XÁC NHẬN ĐẶT BÀN',
+                    'codeLabel' => 'MÃ ĐẶT BÀN ĐÃ XÁC NHẬN',
+                    'statusBadge' => '✅ ĐÃ XÁC NHẬN BÀN',
+                    'intro' => 'Bamboo Restaurant Phú Quốc xin xác nhận bàn của Quý khách. Rất hân hạnh được đón tiếp Quý khách.',
+                    'changeNotice' => 'Nếu có thay đổi, Quý khách vui lòng nhắn WhatsApp hoặc Zalo để nhà hàng hỗ trợ điều chỉnh.',
+                    'disclaimer' => 'Thư điện tử xác nhận đặt bàn chính thức từ hệ thống Bamboo Restaurant Phú Quốc.',
+                ],
+                'en' => [
+                    'emailTitle' => 'TABLE CONFIRMED',
+                    'codeLabel' => 'CONFIRMED BOOKING CODE',
+                    'statusBadge' => '✅ TABLE CONFIRMED',
+                    'intro' => 'Good news — your table at Bamboo Restaurant Phu Quoc is confirmed. We look forward to welcoming you.',
+                    'changeNotice' => 'If your plans change, please message us on WhatsApp or Zalo so we can adjust your booking.',
+                    'disclaimer' => 'This email is your official table confirmation from Bamboo Restaurant Phu Quoc.',
+                ],
+                'fr' => [
+                    'emailTitle' => 'TABLE CONFIRMÉE',
+                    'codeLabel' => 'CODE DE RÉSERVATION CONFIRMÉ',
+                    'statusBadge' => '✅ TABLE CONFIRMÉE',
+                    'intro' => 'Bonne nouvelle : votre table au Bamboo Restaurant Phu Quoc est confirmée. Nous avons hâte de vous accueillir.',
+                    'changeNotice' => 'En cas de changement, écrivez-nous sur WhatsApp ou Zalo afin que nous ajustions votre réservation.',
+                    'disclaimer' => 'Cet e-mail est votre confirmation officielle de réservation au Bamboo Restaurant Phu Quoc.',
+                ],
+                'de' => [
+                    'emailTitle' => 'TISCH BESTÄTIGT',
+                    'codeLabel' => 'BESTÄTIGTER RESERVIERUNGSCODE',
+                    'statusBadge' => '✅ TISCH BESTÄTIGT',
+                    'intro' => 'Gute Nachricht: Ihr Tisch im Bamboo Restaurant Phu Quoc ist bestätigt. Wir freuen uns auf Ihren Besuch.',
+                    'changeNotice' => 'Falls sich Ihre Pläne ändern, schreiben Sie uns bitte per WhatsApp oder Zalo, damit wir Ihre Reservierung anpassen können.',
+                    'disclaimer' => 'Diese E-Mail ist Ihre offizielle Tischbestätigung von Bamboo Restaurant Phu Quoc.',
+                ],
+                'ru' => [
+                    'emailTitle' => 'СТОЛИК ПОДТВЕРЖДЁН',
+                    'codeLabel' => 'КОД ПОДТВЕРЖДЁННОЙ БРОНИ',
+                    'statusBadge' => '✅ СТОЛИК ПОДТВЕРЖДЁН',
+                    'intro' => 'Отличная новость: ваш столик в Bamboo Restaurant Phu Quoc подтверждён. Будем рады видеть вас!',
+                    'changeNotice' => 'Если планы изменятся, напишите нам в WhatsApp или Zalo, и мы скорректируем бронь.',
+                    'disclaimer' => 'Это официальное подтверждение бронирования от Bamboo Restaurant Phu Quoc.',
+                ],
+                'ko' => [
+                    'emailTitle' => '예약 확정',
+                    'codeLabel' => '확정된 예약 번호',
+                    'statusBadge' => '✅ 예약 확정',
+                    'intro' => 'Bamboo Restaurant Phu Quoc 예약이 확정되었습니다. 곧 뵙기를 기대합니다.',
+                    'changeNotice' => '일정이 변경되면 WhatsApp 또는 Zalo로 알려 주시면 예약을 조정해 드리겠습니다.',
+                    'disclaimer' => '본 메일은 Bamboo Restaurant Phu Quoc의 공식 예약 확정 안내 메일입니다.',
+                ],
+                'ja' => [
+                    'emailTitle' => 'ご予約確定',
+                    'codeLabel' => '確定済み予約番号',
+                    'statusBadge' => '✅ ご予約確定',
+                    'intro' => 'Bamboo Restaurant Phu Quocのお席のご予約が確定しました。ご来店を心よりお待ちしております。',
+                    'changeNotice' => 'ご予定が変わった場合は、WhatsAppまたはZaloでご連絡ください。ご予約を調整いたします。',
+                    'disclaimer' => '本メールはBamboo Restaurant Phu Quocからの正式なご予約確定案内です。',
+                ],
+                'zh' => [
+                    'emailTitle' => '订座已确认',
+                    'codeLabel' => '已确认预订编号',
+                    'statusBadge' => '✅ 订座已确认',
+                    'intro' => '好消息：您在Bamboo Restaurant Phu Quoc的座位已确认，我们期待您的光临。',
+                    'changeNotice' => '如行程有变，请通过WhatsApp或Zalo联系我们，以便调整您的预订。',
+                    'disclaimer' => '此邮件为富国岛 Bamboo 餐厅官方订座确认通知。',
+                ],
+            ];
+            $co = $confirmedOverrides[$effectiveLocale] ?? $confirmedOverrides['en'];
+            $v['emailTitle'] = $co['emailTitle'];
+            $v['codeLabel'] = $co['codeLabel'];
+            $v['statusBadge'] = $co['statusBadge'];
+            $v['introPlain'] = $co['intro'];
+            $v['introHtml'] = htmlspecialchars($co['intro'], ENT_QUOTES, 'UTF-8');
+            $v['changeNotice'] = $co['changeNotice'];
+            $v['disclaimer'] = $co['disclaimer'];
+        }
 
         // Build structured pre-order table data for guest email (never from Vietnamese staff internal note)
         $summaryParsed = $hasGuestSummary ? $this->parseGuestSummaryLines($guestSummary) : [
@@ -2338,6 +2985,8 @@ class BambooSystemController extends Controller
             'hasPreorderBlock' => ($guestPreorderRows !== [] || $guestDecorRow !== null || $guestRawLines !== []),
             'sanitizedSpecialReq' => $sanitizedSpecialReq,
             'isFestive' => $isFestive,
+            'isConfirmedEmail' => $isConfirmedEmail,
+            'assignedTableLabel' => $assignedTableLabel,
             'isDepositRequired' => $isDepositRequired,
             'cms' => $cms,
             'cmsInfo' => $cmsInfo,
@@ -2374,8 +3023,8 @@ class BambooSystemController extends Controller
         $intro = $v['introHtml'];
         $codeLabel = $v['codeLabel'];
         $statusBadge = $v['statusBadge'];
-        $statusBadgeBg = '#FEF3C7';
-        $statusBadgeColor = '#92400E';
+        $statusBadgeBg = !empty($ctx['isConfirmedEmail']) ? '#DCFCE7' : '#FEF3C7';
+        $statusBadgeColor = !empty($ctx['isConfirmedEmail']) ? '#166534' : '#92400E';
         $depositHtmlBlock = '';
 
         if ($ctx['isDepositRequired']) {
@@ -2434,6 +3083,18 @@ class BambooSystemController extends Controller
             </div>";
             }
         }
+
+        $assignedTableHtml = htmlspecialchars((string) ($ctx['assignedTableLabel'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $assignedTableRowHtml = ($assignedTableHtml !== '')
+            ? "<tr>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblAssignedTable']}</td>
+                    <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #166534;'>{$assignedTableHtml}</td>
+                </tr>"
+            : '';
+
+        $changeNoticeHtml = ($v['changeNotice'] !== '')
+            ? "<div style='margin-bottom: 6px;'>" . htmlspecialchars($v['changeNotice'], ENT_QUOTES, 'UTF-8') . "</div>"
+            : '';
 
         $festiveRowHtml = $ctx['isFestive']
             ? "<tr>
@@ -2623,6 +3284,7 @@ class BambooSystemController extends Controller
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblZone']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>{$zoneLabel}</td>
                 </tr>
+                {$assignedTableRowHtml}
                 <tr>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblPhone']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>
@@ -2638,7 +3300,7 @@ class BambooSystemController extends Controller
             <!-- IMPORTANT GUEST GUIDELINES -->
             <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
                 <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$v['noticeTitle']}</div>
-                <div style='line-height: 1.65;'>{$v['notice2Html']}</div>
+                <div style='line-height: 1.65;'>{$changeNoticeHtml}{$v['notice2Html']}</div>
             </div>
 
             <!-- RESTAURANT CONTACT & SUPPORT INFORMATION -->
@@ -2783,6 +3445,8 @@ class BambooSystemController extends Controller
         }
 
         $festiveLine = $ctx['isFestive'] ? "• {$v['lblEvening']} {$ctx['festiveEveningLabel']}\n" : '';
+        $assignedTablePlainLine = !empty($ctx['assignedTableLabel']) ? "• {$v['lblAssignedTable']} {$ctx['assignedTableLabel']}\n" : '';
+        $changeNoticePlainLine = ($v['changeNotice'] !== '') ? "• {$v['changeNotice']}\n" : '';
 
         $preOrderPlain = '';
         if ($ctx['hasPreorderBlock']) {
@@ -2822,11 +3486,13 @@ class BambooSystemController extends Controller
             . $festiveLine
             . "• {$v['lblParty']} {$ctx['partyValue']}\n"
             . "• {$v['lblZone']} {$zoneLabel}\n"
+            . $assignedTablePlainLine
             . "• {$v['lblPhone']} {$custPhone}\n"
             . $preOrderPlain
             . "\n" . mb_strtoupper($v['lblNotes'], 'UTF-8') . "\n"
             . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n\n"
             . mb_strtoupper($v['noticeTitle'], 'UTF-8') . "\n"
+            . $changeNoticePlainLine
             . "• {$v['notice2Plain']}\n\n"
             . "{$v['contactBoxTitle']}:\n"
             . "• {$v['lblZalo']} {$cmsInfo['zalo_url']} ({$cmsInfo['zalo_display']})\n"
@@ -4255,6 +4921,16 @@ class BambooSystemController extends Controller
                         $table->timestamp('thank_you_sent_at')->nullable()->after('email_status');
                     });
                 }
+                if (!Schema::hasColumn('bamboo_reservations', 'confirmation_email_sent_at')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->timestamp('confirmation_email_sent_at')->nullable()->after('email_status');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'whatsapp_opened_at')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->timestamp('whatsapp_opened_at')->nullable()->after('confirmation_email_sent_at');
+                    });
+                }
             }
         } catch (\Throwable $th) {
             // Ignore if already created or restricted
@@ -4922,6 +5598,8 @@ class BambooSystemController extends Controller
                 if (empty($r->locale)) {
                     $r->locale = $this->detectCustomerLocale($r->customer_phone ?? '', $r->notes ?? '');
                 }
+                $r->whatsapp = $this->buildReservationWhatsAppConfirmPayload($r);
+                $r->whatsapp_opened_label = $r->whatsapp['opened_label'] ?? null;
                 return $r;
             });
         $tables = DB::table('dining_tables')->orderBy('priority')->get();
@@ -5545,16 +6223,30 @@ class BambooSystemController extends Controller
 
         if ($action === 'update_reservation') {
             $resId = (int) $request->input('reservation_id');
-            $status = $request->input('status', 'confirmed');
+            $status = (string) $request->input('status', 'confirmed');
             $assignedTableId = $request->input('assigned_table_id') ? (int) $request->input('assigned_table_id') : null;
+            $result = $this->processReservationStatusUpdate($resId, $status, $assignedTableId, false);
+            $code = (int) ($result['status_code'] ?? 200);
+            unset($result['status_code']);
+            return response()->json($result, $code);
+        }
 
-            DB::table('bamboo_reservations')->where('id', $resId)->update([
-                'status' => $status,
-                'assigned_table_id' => $assignedTableId,
-                'updated_at' => now(),
-            ]);
+        if ($action === 'send_confirmation_email') {
+            $resId = (int) $request->input('reservation_id');
+            $tableIdInput = $request->input('assigned_table_id') ? (int) $request->input('assigned_table_id') : null;
+            $result = $this->processReservationStatusUpdate($resId, 'confirmed', $tableIdInput, true);
+            $code = (int) ($result['status_code'] ?? 200);
+            unset($result['status_code']);
+            return response()->json($result, $code);
+        }
 
-            return response()->json(['ok' => true, 'message' => 'Đã cập nhật trạng thái đặt bàn giữ chỗ!']);
+        if ($action === 'log_whatsapp_opened') {
+            $resId = (int) $request->input('reservation_id');
+            $res = $this->markReservationWhatsAppOpened($resId);
+            if (!$res) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn!'], 404);
+            }
+            return response()->json($res);
         }
 
         if ($action === 'delete_reservation') {

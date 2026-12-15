@@ -1,0 +1,393 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Bamboo;
+
+if (!class_exists(\App\Services\Bamboo\BambooExpenseService::class) && is_file(app_path('Services/Bamboo/BambooExpenseService.php'))) {
+    require_once app_path('Services/Bamboo/BambooExpenseService.php');
+}
+if (!class_exists(\App\Services\Bamboo\BambooBestSellingService::class) && is_file(app_path('Services/Bamboo/BambooBestSellingService.php'))) {
+    require_once app_path('Services/Bamboo/BambooBestSellingService.php');
+}
+
+use App\Http\Controllers\Controller;
+use App\Services\Bamboo\BambooBestSellingService;
+use App\Services\Bamboo\BambooExpenseService;
+use Igniter\User\Facades\AdminAuth;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+class BambooAdminScreensController extends Controller
+{
+    public function __construct(
+        protected BambooSystemController $systemController,
+        protected BambooExpenseService $expenseService,
+        protected BambooBestSellingService $bestSellingService
+    ) {}
+
+    /**
+     * Danh mục 15 màn hình quản trị độc lập được chia theo 4 nhóm nghiệp vụ.
+     */
+    public static function getScreensMeta(): array
+    {
+        return [
+            'dashboard' => [
+                'group' => 'group_1',
+                'group_title' => '1. Tổng Quan & Doanh Thu',
+                'title' => 'Bảng Điều Khiển Tổng Quan',
+                'short_title' => '1. Tổng Quan Hôm Nay',
+                'subtitle' => 'Tóm tắt chỉ số KPI trong ngày, đặt bàn mới chờ xác nhận & lối tắt điều hành nhanh',
+                'icon' => 'fa-chart-pie',
+                'color' => '#D4A359',
+                'url' => '/admin/bamboo',
+                'view' => 'bamboo.admin.pages.dashboard',
+                'type' => 'cms',
+            ],
+            'revenue' => [
+                'group' => 'group_1',
+                'group_title' => '1. Tổng Quan & Doanh Thu',
+                'title' => 'Quản Lý Doanh Thu, Hóa Đơn & Chốt Ca (Z-Report)',
+                'short_title' => '2. Doanh Thu & Hóa Đơn',
+                'subtitle' => 'Đối soát hóa đơn đã thanh toán, phân tách dữ liệu Thật / Test, xuất HĐĐT & báo cáo chốt ca Z-Report',
+                'icon' => 'fa-file-invoice-dollar',
+                'color' => '#16A34A',
+                'url' => '/admin/bamboo/revenue',
+                'view' => 'bamboo.admin.pages.revenue',
+                'type' => 'cms',
+            ],
+            'best-selling' => [
+                'group' => 'group_1',
+                'group_title' => '1. Tổng Quan & Doanh Thu',
+                'title' => 'Thống Kê Đồ Ăn & Đồ Uống Bán Chạy Nhất',
+                'short_title' => '3. Món Ăn & Đồ Uống Bán Chạy',
+                'subtitle' => 'Tách riêng Mục 1: Đồ Ăn (≥ 35 món) & Mục 2: Đồ Uống (≥ 35 loại), biểu đồ tiêu thụ & lịch sử bán từng món',
+                'icon' => 'fa-fire',
+                'color' => '#DC2626',
+                'url' => '/admin/bamboo/best-selling',
+                'view' => 'bamboo.admin.pages.best-selling',
+                'type' => 'portal',
+            ],
+            'expenses-voice' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
+                'title' => 'Nhập Chi Phí Hàng Ngày (Giọng Nói & Bàn Phím)',
+                'short_title' => '4. Nhập Chi Phí Giọng Nói',
+                'subtitle' => 'Ghi nhận chi tiêu bằng giọng nói tiếng Việt theo nhịp dừng, tự động thêm mặt hàng mới vào kho & phân loại danh mục',
+                'icon' => 'fa-microphone-lines',
+                'color' => '#F59E0B',
+                'url' => '/admin/bamboo/expenses/voice',
+                'view' => 'bamboo.admin.pages.expenses-voice',
+                'type' => 'portal',
+            ],
+            'expenses-reports' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
+                'title' => 'Báo Cáo Chi Phí Ngày & Tổng Hợp Tháng (Gộp Trùng Lặp)',
+                'short_title' => '5. Báo Cáo Chi Phí Ngày/Tháng',
+                'subtitle' => 'Xem báo cáo chi tiêu theo từng ngày và báo cáo tổng hợp tháng tự động gộp các mặt hàng nhập nhiều lần',
+                'icon' => 'fa-chart-column',
+                'color' => '#0EA5E9',
+                'url' => '/admin/bamboo/expenses/reports',
+                'view' => 'bamboo.admin.pages.expenses-reports',
+                'type' => 'portal',
+            ],
+            'expenses-catalog' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
+                'title' => 'Danh Mục Chi Phí, Từ Điển Mặt Hàng & Lịch Sử Kiểm Toán',
+                'short_title' => '6. Danh Mục & Kho Mặt Hàng',
+                'subtitle' => 'Quản lý 12+ danh mục chi phí, từ điển mặt hàng chuẩn hóa đã học, gộp mặt hàng & nhật ký kiểm toán sửa/xóa',
+                'icon' => 'fa-boxes-packing',
+                'color' => '#8B5CF6',
+                'url' => '/admin/bamboo/expenses/catalog',
+                'view' => 'bamboo.admin.pages.expenses-catalog',
+                'type' => 'portal',
+            ],
+            'menu' => [
+                'group' => 'group_3',
+                'group_title' => '3. Vận Hành & Thực Đơn',
+                'title' => 'Quản Lý Thực Đơn & Chi Tiết Món Ăn',
+                'short_title' => '7. Thực Đơn & Món Ăn',
+                'subtitle' => 'Chỉnh sửa giá bán, hình ảnh, thành phần nguyên liệu, trạm in Bếp/Bar, từ viết tắt giọng nói & báo hết món',
+                'icon' => 'fa-utensils',
+                'color' => '#10B981',
+                'url' => '/admin/bamboo/menu',
+                'view' => 'bamboo.admin.pages.menu',
+                'type' => 'cms',
+            ],
+            'reservations' => [
+                'group' => 'group_3',
+                'group_title' => '3. Vận Hành & Thực Đơn',
+                'title' => 'Quản Lý Đặt Bàn, Tiền Cọc & Email Khách Hàng',
+                'short_title' => '8. Đặt Bàn & Email Khách',
+                'subtitle' => 'Theo dõi phiếu đặt bàn giữ chỗ, xác nhận tiền cọc, liên hệ Zalo/WhatsApp & gửi email xác nhận / cảm ơn đa ngôn ngữ',
+                'icon' => 'fa-calendar-check',
+                'color' => '#EC4899',
+                'url' => '/admin/bamboo/reservations',
+                'view' => 'bamboo.admin.pages.reservations',
+                'type' => 'cms',
+            ],
+            'tables-qr' => [
+                'group' => 'group_3',
+                'group_title' => '3. Vận Hành & Thực Đơn',
+                'title' => 'Sơ Đồ Bàn & Bảo Mật Mã QR Đặt Món',
+                'short_title' => '9. Sơ Đồ Bàn & Mã QR Bàn',
+                'subtitle' => 'Quản lý bàn Khu Trong Nhà & Khu Bãi Cát, cấp mới mã bảo mật QR chống đặt đơn giả & in thẻ QR từng bàn',
+                'icon' => 'fa-qrcode',
+                'color' => '#F97316',
+                'url' => '/admin/bamboo/tables-qr',
+                'view' => 'bamboo.admin.pages.tables-qr',
+                'type' => 'cms',
+            ],
+            'customers' => [
+                'group' => 'group_3',
+                'group_title' => '3. Vận Hành & Thực Đơn',
+                'title' => 'Khách Hàng VIP & Điểm Thưởng',
+                'short_title' => '10. Khách Hàng VIP (CRM)',
+                'subtitle' => 'Quản lý danh sách hội viên thân thiết, hạng thẻ (Member / Silver / Gold / Diamond), chiết khấu tự động & tích điểm',
+                'icon' => 'fa-crown',
+                'color' => '#EAB308',
+                'url' => '/admin/bamboo/customers',
+                'view' => 'bamboo.admin.pages.customers',
+                'type' => 'cms',
+            ],
+            'website-cms' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Trị Nội Dung Website Đa Ngôn Ngữ (7 Thứ Tiếng)',
+                'short_title' => '11. Nội Dung Website (CMS)',
+                'subtitle' => 'Chỉnh sửa tiêu đề, câu chuyện thương hiệu, bản đồ, giờ mở cửa, VietQR, SMTP & Telegram cho 7 ngôn ngữ',
+                'icon' => 'fa-globe',
+                'color' => '#3B82F6',
+                'url' => '/admin/bamboo/website-cms',
+                'view' => 'bamboo.admin.pages.website-cms',
+                'type' => 'cms',
+            ],
+            'happy-hour' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Cấu Hình Khuyến Mãi Giờ Vàng (Happy Hour)',
+                'short_title' => '12. Giờ Vàng (Happy Hour)',
+                'subtitle' => 'Bật/tắt chương trình giảm giá Giờ Vàng tự động, chỉnh khung giờ áp dụng, mức % chiết khấu & nội dung quảng bá',
+                'icon' => 'fa-sun',
+                'color' => '#D97706',
+                'url' => '/admin/bamboo/happy-hour',
+                'view' => 'bamboo.admin.pages.happy-hour',
+                'type' => 'cms',
+            ],
+            'gallery' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Thư Viện Hình Ảnh Không Gian Nhà Hàng',
+                'short_title' => '13. Thư Viện Hình Ảnh',
+                'subtitle' => 'Tải ảnh mới, sắp xếp thứ tự hiển thị và chỉnh sửa tiêu đề ảnh song ngữ Việt - Anh trên trang chủ',
+                'icon' => 'fa-images',
+                'color' => '#6366F1',
+                'url' => '/admin/bamboo/gallery',
+                'view' => 'bamboo.admin.pages.gallery',
+                'type' => 'cms',
+            ],
+            'printers' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Lý Máy In (Bếp / Bar / Thu Ngân) & Hàng Đợi In',
+                'short_title' => '14. Máy In & Hàng Đợi In',
+                'subtitle' => 'Cấu hình địa chỉ IP/khổ giấy máy in nhiệt Bếp Nóng, Quầy Bar, Thu Ngân, bấm In Thử & kiểm soát lệnh in',
+                'icon' => 'fa-print',
+                'color' => '#EC4899',
+                'url' => '/admin/bamboo/printers',
+                'view' => 'bamboo.admin.pages.printers',
+                'type' => 'cms',
+            ],
+            'wifi' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Lý Hệ Thống Wi-Fi & In Mã QR Wi-Fi',
+                'short_title' => '15. Quản Lý Wi-Fi & QR',
+                'subtitle' => 'Cấu hình danh sách Modem Wi-Fi, mật khẩu truy cập cho khách và in bảng Standee QR quét tự động kết nối',
+                'icon' => 'fa-wifi',
+                'color' => '#14B8A6',
+                'url' => '/admin/bamboo/wifi',
+                'view' => 'bamboo.admin.pages.wifi',
+                'type' => 'cms',
+            ],
+        ];
+    }
+
+    /**
+     * Ánh xạ các tham số ?tab=... cũ sang mã màn hình độc lập mới.
+     */
+    public static function mapLegacyTabToScreen(string $tab): string
+    {
+        $map = [
+            'overview' => 'dashboard',
+            'dashboard' => 'dashboard',
+            'cms' => 'website-cms',
+            'website-cms' => 'website-cms',
+            'happyhour' => 'happy-hour',
+            'happy-hour' => 'happy-hour',
+            'gallery' => 'gallery',
+            'menu' => 'menu',
+            'reservations' => 'reservations',
+            'printers' => 'printers',
+            'qr' => 'tables-qr',
+            'tables-qr' => 'tables-qr',
+            'revenue' => 'revenue',
+            'customers' => 'customers',
+            'wifi' => 'wifi',
+            'expenses' => 'expenses-voice',
+            'voice-expense' => 'expenses-voice',
+            'expenses-voice' => 'expenses-voice',
+            'daily-report' => 'expenses-reports',
+            'monthly-report' => 'expenses-reports',
+            'expenses-reports' => 'expenses-reports',
+            'catalog' => 'expenses-catalog',
+            'expenses-catalog' => 'expenses-catalog',
+            'bestselling' => 'best-selling',
+            'best-selling' => 'best-selling',
+        ];
+
+        return $map[strtolower(trim($tab))] ?? 'dashboard';
+    }
+
+    /**
+     * Điểm vào cho route cũ /admin/bamboo-cms (có hoặc không có ?tab=...).
+     */
+    public function handleLegacyCmsRoute(Request $request)
+    {
+        $tab = (string) $request->query('tab', '');
+        $screen = $tab !== '' ? self::mapLegacyTabToScreen($tab) : 'dashboard';
+        return $this->renderScreen($request, $screen);
+    }
+
+    /**
+     * Điểm vào cho route cũ /admin/expenses-voice hoặc /admin/bamboo-management.
+     */
+    public function handleLegacyPortalRoute(Request $request)
+    {
+        $tab = (string) $request->query('tab', 'voice-expense');
+        $screen = self::mapLegacyTabToScreen($tab);
+        if ($tab === 'monthly-report') {
+            $request->merge(['report_view' => 'monthly']);
+        } elseif ($tab === 'daily-report') {
+            $request->merge(['report_view' => 'daily']);
+        }
+        return $this->renderScreen($request, $screen);
+    }
+
+    /**
+     * Render một màn hình quản trị độc lập (1 trong 15 màn hình).
+     */
+    public function renderScreen(Request $request, string $screenKey = 'dashboard')
+    {
+        if ($request->boolean('refresh_cache')) {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('view:clear');
+                \Illuminate\Support\Facades\Artisan::call('route:clear');
+                if (function_exists('opcache_reset')) {
+                    @opcache_reset();
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $screens = self::getScreensMeta();
+        if (!isset($screens[$screenKey])) {
+            $screenKey = self::mapLegacyTabToScreen($screenKey);
+        }
+        $currentScreen = $screens[$screenKey];
+
+        // Xác thực & lấy token nhân viên/quản trị
+        $staffUser = AdminAuth::getUser();
+        $staffToken = (string) ($request->query('token') ?: $request->cookie('bamboo_pos_token') ?: '');
+        if ($staffUser && Schema::hasColumn('admin_users', 'api_token')) {
+            $staffToken = (string) ($staffUser->api_token ?: $staffToken);
+            if (empty($staffToken)) {
+                $staffToken = bin2hex(random_bytes(32));
+                DB::table('admin_users')->where('user_id', $staffUser->user_id)->update(['api_token' => $staffToken]);
+            }
+        }
+        if (empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
+            $firstStaff = DB::table('admin_users')->where('status', 1)->first();
+            if ($firstStaff) {
+                $staffToken = (string) ($firstStaff->api_token ?? '');
+                if (empty($staffToken)) {
+                    $staffToken = bin2hex(random_bytes(32));
+                    DB::table('admin_users')->where('user_id', $firstStaff->user_id)->update(['api_token' => $staffToken]);
+                }
+                if (!$staffUser) {
+                    $staffUser = $firstStaff;
+                }
+            }
+        }
+
+        // Nhóm danh sách màn hình cho Sidebar
+        $sidebarGroups = [];
+        foreach ($screens as $key => $meta) {
+            $gKey = $meta['group'];
+            if (!isset($sidebarGroups[$gKey])) {
+                $sidebarGroups[$gKey] = [
+                    'title' => $meta['group_title'],
+                    'items' => [],
+                ];
+            }
+            $sidebarGroups[$gKey]['items'][$key] = $meta;
+        }
+
+        $today = now()->timezone('Asia/Ho_Chi_Minh')->toDateString();
+        $currentMonth = now()->timezone('Asia/Ho_Chi_Minh')->format('Y-m');
+
+        // Chuẩn bị dữ liệu cơ sở (chỉ tải dữ liệu cần thiết cho màn hình hiện tại)
+        $viewData = [
+            'activeScreen' => $screenKey,
+            'currentScreen' => $currentScreen,
+            'screensMeta' => $screens,
+            'sidebarGroups' => $sidebarGroups,
+            'staffUser' => $staffUser,
+            'staff' => $staffUser,
+            'staffToken' => $staffToken,
+            'today' => $today,
+            'currentMonth' => $currentMonth,
+            'reportSubView' => $request->query('report_view', $request->query('view', 'monthly')),
+        ];
+
+        if ($currentScreen['type'] === 'portal') {
+            $this->expenseService->ensureExpenseSchema();
+            $viewData['expenseCategories'] = $this->expenseService->getActiveCategories();
+            $viewData['canonicalItems'] = $this->expenseService->getCanonicalItemsList();
+            $viewData['menuCategories'] = Schema::hasTable('categories')
+                ? DB::table('categories')->where('status', 1)->orderBy('priority')->get()
+                : collect();
+
+            if ($screenKey === 'expenses-voice') {
+                $viewData['initialDailyReport'] = $this->expenseService->getDailyReport($today);
+                $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
+                $viewData['initialBestSelling'] = ['summary' => [], 'food_section' => ['items' => []], 'drink_section' => ['items' => []]];
+            } elseif ($screenKey === 'expenses-reports') {
+                $viewData['initialDailyReport'] = $this->expenseService->getDailyReport($today);
+                $viewData['initialMonthlyReport'] = $this->expenseService->getMonthlyReport($currentMonth);
+                $viewData['initialBestSelling'] = ['summary' => [], 'food_section' => ['items' => []], 'drink_section' => ['items' => []]];
+            } elseif ($screenKey === 'best-selling') {
+                $viewData['initialBestSelling'] = $this->bestSellingService->getBestSellingReport([
+                    'preset' => 'this_month',
+                    'limit' => 35,
+                ]);
+                $viewData['initialDailyReport'] = ['summary' => [], 'transactions' => []];
+                $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
+            } else {
+                // expenses-catalog
+                $viewData['initialDailyReport'] = ['summary' => [], 'transactions' => []];
+                $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
+                $viewData['initialBestSelling'] = ['summary' => [], 'food_section' => ['items' => []], 'drink_section' => ['items' => []]];
+            }
+        } else {
+            // Tải dữ liệu cho các màn hình CMS từ BambooSystemController::adminCmsDashboard
+            $cmsView = $this->systemController->adminCmsDashboard($request);
+            $cmsData = $cmsView->getData();
+            $viewData = array_merge($cmsData, $viewData);
+        }
+
+        return view($currentScreen['view'], $viewData);
+    }
+}

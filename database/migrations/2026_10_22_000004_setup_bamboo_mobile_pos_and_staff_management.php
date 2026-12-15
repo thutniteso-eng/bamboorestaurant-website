@@ -239,7 +239,7 @@ return new class extends Migration
                     'status' => 1,
                     'sale_permission' => 1,
                     'username' => $st['username'],
-                    'password' => Hash::make(env('DEFAULT_STAFF_PASSWORD', '')),
+                    'password' => Hash::make('Bamboo@123'),
                     'pin_code' => $st['pin_code'],
                     'avatar_color' => $st['avatar_color'],
                     'permissions_json' => json_encode($st['permissions'], JSON_UNESCAPED_UNICODE),

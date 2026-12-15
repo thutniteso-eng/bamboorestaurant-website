@@ -481,6 +481,8 @@
                 </button>
             </div>
 
+            <div id="posResActionBanner" class="d-none mb-2"></div>
+
             <div id="reservationsListContainer" class="row g-2">
                 <!-- Rendered dynamically -->
             </div>
@@ -3549,6 +3551,18 @@
                     }
                 }
 
+                const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const wa = r.whatsapp || null;
+                const waBtnHtml = (wa && wa.valid && wa.url)
+                    ? `<a href="${escAttr(wa.url)}" target="_blank" rel="noopener" onclick="mobileLogWhatsAppOpened(${r.reservation_id})" class="btn btn-success fw-bold w-100 d-flex align-items-center justify-content-center px-3" style="min-height: 44px; background:#25D366; border-color:#1EBE5D; font-size:13.5px;">
+                            <i class="fa-brands fa-whatsapp me-2 fs-5"></i>Gửi xác nhận qua WhatsApp
+                       </a>`
+                    : `<div class="w-100 text-danger small fw-semibold py-1 px-2 bg-light border border-danger rounded text-center">Số điện thoại không hợp lệ cho WhatsApp</div>`;
+                const emailStatusHtml = r.email_status
+                    ? `<div class="mt-1 p-1 rounded bg-info-subtle text-dark border" style="font-size:11px;"><i class="fa-solid fa-envelope-circle-check text-success me-1"></i>${escAttr(r.email_status)}</div>`
+                    : '';
+                const waOpenedHtml = `<div id="pos-wa-badge-${r.reservation_id}" class="mt-1 ${r.whatsapp_opened_label ? '' : 'd-none'}"><span class="badge bg-success-subtle text-success border border-success" style="font-size:11px;"><i class="fa-brands fa-whatsapp me-1"></i><span class="wa-opened-text">${escAttr(r.whatsapp_opened_label || '')}</span></span></div>`;
+
                 return `
                     <div class="col-12 col-md-6 col-lg-4">
                         <div class="card h-100 ${cardBorder}">
@@ -3556,20 +3570,25 @@
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <div>
                                         <h6 class="fw-bold mb-0 text-dark">
-                                            <i class="fa-solid fa-user me-1 text-success"></i>${r.guest_name || 'Khách'}
+                                            <i class="fa-solid fa-user me-1 text-success"></i>${escAttr(r.guest_name || 'Khách')}
                                         </h6>
-                                        <a href="tel:${r.telephone}" class="text-decoration-none small text-primary fw-semibold">
-                                            <i class="fa-solid fa-phone me-1"></i>${r.telephone || 'Chưa có SĐT'}
+                                        <a href="tel:${escAttr(r.telephone)}" class="text-decoration-none small text-primary fw-semibold">
+                                            <i class="fa-solid fa-phone me-1"></i>${escAttr(r.telephone || 'Chưa có SĐT')}
                                         </a>
                                     </div>
                                     ${statusBadge}
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    <div><i class="fa-solid fa-clock me-1"></i>Thời gian: <strong class="text-dark">${r.reserve_time_format || r.reserve_time}</strong> (${r.reserve_date})</div>
+                                    <div><i class="fa-solid fa-clock me-1"></i>Thời gian: <strong class="text-dark">${escAttr(r.reserve_time_format || r.reserve_time)}</strong> (${escAttr(r.reserve_date)})</div>
                                     <div><i class="fa-solid fa-users me-1"></i>Số khách: <strong class="text-dark">${r.guest_num} người</strong>${r.kids > 0 ? ` (${r.adults} NL, ${r.kids} trẻ em)` : ''}</div>
                                     ${depositInfoHtml}
                                     ${tableInfoHtml}
-                                    ${r.comment ? `<div class="mt-1 p-2 bg-light rounded text-dark fst-italic" style="font-size:11px;">"${r.comment}"</div>` : ''}
+                                    ${emailStatusHtml}
+                                    ${waOpenedHtml}
+                                    ${r.comment ? `<div class="mt-1 p-2 bg-light rounded text-dark fst-italic" style="font-size:11px;">"${escAttr(r.comment)}"</div>` : ''}
+                                </div>
+                                <div class="my-2">
+                                    ${waBtnHtml}
                                 </div>
                                 <div class="d-flex gap-1 my-2 flex-wrap">
                                     <a href="sms:${(r.telephone || '').replace(/[^0-9]/g, '')}" class="btn btn-sm btn-outline-dark fw-bold px-2 py-1" style="font-size:11px;">
@@ -3578,17 +3597,24 @@
                                     <a href="https://zalo.me/${(r.telephone || '').replace(/[^0-9]/g, '')}" target="_blank" class="btn btn-sm text-white fw-bold px-2 py-1" style="font-size:11px; background:#0068FF;">
                                         <i class="fa-solid fa-comment-dots me-1"></i>Zalo
                                     </a>
-                                    <a href="https://wa.me/${(r.telephone || '').replace(/[^0-9]/g, '')}" target="_blank" class="btn btn-sm btn-success fw-bold px-2 py-1" style="font-size:11px;">
-                                        <i class="fa-brands fa-whatsapp me-1"></i>WhatsApp
-                                    </a>
                                     <a href="https://maps.app.goo.gl/RZxp8UF62TWE6ovq9" target="_blank" class="btn btn-sm btn-outline-primary fw-bold px-2 py-1" style="font-size:11px;">
                                         <i class="fa-solid fa-location-dot me-1"></i>Maps
                                     </a>
                                 </div>
                                 <div class="d-flex gap-1 mt-2 pt-2 border-top flex-wrap">
                                     ${depositBtnHtml}
+                                    ${r.status === 'pending' ? `
+                                        <button class="btn btn-sm btn-primary fw-bold" style="min-height: 44px;" onclick="confirmReservationAction(${r.reservation_id}, 'confirm', '${(r.guest_name || '').replace(/'/g, "\\'")}')">
+                                            <i class="fa-solid fa-check-double me-1"></i>Xác nhận bàn
+                                        </button>
+                                    ` : ''}
+                                    ${r.email ? `
+                                        <button class="btn btn-sm btn-outline-success fw-bold" style="min-height: 44px;" onclick="confirmReservationAction(${r.reservation_id}, 'send_confirmation_email', '${(r.guest_name || '').replace(/'/g, "\\'")}')" title="Gửi lại email xác nhận bàn">
+                                            <i class="fa-solid fa-envelope-circle-check me-1"></i>Gửi lại email
+                                        </button>
+                                    ` : ''}
                                     ${!isCompleted && !isCancelled ? `
-                                        <button class="btn btn-sm ${hasTable ? 'btn-outline-secondary' : 'btn-success'} flex-grow-1 fw-bold" onclick="openAssignTableModal(${r.reservation_id}, '${(r.guest_name || '').replace(/'/g, "\\'")}')">
+                                        <button class="btn btn-sm ${hasTable ? 'btn-outline-secondary' : 'btn-success'} flex-grow-1 fw-bold" style="min-height: 44px;" onclick="openAssignTableModal(${r.reservation_id}, '${(r.guest_name || '').replace(/'/g, "\\'")}')">
                                             <i class="fa-solid fa-chair me-1"></i>${hasTable ? 'Đổi Bàn' : 'Xếp Bàn Ngay'}
                                         </button>
                                     ` : ''}
@@ -3611,6 +3637,39 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function showMobileResActionBanner(resId, res) {
+            const banner = document.getElementById('posResActionBanner');
+            if (!banner || !res) return;
+            const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const isErr = Boolean(res.email_attempted && !res.email_ok);
+            const cls = isErr ? 'alert-warning border-warning' : 'alert-success border-success';
+            const notice = res.email_notice ? res.email_notice : (res.message || 'Đã cập nhật.');
+            const wa = res.whatsapp || null;
+            const waCta = (wa && wa.valid && wa.url)
+                ? `<a href="${esc(wa.url)}" target="_blank" rel="noopener" onclick="mobileLogWhatsAppOpened(${resId})" class="btn btn-success fw-bold w-100 mt-2 d-flex align-items-center justify-content-center" style="min-height: 44px; background:#25D366; border-color:#1EBE5D;"><i class="fa-brands fa-whatsapp me-2 fs-5"></i>Gửi xác nhận qua WhatsApp</a>`
+                : (wa && !wa.valid ? `<div class="mt-2 small text-danger fw-semibold">Số điện thoại không hợp lệ cho WhatsApp</div>` : '');
+            banner.className = `alert ${cls} border p-2 shadow-sm mb-2`;
+            banner.innerHTML = `<div class="d-flex justify-content-between align-items-start gap-2"><div class="small fw-bold">${esc(notice)}</div><button type="button" class="btn-close btn-sm" onclick="this.closest('#posResActionBanner').classList.add('d-none')"></button></div>${waCta}`;
+        }
+
+        async function mobileLogWhatsAppOpened(resId) {
+            try {
+                const res = await apiCall('/reservations/action', 'POST', {
+                    reservation_id: resId,
+                    action: 'log_whatsapp_opened'
+                });
+                if (res && res.ok && res.whatsapp_opened_label) {
+                    const badge = document.getElementById('pos-wa-badge-' + resId);
+                    if (badge) {
+                        badge.classList.remove('d-none');
+                        const span = badge.querySelector('.wa-opened-text');
+                        if (span) span.textContent = res.whatsapp_opened_label;
+                    }
+                    showToast('💬 ' + res.whatsapp_opened_label);
+                }
+            } catch (e) {}
         }
 
         function openAssignTableModal(resId, guestName) {
@@ -3636,6 +3695,7 @@
             });
             if (res.ok) {
                 bootstrap.Modal.getInstance(document.getElementById('assignTableModal')).hide();
+                showMobileResActionBanner(resId, res);
                 syncDeltaTick();
             } else {
                 alert(res.message || 'Lỗi khi xếp bàn');
@@ -3652,6 +3712,9 @@
             });
             if (res.ok) {
                 showToast(action === 'delete' ? '🗑️ ' + res.message : '✅ ' + res.message);
+                if (action === 'confirm' || action === 'confirm_deposit' || action === 'send_confirmation_email') {
+                    showMobileResActionBanner(resId, res);
+                }
                 syncDeltaTick();
             } else {
                 alert(res.message || 'Thao tác không thành công');

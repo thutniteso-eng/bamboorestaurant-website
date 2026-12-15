@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Bamboo\BambooAdminScreensController;
 use App\Http\Controllers\Bamboo\BambooManagementModulesController;
 use App\Http\Controllers\Bamboo\BambooMobilePosApiController;
 use App\Http\Controllers\Bamboo\BambooSystemController;
@@ -30,8 +31,25 @@ Route::get('/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQr
 
 // 3. Staff & Admin Protected Routes (Requires TastyIgniter Admin Login)
 Route::middleware([BambooStaffAuth::class])->group(function () {
-    // Bamboo CMS & Restaurant Admin Portal
-    Route::get('/admin/bamboo-cms', [BambooSystemController::class, 'adminCmsDashboard'])->name('bamboo.admin.cms');
+    // 15 Dedicated Admin Screens (Separated 1 Screen per Section with Left Sidebar)
+    Route::get('/admin/bamboo', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'dashboard'))->name('bamboo.admin.dashboard');
+    Route::get('/admin/bamboo/revenue', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'revenue'))->name('bamboo.admin.revenue');
+    Route::get('/admin/bamboo/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.bestselling.screen');
+    Route::get('/admin/bamboo/expenses/voice', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-voice'))->name('bamboo.admin.expenses.voice.screen');
+    Route::get('/admin/bamboo/expenses/reports', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-reports'))->name('bamboo.admin.expenses.reports.screen');
+    Route::get('/admin/bamboo/expenses/catalog', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-catalog'))->name('bamboo.admin.expenses.catalog.screen');
+    Route::get('/admin/bamboo/menu', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'menu'))->name('bamboo.admin.menu');
+    Route::get('/admin/bamboo/reservations', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'reservations'))->name('bamboo.admin.reservations');
+    Route::get('/admin/bamboo/tables-qr', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'tables-qr'))->name('bamboo.admin.tables.qr');
+    Route::get('/admin/bamboo/customers', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'customers'))->name('bamboo.admin.customers');
+    Route::get('/admin/bamboo/website-cms', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'website-cms'))->name('bamboo.admin.website.cms');
+    Route::get('/admin/bamboo/happy-hour', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'happy-hour'))->name('bamboo.admin.happy.hour');
+    Route::get('/admin/bamboo/gallery', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'gallery'))->name('bamboo.admin.gallery');
+    Route::get('/admin/bamboo/printers', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'printers'))->name('bamboo.admin.printers');
+    Route::get('/admin/bamboo/wifi', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'wifi'))->name('bamboo.admin.wifi');
+
+    // Backward-compatible legacy routes (Automatically resolve ?tab=... to its dedicated screen)
+    Route::get('/admin/bamboo-cms', [BambooAdminScreensController::class, 'handleLegacyCmsRoute'])->name('bamboo.admin.cms');
     Route::post('/admin/bamboo-cms/action', [BambooSystemController::class, 'saveAdminCmsAction'])
         ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
         ->name('bamboo.admin.cms.action');
@@ -54,14 +72,11 @@ Route::middleware([BambooStaffAuth::class])->group(function () {
     // Thermal Ticket & Receipt Printer View (Supports 80mm & 58mm + RawBT Sunmi/Android)
     Route::get('/pos/print/{type}/{id}', [BambooSystemController::class, 'renderThermalPrint'])->name('bamboo.print');
 
-    // Module B (Daily Expense Management - Voice Input) & Module A (Best-Selling Dishes)
-    Route::get('/admin/expenses-voice', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.admin.expenses.voice');
-    Route::get('/admin/bamboo-management', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.admin.management');
-    Route::get('/admin/best-selling', function (\Illuminate\Http\Request $request) {
-        $request->merge(['tab' => 'best-selling']);
-        return app(BambooManagementModulesController::class)->renderManagementPortal($request);
-    })->name('bamboo.admin.best.selling');
-    Route::get('/pos/expenses', [BambooManagementModulesController::class, 'renderManagementPortal'])->name('bamboo.pos.expenses');
+    // Module B (Daily Expense Management - Voice Input) & Module A (Best-Selling Dishes) legacy aliases
+    Route::get('/admin/expenses-voice', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.admin.expenses.voice');
+    Route::get('/admin/bamboo-management', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.admin.management');
+    Route::get('/admin/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.best.selling');
+    Route::get('/pos/expenses', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.pos.expenses');
 });
 
 // Electronic VAT Tax Invoice Public Lookup (Circular 78 & Decree 123)

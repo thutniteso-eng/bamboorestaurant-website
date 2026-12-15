@@ -278,7 +278,8 @@
                             <button class="btn btn-sm btn-outline-danger" onclick="switchCmsTab('#tab-reservations')">Xem tất cả</button>
                         </div>
 
-                        <div class="table-responsive">
+                        <div id="res-action-banner" class="d-none mb-3"></div>
+                <div class="table-responsive">
                             <table class="table table-hover align-middle small">
                                 <thead class="table-light">
                                     <tr>
@@ -1292,6 +1293,7 @@
                     </div>
                 </div>
 
+                <div id="res-action-banner" class="d-none mb-3"></div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle small" id="cmsMenuTable">
                         <thead class="table-dark">
@@ -1458,6 +1460,7 @@
                     </div>
                 </div>
 
+                <div id="res-action-banner" class="d-none mb-3"></div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover align-middle small">
                         <thead class="table-dark">
@@ -1496,13 +1499,18 @@
                                     </td>
                                     <td style="max-width: 280px;">
                                         <div>{{ $r->special_request ?: '—' }}</div>
-                                        @if(!empty($r->email_notified_to))
-                                            <div class="mt-1">
-                                                <span class="badge bg-info-subtle text-dark border">
-                                                    <i class="fa-solid fa-envelope-circle-check text-success me-1"></i>{{ $r->email_notified_to }} ({{ $r->email_status ?? 'sent' }})
+                                        <div id="res-email-box-{{ $r->id }}" class="mt-1">
+                                            @if(!empty($r->email_notified_to) || !empty($r->email_status))
+                                                <span class="badge bg-info-subtle text-dark border text-wrap text-start">
+                                                    <i class="fa-solid fa-envelope-circle-check text-success me-1"></i>{{ $r->email_notified_to ? $r->email_notified_to . ' (' . ($r->email_status ?? 'sent') . ')' : $r->email_status }}
                                                 </span>
-                                            </div>
-                                        @endif
+                                            @endif
+                                        </div>
+                                        <div id="res-wa-badge-{{ $r->id }}" class="mt-1 {{ empty($r->whatsapp_opened_label) ? 'd-none' : '' }}">
+                                            <span class="badge bg-success-subtle text-success border border-success" style="font-size: 11px;">
+                                                <i class="fa-brands fa-whatsapp me-1"></i><span class="wa-opened-text">{{ $r->whatsapp_opened_label ?? '' }}</span>
+                                            </span>
+                                        </div>
                                     </td>
                                     <td>
                                         <select id="res-table-{{ $r->id }}" class="form-select form-select-sm">
@@ -1566,17 +1574,34 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <div class="d-flex gap-1 flex-wrap">
-                                            <button type="button" class="btn btn-sm btn-success fw-bold" onclick="updateReservationRow({{ $r->id }})" title="Lưu trạng thái và bàn">
+                                        @php
+                                            $wa = is_array($r->whatsapp ?? null) ? $r->whatsapp : ['valid' => false, 'url' => null, 'error' => 'Số điện thoại không hợp lệ cho WhatsApp'];
+                                        @endphp
+                                        <div class="d-flex gap-1 flex-wrap align-items-center">
+                                            <button type="button" class="btn btn-sm btn-success fw-bold" style="min-height: 44px;" onclick="updateReservationRow({{ $r->id }})" title="Lưu trạng thái và bàn">
                                                 Lưu
                                             </button>
+                                            <span id="res-wa-btn-wrap-{{ $r->id }}" class="d-inline-flex align-items-center">
+                                                @if(!empty($wa['valid']) && !empty($wa['url']))
+                                                    <a href="{{ $wa['url'] }}" target="_blank" rel="noopener" onclick="openWhatsAppConfirm({{ $r->id }})" class="btn btn-success fw-bold d-inline-flex align-items-center px-3" style="min-height: 44px; background:#25D366; border-color:#1EBE5D;" title="Mở WhatsApp với tin xác nhận soạn sẵn theo ngôn ngữ khách">
+                                                        <i class="fa-brands fa-whatsapp me-1 fs-5"></i>Gửi xác nhận qua WhatsApp
+                                                    </a>
+                                                @else
+                                                    <span class="badge bg-light text-danger border border-danger py-2 px-2">Số điện thoại không hợp lệ cho WhatsApp</span>
+                                                @endif
+                                            </span>
+                                            @if(!empty($r->customer_email))
+                                                <button type="button" class="btn btn-sm btn-outline-success fw-semibold" style="min-height: 44px;" title="Gửi lại email xác nhận đặt bàn tới {{ $r->customer_email }}" onclick="sendConfirmationEmailRow({{ $r->id }})">
+                                                    <i class="fa-solid fa-envelope-circle-check me-1"></i>Gửi lại email xác nhận
+                                                </button>
+                                            @endif
                                             <button type="button" class="btn btn-sm btn-info text-white fw-bold" onclick='openCustomerContactModal({{ json_encode($r->customer_name) }}, "{{ $r->customer_phone }}", @json($r))' title="Gửi tin nhắn Zalo / WhatsApp tự động">
                                                 <i class="fa-solid fa-comment-dots me-1"></i>Nhắn tin
                                             </button>
                                             <button type="button" class="btn btn-sm btn-warning text-dark fw-bold" onclick='openThankYouModal(@json($r))' title="Gửi thư cảm ơn khách hàng bằng ngôn ngữ của họ">
                                                 <i class="fa-solid fa-heart text-danger me-1"></i>Cảm ơn
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Gửi lại Email thông báo cho phiếu này" onclick="resendReservationEmail({{ $r->id }})">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Gửi lại Email thông báo ban đầu cho phiếu này" onclick="resendReservationEmail({{ $r->id }})">
                                                 <i class="fa-solid fa-paper-plane"></i>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger" title="Xóa vĩnh viễn phiếu đặt bàn này" onclick="deleteReservationRow({{ $r->id }}, {{ json_encode($r->customer_name) }}, '{{ $r->reservation_code }}')">
@@ -1741,6 +1766,7 @@
                 </div>
 
                 <!-- Detailed Printers Table -->
+                <div id="res-action-banner" class="d-none mb-3"></div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover align-middle small">
                         <thead class="table-dark">
@@ -2088,7 +2114,8 @@
                         </div>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive">
+                        <div id="res-action-banner" class="d-none mb-3"></div>
+                <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0" id="dailyRevenueBreakdownTable">
                                 <thead class="table-light text-muted small text-uppercase">
                                     <tr>
@@ -2248,6 +2275,7 @@
                 </div>
 
                 <!-- Invoices Table -->
+                <div id="res-action-banner" class="d-none mb-3"></div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 border" id="paidBillsTable">
                         <thead class="table-dark">
@@ -2478,6 +2506,7 @@
                 </div>
 
                 <!-- Customers Table -->
+                <div id="res-action-banner" class="d-none mb-3"></div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 border" id="customersTable">
                         <thead class="table-dark">
@@ -4144,6 +4173,60 @@
         }
     }
 
+    function escapeHtmlSafe(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderReservationActionFeedback(resId, data) {
+        const banner = document.getElementById('res-action-banner');
+        const wa = data.whatsapp || null;
+
+        if (data.email_status) {
+            const box = document.getElementById('res-email-box-' + resId);
+            if (box) {
+                box.innerHTML = `<span class="badge bg-info-subtle text-dark border text-wrap text-start"><i class="fa-solid fa-envelope-circle-check text-success me-1"></i>${escapeHtmlSafe(data.email_status)}</span>`;
+            }
+        }
+
+        if (wa) {
+            const wrap = document.getElementById('res-wa-btn-wrap-' + resId);
+            if (wrap) {
+                if (wa.valid && wa.url) {
+                    wrap.innerHTML = `<a href="${escapeHtmlSafe(wa.url)}" target="_blank" rel="noopener" onclick="openWhatsAppConfirm(${resId})" class="btn btn-success fw-bold d-inline-flex align-items-center px-3" style="min-height: 44px; background:#25D366; border-color:#1EBE5D;"><i class="fa-brands fa-whatsapp me-1 fs-5"></i>Gửi xác nhận qua WhatsApp</a>`;
+                } else {
+                    wrap.innerHTML = `<span class="badge bg-light text-danger border border-danger py-2 px-2">Số điện thoại không hợp lệ cho WhatsApp</span>`;
+                }
+            }
+        }
+
+        if (banner) {
+            const isEmailErr = Boolean(data.email_attempted && !data.email_ok);
+            const cls = isEmailErr ? 'alert-warning border-warning' : 'alert-success border-success';
+            const noticeText = data.email_notice ? data.email_notice : (data.message || 'Đã cập nhật trạng thái đặt bàn.');
+            const waBannerAction = (wa && wa.valid && wa.url && data.status === 'confirmed')
+                ? `<a href="${escapeHtmlSafe(wa.url)}" target="_blank" rel="noopener" onclick="openWhatsAppConfirm(${resId})" class="btn btn-success fw-bold d-inline-flex align-items-center px-3" style="min-height: 44px; background:#25D366; border-color:#1EBE5D;"><i class="fa-brands fa-whatsapp me-1 fs-5"></i>Gửi xác nhận qua WhatsApp</a>`
+                : (wa && !wa.valid && data.status === 'confirmed'
+                    ? `<span class="badge bg-light text-danger border border-danger py-2 px-2">Số điện thoại không hợp lệ cho WhatsApp</span>`
+                    : '');
+
+            banner.className = `alert ${cls} border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 shadow-sm`;
+            banner.innerHTML = `
+                <div class="fw-bold">
+                    <i class="fa-solid ${isEmailErr ? 'fa-triangle-exclamation text-warning' : 'fa-circle-check text-success'} me-1"></i>
+                    ${escapeHtmlSafe(noticeText)}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    ${waBannerAction}
+                    <button type="button" class="btn-close" onclick="this.closest('#res-action-banner').classList.add('d-none')" aria-label="Close"></button>
+                </div>`;
+        }
+    }
+
     async function updateReservationRow(resId) {
         const status = document.getElementById('res-status-' + resId).value;
         const tableId = document.getElementById('res-table-' + resId).value;
@@ -4154,7 +4237,49 @@
             assigned_table_id: tableId ? parseInt(tableId) : null
         });
         if (data.ok) {
-            showCmsToast('✅ ' + data.message);
+            renderReservationActionFeedback(resId, data);
+            showCmsToast((data.email_attempted && !data.email_ok ? '⚠️ ' : '✅ ') + data.message);
+        } else {
+            alert(data.message || 'Không thể lưu trạng thái phiếu đặt bàn.');
+        }
+    }
+
+    async function sendConfirmationEmailRow(resId) {
+        const tableEl = document.getElementById('res-table-' + resId);
+        const tableId = tableEl && tableEl.value ? parseInt(tableEl.value) : null;
+        showCmsToast('⏳ Đang gửi lại email xác nhận...');
+        const data = await callCmsApi({
+            action: 'send_confirmation_email',
+            reservation_id: resId,
+            assigned_table_id: tableId
+        });
+        if (data.ok) {
+            const statusEl = document.getElementById('res-status-' + resId);
+            if (statusEl) statusEl.value = 'confirmed';
+            renderReservationActionFeedback(resId, data);
+            showCmsToast((data.email_ok ? '📨 ' : '⚠️ ') + (data.email_notice || data.message));
+        } else {
+            alert(data.message || 'Không gửi được email xác nhận');
+        }
+    }
+
+    async function openWhatsAppConfirm(resId) {
+        try {
+            const data = await callCmsApi({
+                action: 'log_whatsapp_opened',
+                reservation_id: resId
+            });
+            if (data && data.ok && data.whatsapp_opened_label) {
+                const badge = document.getElementById('res-wa-badge-' + resId);
+                if (badge) {
+                    badge.classList.remove('d-none');
+                    const span = badge.querySelector('.wa-opened-text');
+                    if (span) span.textContent = data.whatsapp_opened_label;
+                }
+                showCmsToast('💬 ' + data.whatsapp_opened_label);
+            }
+        } catch (e) {
+            // Non-blocking audit log
         }
     }
 

@@ -548,7 +548,8 @@ class BambooMobilePosApiController extends Controller
             ->limit(60)
             ->get();
 
-        $list = $rows->map(function ($r) use ($today) {
+        $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+        $list = $rows->map(function ($r) use ($today, $sysController) {
             $rDate = $r->reservation_date;
             $isPast = ($rDate < $today);
             $hasTable = !empty($r->assigned_table_id);
@@ -571,6 +572,8 @@ class BambooMobilePosApiController extends Controller
                 default => $status,
             };
 
+            $wa = $sysController->buildReservationWhatsAppConfirmPayload($r);
+
             return [
                 'id' => (int) $r->id,
                 'reservation_id' => (int) $r->id,
@@ -579,7 +582,9 @@ class BambooMobilePosApiController extends Controller
                 'customer_name' => $r->customer_name,
                 'telephone' => $r->customer_phone,
                 'customer_phone' => $r->customer_phone,
+                'email' => $r->customer_email,
                 'customer_email' => $r->customer_email,
+                'locale' => $wa['locale'],
                 'guest_num' => (int) $r->guest_count,
                 'guest_count' => (int) $r->guest_count,
                 'adults' => (int) ($r->adults ?? $r->guest_count),
@@ -604,6 +609,11 @@ class BambooMobilePosApiController extends Controller
                 'deposit_reason' => $r->deposit_reason ?? null,
                 'deposit_status' => (string) ($r->deposit_status ?? 'exempt'),
                 'deposit_vietqr_url' => $r->deposit_vietqr_url ?? null,
+                'email_status' => $r->email_status ?? null,
+                'confirmation_email_sent_at' => $r->confirmation_email_sent_at ?? null,
+                'whatsapp_opened_at' => $r->whatsapp_opened_at ?? null,
+                'whatsapp_opened_label' => $wa['opened_label'] ?? null,
+                'whatsapp' => $wa,
                 'comment' => $r->notes ?? '',
                 'notes' => $r->notes ?? '',
                 'created_at' => $r->created_at,
@@ -2460,30 +2470,57 @@ class BambooMobilePosApiController extends Controller
             DB::table('bamboo_reservations')->where('id', $resId)->update([
                 'deposit_status' => 'paid',
                 'deposit_paid_at' => now(),
-                'status' => 'confirmed',
                 'updated_at' => now(),
             ]);
-            if (Schema::hasTable('reservations') && !empty($reservation->reservation_code)) {
-                DB::table('reservations')->where('comment', 'LIKE', '%' . $reservation->reservation_code . '%')->update([
-                    'status_id' => 2,
-                    'updated_at' => now(),
-                ]);
-            }
-            return response()->json([
-                'ok' => true,
-                'message' => 'Đã xác nhận đã nhận tiền cọc cho khách ' . $reservation->customer_name,
-            ]);
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->processReservationStatusUpdate(
+                $resId,
+                'confirmed',
+                $reservation->assigned_table_id ? (int) $reservation->assigned_table_id : null,
+                false
+            );
+            $res['message'] = 'Đã xác nhận đã nhận tiền cọc cho khách ' . $reservation->customer_name
+                . (!empty($res['email_notice']) ? ' — ' . $res['email_notice'] : '');
+            $code = (int) ($res['status_code'] ?? 200);
+            unset($res['status_code']);
+            return response()->json($res, $code);
         }
 
         if ($action === 'confirm') {
-            DB::table('bamboo_reservations')->where('id', $resId)->update([
-                'status' => 'confirmed',
-                'updated_at' => now(),
-            ]);
-            return response()->json([
-                'ok' => true,
-                'message' => 'Đã xác nhận đặt bàn thành công cho khách ' . $reservation->customer_name,
-            ]);
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->processReservationStatusUpdate(
+                $resId,
+                'confirmed',
+                $reservation->assigned_table_id ? (int) $reservation->assigned_table_id : null,
+                false
+            );
+            $res['message'] = 'Đã xác nhận đặt bàn thành công cho khách ' . $reservation->customer_name
+                . (!empty($res['email_notice']) ? ' — ' . $res['email_notice'] : '');
+            $code = (int) ($res['status_code'] ?? 200);
+            unset($res['status_code']);
+            return response()->json($res, $code);
+        }
+
+        if ($action === 'send_confirmation_email') {
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->processReservationStatusUpdate(
+                $resId,
+                'confirmed',
+                $reservation->assigned_table_id ? (int) $reservation->assigned_table_id : null,
+                true
+            );
+            $code = (int) ($res['status_code'] ?? 200);
+            unset($res['status_code']);
+            return response()->json($res, $code);
+        }
+
+        if ($action === 'log_whatsapp_opened') {
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->markReservationWhatsAppOpened($resId);
+            if (!$res) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn này!'], 404);
+            }
+            return response()->json($res);
         }
 
         if ($action === 'complete') {
@@ -2567,16 +2604,14 @@ class BambooMobilePosApiController extends Controller
         }
 
         if ($action === 'assign_table' && $tableId > 0) {
-            DB::table('bamboo_reservations')->where('id', $resId)->update([
-                'assigned_table_id' => $tableId,
-                'status' => 'confirmed',
-                'updated_at' => now(),
-            ]);
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->processReservationStatusUpdate($resId, 'confirmed', $tableId, false);
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
-            return response()->json([
-                'ok' => true,
-                'message' => 'Đã xếp khách ' . $reservation->customer_name . ' vào ' . ($table ? $table->name : 'Bàn #' . $tableId),
-            ]);
+            $res['message'] = 'Đã xếp khách ' . $reservation->customer_name . ' vào ' . ($table ? $table->name : 'Bàn #' . $tableId)
+                . (!empty($res['email_notice']) ? ' — ' . $res['email_notice'] : '');
+            $code = (int) ($res['status_code'] ?? 200);
+            unset($res['status_code']);
+            return response()->json($res, $code);
         }
 
         return response()->json(['ok' => false, 'message' => 'Hành động không hợp lệ'], 422);

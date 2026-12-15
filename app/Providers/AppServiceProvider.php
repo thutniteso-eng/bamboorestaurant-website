@@ -24,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
         if (!class_exists(\App\Http\Controllers\Bamboo\BambooManagementModulesController::class) && is_file(app_path('Http/Controllers/Bamboo/BambooManagementModulesController.php'))) {
             require_once app_path('Http/Controllers/Bamboo/BambooManagementModulesController.php');
         }
+        if (!class_exists(\App\Http\Controllers\Bamboo\BambooAdminScreensController::class) && is_file(app_path('Http/Controllers/Bamboo/BambooAdminScreensController.php'))) {
+            require_once app_path('Http/Controllers/Bamboo/BambooAdminScreensController.php');
+        }
     }
 
     /**
@@ -74,62 +77,68 @@ class AppServiceProvider extends ServiceProvider
                         'bamboo_cms_overview' => [
                             'priority' => 1,
                             'class' => 'bamboo_cms_overview',
-                            'href' => url('/admin/bamboo-cms'),
-                            'title' => 'Bảng Điều Khiển & CMS',
+                            'href' => url('/admin/bamboo'),
+                            'title' => '1. Tổng Quan Hôm Nay',
                         ],
-                        'bamboo_cms_website' => [
+                        'bamboo_cms_revenue' => [
                             'priority' => 2,
-                            'class' => 'bamboo_cms_website',
-                            'href' => url('/admin/bamboo-cms?tab=cms'),
-                            'title' => 'Quản Trị Website (CMS)',
+                            'class' => 'bamboo_cms_revenue',
+                            'href' => url('/admin/bamboo/revenue'),
+                            'title' => '2. Doanh Thu & Hóa Đơn',
+                        ],
+                        'bamboo_best_selling' => [
+                            'priority' => 3,
+                            'class' => 'bamboo_best_selling',
+                            'href' => url('/admin/bamboo/best-selling'),
+                            'title' => '3. 🔥 Món Ăn & Đồ Uống Bán Chạy',
+                        ],
+                        'bamboo_daily_expenses' => [
+                            'priority' => 4,
+                            'class' => 'bamboo_daily_expenses',
+                            'href' => url('/admin/bamboo/expenses/voice'),
+                            'title' => '4. 🎙️ Nhập Chi Phí Giọng Nói',
+                        ],
+                        'bamboo_expenses_reports' => [
+                            'priority' => 5,
+                            'class' => 'bamboo_expenses_reports',
+                            'href' => url('/admin/bamboo/expenses/reports'),
+                            'title' => '5. 📊 Báo Cáo Chi Phí Ngày/Tháng',
                         ],
                         'bamboo_cms_menu' => [
-                            'priority' => 3,
+                            'priority' => 6,
                             'class' => 'bamboo_cms_menu',
-                            'href' => url('/admin/bamboo-cms?tab=menu'),
-                            'title' => 'Thực Đơn & Chi Tiết Món',
+                            'href' => url('/admin/bamboo/menu'),
+                            'title' => '7. Thực Đơn & Chi Tiết Món',
                         ],
                         'bamboo_cms_reservations' => [
-                            'priority' => 4,
+                            'priority' => 7,
                             'class' => 'bamboo_cms_reservations',
-                            'href' => url('/admin/bamboo-cms?tab=reservations'),
-                            'title' => 'Đặt Bàn Giữ Chỗ (Email)',
+                            'href' => url('/admin/bamboo/reservations'),
+                            'title' => '8. Đặt Bàn & Email Khách',
+                        ],
+                        'bamboo_cms_website' => [
+                            'priority' => 8,
+                            'class' => 'bamboo_cms_website',
+                            'href' => url('/admin/bamboo/website-cms'),
+                            'title' => '11. Nội Dung Website (7 Ngôn Ngữ)',
                         ],
                         'bamboo_cms_printers' => [
-                            'priority' => 5,
+                            'priority' => 9,
                             'class' => 'bamboo_cms_printers',
-                            'href' => url('/admin/bamboo-cms?tab=printers'),
-                            'title' => 'Quản Lý Máy In (Bếp/Bar)',
+                            'href' => url('/admin/bamboo/printers'),
+                            'title' => '14. Quản Lý Máy In (Bếp/Bar)',
                         ],
                         'bamboo_pos_app' => [
-                            'priority' => 6,
+                            'priority' => 10,
                             'class' => 'bamboo_pos_app',
                             'href' => url('/pos'),
-                            'title' => 'Máy POS 50 Bàn (KiotViet)',
+                            'title' => 'Máy POS Thu Ngân',
                         ],
                         'bamboo_kds_app' => [
-                            'priority' => 7,
+                            'priority' => 11,
                             'class' => 'bamboo_kds_app',
                             'href' => url('/pos/kds'),
                             'title' => 'Màn Hình Bếp & Bar (KDS)',
-                        ],
-                        'bamboo_qr_studio' => [
-                            'priority' => 8,
-                            'class' => 'bamboo_qr_studio',
-                            'href' => url('/qr-tables'),
-                            'title' => 'In & Bảo Mật 50 Mã QR Bàn',
-                        ],
-                        'bamboo_daily_expenses' => [
-                            'priority' => 9,
-                            'class' => 'bamboo_daily_expenses',
-                            'href' => url('/admin/expenses-voice'),
-                            'title' => '🎙️ Nhật Ký Chi Phí Giọng Nói',
-                        ],
-                        'bamboo_best_selling' => [
-                            'priority' => 10,
-                            'class' => 'bamboo_best_selling',
-                            'href' => url('/admin/best-selling'),
-                            'title' => '🔥 Thống Kê Món Bán Chạy',
                         ],
                     ],
                 ],

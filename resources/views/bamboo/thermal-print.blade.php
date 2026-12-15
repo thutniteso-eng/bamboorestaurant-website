@@ -431,7 +431,7 @@ function updateQueryParam(key, val) {
 
         <div class="vietqr-print-box" style="border-top: none; margin-top: 6px; padding-top: 2px;">
             <div class="t-bold" style="font-size: 11.5px; font-weight: 900; color: #000; margin-bottom: 4px;">{{ $t['qr_prompt'] }}</div>
-            <img src="{{ $vietQrUrl }}" alt="VietQR">
+            <img src="{{ $vietQrUrl }}" alt="VietQR" onerror="this.onerror=null; this.src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data={{ urlencode($vietQrEmv ?? '') }}';">
             <div class="t-bold" style="font-size: 11.5px; font-weight: 900; color: #000; margin-top: 4px;">{{ $bankShortName ?? 'ICB' }}: {{ $bankAccount ?? '106877259008' }}</div>
             <div style="font-size: 11px; font-weight: 800; color: #000;">{{ $t['account_holder'] }} {{ $bankHolder ?? 'TA NGOC THU' }}</div>
         </div>

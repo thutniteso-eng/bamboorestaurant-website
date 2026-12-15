@@ -79,6 +79,7 @@ class BambooPrintService
         $target = (string) ($targetPrinter ?: 'all');
         $kitchenItems = [];
         $barItems = [];
+        $printableItems = [];
 
         foreach ($items as $item) {
             $mId = (int) ($item['menu_id'] ?? 0);
@@ -87,12 +88,21 @@ class BambooPrintService
             $item['name_vi'] = $cleanVi;
             $item['name'] = $cleanVi;
 
-            $station = $item['printer_station'] ?? 'kitchen';
+            $station = strtolower(trim((string) ($item['printer_station'] ?? 'kitchen')));
+            if (in_array($station, ['none', 'service', 'no_print'], true)) {
+                // Dịch vụ / món không cần chế biến: bỏ qua hoàn toàn việc in phiếu Bếp/Bar
+                continue;
+            }
+            $printableItems[] = $item;
             if ($station === 'bar') {
                 $barItems[] = $item;
             } else {
                 $kitchenItems[] = $item;
             }
+        }
+
+        if (empty($printableItems)) {
+            return [];
         }
 
         $createdJobs = [];
@@ -130,7 +140,7 @@ class BambooPrintService
                         'guest_count' => $guestCount,
                         'order_source' => $orderSource,
                         'order_note' => $orderNote,
-                        'items' => $items,
+                        'items' => $printableItems,
                         'table_opened_at_display' => $tableOpenedAtDisplay,
                         'order_confirmed_at_display' => $orderConfirmedAtDisplay,
                         'created_at_display' => now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y'),
@@ -147,7 +157,7 @@ class BambooPrintService
 
         // 2. Target: Only Kitchen
         if ($target === 'kitchen') {
-            $itemsToSend = !empty($kitchenItems) ? $kitchenItems : $items;
+            $itemsToSend = !empty($kitchenItems) ? $kitchenItems : $printableItems;
             $kitchenPrinter = $this->getStationPrinter('kitchen');
             $kPaper = $kitchenPrinter->paper_width ?? $paperWidth;
             $kConn = $kitchenPrinter->connection_type ?? 'lan';
@@ -192,7 +202,7 @@ class BambooPrintService
 
         // 3. Target: Only Bar
         if ($target === 'bar') {
-            $itemsToSend = !empty($barItems) ? $barItems : $items;
+            $itemsToSend = !empty($barItems) ? $barItems : $printableItems;
             $barPrinter = $this->getStationPrinter('bar');
             $bPaper = $barPrinter->paper_width ?? $paperWidth;
             $bConn = $barPrinter->connection_type ?? 'lan';
@@ -580,14 +590,21 @@ class BambooPrintService
             ? DB::table('bamboo_cms_settings')->pluck('value', 'key')->toArray()
             : [];
 
+        $bankCfg = [
+            'bank_short_name' => $cmsRows['bank_short_name'] ?? 'ICB',
+            'bank_account' => $cmsRows['bank_account'] ?? '106877259008',
+            'bank_holder' => $cmsRows['bank_holder'] ?? 'TA NGOC THU',
+        ];
+        $qrMemo = 'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($table?->table_code ?? $session->session_code)));
         $vietQrUrl = self::generateVietQrUrl(
             (float) $session->total_amount,
-            'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($table?->table_code ?? $session->session_code))),
-            [
-                'bank_short_name' => $cmsRows['bank_short_name'] ?? 'ICB',
-                'bank_account' => $cmsRows['bank_account'] ?? '106877259008',
-                'bank_holder' => $cmsRows['bank_holder'] ?? 'TA NGOC THU',
-            ]
+            $qrMemo,
+            $bankCfg
+        );
+        $vietQrEmv = self::buildEmvVietQrPayload(
+            (float) $session->total_amount,
+            $qrMemo,
+            $bankCfg
         );
 
         $rawFooterNote = $cashierPrinter?->footer_note ?? ($cmsRows['printer_footer_note'] ?? null);
@@ -633,6 +650,7 @@ class BambooPrintService
             'cash_received' => (float) ($session->cash_received ?: $session->total_amount),
             'change_due' => (float) ($session->change_due ?: 0),
             'vietqr_url' => $vietQrUrl,
+            'vietqr_emv' => $vietQrEmv,
             'bank_short_name' => $cmsRows['bank_short_name'] ?? 'ICB',
             'bank_account' => $cmsRows['bank_account'] ?? '106877259008',
             'bank_holder' => $cmsRows['bank_holder'] ?? 'TA NGOC THU',
@@ -929,23 +947,32 @@ class BambooPrintService
             $out .= $esc . "!\x08";
             $out .= $doubleDivider;
             
-            // PRINT VIETQR CODE & BANK DETAILS SYNCED WITH CMS
+            // PRINT VIETQR CODE & BANK DETAILS SYNCED WITH CMS (CHUẨN EMVCo NAPAS 247 CHO MỌI APP NGÂN HÀNG)
             $vietQrUrl = $payload['vietqr_url'] ?? '';
             $bankShort = $payload['bank_short_name'] ?? 'ICB';
             $bankAcc = $payload['bank_account'] ?? '106877259008';
             $bankHold = $payload['bank_holder'] ?? 'TA NGOC THU';
+            $qrEmvPayload = $payload['vietqr_emv'] ?? self::buildEmvVietQrPayload(
+                (float) ($payload['total_amount'] ?? 0),
+                'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($payload['table_name'] ?? $payload['session_code'] ?? 'TT'))),
+                [
+                    'bank_short_name' => $bankShort,
+                    'bank_account' => $bankAcc,
+                    'bank_holder' => $bankHold,
+                ]
+            );
 
             $out .= $esc . "a\x01"; // Center align
             $out .= $esc . "!\x08";
             $out .= $i18n['qr_prompt'] . "\n";
-            if (!empty($vietQrUrl)) {
-                $qrLen = strlen($vietQrUrl) + 3;
+            if (!empty($qrEmvPayload)) {
+                $qrLen = strlen($qrEmvPayload) + 3;
                 $pL = chr($qrLen % 256);
                 $pH = chr(intdiv($qrLen, 256));
                 $out .= "\x1D(k\x04\x00\x31\x41\x32\x00"; // Model 2
                 $out .= "\x1D(k\x03\x00\x31\x43\x06"; // Size 6
                 $out .= "\x1D(k\x03\x00\x31\x45\x31"; // ECC M
-                $out .= "\x1D(k" . $pL . $pH . "\x31\x50\x30" . $vietQrUrl; // Store
+                $out .= "\x1D(k" . $pL . $pH . "\x31\x50\x30" . $qrEmvPayload; // Store EMVCo NAPAS 247 VietQR
                 $out .= "\x1D(k\x03\x00\x31\x51\x30"; // Print
             }
             $out .= $esc . "!\x18";
@@ -1186,6 +1213,116 @@ class BambooPrintService
         $intAmount = max(0, (int) round($amount));
 
         return "https://img.vietqr.io/image/{$bankId}-{$accountNo}-compact2.png?amount={$intAmount}&addInfo={$addInfo}&accountName={$accountName}";
+    }
+
+    /**
+     * Map VietQR Bank Short Code to 6-digit NAPAS Bank BIN.
+     */
+    public static function getBankBin(string $bankCode): string
+    {
+        $code = self::normalizeBankCode($bankCode);
+        $bins = [
+            'ICB' => '970415',
+            'VCB' => '970436',
+            'BIDV' => '970418',
+            'VBA' => '970405',
+            'MB' => '970422',
+            'TCB' => '970407',
+            'ACB' => '970416',
+            'VPB' => '970432',
+            'TPB' => '970423',
+            'STB' => '970403',
+            'HDB' => '970437',
+            'VIB' => '970441',
+            'SHB' => '970443',
+            'EIB' => '970431',
+            'MSB' => '970426',
+            'SEAB' => '970440',
+            'OCB' => '970448',
+            'LPB' => '970449',
+            'NAB' => '970428',
+            'BAB' => '970409',
+            'ABB' => '970425',
+            'SCB' => '970429',
+            'PGB' => '970430',
+            'NVB' => '970419',
+        ];
+        return $bins[$code] ?? (preg_match('/^\d{6}$/', $code) ? $code : '970415');
+    }
+
+    private static function emvTlv(string $tag, string $value): string
+    {
+        return $tag . str_pad((string) strlen($value), 2, '0', STR_PAD_LEFT) . $value;
+    }
+
+    public static function crc16CcittFalse(string $data): string
+    {
+        $crc = 0xFFFF;
+        $len = strlen($data);
+        for ($i = 0; $i < $len; $i++) {
+            $crc ^= (ord($data[$i]) << 8);
+            for ($j = 0; $j < 8; $j++) {
+                if (($crc & 0x8000) !== 0) {
+                    $crc = (($crc << 1) ^ 0x1021) & 0xFFFF;
+                } else {
+                    $crc = ($crc << 1) & 0xFFFF;
+                }
+            }
+        }
+        return strtoupper(str_pad(dechex($crc), 4, '0', STR_PAD_LEFT));
+    }
+
+    /**
+     * Build standard NAPAS 247 / EMVCo VietQR payload string (scannable by all Vietnamese banking apps).
+     */
+    public static function buildEmvVietQrPayload(float|int $amount, string $description, array $bankConfig = []): string
+    {
+        if (empty($bankConfig['bank_account']) && empty($bankConfig['account_no'])) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('bamboo_cms_settings')) {
+                    $cms = \Illuminate\Support\Facades\DB::table('bamboo_cms_settings')
+                        ->whereIn('key', ['bank_short_name', 'bank_account', 'bank_holder'])
+                        ->pluck('value', 'key')
+                        ->toArray();
+                    $bankConfig = array_merge($cms, $bankConfig);
+                }
+            } catch (\Throwable $e) {
+                // Use fallback
+            }
+        }
+
+        $rawBank = $bankConfig['bank_short_name'] ?? $bankConfig['bank_code'] ?? 'ICB';
+        $bankBin = self::getBankBin((string) $rawBank);
+        $rawAccount = (string) ($bankConfig['bank_account'] ?? $bankConfig['account_no'] ?? '106877259008');
+        $accountNo = preg_replace('/[^a-zA-Z0-9]/', '', $rawAccount) ?: '106877259008';
+
+        $cleanDesc = preg_replace('/[^a-zA-Z0-9 ]/', '', (new self())->stripVietnameseAccents($description));
+        $cleanDesc = substr(trim((string) $cleanDesc), 0, 50);
+
+        $intAmount = max(0, (int) round($amount));
+
+        $beneficiaryInfo = self::emvTlv('00', $bankBin) . self::emvTlv('01', $accountNo);
+        $merchantAccount = self::emvTlv('00', 'A000000727')
+            . self::emvTlv('01', $beneficiaryInfo)
+            . self::emvTlv('02', 'QRIBFTTA');
+
+        $payload = self::emvTlv('00', '01')
+            . self::emvTlv('01', $intAmount > 0 ? '12' : '11')
+            . self::emvTlv('38', $merchantAccount)
+            . self::emvTlv('53', '704');
+
+        if ($intAmount > 0) {
+            $payload .= self::emvTlv('54', (string) $intAmount);
+        }
+
+        $payload .= self::emvTlv('58', 'VN');
+
+        if ($cleanDesc !== '') {
+            $payload .= self::emvTlv('62', self::emvTlv('08', $cleanDesc));
+        }
+
+        $payload .= '6304';
+        return $payload . self::crc16CcittFalse($payload);
     }
 
     public function stripVietnameseAccents(string $str): string
