@@ -208,12 +208,11 @@
         };
         if (token) {
             headers['X-Bamboo-Token'] = token;
-            headers['Authorization'] = 'Bearer ' + token;
             if (typeof payload === 'object' && payload !== null && !payload.token) {
                 payload.token = token;
             }
         }
-        const endpoint = token ? `/bamboo/api/cms/action?token=${encodeURIComponent(token)}` : '/bamboo/api/cms/action';
+        const endpoint = window.location.pathname.startsWith('/admin/') ? '/admin/bamboo-cms/action' : '/bamboo/api/cms/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
