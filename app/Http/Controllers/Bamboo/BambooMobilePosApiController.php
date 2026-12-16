@@ -577,6 +577,7 @@ class BambooMobilePosApiController extends Controller
                 'seated' => 'Đang dùng bữa',
                 'completed' => $isPast ? "Đã xong ({$rDate})" : 'Đã hoàn tất / Dùng xong',
                 'cancelled' => 'Đã hủy',
+                'no_show' => 'Không đến',
                 default => $status,
             };
 
@@ -2590,6 +2591,15 @@ class BambooMobilePosApiController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn này!'], 404);
             }
             return response()->json($res);
+        }
+
+        if ($action === 'no_show') {
+            $sysController = app(\App\Http\Controllers\Bamboo\BambooSystemController::class);
+            $res = $sysController->processReservationStatusUpdate($resId, 'no_show', null, false);
+            $res['message'] = 'Đã đánh dấu khách không đến cho phiếu #' . ($reservation->reservation_code ?? $resId);
+            $code = (int) ($res['status_code'] ?? 200);
+            unset($res['status_code']);
+            return response()->json($res, $code);
         }
 
         if ($action === 'complete') {

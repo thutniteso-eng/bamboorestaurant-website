@@ -10,8 +10,12 @@ if (!class_exists(\App\Services\Bamboo\BambooExpenseService::class) && is_file(a
 if (!class_exists(\App\Services\Bamboo\BambooBestSellingService::class) && is_file(app_path('Services/Bamboo/BambooBestSellingService.php'))) {
     require_once app_path('Services/Bamboo/BambooBestSellingService.php');
 }
+if (!class_exists(\App\Services\Bamboo\AdminReservationService::class) && is_file(app_path('Services/Bamboo/AdminReservationService.php'))) {
+    require_once app_path('Services/Bamboo/AdminReservationService.php');
+}
 
 use App\Http\Controllers\Controller;
+use App\Services\Bamboo\AdminReservationService;
 use App\Services\Bamboo\BambooBestSellingService;
 use App\Services\Bamboo\BambooExpenseService;
 use Igniter\User\Facades\AdminAuth;
@@ -392,6 +396,22 @@ class BambooAdminScreensController extends Controller
             $cmsView = $this->systemController->adminCmsDashboard($request);
             $cmsData = $cmsView->getData();
             $viewData = array_merge($cmsData, $viewData);
+
+            if ($screenKey === 'reservations') {
+                if ((string) $request->query('v', '') === 'old') {
+                    return view('bamboo.admin.pages.reservations-old', $viewData);
+                }
+                $resService = app(AdminReservationService::class);
+                $viewData['bookingPayload'] = $resService->buildAdminBookingsPayload(
+                    $this->systemController,
+                    is_array($viewData['cms'] ?? null) ? $viewData['cms'] : [],
+                    $request->query('date'),
+                    (string) $request->query('q', ''),
+                    (string) $request->query('status', 'all')
+                );
+                $viewData['initialView'] = (string) $request->query('view', 'list');
+                $viewData['initialCode'] = (string) $request->query('code', '');
+            }
         }
 
         return view($currentScreen['view'], $viewData);

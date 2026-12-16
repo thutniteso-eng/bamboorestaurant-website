@@ -279,6 +279,7 @@
                         <i class="fa-solid fa-calendar-check"></i>
                         <span>Đặt bàn</span>
                         <span class="od-chip-badge d-none" id="odPendingBookingsChip">0 chờ</span>
+                        <span class="od-chip-badge d-none" style="background:#FEE2E2;color:#991B1B;" id="odNoShowBookingsChip">0 không đến</span>
                     </button>
                     <button type="button" class="od-chip-tab" disabled aria-disabled="true" title="Sắp ra mắt ở bản 2">
                         <span>Món</span>
@@ -760,6 +761,12 @@
             pendingChip.textContent = `${pendingTotal} chờ`;
             pendingChip.classList.toggle('d-none', pendingTotal <= 0);
         }
+        const noShowChip = document.getElementById('odNoShowBookingsChip');
+        const noShowTotal = Number((data.summary || {}).no_show_bookings || 0);
+        if (noShowChip) {
+            noShowChip.textContent = `${noShowTotal} không đến`;
+            noShowChip.classList.toggle('d-none', noShowTotal <= 0);
+        }
 
         const festiveList = document.getElementById('odFestiveBannerList');
         const festives = data.festive_evenings || [];
@@ -787,13 +794,16 @@
         dayList.innerHTML = days.map(day => {
             const bookingsHtml = (day.bookings || []).map(b => {
                 bookingsCacheById[b.id] = b;
-                const statusCls = b.status === 'confirmed' ? 'od-status-confirmed' : (b.status === 'cancelled' ? 'od-status-cancelled' : 'od-status-pending');
+                const statusCls = b.status === 'confirmed'
+                    ? 'od-status-confirmed'
+                    : (b.status === 'cancelled' || b.status === 'no_show' ? 'od-status-cancelled' : 'od-status-pending');
                 let ageBadge = '';
                 if (b.status === 'pending' && b.age_minutes !== null && b.age_minutes !== undefined) {
                     const hrs = Math.floor(b.age_minutes / 60);
                     const mins = b.age_minutes % 60;
                     ageBadge = `<span class="text-muted ms-1" style="font-size:11px;">(${hrs > 0 ? hrs + 'h' : ''}${mins}p)</span>`;
                 }
+                const sourceChip = b.source_label ? `<span class="badge bg-light text-secondary border">${esc(b.source_label)}</span>` : '';
                 const tableChip = b.assigned_table ? `<span class="badge bg-light text-dark border">${esc(b.assigned_table)}</span>` : '';
                 const festiveChip = b.is_festive ? `<span class="badge" style="background:#FFF4E0; color:#8A4B00;">Lễ hội</span>` : '';
                 const preorderChip = b.has_preorder ? `<span class="badge" style="background:#E6F4F5; color:#0E7C86;">Đặt món ${fmtVnd(b.preorder_total)}</span>` : '';
@@ -814,7 +824,7 @@
                         <strong>${b.guests} khách</strong> (${b.adults} NL, ${b.kids} TE) · ${esc(b.area_label)}
                     </div>
                     <div class="d-flex flex-wrap gap-1 mt-2">
-                        ${tableChip}${festiveChip}${preorderChip}${decorChip}
+                        ${sourceChip}${tableChip}${festiveChip}${preorderChip}${decorChip}
                     </div>
                 </div>`;
             }).join('');
@@ -839,7 +849,7 @@
         document.getElementById('odModalGuests').textContent = `${b.guests} khách (${b.adults} người lớn, ${b.kids} trẻ em)`;
         document.getElementById('odModalAreaTable').textContent = `${b.area_label}${b.assigned_table ? ' · ' + b.assigned_table : ' (chưa gán bàn)'}`;
 
-        const stCls = b.status === 'confirmed' ? 'od-status-confirmed' : (b.status === 'cancelled' ? 'od-status-cancelled' : 'od-status-pending');
+        const stCls = b.status === 'confirmed' ? 'od-status-confirmed' : ((b.status === 'cancelled' || b.status === 'no_show') ? 'od-status-cancelled' : 'od-status-pending');
         document.getElementById('odModalStatus').innerHTML = `<span class="badge rounded-pill ${stCls}">${esc(b.status_label)}</span>`;
 
         function fmtDdMmHm(rawTs) {

@@ -1,9 +1,10 @@
 @php
     $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
     $isOwnerDashScreen = ($activeScreen ?? '') === 'dashboard';
+    $isNewReservationsScreen = ($activeScreen ?? '') === 'reservations' && request()->query('v') !== 'old';
     $vnTodayDm = now()->timezone('Asia/Ho_Chi_Minh')->format('d/m');
 @endphp
-<header class="admin-topbar bg-white border-bottom px-2 px-lg-4 py-2 sticky-top shadow-sm" style="{{ $isOwnerDashScreen ? 'background:#FFFFFF !important;' : '' }}">
+<header class="admin-topbar bg-white border-bottom px-2 px-lg-4 py-2 sticky-top shadow-sm {{ $isNewReservationsScreen ? 'd-none d-lg-block' : '' }}" style="{{ $isOwnerDashScreen ? 'background:#FFFFFF !important;' : '' }}">
     @if($isOwnerDashScreen)
         {{-- R4: Compact single-row mobile header (<992px) saving vertical space so KPIs fit above fold --}}
         <div class="d-flex d-lg-none align-items-center justify-content-between gap-2" style="flex-wrap: nowrap !important;">

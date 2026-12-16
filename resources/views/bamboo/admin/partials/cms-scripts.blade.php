@@ -877,14 +877,14 @@
             document.getElementById('smtpPortInput').value = '587';
             document.getElementById('smtpEncInput').value = 'tls';
             document.getElementById('smtpUserInput').value = 'bamboorestaurant.vn@gmail.com';
-            document.getElementById('smtpPassInput').value = 'nvhkojzecpzvnouh';
+            document.getElementById('smtpPassInput').value = '';
             document.getElementById('smtpPassInput').focus();
         } else {
             document.getElementById('smtpHostInput').value = 'localhost';
             document.getElementById('smtpPortInput').value = '587';
             document.getElementById('smtpEncInput').value = 'tls';
             document.getElementById('smtpUserInput').value = 'booking@bamboorestaurant.vn';
-            document.getElementById('smtpPassInput').value = 'Bamboo@Mail2026!';
+            document.getElementById('smtpPassInput').value = '';
         }
     }
 
@@ -896,7 +896,7 @@
             smtp_port: document.getElementById('smtpPortInput')?.value?.trim() || '587',
             smtp_encryption: document.getElementById('smtpEncInput')?.value || 'tls',
             smtp_username: document.getElementById('smtpUserInput')?.value?.trim() || 'bamboorestaurant.vn@gmail.com',
-            smtp_password: document.getElementById('smtpPassInput')?.value?.trim() || 'nvhkojzecpzvnouh'
+            smtp_password: document.getElementById('smtpPassInput')?.value?.trim() || ''
         };
         const data = await callCmsApi({
             action: 'save_cms_settings',

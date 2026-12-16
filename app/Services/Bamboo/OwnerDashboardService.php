@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 if (!class_exists(BambooBestSellingService::class) && is_file(__DIR__ . '/BambooBestSellingService.php')) {
     require_once __DIR__ . '/BambooBestSellingService.php';
@@ -433,6 +434,39 @@ class OwnerDashboardService
         $today = $nowVn->toDateString();
         $endDate = $nowVn->copy()->addDays(7)->toDateString();
 
+        $hasSourceCol = Schema::hasColumn('bamboo_reservations', 'source');
+        $hasNoShowCol = Schema::hasColumn('bamboo_reservations', 'no_show_at');
+        $selectCols = [
+            'r.id',
+            'r.reservation_code',
+            'r.customer_name',
+            'r.customer_phone',
+            'r.customer_email',
+            'r.guest_count',
+            'r.adults',
+            'r.kids',
+            'r.reservation_date',
+            'r.reservation_time',
+            'r.preferred_zone',
+            'r.assigned_table_id',
+            'r.status',
+            'r.preorder_json',
+            'r.deposit_required',
+            'r.deposit_amount',
+            'r.deposit_status',
+            'r.confirmation_email_sent_at',
+            'r.whatsapp_opened_at',
+            'r.created_at',
+            'dt.name as table_name',
+            'dt.table_code',
+        ];
+        if ($hasSourceCol) {
+            $selectCols[] = 'r.source';
+        }
+        if ($hasNoShowCol) {
+            $selectCols[] = 'r.no_show_at';
+        }
+
         // Query 1: Reservations in today .. +7 days
         $rows = DB::table('bamboo_reservations as r')
             ->leftJoin('dining_tables as dt', 'dt.id', '=', 'r.assigned_table_id')
@@ -440,30 +474,7 @@ class OwnerDashboardService
             ->orderBy('r.reservation_date')
             ->orderBy('r.reservation_time')
             ->orderBy('r.id')
-            ->select([
-                'r.id',
-                'r.reservation_code',
-                'r.customer_name',
-                'r.customer_phone',
-                'r.customer_email',
-                'r.guest_count',
-                'r.adults',
-                'r.kids',
-                'r.reservation_date',
-                'r.reservation_time',
-                'r.preferred_zone',
-                'r.assigned_table_id',
-                'r.status',
-                'r.preorder_json',
-                'r.deposit_required',
-                'r.deposit_amount',
-                'r.deposit_status',
-                'r.confirmation_email_sent_at',
-                'r.whatsapp_opened_at',
-                'r.created_at',
-                'dt.name as table_name',
-                'dt.table_code',
-            ])
+            ->select($selectCols)
             ->get();
 
         // Query 2: Deposit events configuration
@@ -477,6 +488,7 @@ class OwnerDashboardService
         $festiveSummaries = [];
         $totalCount = 0;
         $pendingCount = 0;
+        $noShowCount = 0;
 
         foreach ($rows as $r) {
             if (self::isTestReservation($r)) {
@@ -486,6 +498,8 @@ class OwnerDashboardService
             $totalCount++;
             if ((string) $r->status === 'pending') {
                 $pendingCount++;
+            } elseif ((string) $r->status === 'no_show') {
+                $noShowCount++;
             }
 
             $date = (string) $r->reservation_date;
@@ -522,6 +536,8 @@ class OwnerDashboardService
                 'assigned_table' => $r->table_name ?: ($r->table_code ?: null),
                 'status' => (string) $r->status,
                 'status_label' => self::reservationStatusLabel((string) $r->status),
+                'source' => (string) ($r->source ?? 'website'),
+                'source_label' => AdminReservationService::sourceLabel($r->source ?? 'website'),
                 'age_minutes' => $ageMinutes,
                 'is_festive' => $isFestive,
                 'festive_name' => $eventRule['name'] ?? ($isFestive ? 'Sự kiện' : null),
@@ -550,7 +566,7 @@ class OwnerDashboardService
             }
             $groupedByDate[$date]['bookings'][] = $item;
 
-            if ($isFestive && (string) $r->status !== 'cancelled') {
+            if ($isFestive && !in_array((string) $r->status, ['cancelled', 'no_show'], true)) {
                 if (!isset($festiveSummaries[$date])) {
                     $festiveSummaries[$date] = [
                         'date' => $date,
@@ -586,6 +602,7 @@ class OwnerDashboardService
             'summary' => [
                 'total_bookings' => $totalCount,
                 'pending_bookings' => $pendingCount,
+                'no_show_bookings' => $noShowCount,
             ],
             'festive_evenings' => array_values($festiveSummaries),
             'days' => array_values($groupedByDate),
@@ -639,10 +656,23 @@ class OwnerDashboardService
             }
         }
 
-        // Tomorrow's reservations (excluding test data)
+        // Today's no_show count & Tomorrow's reservations (excluding test data, cancelled, no_show)
+        $todayNoShow = 0;
+        if (Schema::hasTable('bamboo_reservations')) {
+            $todayNoShowRows = DB::table('bamboo_reservations')
+                ->where('reservation_date', $today)
+                ->where('status', 'no_show')
+                ->get(['customer_name', 'customer_phone', 'customer_email']);
+            foreach ($todayNoShowRows as $nr) {
+                if (!self::isTestReservation($nr)) {
+                    $todayNoShow++;
+                }
+            }
+        }
+
         $tomorrowRows = DB::table('bamboo_reservations')
             ->where('reservation_date', $tomorrow)
-            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('status', ['cancelled', 'no_show'])
             ->get();
         $tomorrowCount = 0;
         $tomorrowGuests = 0;
@@ -701,7 +731,8 @@ class OwnerDashboardService
             '🏖️ Dịch vụ hôm nay: ' . $svcCount . ' lượt · ' . $fmt($svcRevenue),
             '━━━━━━━━━━━━━━━━━━━━━━',
             '📅 Đặt bàn ngày mai (' . Carbon::parse($tomorrow, 'Asia/Ho_Chi_Minh')->format('d/m') . '): '
-                . $tomorrowCount . ' đơn · ' . $tomorrowGuests . ' khách · ' . $tomorrowPending . ' đơn chưa xác nhận',
+                . $tomorrowCount . ' đơn · ' . $tomorrowGuests . ' khách · ' . $tomorrowPending . ' đơn chưa xác nhận'
+                . ' · Hôm nay không đến: ' . $todayNoShow . ' đơn',
         ];
 
         return [
@@ -723,6 +754,7 @@ class OwnerDashboardService
                 'tomorrow_bookings' => $tomorrowCount,
                 'tomorrow_guests' => $tomorrowGuests,
                 'tomorrow_pending' => $tomorrowPending,
+                'no_show_today' => $todayNoShow,
                 'top_items' => $todayData['top_items'],
             ],
         ];
@@ -1423,7 +1455,9 @@ class OwnerDashboardService
     {
         return match ($status) {
             'confirmed' => 'đã xác nhận',
+            'seated' => 'đã đến',
             'cancelled' => 'huỷ',
+            'no_show' => 'không đến',
             'completed' => 'hoàn tất',
             default => 'chờ xác nhận',
         };

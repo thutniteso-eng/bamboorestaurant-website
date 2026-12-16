@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Bamboo;
 
 use App\Http\Controllers\Controller;
+use App\Services\Bamboo\AdminReservationService;
 use App\Services\Bamboo\BambooPrintService;
 use App\Services\Bamboo\EventDepositService;
 use App\Services\Bamboo\OwnerDashboardService;
@@ -801,6 +802,9 @@ class BambooSystemController extends Controller
         if (Schema::hasColumn('bamboo_reservations', 'locale')) {
             $insertData['locale'] = $locale;
         }
+        if (Schema::hasColumn('bamboo_reservations', 'source')) {
+            $insertData['source'] = 'website';
+        }
         if ($preorder !== null && Schema::hasColumn('bamboo_reservations', 'preorder_json')) {
             $encodedPreorder = json_encode($preorder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if (is_string($encodedPreorder) && strlen($encodedPreorder) <= 32768) {
@@ -867,6 +871,7 @@ class BambooSystemController extends Controller
             'adults_explicit' => ($hasAdults || $hasKids || ($preorder !== null && (isset($preorder['adults']) || isset($preorder['kids'])))),
             'is_festive' => $isFestive,
             'locale' => $locale,
+            'source' => 'website',
             'deposit_required' => $isDepositRequired ? 1 : 0,
             'deposit_amount' => $isDepositRequired ? $depositAmount : 0,
             'deposit_unit_amount' => $isDepositRequired ? $depositUnitAmount : 0,
@@ -887,6 +892,9 @@ class BambooSystemController extends Controller
 
         // 2. Send Staff / Reception Alert Email
         $staffEmailResult = $this->sendStaffReservationNotification($notifyEmail, $resData);
+
+        // 3. Optional Telegram notification if bot configured (never blocks booking)
+        $this->sendReservationTelegramNotification($resData, $cms);
 
         // Summarize email notification status
         $statusParts = [];
@@ -1440,11 +1448,23 @@ class BambooSystemController extends Controller
         }
 
         // Always persist status/table first so email failure never blocks status update.
-        DB::table('bamboo_reservations')->where('id', $resId)->update([
+        $upd = [
             'status' => $newStatus,
             'assigned_table_id' => $effectiveTableId,
             'updated_at' => now(),
-        ]);
+        ];
+        if ($newStatus === 'confirmed' && $oldStatus !== 'confirmed') {
+            if (Schema::hasColumn('bamboo_reservations', 'confirmed_at')) {
+                $upd['confirmed_at'] = now();
+            }
+            if (Schema::hasColumn('bamboo_reservations', 'confirmed_by')) {
+                $upd['confirmed_by'] = AdminAuth::check() ? (int) AdminAuth::getId() : null;
+            }
+        }
+        if ($newStatus === 'no_show' && Schema::hasColumn('bamboo_reservations', 'no_show_at')) {
+            $upd['no_show_at'] = now();
+        }
+        DB::table('bamboo_reservations')->where('id', $resId)->update($upd);
 
         if (Schema::hasTable('reservations') && !empty($r->reservation_code)) {
             try {
@@ -1454,6 +1474,7 @@ class BambooSystemController extends Controller
                     'seated' => 3,
                     'completed' => 4,
                     'cancelled' => 5,
+                    'no_show' => 5,
                 ];
                 if (isset($statusIdMap[$newStatus])) {
                     DB::table('reservations')
@@ -4364,6 +4385,8 @@ class BambooSystemController extends Controller
         $digitsOnly = preg_replace('/[^0-9]/', '', $custPhone) ?: '';
         $waDigits = str_starts_with($digitsOnly, '0') ? ('84' . substr($digitsOnly, 1)) : $digitsOnly;
         $zaloDigits = (str_starts_with($digitsOnly, '84') && strlen($digitsOnly) === 11) ? ('0' . substr($digitsOnly, 2)) : $digitsOnly;
+        $sourceCode = strtolower(trim((string) ($data['source'] ?? 'website'))) ?: 'website';
+        $sourceLabel = AdminReservationService::sourceLabel($sourceCode);
 
         return [
             'resCode' => $resCode,
@@ -4394,6 +4417,8 @@ class BambooSystemController extends Controller
             'prepItems' => $prepItems,
             'waDigits' => $waDigits,
             'zaloDigits' => $zaloDigits,
+            'sourceCode' => $sourceCode,
+            'sourceLabel' => $sourceLabel,
         ];
     }
 
@@ -4413,7 +4438,8 @@ class BambooSystemController extends Controller
         $partyDetail = htmlspecialchars($ctx['partyDetailVi'], ENT_QUOTES, 'UTF-8');
         $zoneLabel = htmlspecialchars($ctx['zoneFullVi'], ENT_QUOTES, 'UTF-8');
         $langName = htmlspecialchars($ctx['languageNameVi'], ENT_QUOTES, 'UTF-8');
-        $manageUrl = htmlspecialchars(url('/admin/bamboo-cms?tab=reservations'), ENT_QUOTES, 'UTF-8');
+        $sourceLabelHtml = htmlspecialchars($ctx['sourceLabel'], ENT_QUOTES, 'UTF-8');
+        $manageUrl = htmlspecialchars(url('/admin/bamboo/reservations?code=' . urlencode($ctx['resCode'])), ENT_QUOTES, 'UTF-8');
         $createdAtStr = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i:s d/m/Y');
 
         $emailStatusNote = $custEmail !== ''
@@ -4581,7 +4607,7 @@ class BambooSystemController extends Controller
             <table style='width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;'>
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold; width: 34%;'>Mã đặt bàn:</td>
-                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #9E2A2B; font-size: 16px;'>#{$resCode}</td>
+                    <td style='padding: 9px 12px; border: 1px solid #E5DEC9; font-weight: bold; color: #9E2A2B; font-size: 16px;'>#{$resCode} <span style='font-size: 12px; background: #F0EDE7; color: #5B6B70; padding: 2px 8px; border-radius: 10px; margin-left: 6px;'>{$sourceLabelHtml}</span></td>
                 </tr>
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Họ tên khách hàng:</td>
@@ -5072,6 +5098,26 @@ class BambooSystemController extends Controller
                 if (!Schema::hasColumn('bamboo_reservations', 'whatsapp_opened_at')) {
                     Schema::table('bamboo_reservations', function ($table) {
                         $table->timestamp('whatsapp_opened_at')->nullable()->after('confirmation_email_sent_at');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'source')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->string('source', 20)->nullable()->default('website')->after('status');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'confirmed_at')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->dateTime('confirmed_at')->nullable()->after('source');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'confirmed_by')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->integer('confirmed_by')->nullable()->after('confirmed_at');
+                    });
+                }
+                if (!Schema::hasColumn('bamboo_reservations', 'no_show_at')) {
+                    Schema::table('bamboo_reservations', function ($table) {
+                        $table->dateTime('no_show_at')->nullable()->after('confirmed_by');
                     });
                 }
             }
@@ -6378,10 +6424,18 @@ class BambooSystemController extends Controller
         if ($action === 'update_reservation') {
             $resId = (int) $request->input('reservation_id');
             $status = (string) $request->input('status', 'confirmed');
-            $assignedTableId = $request->input('assigned_table_id') ? (int) $request->input('assigned_table_id') : null;
+            $existingRow = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            $assignedTableId = $request->has('assigned_table_id')
+                ? ($request->input('assigned_table_id') ? (int) $request->input('assigned_table_id') : null)
+                : ($existingRow && !empty($existingRow->assigned_table_id) ? (int) $existingRow->assigned_table_id : null);
             $result = $this->processReservationStatusUpdate($resId, $status, $assignedTableId, false);
             $code = (int) ($result['status_code'] ?? 200);
             unset($result['status_code']);
+            if (!empty($result['ok']) && $request->boolean('hydrate')) {
+                $fresh = DB::table('bamboo_reservations')->where('id', $resId)->first();
+                $tablesAll = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->orderBy('priority')->orderBy('id')->get() : collect();
+                $result['booking'] = $fresh ? app(AdminReservationService::class)->hydrateBooking($fresh, $tablesAll, $this, now()->timezone('Asia/Ho_Chi_Minh'), true) : null;
+            }
             return response()->json($result, $code);
         }
 
@@ -7419,12 +7473,19 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy lượt đặt bàn!'], 404);
             }
 
-            DB::table('bamboo_reservations')->where('id', $resId)->update([
+            $depUpd = [
                 'deposit_status' => 'paid',
                 'deposit_paid_at' => now(),
                 'status' => 'confirmed',
                 'updated_at' => now(),
-            ]);
+            ];
+            if (empty($res->confirmed_at) && Schema::hasColumn('bamboo_reservations', 'confirmed_at')) {
+                $depUpd['confirmed_at'] = now();
+            }
+            if (empty($res->confirmed_by) && Schema::hasColumn('bamboo_reservations', 'confirmed_by') && AdminAuth::check()) {
+                $depUpd['confirmed_by'] = (int) AdminAuth::getId();
+            }
+            DB::table('bamboo_reservations')->where('id', $resId)->update($depUpd);
 
             if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
                 DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->update([
@@ -7438,6 +7499,392 @@ class BambooSystemController extends Controller
                 'reservation_id' => $resId,
                 'message' => "Đã xác nhận nhận tiền cọc của khách {$res->customer_name} (#{$res->reservation_code}) thành công!",
             ]);
+        }
+
+        if (str_starts_with($action, 'reservation_')) {
+            return $this->handleAdminBookingAction($request, $action);
+        }
+
+        return response()->json(['ok' => false, 'message' => 'Action không hợp lệ'], 400);
+    }
+
+    /**
+     * Dispatch Telegram booking alert when configured (never throws or blocks reservation save).
+     */
+    protected function sendReservationTelegramNotification(array $data, array $cms): void
+    {
+        if (app()->environment('testing')) {
+            return;
+        }
+        $botToken = trim((string) ($cms['telegram_bot_token'] ?? ''));
+        $chatId = trim((string) ($cms['telegram_chat_id'] ?? ''));
+        if ($botToken === '' || $chatId === '') {
+            return;
+        }
+
+        try {
+            $ctx = $this->prepareStaffReservationEmailContext($data);
+            $depLine = !empty($data['deposit_required']) && (float) ($data['deposit_amount'] ?? 0) > 0
+                ? "\n💰 Cọc: <b>" . EventDepositService::formatVnd((float) $data['deposit_amount']) . "</b> (Chờ chuyển)"
+                : '';
+            $noteLine = $ctx['guestNote'] !== '' ? ("\n📝 Ghi chú: " . htmlspecialchars($ctx['guestNote'], ENT_QUOTES, 'UTF-8')) : '';
+            $text = "📅 <b>ĐẶT BÀN MỚI #{$ctx['resCode']}</b> ({$ctx['sourceLabel']})\n"
+                . "👤 Khách: <b>" . htmlspecialchars($ctx['custName'], ENT_QUOTES, 'UTF-8') . "</b> · {$ctx['custPhone']}\n"
+                . "🕒 Lúc: <b>{$ctx['resTime']}</b> · {$ctx['shortDayMonthVi']}\n"
+                . "👥 Số khách: {$ctx['partyDetailVi']} · {$ctx['zoneShort']}"
+                . $depLine
+                . $noteLine;
+
+            $ch = curl_init("https://api.telegram.org/bot{$botToken}/sendMessage");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => http_build_query([
+                    'chat_id' => $chatId,
+                    'text' => $text,
+                    'parse_mode' => 'HTML',
+                ]),
+                CURLOPT_TIMEOUT => 6,
+                CURLOPT_SSL_VERIFYPEER => false,
+            ]);
+            @curl_exec($ch);
+            @curl_close($ch);
+        } catch (\Throwable $e) {
+            Log::warning('AG-P039 Telegram booking notification failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Handle AG-P039 Admin Bookings ("Khách & Đặt bàn") JSON actions cleanly via /admin/bamboo-cms/action.
+     */
+    protected function handleAdminBookingAction(Request $request, string $action): JsonResponse
+    {
+        $this->ensureReservationSchema();
+        $svc = app(AdminReservationService::class);
+        $cms = $this->getCmsSettings();
+        $tables = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->orderBy('priority')->orderBy('id')->get() : collect();
+        $nowVn = now()->timezone('Asia/Ho_Chi_Minh');
+
+        if ($action === 'reservation_list_data') {
+            $payload = $svc->buildAdminBookingsPayload(
+                $this,
+                $cms,
+                $request->input('date'),
+                (string) $request->input('search', ''),
+                (string) $request->input('status_filter', 'all'),
+                $nowVn
+            );
+            return response()->json(['ok' => true, 'data' => $payload]);
+        }
+
+        if ($action === 'reservation_lookup_guest') {
+            $phone = (string) $request->input('phone', '');
+            return response()->json([
+                'ok' => true,
+                'guest' => $svc->lookupGuestByPhone($phone),
+            ]);
+        }
+
+        if ($action === 'reservation_free_tables') {
+            $date = trim((string) $request->input('date', $nowVn->toDateString()));
+            $time = substr(trim((string) $request->input('time', '18:30')), 0, 5);
+            $zone = (string) $request->input('zone', 'beach');
+            $excludeId = (int) $request->input('exclude_id', 0);
+            return response()->json([
+                'ok' => true,
+                'tables' => $svc->getFreeTablesForSlot($date, $time, $zone === 'any' ? null : $zone, $excludeId > 0 ? $excludeId : null, $nowVn),
+            ]);
+        }
+
+        if ($action === 'reservation_eval_deposit') {
+            $date = trim((string) $request->input('date', ''));
+            $time = substr(trim((string) $request->input('time', '18:30')), 0, 5);
+            $adults = max(1, (int) $request->input('adults', 2));
+            $eval = EventDepositService::evaluate($date, $time, $adults, $cms);
+            return response()->json(['ok' => true, 'deposit' => $eval]);
+        }
+
+        if ($action === 'reservation_create_manual') {
+            $source = strtolower(trim((string) $request->input('source', 'phone')));
+            if (!in_array($source, AdminReservationService::MANUAL_SOURCES, true)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng chọn nguồn đặt bàn hợp lệ.'], 422);
+            }
+
+            $name = trim((string) $request->input('customer_name', ''));
+            $rawPhone = trim((string) $request->input('customer_phone', ''));
+            $phoneCode = trim((string) $request->input('phone_country_code', '+84'));
+            $phone = $rawPhone;
+            if ($phone !== '' && !str_starts_with($phone, '+')) {
+                $digits = preg_replace('/\D+/', '', $phone) ?? '';
+                $digits = ltrim($digits, '0');
+                $cleanCc = '+' . (preg_replace('/\D+/', '', $phoneCode) ?: '84');
+                $phone = $cleanCc . ' ' . $digits;
+            }
+            $email = trim((string) $request->input('customer_email', ''));
+            if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return response()->json(['ok' => false, 'message' => 'Email không đúng định dạng.'], 422);
+            }
+            $locale = strtolower(trim((string) $request->input('locale', 'vi')));
+            if (!in_array($locale, AdminReservationService::VALID_LOCALES, true)) {
+                $locale = 'en';
+            }
+
+            $date = trim((string) $request->input('reservation_date', ''));
+            $time = substr(trim((string) $request->input('reservation_time', '18:30')), 0, 5);
+            if ($name === '' || $rawPhone === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập đầy đủ Tên khách, SĐT, Ngày và Giờ.'], 422);
+            }
+            if (!preg_match('/^\d{2}:\d{2}$/', $time)) {
+                $time = '18:30';
+            }
+
+            $adults = max(1, min(100, (int) $request->input('adults', 2)));
+            $kids = max(0, min(50, (int) $request->input('kids', 0)));
+            $guests = $adults + $kids;
+
+            $assignedTableId = (int) $request->input('assigned_table_id', 0);
+            $zoneInput = strtolower(trim((string) $request->input('preferred_zone', 'beach')));
+            $zone = in_array($zoneInput, ['beach', 'indoor', 'any'], true) ? $zoneInput : 'beach';
+            if ($assignedTableId > 0) {
+                $tblRow = $tables->firstWhere('id', $assignedTableId);
+                if ($tblRow && !empty($tblRow->zone_code)) {
+                    $zone = (string) $tblRow->zone_code;
+                }
+            }
+            $notes = trim((string) $request->input('notes', ''));
+
+            $resCode = 'BB-' . strtoupper(Str::random(5));
+            $depositEval = EventDepositService::evaluate($date, $time, $adults, $cms);
+            $isDepositRequired = !empty($depositEval['deposit_required']);
+            $depositAmount = $isDepositRequired ? (float) ($depositEval['deposit_amount'] ?? 0) : 0.0;
+            $depositUnit = $isDepositRequired ? (float) ($depositEval['deposit_unit_amount'] ?? 0) : 0.0;
+            $depositReason = $isDepositRequired ? ($depositEval['deposit_reason'] ?? null) : null;
+            $depositVietQrUrl = ($isDepositRequired && $depositAmount > 0)
+                ? BambooPrintService::generateVietQrUrl($depositAmount, "BAMBOO COC {$resCode}", $cms)
+                : null;
+
+            $insertData = [
+                'reservation_code' => $resCode,
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'customer_email' => $email !== '' ? $email : null,
+                'guest_count' => $guests,
+                'adults' => $adults,
+                'kids' => $kids,
+                'reservation_date' => $date,
+                'reservation_time' => $time,
+                'preferred_zone' => $zone === 'any' ? 'beach' : $zone,
+                'assigned_table_id' => $assignedTableId > 0 ? $assignedTableId : null,
+                'notes' => $notes !== '' ? $notes : null,
+                'status' => 'confirmed',
+                'locale' => $locale,
+                'deposit_required' => $isDepositRequired ? 1 : 0,
+                'deposit_amount' => $depositAmount,
+                'deposit_unit_amount' => $depositUnit,
+                'deposit_reason' => $depositReason,
+                'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
+                'deposit_vietqr_url' => $depositVietQrUrl,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            if (Schema::hasColumn('bamboo_reservations', 'source')) {
+                $insertData['source'] = $source;
+            }
+            if (Schema::hasColumn('bamboo_reservations', 'confirmed_at')) {
+                $insertData['confirmed_at'] = now();
+            }
+            if (Schema::hasColumn('bamboo_reservations', 'confirmed_by')) {
+                $insertData['confirmed_by'] = AdminAuth::check() ? (int) AdminAuth::getId() : null;
+            }
+
+            $resId = (int) DB::table('bamboo_reservations')->insertGetId($insertData);
+
+            if (Schema::hasTable('reservations')) {
+                try {
+                    DB::table('reservations')->insert([
+                        'location_id' => 1,
+                        'table_id' => $assignedTableId > 0 ? $assignedTableId : ($zone === 'indoor' ? 1 : 11),
+                        'guest_num' => $guests,
+                        'first_name' => $name,
+                        'last_name' => AdminReservationService::sourceLabel($source),
+                        'email' => $email !== '' ? $email : 'bamboorestaurant.vn@gmail.com',
+                        'telephone' => $phone,
+                        'comment' => "[Code: {$resCode}] {$notes}",
+                        'reserve_time' => "{$time}:00",
+                        'reserve_date' => $date,
+                        'status_id' => 2,
+                        'assignee_id' => AdminAuth::check() ? (int) AdminAuth::getId() : 1,
+                        'notify' => 1,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } catch (\Throwable $e) {
+                }
+            }
+
+            $zoneFullLabels = [
+                'en' => $zone === 'indoor' ? 'Cozy Indoor Bamboo Hall (Tables 01 – 10)' : 'Sunset Beach Sand Area (Tables 11 – 30)',
+                'vi' => $zone === 'indoor' ? 'Khu Nhà Tre & Đèn Lồng (Bàn 01 – 10)' : 'Khu Bãi Cát Ngoài Trời (Bàn 11 – 30)',
+            ];
+            $resData = [
+                'reservation_code' => $resCode,
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'customer_email' => $email,
+                'reservation_date' => $date,
+                'reservation_time' => $time,
+                'guest_count' => $guests,
+                'adults' => $adults,
+                'kids' => $kids,
+                'adults_explicit' => true,
+                'assigned_table_id' => $assignedTableId > 0 ? $assignedTableId : null,
+                'preferred_zone' => $zone === 'any' ? 'beach' : $zone,
+                'preferred_zone_label' => $zoneFullLabels[$locale] ?? $zoneFullLabels['en'],
+                'special_request' => $notes,
+                'preorder' => null,
+                'locale' => $locale,
+                'source' => $source,
+                'deposit_required' => $isDepositRequired ? 1 : 0,
+                'deposit_amount' => $depositAmount,
+                'deposit_unit_amount' => $depositUnit,
+                'deposit_reason' => $depositReason,
+                'deposit_status' => $isDepositRequired ? 'pending' : 'exempt',
+                'deposit_vietqr_url' => $depositVietQrUrl,
+            ];
+
+            $emailParts = [];
+            if ($email !== '') {
+                $custRes = $this->sendCustomerTableConfirmedEmail($email, $resData, $locale);
+                $emailParts[] = "Khách: {$email} (" . (!empty($custRes['ok']) ? 'Thành công' : 'Lỗi') . ')';
+                if (!empty($custRes['ok']) && Schema::hasColumn('bamboo_reservations', 'confirmation_email_sent_at')) {
+                    DB::table('bamboo_reservations')->where('id', $resId)->update(['confirmation_email_sent_at' => now()]);
+                }
+            }
+            $notifyEmail = trim((string) ($cms['reservation_notify_email'] ?? 'bamboorestaurant.vn@gmail.com')) ?: 'bamboorestaurant.vn@gmail.com';
+            $staffRes = $this->sendStaffReservationNotification($notifyEmail, $resData);
+            $emailParts[] = "Lễ tân: {$notifyEmail} (" . (!empty($staffRes['ok']) ? 'Thành công' : 'Lỗi') . ')';
+            if (Schema::hasColumn('bamboo_reservations', 'email_status')) {
+                DB::table('bamboo_reservations')->where('id', $resId)->update([
+                    'email_notified_to' => $email !== '' ? "Khách: {$email} | Lễ tân: {$notifyEmail}" : "Lễ tân: {$notifyEmail}",
+                    'email_notified_at' => now(),
+                    'email_status' => implode(' | ', $emailParts),
+                ]);
+            }
+
+            $this->sendReservationTelegramNotification($resData, $cms);
+
+            $row = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            $hydrated = $svc->hydrateBooking($row, $tables, $this, $nowVn, true);
+
+            return response()->json([
+                'ok' => true,
+                'message' => "Đã lưu đặt bàn #{$resCode} (Đã giữ bàn).",
+                'booking' => $hydrated,
+            ]);
+        }
+
+        if ($action === 'reservation_update_fields') {
+            $resId = (int) $request->input('reservation_id', 0);
+            $row = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$row) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn!'], 404);
+            }
+
+            $upd = ['updated_at' => now()];
+            if ($request->has('adults') || $request->has('kids')) {
+                $adults = max(1, (int) $request->input('adults', $row->adults ?? $row->guest_count ?? 2));
+                $kids = max(0, (int) $request->input('kids', $row->kids ?? 0));
+                $upd['adults'] = $adults;
+                $upd['kids'] = $kids;
+                $upd['guest_count'] = $adults + $kids;
+            }
+            if ($request->has('preferred_zone')) {
+                $z = strtolower(trim((string) $request->input('preferred_zone', 'beach')));
+                if (in_array($z, ['beach', 'indoor'], true)) {
+                    $upd['preferred_zone'] = $z;
+                }
+            }
+            if ($request->has('assigned_table_id')) {
+                $tid = (int) $request->input('assigned_table_id', 0);
+                $upd['assigned_table_id'] = $tid > 0 ? $tid : null;
+                if ($tid > 0) {
+                    $tblRow = $tables->firstWhere('id', $tid);
+                    if ($tblRow && in_array((string) ($tblRow->zone_code ?? ''), ['beach', 'indoor'], true)) {
+                        $upd['preferred_zone'] = (string) $tblRow->zone_code;
+                    }
+                }
+            }
+            if ($request->has('reservation_date')) {
+                $d = trim((string) $request->input('reservation_date', ''));
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+                    $upd['reservation_date'] = $d;
+                }
+            }
+            if ($request->has('reservation_time')) {
+                $t = substr(trim((string) $request->input('reservation_time', '')), 0, 5);
+                if (preg_match('/^\d{2}:\d{2}$/', $t)) {
+                    $upd['reservation_time'] = $t;
+                }
+            }
+
+            // Re-evaluate AG-025 deposit if unpaid & date/time/adults changed
+            $newDate = (string) ($upd['reservation_date'] ?? $row->reservation_date);
+            $newTime = substr((string) ($upd['reservation_time'] ?? $row->reservation_time ?? '18:30'), 0, 5);
+            $newAdults = (int) ($upd['adults'] ?? $row->adults ?? $row->guest_count ?? 2);
+            if ((string) ($row->deposit_status ?? 'exempt') !== 'paid'
+                && ($request->has('reservation_date') || $request->has('reservation_time') || $request->has('adults'))) {
+                $eval = EventDepositService::evaluate($newDate, $newTime, $newAdults, $cms);
+                $upd['deposit_required'] = !empty($eval['deposit_required']) ? 1 : 0;
+                $upd['deposit_amount'] = !empty($eval['deposit_required']) ? (float) ($eval['deposit_amount'] ?? 0) : 0;
+                $upd['deposit_unit_amount'] = !empty($eval['deposit_required']) ? (float) ($eval['deposit_unit_amount'] ?? 0) : 0;
+                $upd['deposit_reason'] = !empty($eval['deposit_required']) ? ($eval['deposit_reason'] ?? null) : null;
+                $upd['deposit_status'] = !empty($eval['deposit_required']) ? 'pending' : 'exempt';
+            }
+
+            DB::table('bamboo_reservations')->where('id', $resId)->update($upd);
+            $fresh = DB::table('bamboo_reservations')->where('id', $resId)->first();
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Đã lưu cập nhật phiếu #' . $fresh->reservation_code,
+                'booking' => $svc->hydrateBooking($fresh, $tables, $this, $nowVn, true),
+            ]);
+        }
+
+        if ($action === 'reservation_mark_no_show') {
+            $resId = (int) $request->input('reservation_id', 0);
+            $result = $this->processReservationStatusUpdate($resId, 'no_show', null, false);
+            $code = (int) ($result['status_code'] ?? 200);
+            unset($result['status_code']);
+            if (!empty($result['ok'])) {
+                $fresh = DB::table('bamboo_reservations')->where('id', $resId)->first();
+                $result['booking'] = $fresh ? $svc->hydrateBooking($fresh, $tables, $this, $nowVn, true) : null;
+                $result['message'] = 'Đã đánh dấu Khách không đến.';
+            }
+            return response()->json($result, $code);
+        }
+
+        if ($action === 'reservation_cancel_with_reason') {
+            $resId = (int) $request->input('reservation_id', 0);
+            $reason = trim((string) $request->input('reason', ''));
+            $row = DB::table('bamboo_reservations')->where('id', $resId)->first();
+            if (!$row) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu đặt bàn!'], 404);
+            }
+            if ($reason !== '') {
+                $prev = trim((string) ($row->notes ?? ''));
+                $newNote = $prev !== '' ? ($prev . "\n[Lý do huỷ: {$reason}]") : "[Lý do huỷ: {$reason}]";
+                DB::table('bamboo_reservations')->where('id', $resId)->update(['notes' => $newNote, 'updated_at' => now()]);
+            }
+            $result = $this->processReservationStatusUpdate($resId, 'cancelled', null, false);
+            $code = (int) ($result['status_code'] ?? 200);
+            unset($result['status_code']);
+            if (!empty($result['ok'])) {
+                $fresh = DB::table('bamboo_reservations')->where('id', $resId)->first();
+                $result['booking'] = $fresh ? $svc->hydrateBooking($fresh, $tables, $this, $nowVn, true) : null;
+                $result['message'] = 'Đã huỷ đặt bàn' . ($reason !== '' ? " ({$reason})" : '') . '.';
+            }
+            return response()->json($result, $code);
         }
 
         return response()->json(['ok' => false, 'message' => 'Action không hợp lệ'], 400);
@@ -9554,12 +10001,19 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy lượt đặt bàn!'], 404);
             }
 
-            DB::table('bamboo_reservations')->where('id', $resId)->update([
+            $depUpd = [
                 'deposit_status' => 'paid',
                 'deposit_paid_at' => now(),
                 'status' => 'confirmed',
                 'updated_at' => now(),
-            ]);
+            ];
+            if (empty($res->confirmed_at) && Schema::hasColumn('bamboo_reservations', 'confirmed_at')) {
+                $depUpd['confirmed_at'] = now();
+            }
+            if (empty($res->confirmed_by) && Schema::hasColumn('bamboo_reservations', 'confirmed_by') && AdminAuth::check()) {
+                $depUpd['confirmed_by'] = (int) AdminAuth::getId();
+            }
+            DB::table('bamboo_reservations')->where('id', $resId)->update($depUpd);
 
             if (Schema::hasTable('reservations') && !empty($res->reservation_code)) {
                 DB::table('reservations')->where('comment', 'LIKE', '%' . $res->reservation_code . '%')->update([
