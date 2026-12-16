@@ -986,7 +986,7 @@
             const st = b.status;
             const statusPill = st === 'pending'
                 ? `<span class="ab-badge" style="background:#FFF4E0;color:#8A4B00;">Chờ xác nhận${b.waiting_human ? ' · ' + ESC(b.waiting_human) : ''}</span>`
-                : `<span class="ab-badge" style="background:#E4F3E8;color:#1B6B34;">${b.table_short ? 'Đã giữ bàn ' + ESC(b.table_short) : 'Đã giữ · chưa gán bàn'}</span>`;
+                : `<span class="ab-badge" style="background:#E4F3E8;color:#1B6B34;">${b.table_short ? 'Đã giữ bàn ' + ESC(b.table_short) : 'Đã giữ bàn'}</span>`;
             const depPill = (b.deposit_required && b.deposit_status !== 'paid')
                 ? `<span class="ab-badge" style="background:#FFF4E0;color:#8A4B00;">Cọc ${fmtPlain(b.deposit_amount)} chưa nhận</span>` : '';
             const prePill = b.has_preorder
@@ -1278,6 +1278,7 @@
             document.getElementById('abView' + v.charAt(0).toUpperCase() + v.slice(1))?.classList.toggle('d-none', v !== view);
         });
         abCloseMobileSheet();
+        window.scrollTo({ top: 0, behavior: 'instant' });
         if (view === 'new') {
             const dtEl = document.getElementById('abNewDate');
             if (dtEl && !dtEl.value) dtEl.value = abState.selected_date || abState.today;

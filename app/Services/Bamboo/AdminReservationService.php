@@ -510,7 +510,12 @@ class AdminReservationService
         $adults = $r->adults !== null ? max(0, (int) $r->adults) : $guests;
         $kids = max(0, (int) ($r->kids ?? 0));
         $time = substr((string) ($r->reservation_time ?? '18:30'), 0, 5);
-        $zone = (string) ($r->preferred_zone ?? 'beach');
+        $rawZone = strtolower(trim((string) ($r->preferred_zone ?? 'beach')));
+        $zone = match ($rawZone) {
+            'beach', 'beach_sunset' => 'beach',
+            'indoor' => 'indoor',
+            default => $rawZone !== '' ? $rawZone : 'beach',
+        };
 
         $preorder = null;
         $preorderItems = [];
