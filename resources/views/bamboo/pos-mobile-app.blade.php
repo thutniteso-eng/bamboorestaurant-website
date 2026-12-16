@@ -1426,7 +1426,7 @@
 
                     <div class="mb-2">
                         <label class="form-label small fw-bold mb-1">Tên món / Phụ phí <span class="text-danger">*</span>:</label>
-                        <input type="text" id="mobileCustomDishName" class="form-control form-control-sm" placeholder="VD: Nấu cháo thịt bằm em bé..." required>
+                        <input type="text" id="mobileCustomDishName" class="form-control form-control-sm" placeholder="VD: Nấu cháo, Massage, Thuê SUP..." oninput="autoDetectMobileCustomStation(this.value)" required>
                     </div>
 
                     <div class="row g-2 mb-2">
@@ -1442,7 +1442,7 @@
 
                     <div class="mb-2">
                         <label class="form-label small fw-bold mb-1">Nơi chế biến / Trạm in:</label>
-                        <select id="mobileCustomDishStation" class="form-select form-select-sm fw-semibold">
+                        <select id="mobileCustomDishStation" class="form-select form-select-sm fw-semibold" onchange="mobileCustomStationManual = true">
                             <option value="kitchen">🍳 Bếp Nóng (Kitchen)</option>
                             <option value="bar">🍹 Quầy Bar & Pha Chế (Bar)</option>
                             <option value="none">🏖️ Dịch vụ / Phụ thu (Không in bếp/bar)</option>
@@ -3369,6 +3369,7 @@
                 alert('Vui lòng chọn bàn ăn trước khi thêm món!');
                 return;
             }
+            mobileCustomStationManual = false;
             document.getElementById('mobileCustomDishName').value = '';
             document.getElementById('mobileCustomDishPrice').value = '';
             document.getElementById('mobileCustomDishQty').value = '1';
@@ -3377,6 +3378,18 @@
 
             const modal = new bootstrap.Modal(document.getElementById('mobileCustomDishModal'));
             modal.show();
+        }
+
+        let mobileCustomStationManual = false;
+        function isMobileServiceKeyword(raw) {
+            if (!raw) return false;
+            return /(?:^|[^\p{L}])(?:ghế|sunbed|sup|massage|khăn)(?:$|[^\p{L}])/iu.test(raw);
+        }
+        function autoDetectMobileCustomStation(val) {
+            if (mobileCustomStationManual) return;
+            const sel = document.getElementById('mobileCustomDishStation');
+            if (!sel) return;
+            sel.value = isMobileServiceKeyword(val) ? 'none' : 'kitchen';
         }
 
         async function submitMobileCustomDish() {
@@ -3412,6 +3425,7 @@
                     price: price,
                     qty: qty,
                     station: station,
+                    station_manual: Boolean(mobileCustomStationManual),
                     note: note
                 });
 

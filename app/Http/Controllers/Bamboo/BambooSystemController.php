@@ -9037,8 +9037,11 @@ class BambooSystemController extends Controller
             $customName = trim((string) $request->input('name', 'Món theo yêu cầu'));
             $customPrice = max(0, (float) $request->input('price', 0));
             $customQty = max(1, (int) $request->input('qty', 1));
-            $rawStation = strtolower(trim((string) $request->input('station', 'kitchen')));
-            if (BambooPrintService::isNonPrintableStation($rawStation)) {
+            $rawStation = strtolower(trim((string) $request->input('station', '')));
+            $stationManual = $request->boolean('station_manual');
+            if ($rawStation !== '' && BambooPrintService::isNonPrintableStation($rawStation)) {
+                $station = 'none';
+            } elseif (BambooPrintService::isServiceKeywordMatch($customName) && $rawStation !== 'bar' && !$stationManual) {
                 $station = 'none';
             } else {
                 $station = in_array($rawStation, ['bar', 'kitchen'], true) ? $rawStation : 'kitchen';

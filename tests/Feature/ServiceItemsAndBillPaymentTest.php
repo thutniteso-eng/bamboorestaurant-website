@@ -815,4 +815,188 @@ class ServiceItemsAndBillPaymentTest extends TestCase
             }
         }
     }
+
+    public function test_q6a_service_catalog_migration_translations_and_whole_word_autodetect(): void
+    {
+        $this->actingAsManager();
+
+        // Seed existing category "Dịch vụ khác" (id=11) with legacy kitchen station & menu_id 68
+        DB::table('categories')->insert([
+            'category_id' => 11,
+            'name' => 'Dịch vụ khác',
+            'name_vi' => null,
+            'printer_station' => 'kitchen',
+            'status' => 1,
+        ]);
+        DB::table('menus')->insert([
+            'menu_id' => 68,
+            'menu_name' => 'Sunbed',
+            'menu_name_vi' => 'Ghế tắm nắng',
+            'menu_price' => 100000,
+            'printer_station' => 'kitchen',
+            'menu_status' => 1,
+        ]);
+        DB::table('menu_categories')->insert(['menu_id' => 68, 'category_id' => 11]);
+
+        $migration = require database_path('migrations/2026_12_16_000001_seed_service_items_and_none_station.php');
+        $migration->up();
+
+        $cat11 = DB::table('categories')->where('category_id', 11)->first();
+        $this->assertSame('none', $cat11->printer_station);
+
+        $m68 = DB::table('menus')->where('menu_id', 68)->first();
+        $this->assertSame('Ghế tắm nắng có nệm', $m68->menu_name_vi);
+        $this->assertSame('Sunbed with mattress', $m68->menu_name);
+        $this->assertEquals(100000.0, (float) $m68->menu_price);
+        $this->assertSame('none', $m68->printer_station);
+
+        $expectedNew = [
+            'Ghế tắm nắng không nệm' => ['en' => 'Sunbed without mattress', 'price' => 50000.0],
+            'Thuê SUP' => ['en' => 'SUP rental', 'price' => 100000.0],
+            'Khăn tắm' => ['en' => 'Towel', 'price' => 20000.0],
+        ];
+        $printService = app(BambooPrintService::class);
+
+        foreach ($expectedNew as $vi => $meta) {
+            $row = DB::table('menus')->where('menu_name_vi', $vi)->first();
+            $this->assertNotNull($row, "Missing service item {$vi}");
+            $this->assertSame($meta['en'], $row->menu_name);
+            $this->assertEquals($meta['price'], (float) $row->menu_price);
+            $this->assertSame('none', $row->printer_station);
+
+            foreach (['en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'] as $lg) {
+                $tr = $printService->translateDishName((int) $row->menu_id, $vi, $lg);
+                $this->assertNotEmpty($tr);
+                if ($lg !== 'en') {
+                    $this->assertNotSame($meta['en'], $tr, "Service {$vi} leaked English in {$lg}");
+                }
+            }
+        }
+        $this->assertSame('Шезлонг с матрасом', $printService->translateDishName(68, 'Ghế tắm nắng có nệm', 'ru'));
+
+        // Whole-word keyword checks: Nem rán & Súp cua must NOT trigger service auto-detect
+        $this->assertTrue(BambooPrintService::isServiceKeywordMatch('Massage toàn thân 60p'));
+        $this->assertTrue(BambooPrintService::isServiceKeywordMatch('Thuê SUP 2 giờ'));
+        $this->assertTrue(BambooPrintService::isServiceKeywordMatch('Khăn tắm'));
+        $this->assertTrue(BambooPrintService::isServiceKeywordMatch('Ghế tắm nắng không nệm'));
+        $this->assertFalse(BambooPrintService::isServiceKeywordMatch('Nem rán Hà Nội'));
+        $this->assertFalse(BambooPrintService::isServiceKeywordMatch('Chả nem hải sản'));
+        $this->assertFalse(BambooPrintService::isServiceKeywordMatch('Súp cua biển'));
+
+        $bestSvc = app(BambooBestSellingService::class);
+        $this->assertSame('food', $bestSvc->classifyFoodOrDrink('Nem rán Hà Nội', 'Khai vị', 'kitchen'));
+        $this->assertSame('food', $bestSvc->classifyFoodOrDrink('Súp cua', 'Khai vị', 'kitchen'));
+        $this->assertSame('service', $bestSvc->classifyFoodOrDrink('Massage chân', 'Món theo yêu cầu', 'kitchen'));
+
+        // Custom item endpoint: "Massage chân" auto-detects 'none' (0 print jobs), "Nem rán" stays 'kitchen' (1 print job)
+        DB::table('bamboo_table_sessions')->insert([
+            'id' => 88,
+            'dining_table_id' => 1,
+            'session_code' => 'SS-MSG-01',
+            'status' => 'open',
+            'opened_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $rMsg = $this->postJson('/bamboo/api/pos/action', [
+            'action' => 'add_custom_item',
+            'table_id' => 1,
+            'name' => 'Massage chân 45p',
+            'price' => 250000,
+            'qty' => 1,
+        ]);
+        $rMsg->assertOk()->assertJson(['ok' => true, 'station' => 'none', 'print_job_id' => null]);
+        $this->assertSame(0, DB::table('bamboo_print_jobs')->count());
+
+        $rNem = $this->postJson('/bamboo/api/pos/action', [
+            'action' => 'add_custom_item',
+            'table_id' => 1,
+            'name' => 'Nem rán Hà Nội',
+            'price' => 120000,
+            'qty' => 1,
+        ]);
+        $rNem->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame(1, DB::table('bamboo_print_jobs')->count());
+        $this->assertSame('kitchen', DB::table('bamboo_print_jobs')->first()->station);
+    }
+
+    public function test_q7b_raster_escpos_for_ru_ja_ko_zh_and_english_fallback(): void
+    {
+        $printService = app(BambooPrintService::class);
+        $basePayload = [
+            'is_receipt' => true,
+            'session_code' => 'SS-RST-01',
+            'order_id' => 909,
+            'table_id' => 1,
+            'round_number' => 1,
+            'guest_count' => 4,
+            'subtotal' => 1170000,
+            'discount_amount' => 0,
+            'total_amount' => 1170000,
+            'bank_short_name' => 'ICB',
+            'bank_account' => '106877259008',
+            'bank_holder' => 'TA NGOC THU',
+            'table_opened_at_display' => '08:30 16/12/2026',
+            'order_confirmed_at_display' => '08:31:00 16/12/2026',
+            'created_at_display' => '08:45:00 16/12/2026',
+        ];
+
+        // 1. Text-mode languages stay fast text (never contain GS v 0 header)
+        foreach (['vi', 'en', 'de', 'fr'] as $tLang) {
+            $p = array_merge($basePayload, [
+                'lang' => $tLang,
+                'title' => 'PROFORMA INVOICE',
+                'table_name' => 'Table C1',
+                'zone_name' => 'Beachfront',
+                'items' => [['menu_id' => 18, 'name_vi' => 'Lobster', 'qty' => 1, 'price' => 950000, 'subtotal' => 950000]],
+            ]);
+            $bin = $printService->buildEscPosBinary($p, '80mm');
+            $this->assertStringNotContainsString("\x1D\x76\x30\x00", $bin, "{$tLang} should stay text mode");
+        }
+
+        // 2. Raster-mode languages emit GS v 0 (576 dots = 72 bytes = \x48\x00) when system/Windows fonts exist, plus readable PNG
+        $sampleByLang = [
+            'ru' => ['title' => 'ПРЕДВАРИТЕЛЬНЫЙ СЧЁТ', 'table' => 'Стол C1', 'zone' => 'Пляж', 'dish' => 'Лобстер'],
+            'ja' => ['title' => 'お勘定票（仮計算）', 'table' => 'テーブル C1', 'zone' => 'ビーチ席', 'dish' => 'ロブスター'],
+            'ko' => ['title' => '주문 내역서 (임시 계산서)', 'table' => '테이블 C1', 'zone' => '해변석', 'dish' => '랍스터'],
+            'zh' => ['title' => '消费明细预订单', 'table' => '桌号 C1', 'zone' => '沙滩区', 'dish' => '龙虾'],
+        ];
+        foreach ($sampleByLang as $rLang => $meta) {
+            $p = array_merge($basePayload, [
+                'lang' => $rLang,
+                'title' => $meta['title'],
+                'table_name' => $meta['table'],
+                'zone_name' => $meta['zone'],
+                'items' => [
+                    ['menu_id' => 18, 'name_vi' => $meta['dish'], 'qty' => 1, 'price' => 950000, 'subtotal' => 950000],
+                    ['menu_id' => 68, 'name_vi' => 'Sunbed with mattress', 'qty' => 1, 'price' => 100000, 'subtotal' => 100000],
+                ],
+            ]);
+            $fonts = BambooPrintService::resolveRasterFontPair($rLang);
+            $bin = $printService->buildEscPosBinary($p, '80mm');
+            if ($fonts !== null && function_exists('imagettftext')) {
+                $this->assertStringContainsString("\x1D\x76\x30\x00\x48\x00", $bin, "{$rLang} must emit 576-dot GS v 0 header");
+                $this->assertGreaterThan(5000, strlen($bin));
+                $png = $printService->renderRasterReceiptPng($p, '80mm');
+                $this->assertNotNull($png);
+                $this->assertStringStartsWith("\x89PNG", (string) $png);
+                $info = getimagesizefromstring((string) $png);
+                $this->assertSame(576, $info[0]);
+            }
+        }
+
+        // 3. Explicit check of fail-safe English fallback payload helper
+        $fb = $printService->buildEnglishFallbackPayload(array_merge($basePayload, [
+            'lang' => 'ja',
+            'title' => 'お勘定票（仮計算）',
+            'table_name' => 'テーブル C1',
+            'zone_name' => 'ビーチ席',
+            'items' => [['menu_id' => 18, 'name_vi' => 'ロブスター', 'qty' => 1, 'price' => 950000, 'subtotal' => 950000]],
+        ]));
+        $this->assertSame('en', $fb['lang']);
+        $this->assertSame('PROFORMA INVOICE', $fb['title']);
+        $this->assertSame('Table C1', $fb['table_name']);
+        $this->assertSame('Beachfront', $fb['zone_name']);
+        $this->assertSame('Lobster', $fb['items'][0]['name_vi']);
+    }
 }

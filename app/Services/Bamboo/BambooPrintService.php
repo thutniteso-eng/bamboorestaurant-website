@@ -46,9 +46,24 @@ class BambooPrintService
         return 'kitchen';
     }
 
+    public const RASTER_ESC_POS_LANGS = ['ru', 'ja', 'ko', 'zh'];
+
     public static function isNonPrintableStation(?string $station): bool
     {
         return in_array(strtolower(trim((string) $station)), ['none', 'service', 'no_print'], true);
+    }
+
+    /**
+     * Whole-word service detection for custom items and reports ("ghế", "sunbed", "sup", "massage", "khăn").
+     * Strictly uses Unicode letter boundaries without accent-stripping so "Nem rán" / "Súp cua" never match.
+     */
+    public static function isServiceKeywordMatch(string $name): bool
+    {
+        $clean = trim($name);
+        if ($clean === '') {
+            return false;
+        }
+        return (bool) preg_match('/(?<!\p{L})(?:ghế|sunbed|sup|massage|khăn)(?!\p{L})/iu', $clean);
     }
 
     public static function cleanVietnameseDishName(string $name): string
@@ -565,6 +580,21 @@ class BambooPrintService
                 $trans = $entry[$lang]['name'] ?? (is_string($entry[$lang] ?? null) ? $entry[$lang] : null);
                 if (is_string($trans) && trim($trans) !== '') {
                     return trim($trans);
+                }
+            }
+        } elseif ($nameVi !== '') {
+            // Fallback lookup by exact cleaned source_vi for newly seeded / custom-ID service items
+            $targetViLower = mb_strtolower($nameVi, 'UTF-8');
+            foreach ($dishI18n as $cand) {
+                if (!is_array($cand)) {
+                    continue;
+                }
+                $candVi = self::cleanVietnameseDishName((string) ($cand['source_vi'] ?? ''));
+                if ($candVi !== '' && mb_strtolower($candVi, 'UTF-8') === $targetViLower) {
+                    $trans = $cand[$lang]['name'] ?? (is_string($cand[$lang] ?? null) ? $cand[$lang] : null);
+                    if (is_string($trans) && trim($trans) !== '') {
+                        return trim($trans);
+                    }
                 }
             }
         }
@@ -1110,8 +1140,31 @@ class BambooPrintService
 
     /**
      * Build ESC/POS binary string compatible with 80mm/58mm thermal printers & RawBT (Sunmi/Android).
+     * Paper bills in ru/ja/ko/zh use monochrome GS v 0 raster rendering so scripts print natively,
+     * falling back automatically to English text mode if GD / fonts are unavailable.
      */
     public function buildEscPosBinary(array $payload, string $paperWidth = '80mm'): string
+    {
+        $isReceipt = !empty($payload['is_receipt']);
+        if ($isReceipt) {
+            $lang = strtolower(trim((string) ($payload['lang'] ?? 'vi')));
+            if (in_array($lang, self::RASTER_ESC_POS_LANGS, true)) {
+                $rasterBinary = $this->buildRasterReceiptEscPos($payload, $paperWidth);
+                if ($rasterBinary !== null) {
+                    return $rasterBinary;
+                }
+                $payload = $this->buildEnglishFallbackPayload($payload);
+            }
+            return $this->buildTextReceiptEscPos($payload, $paperWidth);
+        }
+
+        return $this->buildNonReceiptEscPos($payload, $paperWidth);
+    }
+
+    /**
+     * Text-mode ESC/POS receipt builder (fast mode for vi, en, de, fr and fail-safe English fallback).
+     */
+    protected function buildTextReceiptEscPos(array $payload, string $paperWidth = '80mm'): string
     {
         $cols = $paperWidth === '58mm' ? 32 : 48;
         $divider = str_repeat('-', $cols) . "\n";
@@ -1121,199 +1174,620 @@ class BambooPrintService
         $gs = "\x1D";
 
         $out = $esc . "@"; // Initialize printer
-        $isReceipt = !empty($payload['is_receipt']);
+        $lang = strtolower(trim((string) ($payload['lang'] ?? 'vi')));
+        $escposI18n = [
+            'vi' => [
+                'table' => 'BAN', 'order' => 'Ma don', 'round' => 'Luot', 'time' => 'Gio', 'guests_unit' => 'khach',
+                'time_in' => 'Gio khach vao ban:', 'time_order' => 'Xac nhan order:   ',
+                'subtotal' => 'Tam tinh:', 'discount' => 'Giam gia:', 'total' => 'TONG CONG:',
+                'pay_method' => 'Thanh toan:', 'cash' => 'Tien mat', 'bank' => 'Chuyen khoan VietQR', 'card' => 'Quet the POS',
+                'cash_received' => 'Khach dua:', 'change_due' => 'Tien thua:',
+                'qr_prompt' => 'QUET VIETQR DE CHUYEN KHOAN NHANH:', 'holder' => 'CHU TK:',
+                'thanks1' => 'Cam on Quy Khach & Hen Gap Lai!', 'thanks2' => 'Thank you for dining at Bamboo!',
+            ],
+            'en' => [
+                'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
+                'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
+                'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL DUE:',
+                'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'Bank Transfer VietQR', 'card' => 'POS Card',
+                'cash_received' => 'Received:', 'change_due' => 'Change Due:',
+                'qr_prompt' => 'SCAN VIETQR FOR QUICK PAYMENT:', 'holder' => 'BENEFICIARY:',
+                'thanks1' => 'Thank you for dining with us!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
+            ],
+            'ru' => [
+                'table' => 'STOL', 'order' => 'Zakaz #', 'round' => 'Podacha', 'time' => 'Vremya', 'guests_unit' => 'gost.',
+                'time_in' => 'Posadka:          ', 'time_order' => 'Podtverzhd. zak.: ',
+                'subtotal' => 'Poditog:', 'discount' => 'Skidka:', 'total' => 'ITOGO K OPLATE:',
+                'pay_method' => 'Oplata:', 'cash' => 'Nalichnye (Cash)', 'bank' => 'VietQR Perevod', 'card' => 'Karta POS',
+                'cash_received' => 'Polucheno:', 'change_due' => 'Sdacha:',
+                'qr_prompt' => 'OTSKANIRUYTE VIETQR DLYA OPLATY:', 'holder' => 'POLUCHATEL:',
+                'thanks1' => 'Spasibo za vizit!', 'thanks2' => 'Thank you for dining at Bamboo!',
+            ],
+            'de' => [
+                'table' => 'TISCH', 'order' => 'Bestell-Nr.', 'round' => 'Runde', 'time' => 'Uhrzeit', 'guests_unit' => 'Pers.',
+                'time_in' => 'Ankunft:          ', 'time_order' => 'Bestellt um:      ',
+                'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMTBETRAG:',
+                'pay_method' => 'Zahlungsart:', 'cash' => 'Barzahlung (Cash)', 'bank' => 'Bankueberweisung', 'card' => 'Kartenzahlung',
+                'cash_received' => 'Erhalten:', 'change_due' => 'Rueckgeld:',
+                'qr_prompt' => 'VIETQR SCANNEN ZUR ZAHLUNG:', 'holder' => 'INHABER:',
+                'thanks1' => 'Vielen Dank fuer Ihren Besuch!', 'thanks2' => 'Auf Wiedersehen im Bamboo Phu Quoc!',
+            ],
+            'fr' => [
+                'table' => 'TABLE', 'order' => 'Commande #', 'round' => 'Service', 'time' => 'Heure', 'guests_unit' => 'pers.',
+                'time_in' => 'Arrivee:          ', 'time_order' => 'Commande conf.:   ',
+                'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL A PAYER:',
+                'pay_method' => 'Reglement:', 'cash' => 'Especes (Cash)', 'bank' => 'Virement VietQR', 'card' => 'Carte POS',
+                'cash_received' => 'Recu:', 'change_due' => 'Rendu:',
+                'qr_prompt' => 'SCANNEZ VIETQR POUR PAYER:', 'holder' => 'TITULAIRE:',
+                'thanks1' => 'Merci de votre visite!', 'thanks2' => 'Au plaisir de vous revoir au Bamboo!',
+            ],
+        ];
+        $i18n = $escposI18n[$lang] ?? $escposI18n['en'];
 
-        if ($isReceipt) {
-            $lang = $payload['lang'] ?? 'vi';
-            $escposI18n = [
-                'vi' => [
-                    'table' => 'BAN', 'order' => 'Ma don', 'round' => 'Luot', 'time' => 'Gio', 'guests_unit' => 'khach',
-                    'time_in' => 'Gio khach vao ban:', 'time_order' => 'Xac nhan order:   ',
-                    'subtotal' => 'Tam tinh:', 'discount' => 'Giam gia:', 'total' => 'TONG CONG:',
-                    'pay_method' => 'Thanh toan:', 'cash' => 'Tien mat', 'bank' => 'Chuyen khoan VietQR', 'card' => 'Quet the POS',
-                    'cash_received' => 'Khach dua:', 'change_due' => 'Tien thua:',
-                    'qr_prompt' => 'QUET VIETQR DE CHUYEN KHOAN NHANH:', 'holder' => 'CHU TK:',
-                    'thanks1' => 'Cam on Quy Khach & Hen Gap Lai!', 'thanks2' => 'Thank you for dining at Bamboo!',
-                ],
-                'en' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
-                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
-                    'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL DUE:',
-                    'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'Bank Transfer VietQR', 'card' => 'POS Card',
-                    'cash_received' => 'Received:', 'change_due' => 'Change Due:',
-                    'qr_prompt' => 'SCAN VIETQR FOR QUICK PAYMENT:', 'holder' => 'BENEFICIARY:',
-                    'thanks1' => 'Thank you for dining with us!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
-                ],
-                'ru' => [
-                    'table' => 'STOL', 'order' => 'Zakaz #', 'round' => 'Podacha', 'time' => 'Vremya', 'guests_unit' => 'gost.',
-                    'time_in' => 'Posadka:          ', 'time_order' => 'Podtverzhd. zak.: ',
-                    'subtotal' => 'Poditog:', 'discount' => 'Skidka:', 'total' => 'ITOGO K OPLATE:',
-                    'pay_method' => 'Oplata:', 'cash' => 'Nalichnye (Cash)', 'bank' => 'VietQR Perevod', 'card' => 'Karta POS',
-                    'cash_received' => 'Polucheno:', 'change_due' => 'Sdacha:',
-                    'qr_prompt' => 'OTSKANIRUYTE VIETQR DLYA OPLATY:', 'holder' => 'POLUCHATEL:',
-                    'thanks1' => 'Spasibo za vizit!', 'thanks2' => 'Thank you for dining at Bamboo!',
-                ],
-                'de' => [
-                    'table' => 'TISCH', 'order' => 'Bestell-Nr.', 'round' => 'Runde', 'time' => 'Uhrzeit', 'guests_unit' => 'Pers.',
-                    'time_in' => 'Ankunft:          ', 'time_order' => 'Bestellt um:      ',
-                    'subtotal' => 'Zwischensumme:', 'discount' => 'Rabatt:', 'total' => 'GESAMTBETRAG:',
-                    'pay_method' => 'Zahlungsart:', 'cash' => 'Barzahlung (Cash)', 'bank' => 'Bankueberweisung', 'card' => 'Kartenzahlung',
-                    'cash_received' => 'Erhalten:', 'change_due' => 'Rueckgeld:',
-                    'qr_prompt' => 'VIETQR SCANNEN ZUR ZAHLUNG:', 'holder' => 'INHABER:',
-                    'thanks1' => 'Vielen Dank fuer Ihren Besuch!', 'thanks2' => 'Auf Wiedersehen im Bamboo Phu Quoc!',
-                ],
-                'fr' => [
-                    'table' => 'TABLE', 'order' => 'Commande #', 'round' => 'Service', 'time' => 'Heure', 'guests_unit' => 'pers.',
-                    'time_in' => 'Arrivee:          ', 'time_order' => 'Commande conf.:   ',
-                    'subtotal' => 'Sous-total:', 'discount' => 'Remise:', 'total' => 'TOTAL A PAYER:',
-                    'pay_method' => 'Reglement:', 'cash' => 'Especes (Cash)', 'bank' => 'Virement VietQR', 'card' => 'Carte POS',
-                    'cash_received' => 'Recu:', 'change_due' => 'Rendu:',
-                    'qr_prompt' => 'SCANNEZ VIETQR POUR PAYER:', 'holder' => 'TITULAIRE:',
-                    'thanks1' => 'Merci de votre visite!', 'thanks2' => 'Au plaisir de vous revoir au Bamboo!',
-                ],
-                'ja' => [
-                    'table' => 'TABLE', 'order' => 'Bill #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
-                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
-                    'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
-                    'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
-                    'cash_received' => 'Received:', 'change_due' => 'Change:',
-                    'qr_prompt' => 'SCAN VIETQR TO PAY:', 'holder' => 'BENEFICIARY:',
-                    'thanks1' => 'Arigatou Gozaimashita!', 'thanks2' => 'Thank you for dining at Bamboo!',
-                ],
-                'ko' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
-                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
-                    'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
-                    'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
-                    'cash_received' => 'Received:', 'change_due' => 'Change:',
-                    'qr_prompt' => 'SCAN VIETQR TO PAY:', 'holder' => 'BENEFICIARY:',
-                    'thanks1' => 'Kamsahamnida! Thank you!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
-                ],
-                'zh' => [
-                    'table' => 'TABLE', 'order' => 'Order #', 'round' => 'Round', 'time' => 'Time', 'guests_unit' => 'pax',
-                    'time_in' => 'Time In:          ', 'time_order' => 'Order Confirmed:  ',
-                    'subtotal' => 'Subtotal:', 'discount' => 'Discount:', 'total' => 'TOTAL AMOUNT:',
-                    'pay_method' => 'Payment:', 'cash' => 'Cash', 'bank' => 'VietQR Transfer', 'card' => 'Credit Card',
-                    'cash_received' => 'Received:', 'change_due' => 'Change:',
-                    'qr_prompt' => 'SCAN VIETQR TO PAY:', 'holder' => 'BENEFICIARY:',
-                    'thanks1' => 'Xiexie Guanglin! Thank you!', 'thanks2' => 'See you again at Bamboo Phu Quoc!',
-                ],
-            ];
-            $i18n = $escposI18n[$lang] ?? $escposI18n['vi'];
+        $out .= $esc . "a\x01"; // Center align
+        $out .= $esc . "!\x18"; // Bold + Double height
+        $out .= $this->stripVietnameseAccents($payload['title'] ?? 'BAMBOO RESTAURANT') . "\n";
+        $out .= $esc . "!\x08";
+        $out .= "BAMBOO RESTAURANT PHU QUOC\n";
+        $out .= "Dinh Ba, Ong Lang, Phu Quoc\n";
+        $out .= $doubleDivider;
 
-            $out .= $esc . "a\x01"; // Center align
-            $out .= $esc . "!\x18"; // Bold + Double height (crisp, fits full width)
-            $out .= $this->stripVietnameseAccents($payload['title'] ?? 'BAMBOO RESTAURANT') . "\n";
-            $out .= $esc . "!\x08"; // Bold normal size
-            $out .= "BAMBOO RESTAURANT PHU QUOC\n";
-            $out .= "Dinh Ba, Ong Lang, Phu Quoc\n";
-            $out .= $doubleDivider;
+        $out .= $esc . "!\x18";
+        $tableStr = $this->stripVietnameseAccents(($payload['table_name'] ?? 'MANG VE') . ' - ' . ($payload['zone_name'] ?? ''));
+        $out .= trim($tableStr, ' -') . "\n";
+        $out .= $esc . "!\x08";
 
-            // Table & Zone Header (Bold Double Height)
-            $out .= $esc . "!\x18";
-            $tableStr = $this->stripVietnameseAccents(($payload['table_name'] ?? 'MANG VE') . ' - ' . ($payload['zone_name'] ?? ''));
-            $out .= trim($tableStr, ' -') . "\n";
-            $out .= $esc . "!\x08"; // Keep Bold for high contrast on receipt
+        $out .= $esc . "a\x00";
+        $guestNum = (int) ($payload['guest_count'] ?? 0);
+        $out .= $i18n['order'] . ": #" . ($payload['order_id'] ?? '---') . " | " . $i18n['round'] . ": #" . ($payload['round_number'] ?? 1);
+        if ($guestNum > 0) {
+            $out .= " | " . $guestNum . " " . ($i18n['guests_unit'] ?? 'pax');
+        }
+        $out .= "\n";
+        if (!empty($payload['table_opened_at_display'])) {
+            $out .= ($i18n['time_in'] ?? 'Time In:') . " " . $payload['table_opened_at_display'] . "\n";
+        }
+        if (!empty($payload['order_confirmed_at_display'])) {
+            $out .= ($i18n['time_order'] ?? 'Order Confirmed:') . " " . $payload['order_confirmed_at_display'] . "\n";
+        }
+        $out .= $i18n['time'] . ": " . ($payload['created_at_display'] ?? now()->format('H:i d/m/Y')) . "\n";
+        $out .= $doubleDivider;
 
-            $out .= $esc . "a\x00"; // Left align
-            $guestNum = (int) ($payload['guest_count'] ?? 0);
-            $out .= $i18n['order'] . ": #" . ($payload['order_id'] ?? '---') . " | " . $i18n['round'] . ": #" . ($payload['round_number'] ?? 1);
-            if ($guestNum > 0) {
-                $out .= " | " . $guestNum . " " . ($i18n['guests_unit'] ?? 'pax');
+        foreach ($payload['items'] ?? [] as $item) {
+            $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 1);
+            $rawName = (string) ($item['name_vi'] ?? $item['name'] ?? 'Item');
+            if ($lang === 'vi' && str_contains($rawName, ' / ')) {
+                $parts = explode(' / ', $rawName, 2);
+                $rawName = trim($parts[0]);
             }
-            $out .= "\n";
-            if (!empty($payload['table_opened_at_display'])) {
-                $out .= ($i18n['time_in'] ?? 'Time In:') . " " . $payload['table_opened_at_display'] . "\n";
-            }
-            if (!empty($payload['order_confirmed_at_display'])) {
-                $out .= ($i18n['time_order'] ?? 'Order Confirmed:') . " " . $payload['order_confirmed_at_display'] . "\n";
-            }
-            $out .= $i18n['time'] . ": " . ($payload['created_at_display'] ?? now()->format('H:i d/m/Y')) . "\n";
-            $out .= $doubleDivider;
+            $name = $this->stripVietnameseAccents($rawName);
+            $price = number_format((float) ($item['price'] ?? 0), 0, ',', '.');
+            $sub = number_format((float) ($item['subtotal'] ?? 0), 0, ',', '.');
+            $out .= $esc . "!\x08";
+            $out .= sprintf("%02d x %s\n", $qty, $name);
+            $out .= sprintf("     %s x %d = %s d\n", $price, $qty, $sub);
+        }
 
-            foreach ($payload['items'] ?? [] as $item) {
-                $qty = (int) ($item['qty'] ?? $item['quantity'] ?? 1);
-                $rawName = (string) ($item['name_vi'] ?? $item['name'] ?? 'Mon');
-                if (($lang ?? 'vi') === 'vi' && str_contains($rawName, ' / ')) {
-                    $parts = explode(' / ', $rawName, 2);
-                    $rawName = trim($parts[0]);
-                }
-                $name = $this->stripVietnameseAccents($rawName);
-                $price = number_format((float) ($item['price'] ?? 0), 0, ',', '.');
-                $sub = number_format((float) ($item['subtotal'] ?? 0), 0, ',', '.');
-                $out .= $esc . "!\x08"; // Bold dish name
-                $out .= sprintf("%02d x %s\n", $qty, $name);
-                $out .= sprintf("     %s x %d = %s d\n", $price, $qty, $sub);
-            }
+        $out .= $doubleDivider;
+        $discount = (float) ($payload['discount_amount'] ?? 0);
+        $total = number_format((float) ($payload['total_amount'] ?? 0), 0, ',', '.');
+        if ($discount > 0) {
+            $out .= $esc . "!\x08";
+            $out .= $i18n['discount'] . " -" . number_format($discount, 0, ',', '.') . " VND\n";
+        }
+        $out .= $esc . "!\x18";
+        $out .= $i18n['total'] . " " . $total . " VND\n";
+        $out .= $esc . "!\x08";
+        $out .= $doubleDivider;
 
-            $out .= $doubleDivider;
-            $discount = (float) ($payload['discount_amount'] ?? 0);
-            $total = number_format((float) ($payload['total_amount'] ?? 0), 0, ',', '.');
-            if ($discount > 0) {
+        $out .= $this->buildEscPosQrAndFooterCommands($payload, $i18n, $divider);
+        $out .= $doubleDivider . "\n\n\n";
+        $out .= $gs . "V\x41\x03";
+
+        return $out;
+    }
+
+    /**
+     * Build hardware GS ( k VietQR + text footer sequence shared with text-mode receipts.
+     */
+    protected function buildEscPosQrCommands(array $payload): string
+    {
+        $bankShort = $payload['bank_short_name'] ?? 'ICB';
+        $bankAcc = $payload['bank_account'] ?? '106877259008';
+        $bankHold = $payload['bank_holder'] ?? 'TA NGOC THU';
+        $qrEmvPayload = $payload['vietqr_emv'] ?? self::buildEmvVietQrPayload(
+            (float) ($payload['total_amount'] ?? 0),
+            'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($payload['table_name'] ?? $payload['session_code'] ?? 'TT'))),
+            [
+                'bank_short_name' => $bankShort,
+                'bank_account' => $bankAcc,
+                'bank_holder' => $bankHold,
+            ]
+        );
+        if (empty($qrEmvPayload)) {
+            return '';
+        }
+        $qrLen = strlen($qrEmvPayload) + 3;
+        $pL = chr($qrLen % 256);
+        $pH = chr(intdiv($qrLen, 256));
+        return "\x1B" . "a\x01"
+            . "\x1D(k\x04\x00\x31\x41\x32\x00"
+            . "\x1D(k\x03\x00\x31\x43\x06"
+            . "\x1D(k\x03\x00\x31\x45\x31"
+            . "\x1D(k" . $pL . $pH . "\x31\x50\x30" . $qrEmvPayload
+            . "\x1D(k\x03\x00\x31\x51\x30"
+            . "\x1B" . "a\x00";
+    }
+
+    protected function buildEscPosQrAndFooterCommands(array $payload, array $i18n, string $divider): string
+    {
+        $esc = "\x1B";
+        $bankShort = $payload['bank_short_name'] ?? 'ICB';
+        $bankAcc = $payload['bank_account'] ?? '106877259008';
+        $bankHold = $payload['bank_holder'] ?? 'TA NGOC THU';
+
+        $out = $esc . "a\x01";
+        $out .= $esc . "!\x08";
+        $out .= $i18n['qr_prompt'] . "\n";
+        $out .= $this->buildEscPosQrCommands($payload);
+        $out .= $esc . "a\x01";
+        $out .= $esc . "!\x18";
+        $out .= $bankShort . ": " . $bankAcc . "\n";
+        $out .= $esc . "!\x08";
+        $out .= $i18n['holder'] . " " . strtoupper($bankHold) . "\n";
+        $out .= $esc . "!\x00";
+
+        if (!empty($payload['footer_note'])) {
+            $cleanFooter = preg_replace('/wifi:[^|•\n\r]+(\||\•|\-)?/i', '', (string) $payload['footer_note']);
+            $cleanFooter = preg_replace('/wi-fi:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooter);
+            $cleanFooter = preg_replace('/pass(word)?:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooter);
+            $cleanFooter = preg_replace('/\b(wifi|wi-fi)\b/i', '', $cleanFooter);
+            $cleanFooter = trim($cleanFooter, " \t\n\r\0\x0B|•-");
+            if (!empty($cleanFooter)) {
+                $out .= $divider;
                 $out .= $esc . "!\x08";
-                $out .= $i18n['discount'] . " -" . number_format($discount, 0, ',', '.') . " VND\n";
+                $out .= $this->stripVietnameseAccents($cleanFooter) . "\n";
             }
-            // TỔNG SỐ TIỀN KHÁCH PHẢI THANH TOÁN: ĐẬM MÀU, TO RÕ RÀNG NỔI BẬT
-            $out .= $esc . "!\x18"; // Double Height + Bold
-            $out .= $i18n['total'] . " " . $total . " VND\n";
-            $out .= $esc . "!\x08";
-            $out .= $doubleDivider;
-            
-            // PRINT VIETQR CODE & BANK DETAILS SYNCED WITH CMS (CHUẨN EMVCo NAPAS 247 CHO MỌI APP NGÂN HÀNG)
-            $vietQrUrl = $payload['vietqr_url'] ?? '';
-            $bankShort = $payload['bank_short_name'] ?? 'ICB';
-            $bankAcc = $payload['bank_account'] ?? '106877259008';
-            $bankHold = $payload['bank_holder'] ?? 'TA NGOC THU';
-            $qrEmvPayload = $payload['vietqr_emv'] ?? self::buildEmvVietQrPayload(
-                (float) ($payload['total_amount'] ?? 0),
-                'BAMBOO ' . strtoupper(str_replace('-', ' ', (string) ($payload['table_name'] ?? $payload['session_code'] ?? 'TT'))),
-                [
-                    'bank_short_name' => $bankShort,
-                    'bank_account' => $bankAcc,
-                    'bank_holder' => $bankHold,
-                ]
-            );
+        }
 
-            $out .= $esc . "a\x01"; // Center align
-            $out .= $esc . "!\x08";
-            $out .= $i18n['qr_prompt'] . "\n";
-            if (!empty($qrEmvPayload)) {
-                $qrLen = strlen($qrEmvPayload) + 3;
-                $pL = chr($qrLen % 256);
-                $pH = chr(intdiv($qrLen, 256));
-                $out .= "\x1D(k\x04\x00\x31\x41\x32\x00"; // Model 2
-                $out .= "\x1D(k\x03\x00\x31\x43\x06"; // Size 6
-                $out .= "\x1D(k\x03\x00\x31\x45\x31"; // ECC M
-                $out .= "\x1D(k" . $pL . $pH . "\x31\x50\x30" . $qrEmvPayload; // Store EMVCo NAPAS 247 VietQR
-                $out .= "\x1D(k\x03\x00\x31\x51\x30"; // Print
+        $out .= $divider;
+        $out .= $esc . "a\x01";
+        $out .= $esc . "!\x08";
+        $out .= $i18n['thanks1'] . "\n";
+        $out .= $i18n['thanks2'] . "\n";
+        $out .= $esc . "!\x00";
+        $out .= $esc . "a\x00";
+
+        return $out;
+    }
+
+    /**
+     * Resolve TrueType font paths for server (Linux DejaVu/Droid) and Windows fallback.
+     *
+     * @return array{regular: string, bold: string}|null
+     */
+    public static function resolveRasterFontPair(string $lang): ?array
+    {
+        $candidates = match (strtolower($lang)) {
+            'ru' => [
+                ['regular' => '/usr/share/fonts/dejavu/DejaVuSans.ttf', 'bold' => '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf'],
+                ['regular' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf', 'bold' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf'],
+                ['regular' => 'C:\\Windows\\Fonts\\arial.ttf', 'bold' => 'C:\\Windows\\Fonts\\arialbd.ttf'],
+                ['regular' => 'C:\\Windows\\Fonts\\segoeui.ttf', 'bold' => 'C:\\Windows\\Fonts\\segoeuib.ttf'],
+            ],
+            'ja' => [
+                ['regular' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf', 'bold' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf'],
+                ['regular' => 'C:\\Windows\\Fonts\\YuGothR.ttc', 'bold' => 'C:\\Windows\\Fonts\\YuGothB.ttc'],
+                ['regular' => 'C:\\Windows\\Fonts\\msgothic.ttc', 'bold' => 'C:\\Windows\\Fonts\\msgothic.ttc'],
+            ],
+            'ko' => [
+                ['regular' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf', 'bold' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf'],
+                ['regular' => 'C:\\Windows\\Fonts\\malgun.ttf', 'bold' => 'C:\\Windows\\Fonts\\malgunbd.ttf'],
+            ],
+            'zh' => [
+                ['regular' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf', 'bold' => '/usr/share/fonts/google-droid/DroidSansFallback.ttf'],
+                ['regular' => 'C:\\Windows\\Fonts\\msyh.ttc', 'bold' => 'C:\\Windows\\Fonts\\msyhbd.ttc'],
+                ['regular' => 'C:\\Windows\\Fonts\\simsun.ttc', 'bold' => 'C:\\Windows\\Fonts\\simsun.ttc'],
+            ],
+            default => [],
+        };
+
+        foreach ($candidates as $pair) {
+            if (is_file($pair['regular']) && is_readable($pair['regular']) && is_file($pair['bold']) && is_readable($pair['bold'])) {
+                return $pair;
             }
-            $out .= $esc . "!\x18";
-            $out .= $bankShort . ": " . $bankAcc . "\n";
-            $out .= $esc . "!\x08";
-            $out .= $i18n['holder'] . " " . strtoupper($bankHold) . "\n";
-            $out .= $esc . "!\x00";
+        }
 
-            if (!empty($payload['footer_note'])) {
-                $cleanFooter = preg_replace('/wifi:[^|•\n\r]+(\||\•|\-)?/i', '', (string)$payload['footer_note']);
-                $cleanFooter = preg_replace('/wi-fi:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooter);
-                $cleanFooter = preg_replace('/pass(word)?:[^|•\n\r]+(\||\•|\-)?/i', '', $cleanFooter);
-                $cleanFooter = preg_replace('/\b(wifi|wi-fi)\b/i', '', $cleanFooter);
-                $cleanFooter = trim($cleanFooter, " \t\n\r\0\x0B|•-");
-                if (!empty($cleanFooter)) {
-                    $out .= $divider;
-                    $out .= $esc . "!\x08";
-                    $out .= $this->stripVietnameseAccents($cleanFooter) . "\n";
+        return null;
+    }
+
+    /**
+     * Render a monochrome raster PNG image (576 dots wide for 80mm / 384 dots for 58mm)
+     * for ru/ja/ko/zh receipts. Returns PNG binary string or null if GD/fonts are unavailable.
+     */
+    public function renderRasterReceiptPng(array $payload, string $paperWidth = '80mm'): ?string
+    {
+        try {
+            $res = $this->renderRasterSectionGdImage($payload, $paperWidth, 'full');
+            if (!$res) {
+                return null;
+            }
+            ob_start();
+            imagepng($res['image']);
+            $png = ob_get_clean();
+            imagedestroy($res['image']);
+            return is_string($png) && $png !== '' ? $png : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Build monochrome ESC/POS GS v 0 binary for ru/ja/ko/zh receipts + fast hardware GS ( k VietQR.
+     */
+    public function buildRasterReceiptEscPos(array $payload, string $paperWidth = '80mm'): ?string
+    {
+        try {
+            $top = $this->renderRasterSectionGdImage($payload, $paperWidth, 'top');
+            $bottom = $this->renderRasterSectionGdImage($payload, $paperWidth, 'bottom');
+            if (!$top || !$bottom) {
+                if ($top) {
+                    imagedestroy($top['image']);
+                }
+                if ($bottom) {
+                    imagedestroy($bottom['image']);
+                }
+                return null;
+            }
+
+            $topRaster = $this->gdImageToEscPosRaster($top['image'], $top['width'], $top['height']);
+            $bottomRaster = $this->gdImageToEscPosRaster($bottom['image'], $bottom['width'], $bottom['height']);
+            imagedestroy($top['image']);
+            imagedestroy($bottom['image']);
+
+            $out = "\x1B@";
+            $out .= $topRaster;
+            $out .= "\n";
+            $out .= $this->buildEscPosQrCommands($payload);
+            $out .= "\n";
+            $out .= $bottomRaster;
+            $out .= "\n\n\n";
+            $out .= "\x1DV\x41\x03";
+
+            return $out;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Fail-safe English fallback payload when raster fonts/GD are unavailable for ru/ja/ko/zh.
+     */
+    public function buildEnglishFallbackPayload(array $payload): array
+    {
+        $en = $payload;
+        $en['lang'] = 'en';
+        $isClosed = stripos((string) ($payload['title'] ?? ''), 'ПРОФОРМ') === false
+            && stripos((string) ($payload['title'] ?? ''), '仮') === false
+            && stripos((string) ($payload['title'] ?? ''), '임시') === false
+            && stripos((string) ($payload['title'] ?? ''), '预定') === false
+            && (($payload['title'] ?? '') === 'КАССОВЫЙ ЧЕК' || ($payload['title'] ?? '') === '領収書 / 会計票' || ($payload['title'] ?? '') === '결제 영수증' || ($payload['title'] ?? '') === '结账单 / 发票');
+        $en['title'] = $isClosed ? 'RECEIPT / TAX INVOICE' : 'PROFORMA INVOICE';
+        $tableObj = !empty($payload['table_id'])
+            ? (object) ['name' => $payload['table_name'] ?? 'Table', 'zone_name' => $payload['zone_name'] ?? '']
+            : null;
+        if ($tableObj) {
+            $tStr = (string) ($payload['table_name'] ?? 'Table');
+            if (preg_match('/(\S+)$/u', $tStr, $m)) {
+                $en['table_name'] = 'Table ' . $m[1];
+            }
+            $en['zone_name'] = str_contains(mb_strtolower((string) ($payload['zone_name'] ?? ''), 'UTF-8'), 'пляж')
+                || str_contains((string) ($payload['zone_name'] ?? ''), 'ビーチ')
+                || str_contains((string) ($payload['zone_name'] ?? ''), '해변')
+                || str_contains((string) ($payload['zone_name'] ?? ''), '沙滩')
+                ? 'Beachfront'
+                : 'Bamboo Hall';
+        }
+        $enItems = [];
+        foreach ($payload['items'] ?? [] as $it) {
+            $mId = (int) ($it['menu_id'] ?? 0);
+            $itName = $mId > 0
+                ? $this->translateDishName($mId, (string) ($it['name_vi'] ?? $it['name'] ?? 'Dish'), 'en')
+                : (string) ($it['name_vi'] ?? $it['name'] ?? 'Custom Item');
+            $it['name_vi'] = $itName;
+            $it['name'] = $itName;
+            $enItems[] = $it;
+        }
+        $en['items'] = $enItems;
+        return $en;
+    }
+
+    /**
+     * Render 'top', 'bottom', or 'full' monochrome receipt image via PHP GD + FreeType (>= 24 px glyphs).
+     *
+     * @return array{image: \GdImage, width: int, height: int}|null
+     */
+    protected function renderRasterSectionGdImage(array $payload, string $paperWidth, string $section): ?array
+    {
+        if (!function_exists('imagecreatetruecolor') || !function_exists('imagettftext') || !function_exists('imagettfbbox')) {
+            return null;
+        }
+
+        $lang = strtolower(trim((string) ($payload['lang'] ?? 'ru')));
+        $fonts = self::resolveRasterFontPair($lang);
+        if (!$fonts) {
+            return null;
+        }
+
+        $width = $paperWidth === '58mm' ? 384 : 576;
+        $pad = $paperWidth === '58mm' ? 8 : 12;
+        $usableW = $width - ($pad * 2);
+        $i18n = self::getReceiptI18nAll()[$lang] ?? self::getReceiptI18nAll()['en'];
+
+        $fReg = $fonts['regular'];
+        $fBold = $fonts['bold'];
+        $fauxBold = ($fReg === $fBold);
+
+        // Font sizes in points (at 96 DPI, 19pt ≈ 25.3 px; ensures readable >= 24 px glyphs on 80mm paper)
+        $szTitle = $paperWidth === '58mm' ? 19 : 25;
+        $szHeader = $paperWidth === '58mm' ? 17 : 22;
+        $szTotal = $paperWidth === '58mm' ? 19 : 24;
+        $szBody = $paperWidth === '58mm' ? 15 : 19;
+        $szSub = $paperWidth === '58mm' ? 14 : 18;
+
+        $wrapText = static function (string $text, string $font, int $pt, int $maxPx): array {
+            $text = trim($text);
+            if ($text === '') {
+                return [];
+            }
+            $lines = [];
+            $words = preg_split('/\s+/u', $text) ?: [$text];
+            $cur = '';
+            foreach ($words as $word) {
+                $try = $cur === '' ? $word : ($cur . ' ' . $word);
+                $box = imagettfbbox($pt, 0, $font, $try);
+                $wPx = abs($box[2] - $box[0]);
+                if ($wPx <= $maxPx) {
+                    $cur = $try;
+                } else {
+                    if ($cur !== '') {
+                        $lines[] = $cur;
+                        $cur = $word;
+                    } else {
+                        // Break long CJK / continuous token character by character
+                        $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [$word];
+                        $tok = '';
+                        foreach ($chars as $ch) {
+                            $tryCh = $tok . $ch;
+                            $cBox = imagettfbbox($pt, 0, $font, $tryCh);
+                            if (abs($cBox[2] - $cBox[0]) <= $maxPx || $tok === '') {
+                                $tok = $tryCh;
+                            } else {
+                                $lines[] = $tok;
+                                $tok = $ch;
+                            }
+                        }
+                        $cur = $tok;
+                    }
                 }
             }
+            if ($cur !== '') {
+                $lines[] = $cur;
+            }
+            return $lines;
+        };
 
-            $out .= $divider;
-            $out .= $esc . "a\x01";
-            $out .= $esc . "!\x08";
-            $out .= $i18n['thanks1'] . "\n";
-            $out .= $i18n['thanks2'] . "\n";
-            $out .= $esc . "!\x00";
-            $out .= $esc . "a\x00";
-        } elseif (!empty($payload['is_void_ticket'])) {
+        $lineHeight = static fn (int $pt): int => (int) ceil($pt * 1.45) + 6;
+        $textWidthPx = static function (string $text, string $font, int $pt): int {
+            $b = imagettfbbox($pt, 0, $font, $text);
+            return abs($b[2] - $b[0]);
+        };
+
+        $ops = [];
+        $y = 12;
+
+        if ($section === 'top' || $section === 'full') {
+            foreach ($wrapText('BAMBOO RESTAURANT', $fBold, $szHeader, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szHeader, 'text' => $l, 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szHeader);
+            }
+            foreach ($wrapText((string) ($i18n['address'] ?? 'Phu Quoc'), $fReg, $szSub, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fReg, 'pt' => $szSub, 'text' => $l, 'y' => $y, 'bold' => false];
+                $y += $lineHeight($szSub);
+            }
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 3];
+            $y += 12;
+
+            foreach ($wrapText((string) ($payload['title'] ?? ''), $fBold, $szTitle, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szTitle, 'text' => $l, 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szTitle);
+            }
+            $tblZone = trim((string) ($payload['table_name'] ?? '') . (!empty($payload['zone_name']) ? (' (' . $payload['zone_name'] . ')') : ''));
+            foreach ($wrapText($tblZone, $fBold, $szHeader, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szHeader, 'text' => $l, 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szHeader);
+            }
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 2];
+            $y += 12;
+
+            $guestNum = (int) ($payload['guest_count'] ?? 0);
+            $metaLines = [
+                ($i18n['bill_code'] ?? 'No') . ': ' . ($payload['session_code'] ?? ('#' . ($payload['order_id'] ?? '---'))),
+                ($i18n['time_in'] ?? 'In') . ': ' . ($payload['table_opened_at_display'] ?? ''),
+                ($i18n['time_order'] ?? 'Order') . ': ' . ($payload['order_confirmed_at_display'] ?? ''),
+                ($i18n['time_print'] ?? 'Print') . ': ' . ($payload['created_at_display'] ?? ''),
+            ];
+            if ($guestNum > 0) {
+                $metaLines[] = ($i18n['guests_label'] ?? 'Guests') . ': ' . $guestNum . ' ' . ($i18n['guests_unit'] ?? '');
+            }
+            foreach ($metaLines as $mLine) {
+                foreach ($wrapText($mLine, $fReg, $szSub, $usableW) as $l) {
+                    $ops[] = ['type' => 'left', 'font' => $fReg, 'pt' => $szSub, 'text' => $l, 'y' => $y, 'bold' => false];
+                    $y += $lineHeight($szSub);
+                }
+            }
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 3];
+            $y += 12;
+
+            $rightColW = $paperWidth === '58mm' ? 120 : 175;
+            $itemLeftMaxW = $usableW - $rightColW - 10;
+            foreach ($payload['items'] ?? [] as $it) {
+                $qty = (int) ($it['qty'] ?? $it['quantity'] ?? 1);
+                $name = (string) ($it['name_vi'] ?? $it['name'] ?? '');
+                $priceStr = number_format((float) ($it['price'] ?? 0), 0, ',', '.');
+                $subStr = number_format((float) ($it['subtotal'] ?? 0), 0, ',', '.');
+                $wrapped = $wrapText($name, $fBold, $szBody, $itemLeftMaxW);
+                foreach ($wrapped as $idx => $wLine) {
+                    $ops[] = ['type' => 'left', 'font' => $fBold, 'pt' => $szBody, 'text' => $wLine, 'y' => $y, 'bold' => true];
+                    if ($idx === 0) {
+                        $ops[] = ['type' => 'right', 'font' => $fBold, 'pt' => $szBody, 'text' => $subStr, 'y' => $y, 'bold' => true];
+                    }
+                    $y += $lineHeight($szBody);
+                }
+                $qtyDetail = "  {$qty} × {$priceStr}";
+                $ops[] = ['type' => 'left', 'font' => $fReg, 'pt' => $szSub, 'text' => $qtyDetail, 'y' => $y, 'bold' => false];
+                $y += $lineHeight($szSub) + 2;
+            }
+
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 3];
+            $y += 14;
+
+            $subtotalAmt = (float) ($payload['subtotal'] ?? ((float) ($payload['total_amount'] ?? 0) + (float) ($payload['discount_amount'] ?? 0)));
+            $discountAmt = (float) ($payload['discount_amount'] ?? 0);
+            $totalAmt = (float) ($payload['total_amount'] ?? 0);
+
+            $ops[] = ['type' => 'left', 'font' => $fReg, 'pt' => $szBody, 'text' => (string) ($i18n['subtotal'] ?? 'Subtotal:'), 'y' => $y, 'bold' => false];
+            $ops[] = ['type' => 'right', 'font' => $fBold, 'pt' => $szBody, 'text' => number_format($subtotalAmt, 0, ',', '.') . ' ₫', 'y' => $y, 'bold' => true];
+            $y += $lineHeight($szBody);
+
+            if ($discountAmt > 0) {
+                $ops[] = ['type' => 'left', 'font' => $fReg, 'pt' => $szBody, 'text' => (string) ($i18n['discount'] ?? 'Discount:'), 'y' => $y, 'bold' => false];
+                $ops[] = ['type' => 'right', 'font' => $fBold, 'pt' => $szBody, 'text' => '-' . number_format($discountAmt, 0, ',', '.') . ' ₫', 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szBody);
+            }
+
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 3];
+            $y += 12;
+            $ops[] = ['type' => 'left', 'font' => $fBold, 'pt' => $szTotal, 'text' => (string) ($i18n['total'] ?? 'TOTAL:'), 'y' => $y, 'bold' => true];
+            $ops[] = ['type' => 'right', 'font' => $fBold, 'pt' => $szTotal, 'text' => number_format($totalAmt, 0, ',', '.') . ' ₫', 'y' => $y, 'bold' => true];
+            $y += $lineHeight($szTotal) + 4;
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 3];
+            $y += 12;
+
+            foreach ($wrapText((string) ($i18n['qr_prompt'] ?? ''), $fBold, $szSub, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szSub, 'text' => $l, 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szSub);
+            }
+        }
+
+        if ($section === 'bottom' || $section === 'full') {
+            $bankShort = (string) ($payload['bank_short_name'] ?? 'ICB');
+            $bankAcc = (string) ($payload['bank_account'] ?? '106877259008');
+            $bankHold = strtoupper((string) ($payload['bank_holder'] ?? 'TA NGOC THU'));
+            $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szBody, 'text' => "{$bankShort}: {$bankAcc}", 'y' => $y, 'bold' => true];
+            $y += $lineHeight($szBody);
+            foreach ($wrapText(trim(($i18n['account_holder'] ?? '') . ' ' . $bankHold), $fReg, $szSub, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fReg, 'pt' => $szSub, 'text' => $l, 'y' => $y, 'bold' => false];
+                $y += $lineHeight($szSub);
+            }
+            $ops[] = ['type' => 'rule', 'y' => $y + 2, 'thick' => 2];
+            $y += 12;
+
+            foreach ($wrapText((string) ($i18n['thank_you'] ?? ''), $fBold, $szBody, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fBold, 'pt' => $szBody, 'text' => $l, 'y' => $y, 'bold' => true];
+                $y += $lineHeight($szBody);
+            }
+            foreach ($wrapText((string) ($i18n['tagline'] ?? ''), $fReg, $szSub, $usableW) as $l) {
+                $ops[] = ['type' => 'center', 'font' => $fReg, 'pt' => $szSub, 'text' => $l, 'y' => $y, 'bold' => false];
+                $y += $lineHeight($szSub);
+            }
+        }
+
+        $height = max(40, $y + 12);
+        $im = imagecreatetruecolor($width, $height);
+        $white = imagecolorallocate($im, 255, 255, 255);
+        $black = imagecolorallocate($im, 0, 0, 0);
+        imagefilledrectangle($im, 0, 0, $width, $height, $white);
+
+        foreach ($ops as $op) {
+            if ($op['type'] === 'rule') {
+                imagefilledrectangle($im, $pad, $op['y'], $width - $pad, $op['y'] + $op['thick'] - 1, $black);
+                continue;
+            }
+            $pt = $op['pt'];
+            $font = $op['font'];
+            $txt = $op['text'];
+            $baselineY = $op['y'] + (int) ceil($pt * 1.15);
+            $wPx = $textWidthPx($txt, $font, $pt);
+            $x = match ($op['type']) {
+                'center' => max($pad, (int) floor(($width - $wPx) / 2)),
+                'right' => max($pad, $width - $pad - $wPx),
+                default => $pad,
+            };
+            imagettftext($im, $pt, 0, $x, $baselineY, $black, $font, $txt);
+            // Faux-bold 1px horizontal double-strike for crisp 203-DPI thermal contrast on single-weight fonts
+            if (!empty($op['bold']) && $fauxBold) {
+                imagettftext($im, $pt, 0, $x + 1, $baselineY, $black, $font, $txt);
+            }
+        }
+
+        return ['image' => $im, 'width' => $width, 'height' => $height];
+    }
+
+    /**
+     * Pack a GD image into banded ESC/POS GS v 0 1-bit monochrome raster chunks (<= 320px per band).
+     */
+    protected function gdImageToEscPosRaster(\GdImage $im, int $width, int $height): string
+    {
+        $bytesPerRow = intdiv($width, 8);
+        $bandMax = 320;
+        $out = '';
+
+        for ($yStart = 0; $yStart < $height; $yStart += $bandMax) {
+            $bandH = min($bandMax, $height - $yStart);
+            $bandBytes = '';
+            for ($y = $yStart; $y < $yStart + $bandH; $y++) {
+                for ($byteX = 0; $byteX < $bytesPerRow; $byteX++) {
+                    $byte = 0;
+                    $baseX = $byteX * 8;
+                    for ($bit = 0; $bit < 8; $bit++) {
+                        $rgb = imagecolorat($im, $baseX + $bit, $y);
+                        $r = ($rgb >> 16) & 0xFF;
+                        $g = ($rgb >> 8) & 0xFF;
+                        $b = $rgb & 0xFF;
+                        $lum = (0.299 * $r) + (0.587 * $g) + (0.114 * $b);
+                        if ($lum < 170) {
+                            $byte |= (0x80 >> $bit);
+                        }
+                    }
+                    $bandBytes .= chr($byte);
+                }
+            }
+            $out .= "\x1D\x76\x30\x00"
+                . chr($bytesPerRow & 0xFF)
+                . chr(($bytesPerRow >> 8) & 0xFF)
+                . chr($bandH & 0xFF)
+                . chr(($bandH >> 8) & 0xFF)
+                . $bandBytes;
+        }
+
+        return $out;
+    }
+
+    /**
+     * ESC/POS builder for non-receipt tickets (void tickets and kitchen/bar station slips).
+     */
+    protected function buildNonReceiptEscPos(array $payload, string $paperWidth = '80mm'): string
+    {
+        $cols = $paperWidth === '58mm' ? 32 : 48;
+        $divider = str_repeat('-', $cols) . "\n";
+        $doubleDivider = str_repeat('=', $cols) . "\n";
+
+        $esc = "\x1B";
+        $gs = "\x1D";
+
+        $out = $esc . "@"; // Initialize printer
+        if (!empty($payload['is_void_ticket'])) {
             // VOID / CANCEL TICKET - BÁO HỦY MÓN BẾP / BAR (TIẾNG VIỆT RÕ RÀNG, CỠ CHỮ VỪA PHẢI)
             $out .= $esc . "a\x01"; // Center align
             $out .= $esc . "!\x18"; // Double height + Bold (cỡ chữ trung bình, rõ nét, không tràn dòng)

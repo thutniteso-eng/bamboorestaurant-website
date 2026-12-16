@@ -1601,7 +1601,7 @@
 
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Tên món / Đồ uống / Phụ phí theo yêu cầu *:</label>
-                    <input type="text" id="customDishName" class="form-control" placeholder="VD: Nấu cháo thịt bằm cho bé, Phụ thu mở rượu vang..." required>
+                    <input type="text" id="customDishName" class="form-control" placeholder="VD: Nấu cháo thịt bằm cho bé, Massage chân, Thuê SUP..." oninput="autoDetectDeskCustomStation(this.value)" required>
                 </div>
 
                 <div class="row g-2 mb-3">
@@ -1617,7 +1617,7 @@
 
                 <div class="mb-3">
                     <label class="form-label small fw-bold">Nơi chế biến / Trạm in *:</label>
-                    <select id="customDishStation" class="form-select fw-semibold">
+                    <select id="customDishStation" class="form-select fw-semibold" onchange="deskCustomStationManual = true">
                         <option value="kitchen">🔥 Bếp Nóng (Kitchen)</option>
                         <option value="bar">🍹 Quầy Bar & Đồ Uống (Bar)</option>
                         <option value="none">🏖️ Dịch vụ / Phụ thu (Không in bếp/bar)</option>
@@ -3398,11 +3398,24 @@
         }
     }
 
+    let deskCustomStationManual = false;
+    function isServiceKeywordName(raw) {
+        if (!raw) return false;
+        return /(?:^|[^\p{L}])(?:ghế|sunbed|sup|massage|khăn)(?:$|[^\p{L}])/iu.test(raw);
+    }
+    function autoDetectDeskCustomStation(val) {
+        if (deskCustomStationManual) return;
+        const sel = document.getElementById('customDishStation');
+        if (!sel) return;
+        sel.value = isServiceKeywordName(val) ? 'none' : 'kitchen';
+    }
+
     function openCustomDishModal() {
         if (!selectedTableId) {
             alert('Vui lòng chọn bàn ăn trước khi thêm món!');
             return;
         }
+        deskCustomStationManual = false;
         document.getElementById('customDishName').value = '';
         document.getElementById('customDishPrice').value = '';
         document.getElementById('customDishQty').value = '1';
@@ -3444,6 +3457,7 @@
                     price: price,
                     qty: qty,
                     station: station,
+                    station_manual: Boolean(deskCustomStationManual),
                     note: note
                 })
             });

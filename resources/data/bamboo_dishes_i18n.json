@@ -1608,27 +1608,27 @@
     }
   },
   "68": {
-    "source_vi": "Ghế tắm nắng",
+    "source_vi": "Ghế tắm nắng có nệm",
     "en": {
-      "name": "Sunbed"
+      "name": "Sunbed with mattress"
     },
     "ru": {
-      "name": "Шезлонг на пляже"
+      "name": "Шезлонг с матрасом"
     },
     "de": {
-      "name": "Sonnenliege am Strand"
+      "name": "Sonnenliege mit Auflage"
     },
     "fr": {
-      "name": "Transat de plage"
+      "name": "Transat avec matelas"
     },
     "ja": {
-      "name": "ビーチサンベッド"
+      "name": "クッション付きビーチベッド"
     },
     "ko": {
-      "name": "해변 선베드"
+      "name": "매트리스 포함 선베드"
     },
     "zh": {
-      "name": "沙滩躺椅"
+      "name": "带软垫沙滩躺椅"
     }
   },
   "69": {
@@ -1845,6 +1845,78 @@
     },
     "zh": {
       "name": "鲜虾米纸春卷"
+    }
+  },
+  "svc_sunbed_no_mattress": {
+    "source_vi": "Ghế tắm nắng không nệm",
+    "en": {
+      "name": "Sunbed without mattress"
+    },
+    "ru": {
+      "name": "Шезлонг без матраса"
+    },
+    "de": {
+      "name": "Sonnenliege ohne Auflage"
+    },
+    "fr": {
+      "name": "Transat sans matelas"
+    },
+    "ja": {
+      "name": "マットなしビーチベッド"
+    },
+    "ko": {
+      "name": "매트리스 미포함 선베드"
+    },
+    "zh": {
+      "name": "无垫沙滩躺椅"
+    }
+  },
+  "svc_sup_rental": {
+    "source_vi": "Thuê SUP",
+    "en": {
+      "name": "SUP rental"
+    },
+    "ru": {
+      "name": "Аренда SUP-борда"
+    },
+    "de": {
+      "name": "SUP-Verleih"
+    },
+    "fr": {
+      "name": "Location de SUP"
+    },
+    "ja": {
+      "name": "SUPレンタル"
+    },
+    "ko": {
+      "name": "SUP 보드 대여"
+    },
+    "zh": {
+      "name": "浆板租赁 (SUP)"
+    }
+  },
+  "svc_towel": {
+    "source_vi": "Khăn tắm",
+    "en": {
+      "name": "Towel"
+    },
+    "ru": {
+      "name": "Пляжное полотенце"
+    },
+    "de": {
+      "name": "Strandtuch"
+    },
+    "fr": {
+      "name": "Serviette de plage"
+    },
+    "ja": {
+      "name": "ビーチタオル"
+    },
+    "ko": {
+      "name": "비치 타월"
+    },
+    "zh": {
+      "name": "沙滩浴巾"
     }
   }
 }

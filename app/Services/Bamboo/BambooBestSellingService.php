@@ -146,12 +146,11 @@ class BambooBestSellingService
         $lowerName = mb_strtolower(trim((string) $dishName), 'UTF-8');
         $lowerCat = mb_strtolower(trim((string) $categoryName), 'UTF-8');
 
-        // 1. Loại trừ các dịch vụ bãi biển không phải đồ ăn / đồ uống (VD: Ghế tắm nắng, Massage, Chèo SUP, hoặc trạm 'none')
+        // 1. Loại trừ các dịch vụ bãi biển không phải đồ ăn / đồ uống (VD: Ghế tắm nắng, Thuê SUP, Khăn tắm, Massage, hoặc trạm 'none')
         if (
             BambooPrintService::isNonPrintableStation($station) ||
             str_contains($lowerCat, 'dịch vụ') ||
-            preg_match('/\b(ghế tắm nắng|sunbed|massage|chèo sup|thuê phao)\b/iu', $lowerName) ||
-            $lowerName === 'sup'
+            BambooPrintService::isServiceKeywordMatch((string) $dishName)
         ) {
             return 'service';
         }
