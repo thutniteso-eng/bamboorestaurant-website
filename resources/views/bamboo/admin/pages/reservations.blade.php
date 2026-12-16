@@ -12,14 +12,15 @@
         font-family: 'Be Vietnam Pro', system-ui, sans-serif;
         background: #F7F4EE;
         color: #1C2B2F;
-        margin: -1rem -1.15rem -4.5rem -1.15rem;
+        margin: -1rem -1.15rem 0 -1.15rem;
         min-height: 100vh;
-        padding-bottom: 32px;
+        padding-bottom: 92px;
         max-width: 100vw;
         overflow-x: hidden;
     }
     @media (min-width: 992px) {
         .ab-shell {
+            margin: -1rem -1.15rem 0 -1.15rem;
             padding: 16px 22px 40px;
         }
     }
@@ -425,6 +426,61 @@
         background: #FFFFFF;
         width: 100%;
     }
+    /* R2: Explicit flex-row never wrapped by master.blade.php @media .d-flex override */
+    .ab-card-row {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 12px;
+        align-items: flex-start;
+        width: 100%;
+    }
+    .ab-card-row.is-center {
+        align-items: center;
+    }
+    .ab-card-timecol {
+        flex: 0 0 52px;
+        width: 52px;
+    }
+    .ab-card-bodycol {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .ab-phone-row {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 8px;
+        align-items: stretch;
+    }
+    .ab-phone-cc {
+        flex: 0 0 76px !important;
+        width: 76px !important;
+        max-width: 76px !important;
+        padding: 0 6px !important;
+        text-align: center;
+    }
+    .ab-lang-row {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 6px;
+        align-items: center;
+    }
+    .ab-lang-other {
+        width: auto !important;
+        min-width: 80px !important;
+        max-width: 108px !important;
+        flex: 1 1 auto;
+        min-height: 38px !important;
+        height: 38px;
+        padding: 0 8px !important;
+        font-size: 13px !important;
+        font-weight: 600;
+    }
     .ab-choice-btn {
         min-height: 44px;
         border-radius: 12px;
@@ -437,7 +493,8 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        padding: 0 10px;
+        padding: 0 4px;
+        white-space: nowrap;
     }
     .ab-choice-btn.active {
         border: 2px solid #0E7C86;
@@ -446,8 +503,8 @@
         font-weight: 700;
     }
     .ab-lang-pill {
-        min-height: 44px;
-        padding: 0 14px;
+        min-height: 38px;
+        padding: 0 11px;
         border-radius: 10px;
         border: 1px solid #DCD6CB;
         background: #FFFFFF;
@@ -458,6 +515,7 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        flex: none;
     }
     .ab-lang-pill.active {
         background: #0E7C86;
@@ -593,8 +651,8 @@
                 </div>
                 <div>
                     <label class="d-block mb-1" style="font-size: 12px; color: #5B6B70;">Số điện thoại *</label>
-                    <div class="d-flex gap-2">
-                        <select class="ab-input" id="abNewPhoneCode" style="width: 96px; flex: none;" onchange="abSuggestLangFromCode(this.value)">
+                    <div class="ab-phone-row">
+                        <select class="ab-input ab-phone-cc" id="abNewPhoneCode" onchange="abSuggestLangFromCode(this.value)">
                             <option value="+84">+84</option>
                             <option value="+49">+49</option>
                             <option value="+7">+7</option>
@@ -606,7 +664,7 @@
                             <option value="+1">+1</option>
                             <option value="+61">+61</option>
                         </select>
-                        <input type="tel" class="ab-input" id="abNewPhone" placeholder="901 234 567" onblur="abLookupReturningGuest()">
+                        <input type="tel" class="ab-input" id="abNewPhone" style="min-width: 0; flex: 1 1 auto;" placeholder="901 234 567" onblur="abLookupReturningGuest()">
                     </div>
                     <div id="abReturningGuestHint" class="mt-1 d-none" style="font-size: 12px; color: #1B6B34; font-weight: 600;"></div>
                 </div>
@@ -616,12 +674,12 @@
                 </div>
                 <div>
                     <label class="d-block mb-1" style="font-size: 12px; color: #5B6B70;">Ngôn ngữ khách</label>
-                    <div class="d-flex gap-2 flex-wrap align-items-center" id="abNewLangGroup">
+                    <div class="ab-lang-row" id="abNewLangGroup">
                         <button type="button" class="ab-lang-pill active" data-lang="vi" onclick="abSetNewLang('vi')">VI</button>
                         <button type="button" class="ab-lang-pill" data-lang="en" onclick="abSetNewLang('en')">EN</button>
                         <button type="button" class="ab-lang-pill" data-lang="de" onclick="abSetNewLang('de')">DE</button>
                         <button type="button" class="ab-lang-pill" data-lang="ru" onclick="abSetNewLang('ru')">RU</button>
-                        <select class="ab-input" id="abNewLangOther" style="width: auto; min-width: 112px; font-size: 13px; font-weight: 600;" onchange="if(this.value) abSetNewLang(this.value)">
+                        <select class="ab-input ab-lang-other" id="abNewLangOther" onchange="if(this.value) abSetNewLang(this.value)">
                             <option value="">Khác ▾</option>
                             <option value="fr">FR · Pháp</option>
                             <option value="ja">JA · Nhật</option>
@@ -636,11 +694,11 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
                         <label class="d-block mb-1" style="font-size: 12px; color: #5B6B70;">Ngày *</label>
-                        <input type="date" class="ab-input" id="abNewDate" onchange="abRefreshNewFormDynamic()">
+                        <select class="ab-input" id="abNewDate" onchange="abRefreshNewFormDynamic()"></select>
                     </div>
                     <div>
                         <label class="d-block mb-1" style="font-size: 12px; color: #5B6B70;">Giờ *</label>
-                        <input type="time" class="ab-input" id="abNewTime" value="18:30" onchange="abRefreshNewFormDynamic()">
+                        <select class="ab-input" id="abNewTime" onchange="abRefreshNewFormDynamic()"></select>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -700,7 +758,6 @@
                     <div style="font-size: 12px; font-weight: 600; color: #0E7C86;">KHÁCH &amp; ĐẶT BÀN</div>
                     <h1 style="margin: 0; font-size: 20px; font-weight: 700;">Lịch sử &amp; gửi thư cảm ơn</h1>
                 </div>
-                <button type="button" class="ab-btn-card-sec text-danger" onclick="deleteTestReservations()">Xoá đơn test</button>
             </header>
             <div id="abHistoryList" class="ab-section"></div>
         </div>
@@ -764,6 +821,12 @@
                     </div>
                 </div>
                 <button type="button" class="ab-cta-52" style="background: #1B7F3B;" onclick="saveSmtpSettings()">Lưu Cấu Hình SMTP</button>
+            </section>
+
+            <section class="ab-form-card">
+                <div class="fw-bold" style="font-size: 14px; color: #B42318;">Dữ liệu thử nghiệm</div>
+                <div style="font-size: 12px; color: #5B6B70;">Xóa các phiếu đặt bàn thử nghiệm (TEST) khỏi danh sách hệ thống.</div>
+                <button type="button" class="ab-btn-card-sec text-danger" style="width: 100%;" onclick="deleteTestReservations()">Xoá đơn test</button>
             </section>
         </div>
     </div>
@@ -906,6 +969,61 @@
     const fmtVnd = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0))) + ' ₫';
     const fmtPlain = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0)));
 
+    function abFormatVnDateOpt(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+        if (!m) return String(iso || '');
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+        const wds = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const festive = new Set(['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01']);
+        (abState.day_strip || []).forEach(d => { if (d.is_festive && d.date) festive.add(d.date); });
+        const prefix = iso === abState.today ? 'Hôm nay' : wds[dt.getDay()];
+        const star = festive.has(iso) ? ' 🎄' : '';
+        return `${prefix} ${m[3]}/${m[2]}${star}`;
+    }
+
+    function abPopulateDateSelect(selectId, selectedIso) {
+        const el = document.getElementById(selectId);
+        if (!el) return;
+        const baseStr = abState.today || new Date().toISOString().slice(0, 10);
+        const [by, bm, bd] = baseStr.split('-').map(Number);
+        const seen = new Set();
+        const dates = [];
+        if (selectedIso && /^\d{4}-\d{2}-\d{2}$/.test(selectedIso)) {
+            dates.push(selectedIso);
+            seen.add(selectedIso);
+        }
+        for (let i = 0; i < 60; i++) {
+            const d = new Date(by, (bm || 1) - 1, (bd || 1) + i, 12, 0, 0);
+            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (!seen.has(iso)) {
+                seen.add(iso);
+                dates.push(iso);
+            }
+        }
+        dates.sort();
+        el.innerHTML = dates.map(iso => `<option value="${iso}">${ESC(abFormatVnDateOpt(iso))}</option>`).join('');
+        el.value = (selectedIso && seen.has(selectedIso)) ? selectedIso : dates[0];
+    }
+
+    function abPopulateTimeSelect(selectId, selectedTime) {
+        const el = document.getElementById(selectId);
+        if (!el) return;
+        const cur = (selectedTime && /^\d{2}:\d{2}/.test(selectedTime)) ? selectedTime.slice(0, 5) : '18:30';
+        const slots = [];
+        const seen = new Set();
+        for (let h = 9; h <= 22; h++) {
+            for (let m = 0; m < 60; m += 15) {
+                const hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                slots.push(hhmm);
+                seen.add(hhmm);
+            }
+        }
+        if (!seen.has(cur)) slots.push(cur);
+        slots.sort();
+        el.innerHTML = slots.map(t => `<option value="${t}">${t}</option>`).join('');
+        el.value = cur;
+    }
+
     function allBookingsPool() {
         const map = {};
         (abState.timeline || []).forEach(b => { map[b.id] = b; });
@@ -1002,9 +1120,9 @@
 
             const activeCls = Number(abSelectedId) === Number(b.id) ? 'selected-card' : '';
             return `<div class="ab-urgent-card ${activeCls}" onclick="abOpenBooking(${b.id})">
-                <div class="d-flex gap-3 align-items-start">
-                    <div style="flex:none;width:52px;"><b style="font-size:17px;">${ESC(b.time)}</b><div style="font-size:11px;color:#5B6B70;">${ESC(b.zone_label)}</div></div>
-                    <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
+                <div class="ab-card-row">
+                    <div class="ab-card-timecol"><b style="font-size:17px;">${ESC(b.time)}</b><div style="font-size:11px;color:#5B6B70;">${ESC(b.zone_label)}</div></div>
+                    <div class="ab-card-bodycol">
                         <div class="d-flex justify-content-between gap-2" style="font-size:15px;"><b>${ESC(b.first_name || b.customer_name)} · ${Number(b.guests)} khách</b><span style="font-size:12px;color:#5B6B70;">${ESC(b.locale_upper)}</span></div>
                         <div class="d-flex flex-wrap gap-1">${statusPill}${depPill}${tblWarn}${prePill}${srcPill}</div>
                     </div>
@@ -1061,12 +1179,14 @@
             const activeCls = Number(abSelectedId) === Number(b.id) ? 'selected-card' : '';
 
             return `<div class="ab-timeline-card ${activeCls}" onclick="abOpenBooking(${b.id})">
-                <div style="flex:none;width:52px;"><b style="font-size:16px;">${ESC(b.time)}</b><div style="font-size:11px;color:#5B6B70;">${ESC(b.zone_label)}</div></div>
-                <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
-                    <b style="font-size:14px;">${datePrefix}${ESC(b.first_name || b.customer_name)} · ${Number(b.guests)} khách</b>
-                    ${subHtml}
+                <div class="ab-card-row is-center">
+                    <div class="ab-card-timecol"><b style="font-size:16px;">${ESC(b.time)}</b><div style="font-size:11px;color:#5B6B70;">${ESC(b.zone_label)}</div></div>
+                    <div class="ab-card-bodycol">
+                        <b style="font-size:14px;">${datePrefix}${ESC(b.first_name || b.customer_name)} · ${Number(b.guests)} khách</b>
+                        ${subHtml}
+                    </div>
+                    <svg style="flex:none;" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C8579" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
                 </div>
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C8579" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg>
             </div>`;
         }).join('');
     }
@@ -1099,10 +1219,6 @@
             ? `<div class="rounded-4 p-2 px-3 d-flex justify-content-between align-items-center" style="background:${b.deposit_status==='paid'?'#E4F3E8':'#FFF4E0'};border:1px solid ${b.deposit_status==='paid'?'#A7D7B5':'#F3D29B'};font-size:13px;">
                 <span><b>Cọc: ${fmtVnd(b.deposit_amount)}</b> (${b.deposit_status === 'paid' ? 'Đã nhận ✓' : 'Chờ chuyển'})</span>
             </div>` : '';
-
-        const posOpenLink = (b.status === 'confirmed' || b.status === 'seated') && b.assigned_table_id
-            ? `<a href="/pos-app?table_id=${Number(b.assigned_table_id)}" class="ab-btn-card-sec" style="min-height:44px;color:#0E7C86;">Mở bàn ${ESC(b.table_short || '')} trên POS →</a>`
-            : '';
 
         const sheetTop = isSheet
             ? `<div class="d-flex align-items-center justify-content-between">
@@ -1143,7 +1259,7 @@
             </button>
         </section>
 
-        <section class="d-flex flex-column gap-2">
+        <section class="d-flex flex-column gap-2" data-free-tables-section="1">
             <div style="font-size:13px;color:#5B6B70;">Bàn ${ESC(b.zone_label.toLowerCase())} còn trống lúc ${ESC(b.time)}</div>
             <div class="d-flex gap-2 flex-wrap align-items-center">
                 ${freeChipsHtml}
@@ -1159,8 +1275,7 @@
         </section>
 
         <div class="d-flex flex-column gap-2">
-            ${p.key !== 'none' ? `<button type="button" class="ab-cta-52" style="background:${ctaBg};" onclick="abRunPrimaryAction(${b.id})">${ESC(p.detail_label)}</button>` : ''}
-            ${posOpenLink}
+            ${p.key !== 'none' ? `<button type="button" class="ab-cta-52" style="background:${ctaBg};" onclick="abRunPrimaryAction(${b.id}, true)">${ESC(p.detail_label)}</button>` : ''}
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
                 ${b.tel_url ? `<a href="${ESC(b.tel_url)}" class="ab-btn-card-sec">Gọi</a>` : `<button type="button" class="ab-btn-card-sec" disabled>Gọi</button>`}
                 <button type="button" class="ab-btn-card-sec" onclick="abOpenQuickTemplates(${b.id})">Nhắn mẫu</button>
@@ -1256,7 +1371,7 @@
         window.abOnSearchInput('');
     };
 
-    window.abOpenBooking = function (id) {
+    window.abOpenBooking = function (id, opts) {
         abSelectedId = Number(id);
         const b = findBooking(id);
         if (!b) return;
@@ -1266,6 +1381,20 @@
         if (window.innerWidth < 992) {
             document.getElementById('abMobileSheetPanel').innerHTML = renderDetailHtml(b, true);
             document.getElementById('abMobileSheetBackdrop').classList.add('open');
+        }
+        if (opts && opts.scrollToTables) {
+            setTimeout(() => {
+                const container = window.innerWidth < 992
+                    ? document.getElementById('abMobileSheetPanel')
+                    : document.getElementById('abDesktopDetailPane');
+                const sec = container?.querySelector('[data-free-tables-section]');
+                if (sec) {
+                    sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    sec.style.outline = '2px solid #0E7C86';
+                    sec.style.borderRadius = '12px';
+                    setTimeout(() => { sec.style.outline = ''; }, 1600);
+                }
+            }, 90);
         }
     };
 
@@ -1280,9 +1409,12 @@
         abCloseMobileSheet();
         window.scrollTo({ top: 0, behavior: 'instant' });
         if (view === 'new') {
-            const dtEl = document.getElementById('abNewDate');
-            if (dtEl && !dtEl.value) dtEl.value = abState.selected_date || abState.today;
-            abNewForm.date = dtEl?.value || abState.today;
+            const wantDate = document.getElementById('abNewDate')?.value || abState.selected_date || abState.today;
+            const wantTime = document.getElementById('abNewTime')?.value || abNewForm.time || '18:30';
+            abPopulateDateSelect('abNewDate', wantDate);
+            abPopulateTimeSelect('abNewTime', wantTime);
+            abNewForm.date = document.getElementById('abNewDate')?.value || abState.today;
+            abNewForm.time = document.getElementById('abNewTime')?.value || '18:30';
             abRefreshNewFormDynamic();
         }
     };
@@ -1302,10 +1434,14 @@
         }
     };
 
-    window.abRunPrimaryAction = async function (resId) {
+    window.abRunPrimaryAction = async function (resId, fromDetail) {
         const b = findBooking(resId);
         if (!b) return;
         const p = b.primary_action || {};
+        if (p.key === 'assign_table') {
+            abOpenBooking(resId, { scrollToTables: true });
+            return;
+        }
         if (p.key === 'confirm_wa') {
             const res = await callCmsApi({
                 action: 'update_reservation',
@@ -1459,9 +1595,11 @@
         } else {
             titleEl.textContent = 'Đổi ngày / giờ';
             bodyEl.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div><label class="small text-muted d-block mb-1">Ngày *</label><input type="date" id="abEditDate" class="ab-input" value="${ESC(b.date)}"></div>
-                <div><label class="small text-muted d-block mb-1">Giờ *</label><input type="time" id="abEditTime" class="ab-input" value="${ESC(b.time)}"></div>
+                <div><label class="small text-muted d-block mb-1">Ngày *</label><select id="abEditDate" class="ab-input"></select></div>
+                <div><label class="small text-muted d-block mb-1">Giờ *</label><select id="abEditTime" class="ab-input"></select></div>
             </div>`;
+            abPopulateDateSelect('abEditDate', b.date);
+            abPopulateTimeSelect('abEditTime', b.time);
         }
         bootstrap.Modal.getOrCreateInstance(document.getElementById('abInlineEditModal')).show();
     };
@@ -1689,6 +1827,8 @@
 
     // Init
     document.addEventListener('DOMContentLoaded', () => {
+        abPopulateDateSelect('abNewDate', abState.selected_date || abState.today);
+        abPopulateTimeSelect('abNewTime', '18:30');
         renderAll();
         const codeParam = (@json($initCode) || new URLSearchParams(window.location.search).get('code') || '').trim();
         if (codeParam) {

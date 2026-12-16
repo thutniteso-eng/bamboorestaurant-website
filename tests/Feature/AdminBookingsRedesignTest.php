@@ -563,7 +563,27 @@ class AdminBookingsRedesignTest extends TestCase
         ];
         $this->assertSame('confirm_deposit', AdminReservationService::resolvePrimaryAction($depositObj, $now, 'C2')['key']);
 
-        // State 3: confirmed (no deposit pending, arriving within 30 min) -> mark_seated with table code & POS URL
+        // State 3a: confirmed + NO table (even within/before 30 min) -> assign_table "Gán bàn" (R1)
+        $noTableObj = (object) [
+            'id' => 119, 'status' => 'confirmed', 'reservation_date' => '2026-12-17', 'reservation_time' => '18:15',
+            'deposit_required' => 0, 'deposit_amount' => 0, 'deposit_status' => 'exempt',
+            'assigned_table_id' => 0, 'preferred_zone' => 'indoor',
+        ];
+        $actNoTbl = AdminReservationService::resolvePrimaryAction($noTableObj, $now, null);
+        $this->assertSame('assign_table', $actNoTbl['key']);
+        $this->assertSame('Gán bàn', $actNoTbl['card_label']);
+
+        // State 3b: confirmed + table assigned, MORE than 30 min early -> never "Khách đã đến" (R1)
+        $earlyObj = (object) [
+            'id' => 120, 'status' => 'confirmed', 'reservation_date' => '2026-12-17', 'reservation_time' => '19:30',
+            'deposit_required' => 0, 'deposit_amount' => 0, 'deposit_status' => 'exempt',
+            'assigned_table_id' => 2, 'preferred_zone' => 'beach',
+        ];
+        $actEarly = AdminReservationService::resolvePrimaryAction($earlyObj, $now, 'C2');
+        $this->assertSame('none', $actEarly['key']);
+        $this->assertSame('', $actEarly['card_label']);
+
+        // State 3c: confirmed (no deposit pending, table assigned, arriving within 30 min) -> mark_seated with table code & POS URL
         $confirmedObj = (object) [
             'id' => 12, 'status' => 'confirmed', 'reservation_date' => '2026-12-17', 'reservation_time' => '17:20',
             'deposit_required' => 0, 'deposit_amount' => 0, 'deposit_status' => 'exempt',

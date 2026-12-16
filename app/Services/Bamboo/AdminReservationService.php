@@ -383,6 +383,16 @@ class AdminReservationService
         }
 
         if ($status === 'confirmed') {
+            if ($assignedTableId <= 0) {
+                return [
+                    'key' => 'assign_table',
+                    'card_label' => 'Gán bàn',
+                    'detail_label' => 'Gán bàn',
+                    'style' => 'teal',
+                    'pos_url' => null,
+                ];
+            }
+
             $slotStr = trim((string) ($r->reservation_date ?? '')) . ' ' . substr((string) ($r->reservation_time ?? '18:30'), 0, 5);
             $arrivingOrDue = false;
             try {
@@ -396,18 +406,18 @@ class AdminReservationService
                 return [
                     'key' => 'mark_seated',
                     'card_label' => 'Khách đã đến',
-                    'detail_label' => $assignedTableId > 0 ? "Khách đã đến (mở {$tableShort} trên POS)" : 'Khách đã đến',
+                    'detail_label' => "Khách đã đến (mở {$tableShort} trên POS)",
                     'style' => 'green',
                     'pos_url' => $posUrl,
                 ];
             }
 
             return [
-                'key' => 'mark_seated',
-                'card_label' => 'Khách đã đến',
-                'detail_label' => 'Khách đã đến',
-                'style' => 'green',
-                'pos_url' => $posUrl,
+                'key' => 'none',
+                'card_label' => '',
+                'detail_label' => '',
+                'style' => 'secondary',
+                'pos_url' => null,
             ];
         }
 

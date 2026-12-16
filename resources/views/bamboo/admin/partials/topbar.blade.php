@@ -34,7 +34,8 @@
         </div>
     @endif
 
-    <div class="{{ $isOwnerDashScreen ? 'd-none d-lg-flex' : 'd-flex' }} flex-wrap justify-content-between align-items-center gap-2">
+    <div class="{{ $isOwnerDashScreen ? 'd-none d-lg-flex' : 'd-flex' }} flex-wrap {{ $isNewReservationsScreen ? 'justify-content-end' : 'justify-content-between' }} align-items-center gap-2">
+        @unless($isNewReservationsScreen)
         <div class="d-flex align-items-center gap-2">
             <!-- Nút mở Sidebar trên Mobile / Tablet -->
             <button type="button" class="btn btn-sm btn-dark d-lg-none px-2 py-1 fw-bold text-warning border-warning" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar">
@@ -60,6 +61,7 @@
                 </div>
             </div>
         </div>
+        @endunless
 
         <!-- Cụm nút mở nhanh màn hình vận hành (Gọn gàng, tách biệt) -->
         <div class="d-flex flex-wrap align-items-center gap-2">
