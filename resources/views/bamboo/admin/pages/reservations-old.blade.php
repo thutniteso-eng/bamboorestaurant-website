@@ -50,7 +50,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label fw-semibold mb-1">Mật khẩu / App Password</label>
-                            <input type="password" id="smtpPassInput" class="form-control form-control-sm" value="{{ $cms['smtp_password'] ?? '' }}">
+                            <input type="password" id="smtpPassInput" class="form-control form-control-sm" value="" placeholder="{{ !empty($cms['smtp_password']) ? 'Đã lưu (để trống nếu giữ nguyên)' : '' }}">
                         </div>
                         <div class="col-md-1">
                             <label class="form-label fw-semibold mb-1">Mã hóa</label>
