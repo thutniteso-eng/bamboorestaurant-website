@@ -183,15 +183,22 @@ class AdminExpensesRedesignTest extends TestCase
             ],
         ])->assertStatus(200)->assertJson(['ok' => true]);
 
-        // Now parse today: Tôm sú @ 180.000/kg (+12.5% > 5% -> FLAG) and Bia Tiger @ 350.000/thùng (0% -> NO FLAG)
+        // Now parse today: 3 items comma-separated after digits ("050, rau"), Tôm sú @ 180.000/kg (+12.5% > 5% -> FLAG) and Bia Tiger @ 350.000/thùng (0% -> NO FLAG)
         $parse = $this->postJson('/bamboo/api/expenses/voice-parse', [
-            'transcript' => '5 kg tôm sú 900 nghìn, 3 thùng tiger 1 triệu 050',
+            'transcript' => '3 thùng bia tiger 1 triệu 050, rau 250 nghìn, 5 kg tôm sú 900 nghìn',
             'expense_date' => '2026-12-17',
         ])->assertStatus(200)->assertJson(['ok' => true]);
 
         $items = collect($parse->json('items'));
+        $this->assertCount(3, $items);
+        $this->assertEquals(2200000, $parse->json('total_amount'));
         $shrimp = $items->first(fn ($i) => str_contains(mb_strtolower($i['item_name']), 'tôm sú'));
         $tiger = $items->first(fn ($i) => str_contains(mb_strtolower($i['item_name']), 'tiger'));
+        $rau = $items->first(fn ($i) => str_contains(mb_strtolower($i['item_name']), 'rau'));
+
+        $this->assertNotNull($rau);
+        $this->assertEquals(250000, $rau['total_amount']);
+        $this->assertEquals(1050000, $tiger['total_amount']);
 
         $this->assertNotNull($shrimp);
         $this->assertTrue($shrimp['price_increase_flag']);

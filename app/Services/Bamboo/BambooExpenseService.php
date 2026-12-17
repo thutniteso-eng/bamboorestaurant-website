@@ -955,9 +955,9 @@ class BambooExpenseService
             (string) $withDelimiters
         );
 
-        // 5. Tách theo dấu "|", dấu phẩy, chấm phẩy, chấm câu, hoặc từ nối ("và", "với lại", "rồi thêm")
+        // 5. Tách theo dấu "|", dấu phẩy/chấm phẩy (khi đứng trước khoảng trắng hoặc cuối câu, vẫn bảo vệ số thập phân kiểu "1,5 triệu"), dấu chấm câu, hoặc từ nối
         $parts = preg_split(
-            '/(?:\s*\|\s*|(?<!\d)[,;](?!\d)|(?<!\d)\.(?!\d)|\s+(?:và|với\s+lại|rồi\s+thêm|tiếp\s+theo)\s+)/iu',
+            '/(?:\s*\|\s*|[,;](?=\s|$)|(?<!\d)[,;](?!\d)|(?<!\d)\.(?!\d)|\s+(?:và|với\s+lại|rồi\s+thêm|tiếp\s+theo)\s+)/iu',
             (string) $withDelimiters
         );
 

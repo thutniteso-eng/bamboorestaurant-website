@@ -8,7 +8,7 @@
     @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
     /* Neutralize default Bootstrap container padding on this mobile-first workspace */
-    .exp-page {
+    :root {
         --exp-bg: #F7F4EE;
         --exp-surface: #FFFFFF;
         --exp-surface-alt: #EFEAE1;
@@ -26,6 +26,8 @@
         --exp-amber-bd: #F3D29B;
         --exp-border: #DCD6CB;
         --exp-divider: #E6E1D8;
+    }
+    .exp-page {
         background: var(--exp-bg);
         color: var(--exp-ink);
         font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
@@ -325,7 +327,7 @@
 
     .exp-rec-actions {
         display: grid;
-        grid-template-columns: 1fr 2fr;
+        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
         gap: 8px;
         padding-top: 2px;
     }
@@ -344,22 +346,27 @@
         justify-content: center;
         cursor: pointer;
         white-space: nowrap;
+        min-width: 0;
     }
     .exp-btn-primary {
         min-height: 52px;
         height: 52px;
-        padding: 0 14px;
+        padding: 0 12px;
         border-radius: 14px;
         border: none;
         background: var(--exp-teal);
         color: #FFFFFF;
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         white-space: nowrap;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .exp-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .exp-btn-danger-outline {
@@ -395,7 +402,7 @@
     /* Report Filter Chips (>= 44px height) */
     .exp-chip-row {
         display: flex;
-        gap: 8px;
+        gap: 6px;
         overflow-x: auto;
         flex-wrap: nowrap;
         scrollbar-width: none;
@@ -405,7 +412,7 @@
     .exp-chip {
         min-height: 44px;
         height: 44px;
-        padding: 0 14px;
+        padding: 0 10px;
         border-radius: 22px;
         background: var(--exp-surface);
         border: 1px solid var(--exp-border);
@@ -501,31 +508,24 @@
     .exp-select {
         width: 100%;
         min-height: 44px;
-        padding: 8px 34px 8px 12px;
+        padding: 8px 10px;
         border-radius: 12px;
         border: 1px solid var(--exp-border);
         background-color: #FFFFFF;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231C2B2F' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 12px center;
-        background-size: 14px;
         color: var(--exp-ink);
         font-size: 14px;
         font-weight: 500;
-        -webkit-appearance: none;
-        -moz-appearance: none;
-        appearance: none;
         outline: none;
         box-sizing: border-box;
     }
     .exp-select:focus { border-color: var(--exp-teal); }
 
-    /* Bottom Sheet Modal (always <= viewport height, internal scroll) */
+    /* Bottom Sheet Modal (always <= viewport height, internal scroll, above bottom nav) */
     .exp-backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(16, 40, 26, 0.48);
-        z-index: 1080;
+        background: rgba(16, 40, 26, 0.52);
+        z-index: 2050;
         display: none;
         align-items: flex-end;
         justify-content: center;
@@ -781,10 +781,12 @@
         </section>
     </div>
 </div>
+@endsection
 
-<!-- Shared Bottom Sheet Modal -->
+@section('modals')
+<!-- Shared Bottom Sheet Modal (rendered in body root above mobile bottom nav) -->
 <div class="exp-backdrop" id="expSheetBackdrop" onclick="if(event.target===this) expCloseSheet()">
-    <div class="exp-sheet" role="dialog" aria-modal="true" aria-labelledby="expSheetTitle">
+    <div class="exp-sheet" id="expSheet" role="dialog" aria-modal="true" aria-labelledby="expSheetTitle">
         <div class="exp-sheet-handle"></div>
         <div class="exp-sheet-hdr">
             <h2 class="exp-sheet-title" id="expSheetTitle">Chi tiết</h2>
@@ -1196,6 +1198,7 @@
                     await expLoadDailyDate(state.selectedDate, true);
                 }
                 renderRecognizedItems();
+                document.getElementById('expRecognizedCard')?.scrollIntoView({ block: 'nearest' });
                 toast(data.message || `Đã nhận diện ${data.items.length} khoản chi.`, 'success');
             } else {
                 toast(data.message || 'Chưa nhận diện được khoản chi nào.', 'error');
