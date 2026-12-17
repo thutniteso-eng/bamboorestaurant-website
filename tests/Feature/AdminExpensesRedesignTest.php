@@ -158,7 +158,7 @@ class AdminExpensesRedesignTest extends TestCase
 
         // Store previous purchase of Tôm sú @ 160.000/kg and Bia Tiger @ 350.000/thùng on 2026-12-12
         $catSeafood = (int) DB::table('bamboo_expense_categories')->where('code', 'seafood')->value('id') ?: 1;
-        $catDrinks = (int) DB::table('bamboo_expense_categories')->where('code', 'drinks')->value('id') ?: 1;
+        $catDrinks = (int) DB::table('bamboo_expense_categories')->where('code', 'beer_drinks')->value('id') ?: 4;
 
         $this->postJson('/bamboo/api/expenses/batch-store', [
             'items' => [
@@ -217,12 +217,36 @@ class AdminExpensesRedesignTest extends TestCase
         $this->assertFalse($smallParse->json('items.0.price_increase_flag'));
     }
 
+    public function test_category_classification_for_tiger_saigon_tom_ba_chi_da_vien(): void
+    {
+        $this->loginAsAdmin();
+
+        $cases = [
+            ['3 thùng tiger 1 triệu 50', 'beer_drinks'],
+            ['bia sài gòn 520 nghìn', 'beer_drinks'],
+            ['5 ký tôm 900 nghìn', 'seafood'],
+            ['ba chỉ 250 nghìn', 'meat_food'],
+            ['đá viên 100 nghìn', 'ice'],
+        ];
+
+        $catIdByCode = DB::table('bamboo_expense_categories')->pluck('id', 'code')->all();
+        foreach ($cases as [$transcript, $expectedCode]) {
+            $res = $this->postJson('/bamboo/api/expenses/voice-parse', [
+                'transcript' => $transcript,
+                'expense_date' => '2026-12-17',
+            ])->assertStatus(200)->assertJson(['ok' => true]);
+
+            $catId = (int) $res->json('items.0.category_id');
+            $this->assertSame((int) $catIdByCode[$expectedCode], $catId, "Expected {$expectedCode} for '{$transcript}'");
+        }
+    }
+
     public function test_report_compares_same_period_last_month_computes_real_thu_chi_merges_items_and_marks_missing_days(): void
     {
         $this->loginAsAdmin();
 
         $catSeafood = (int) DB::table('bamboo_expense_categories')->where('code', 'seafood')->value('id') ?: 1;
-        $catDrinks = (int) DB::table('bamboo_expense_categories')->where('code', 'drinks')->value('id') ?: 1;
+        $catDrinks = (int) DB::table('bamboo_expense_categories')->where('code', 'beer_drinks')->value('id') ?: 4;
 
         // Previous month: 1–17/11 = 1.000.000 (day 10), PLUS 5.000.000 on 25/11 (AFTER day 17 — must NOT count in same-period 1–17 comparison!)
         $this->postJson('/bamboo/api/expenses/batch-store', [

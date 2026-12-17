@@ -326,10 +326,16 @@
     }
 
     .exp-rec-actions {
-        display: grid;
-        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        display: flex;
+        flex-direction: column;
         gap: 8px;
         padding-top: 2px;
+    }
+    @media (min-width: 480px) {
+        .exp-rec-actions {
+            display: grid;
+            grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        }
     }
     .exp-btn-outline {
         min-height: 44px;
@@ -349,24 +355,25 @@
         min-width: 0;
     }
     .exp-btn-primary {
+        width: 100%;
         min-height: 52px;
-        height: 52px;
-        padding: 0 12px;
+        height: auto;
+        padding: 10px 14px;
         border-radius: 14px;
         border: none;
         background: var(--exp-teal);
         color: #FFFFFF;
-        font-size: 14px;
+        font-size: 15px;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        white-space: nowrap;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
         min-width: 0;
         max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     .exp-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .exp-btn-danger-outline {

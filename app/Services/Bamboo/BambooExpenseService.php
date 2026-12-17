@@ -591,9 +591,11 @@ class BambooExpenseService
         $displayName = $this->formatProperVietnameseItemName($cleanRaw, $brandToken, $matchedCanonical);
         $canonicalName = $matchedCanonical ? $matchedCanonical->canonical_name : $displayName;
 
-        // 3. Xác định Danh mục chi phí (Category)
+        // 3. Xác định Danh mục chi phí (Category): bảo đảm thương hiệu bia/nước giải khát luôn ưu tiên beer_drinks nếu DB lỡ gán nhầm
         $categoryId = null;
-        if ($matchedCanonical && !empty($matchedCanonical->default_category_id) && $categories->has($matchedCanonical->default_category_id)) {
+        if ($brandToken !== null && $categoriesByCode->has('beer_drinks')) {
+            $categoryId = (int) $categoriesByCode->get('beer_drinks')->id;
+        } elseif ($matchedCanonical && !empty($matchedCanonical->default_category_id) && $categories->has($matchedCanonical->default_category_id)) {
             $categoryId = (int) $matchedCanonical->default_category_id;
         } else {
             $categoryId = $this->classifyCategoryByKeywords($cleanRaw, $brandToken, $categories, $categoriesByCode);
@@ -747,56 +749,61 @@ class BambooExpenseService
             }
         }
 
-        $lower = mb_strtolower(trim($itemName), 'UTF-8');
+        // Loại bỏ từ đơn vị nếu còn sót để phân loại dựa trên tên mặt hàng thuần (item name before unit words)
+        $cleanItem = trim((string) preg_replace(
+            '/(?<![\p{L}\p{N}])(?:thùng|két|lốc|lon|chai|bình|kg|ký|kí|lạng|gram|bao|can|lít|con|khoản)(?![\p{L}\p{N}])/iu',
+            ' ',
+            $itemName
+        ));
+        $cleanItem = trim((string) preg_replace('/\s+/u', ' ', $cleanItem));
+        $targetStr = $cleanItem !== '' ? $cleanItem : $itemName;
+
+        $lower = mb_strtolower(trim($targetStr), 'UTF-8');
         $ascii = $this->stripAccents($lower);
-
-        // Kiểm tra Nước đá
-        if (preg_match('/(?<=^|\s)(đá|nước đá|đá viên|đá bi|đá cây|tiền đá|da vien|nuoc da)(?=$|\s)/u', $lower)) {
-            $iceCat = $categoriesByCode->get('ice');
-            if ($iceCat) {
-                return (int) $iceCat->id;
-            }
-        }
-
-        // Kiểm tra Điện, nước, internet, rác
-        if (preg_match('/(?<=^|\s)(tiền điện|điện|tiền nước|tiền mạng|tiền wifi|wifi|internet|tiền rác|phí vệ sinh)(?=$|\s)/u', $lower)) {
-            $utilCat = $categoriesByCode->get('utilities');
-            if ($utilCat) {
-                return (int) $utilCat->id;
-            }
-        }
-
-        // Kiểm tra Máy in, giấy in, vật tư tiêu hao
-        if (preg_match('/(?<=^|\s)(máy in|tiền máy in|giấy in|mực in|khăn giấy|khăn lạnh|ống hút|hộp xốp|túi nilon|nước rửa chén|lau sàn)(?=$|\s)/u', $lower)) {
-            $consCat = $categoriesByCode->get('consumables');
-            if ($consCat) {
-                return (int) $consCat->id;
-            }
-        }
 
         $bestCatId = null;
         $bestScore = 0;
 
+        // Hợp nhất toàn bộ từ khóa từ bảng categories + nhóm phụ trợ để từ khóa dài nhất / đặc hiệu nhất (whole-word) luôn thắng
+        $supplementalKeywords = [
+            'ice' => ['nước đá', 'đá viên', 'đá bi', 'đá cây', 'tiền đá', 'đá'],
+            'utilities' => ['tiền điện', 'tiền nước', 'tiền mạng', 'tiền wifi', 'tiền rác', 'phí vệ sinh', 'internet', 'wifi', 'điện'],
+            'consumables' => ['tiền máy in', 'nước rửa chén', 'giấy in', 'mực in', 'khăn giấy', 'khăn lạnh', 'ống hút', 'hộp xốp', 'túi nilon', 'máy in', 'lau sàn'],
+        ];
+
+        $candidates = [];
         foreach ($categories as $cat) {
-            if (empty($cat->keywords_hint)) {
-                continue;
+            $catId = (int) $cat->id;
+            $kws = !empty($cat->keywords_hint)
+                ? array_filter(array_map('trim', explode(',', mb_strtolower((string) $cat->keywords_hint, 'UTF-8'))))
+                : [];
+            if (!empty($cat->code) && isset($supplementalKeywords[$cat->code])) {
+                $kws = array_values(array_unique(array_merge($kws, $supplementalKeywords[$cat->code])));
             }
-            $keywords = array_filter(array_map('trim', explode(',', mb_strtolower((string) $cat->keywords_hint, 'UTF-8'))));
+            $candidates[$catId] = $kws;
+        }
+
+        foreach ($candidates as $catId => $keywords) {
             foreach ($keywords as $kw) {
+                $kw = trim((string) $kw);
+                if ($kw === '') {
+                    continue;
+                }
                 $kwAscii = $this->stripAccents($kw);
+                $kwLen = mb_strlen($kw, 'UTF-8');
                 if ($lower === $kw || $ascii === $kwAscii) {
-                    $score = 100 + mb_strlen($kw);
-                } elseif (preg_match('/(?<=^|\s)' . preg_quote($kw, '/') . '(?=$|\s)/u', $lower)) {
-                    $score = 60 + mb_strlen($kw);
-                } elseif (mb_strlen($kwAscii) >= 4 && preg_match('/(?<=^|\s)' . preg_quote($kwAscii, '/') . '(?=$|\s)/', $ascii)) {
-                    $score = 50 + strlen($kwAscii);
+                    $score = 1000 + $kwLen;
+                } elseif (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($kw, '/') . '(?![\p{L}\p{N}])/u', $lower)) {
+                    $score = 500 + $kwLen;
+                } elseif (mb_strlen($kwAscii, 'UTF-8') >= 4 && preg_match('/(?<![a-z0-9])' . preg_quote($kwAscii, '/') . '(?![a-z0-9])/', $ascii)) {
+                    $score = 400 + strlen($kwAscii);
                 } else {
                     $score = 0;
                 }
 
                 if ($score > $bestScore) {
                     $bestScore = $score;
-                    $bestCatId = (int) $cat->id;
+                    $bestCatId = $catId;
                 }
             }
         }
