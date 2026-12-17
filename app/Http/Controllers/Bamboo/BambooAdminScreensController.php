@@ -403,6 +403,13 @@ class BambooAdminScreensController extends Controller
                 ->where('pin_locked_until', '>', now())
                 ->orderBy('user_id')
                 ->get(['user_id', 'name', 'pos_role', 'pin_failed_attempts', 'pin_locked_until'])
+                ->map(fn ($u): array => [
+                    'user_id' => (int) $u->user_id,
+                    'name' => (string) $u->name,
+                    'pos_role' => (string) ($u->pos_role ?? 'staff'),
+                    'pin_failed_attempts' => (int) ($u->pin_failed_attempts ?? 0),
+                    'pin_locked_until' => (string) $u->pin_locked_until,
+                ])
                 ->all();
         }
 

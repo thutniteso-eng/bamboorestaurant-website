@@ -627,9 +627,18 @@ class SecurityPackTest extends TestCase
             ->postJson('/bamboo/api/v1/mobile/staff/unlock-pin', ['target_user_id' => 3])
             ->assertStatus(403);
 
-        // Owner unlocks waiter #3 via Admin endpoint
+        // Owner views dashboard & website-cms while account #3 is locked -> sees unlock banner cleanly (200)
         $adminUser = User::where('user_id', 1)->first();
         AdminAuth::login($adminUser);
+
+        $this->get('/admin/bamboo')
+            ->assertOk()
+            ->assertSee('Mở PIN #3', false);
+
+        $this->get('/admin/bamboo/website-cms')
+            ->assertOk()
+            ->assertSee('pinLockoutAdminBox', false)
+            ->assertSee('Mở khóa PIN', false);
 
         $this->postJson('/bamboo/api/staff/3/unlock-pin')
             ->assertOk()
