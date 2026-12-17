@@ -1,0 +1,1027 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Bamboo;
+
+use App\Http\Controllers\Bamboo\BambooSystemController;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+if (!class_exists(OwnerDashboardService::class) && is_file(__DIR__ . '/OwnerDashboardService.php')) {
+    require_once __DIR__ . '/OwnerDashboardService.php';
+}
+if (!class_exists(BambooPrintService::class) && is_file(__DIR__ . '/BambooPrintService.php')) {
+    require_once __DIR__ . '/BambooPrintService.php';
+}
+if (!class_exists(BambooBestSellingService::class) && is_file(__DIR__ . '/BambooBestSellingService.php')) {
+    require_once __DIR__ . '/BambooBestSellingService.php';
+}
+
+class AdminSalesService
+{
+    public function __construct(
+        protected BambooPrintService $printService,
+        protected BambooBestSellingService $bestSellingService
+    ) {}
+
+    public function ensurePaymentCorrectionsTable(): void
+    {
+        if (!Schema::hasTable('bamboo_payment_corrections')) {
+            Schema::create('bamboo_payment_corrections', function ($table) {
+                $table->bigIncrements('id');
+                $table->unsignedBigInteger('session_id')->index();
+                $table->string('from_method', 32);
+                $table->string('to_method', 32);
+                $table->unsignedBigInteger('admin_user_id')->nullable()->index();
+                $table->string('reason', 255)->nullable();
+                $table->timestamp('created_at')->useCurrent();
+            });
+        }
+    }
+
+    /**
+     * Resolve exact current period + matching prior period in Asia/Ho_Chi_Minh.
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvePeriod(string $preset = 'this_month', ?string $startDate = null, ?string $endDate = null, ?CarbonInterface $now = null): array
+    {
+        $nowVn = OwnerDashboardService::nowVn($now);
+        $today = $nowVn->toDateString();
+        $p = strtolower(trim($preset));
+        if ($p === 'last_7_days') {
+            $p = '7d';
+        }
+
+        if ($p === 'today') {
+            $start = $nowVn->copy()->startOfDay();
+            $end = $nowVn->copy()->endOfDay();
+            $pStart = $nowVn->copy()->subDay()->startOfDay();
+            $pEnd = $nowVn->copy()->subDay()->endOfDay();
+            $shortRange = $start->format('j/n');
+            $compareLabel = 'hôm qua (' . $pStart->format('j/n') . ')';
+            $chipLabel = 'Hôm nay';
+        } elseif ($p === 'yesterday') {
+            $y = $nowVn->copy()->subDay();
+            $start = $y->copy()->startOfDay();
+            $end = $y->copy()->endOfDay();
+            $pStart = $y->copy()->subDay()->startOfDay();
+            $pEnd = $y->copy()->subDay()->endOfDay();
+            $shortRange = $start->format('j/n');
+            $compareLabel = $pStart->format('j/n');
+            $chipLabel = 'Hôm qua';
+        } elseif ($p === '7d') {
+            $start = $nowVn->copy()->subDays(6)->startOfDay();
+            $end = $nowVn->copy()->endOfDay();
+            $pStart = $nowVn->copy()->subDays(13)->startOfDay();
+            $pEnd = $nowVn->copy()->subDays(7)->endOfDay();
+            $shortRange = $start->format('j/n') . '–' . $end->format('j/n');
+            $compareLabel = $pStart->format('j/n') . '–' . $pEnd->format('j/n');
+            $chipLabel = '7 ngày';
+        } elseif ($p === 'last_month') {
+            $lm = $nowVn->copy()->subMonthNoOverflow();
+            $pm = $lm->copy()->subMonthNoOverflow();
+            $start = $lm->copy()->startOfMonth()->startOfDay();
+            $end = $lm->copy()->endOfMonth()->endOfDay();
+            $pStart = $pm->copy()->startOfMonth()->startOfDay();
+            $pEnd = $pm->copy()->endOfMonth()->endOfDay();
+            $shortRange = 'tháng ' . $lm->format('n/Y');
+            $compareLabel = 'tháng ' . $pm->format('n/Y');
+            $chipLabel = 'Tháng trước';
+        } elseif ($p === 'custom' && $startDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+            $sC = Carbon::parse($startDate, 'Asia/Ho_Chi_Minh')->startOfDay();
+            $eC = ($endDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate))
+                ? Carbon::parse($endDate, 'Asia/Ho_Chi_Minh')->endOfDay()
+                : $sC->copy()->endOfDay();
+            if ($eC->lt($sC)) {
+                $tmp = $sC->copy()->startOfDay();
+                $sC = $eC->copy()->startOfDay();
+                $eC = $tmp->endOfDay();
+            }
+            $days = max(1, (int) $sC->copy()->startOfDay()->diffInDays($eC->copy()->startOfDay()) + 1);
+            $pEnd = $sC->copy()->subDay()->endOfDay();
+            $pStart = $pEnd->copy()->subDays($days - 1)->startOfDay();
+            $start = $sC;
+            $end = $eC;
+            $shortRange = $days === 1 ? $sC->format('j/n') : ($sC->format('j/n') . '–' . $eC->format('j/n'));
+            $compareLabel = $days === 1 ? $pStart->format('j/n') : ($pStart->format('j/n') . '–' . $pEnd->format('j/n'));
+            $chipLabel = $days === 1 ? $sC->format('d/m/Y') : ($sC->format('d/m') . ' – ' . $eC->format('d/m'));
+        } else {
+            $p = 'this_month';
+            $start = $nowVn->copy()->startOfMonth()->startOfDay();
+            $end = $nowVn->copy()->endOfDay(); // Same-period up to today so 1–17/12 compares against 1–17/11
+            $pm = $nowVn->copy()->subMonthNoOverflow();
+            $pDay = min($nowVn->day, $pm->daysInMonth);
+            $pStart = $pm->copy()->startOfMonth()->startOfDay();
+            $pEnd = $pm->copy()->startOfMonth()->day($pDay)->endOfDay();
+            $shortRange = $start->format('j') . '–' . $nowVn->format('j/n');
+            $compareLabel = $pStart->format('j') . '–' . $pEnd->format('j/n');
+            $chipLabel = 'Tháng này';
+        }
+
+        return [
+            'preset' => $p,
+            'chip_label' => $chipLabel,
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+            'start_dt' => $start->format('Y-m-d H:i:s'),
+            'end_dt' => $end->format('Y-m-d H:i:s'),
+            'prev_start_date' => $pStart->toDateString(),
+            'prev_end_date' => $pEnd->toDateString(),
+            'prev_start_dt' => $pStart->format('Y-m-d H:i:s'),
+            'prev_end_dt' => $pEnd->format('Y-m-d H:i:s'),
+            'short_range' => $shortRange,
+            'compare_label' => $compareLabel,
+            'today_vn' => $today,
+            'show_cash_default_note' => $start->toDateString() < '2026-12-17',
+        ];
+    }
+
+    /**
+     * Build Tab 1: Tổng quan ("Bán hàng").
+     * Numbers strictly use the same closed-session (`status='closed'`, `is_test=0`, `closed_at` VN)
+     * and payment-group / area helpers as OwnerDashboardService.
+     *
+     * @return array<string, mixed>
+     */
+    public function getOverview(string $preset = 'this_month', ?string $startDate = null, ?string $endDate = null, ?CarbonInterface $now = null): array
+    {
+        $period = $this->resolvePeriod($preset, $startDate, $endDate, $now);
+        $nowVn = OwnerDashboardService::nowVn($now);
+
+        $rows = DB::table('bamboo_table_sessions as s')
+            ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
+            ->where('s.status', 'closed')
+            ->where('s.is_test', 0)
+            ->where(function ($q) use ($period): void {
+                $q->whereBetween('s.closed_at', [$period['start_dt'], $period['end_dt']])
+                    ->orWhereBetween('s.closed_at', [$period['prev_start_dt'], $period['prev_end_dt']]);
+            })
+            ->select([
+                's.id',
+                's.total_amount',
+                's.discount_amount',
+                's.guest_count',
+                's.payment_method',
+                's.closed_at',
+                'dt.zone_code',
+                'dt.zone_name',
+            ])
+            ->get();
+
+        $curSessions = [];
+        $prevSessions = [];
+        $dailyBuckets = [];
+
+        $cursor = Carbon::parse($period['start_date'], 'Asia/Ho_Chi_Minh');
+        $endDay = Carbon::parse($period['end_date'], 'Asia/Ho_Chi_Minh');
+        while ($cursor->lte($endDay)) {
+            $dStr = $cursor->toDateString();
+            $dailyBuckets[$dStr] = [
+                'date' => $dStr,
+                'short_label' => $cursor->format('j/n'),
+                'display_date' => $cursor->format('d/m/Y'),
+                'revenue' => 0.0,
+                'bills_count' => 0,
+                'cash' => 0.0,
+                'card' => 0.0,
+                'bank_qr' => 0.0,
+                'other' => 0.0,
+                'is_highest' => false,
+            ];
+            $cursor->addDay();
+        }
+
+        $areaTotals = [
+            'beach' => ['key' => 'beach', 'label' => 'Bãi cát', 'revenue' => 0.0, 'bills_count' => 0],
+            'indoor' => ['key' => 'indoor', 'label' => 'Nhà tre', 'revenue' => 0.0, 'bills_count' => 0],
+            'other' => ['key' => 'other', 'label' => 'Khác', 'revenue' => 0.0, 'bills_count' => 0],
+        ];
+
+        foreach ($rows as $r) {
+            $cAt = (string) ($r->closed_at ?? '');
+            if ($cAt === '') {
+                continue;
+            }
+            $amt = (float) ($r->total_amount ?? 0);
+            if ($cAt >= $period['start_dt'] && $cAt <= $period['end_dt']) {
+                $curSessions[] = $r;
+                $dKey = substr($cAt, 0, 10);
+                $pGrp = OwnerDashboardService::normalizePaymentGroup($r->payment_method ?? null);
+                if (isset($dailyBuckets[$dKey])) {
+                    $dailyBuckets[$dKey]['revenue'] += $amt;
+                    $dailyBuckets[$dKey]['bills_count']++;
+                    $dailyBuckets[$dKey][$pGrp] += $amt;
+                }
+                $aKey = OwnerDashboardService::normalizeAreaKey($r->zone_code ?? null, $r->zone_name ?? null);
+                $areaTotals[$aKey]['revenue'] += $amt;
+                $areaTotals[$aKey]['bills_count']++;
+            } elseif ($cAt >= $period['prev_start_dt'] && $cAt <= $period['prev_end_dt']) {
+                $prevSessions[] = $r;
+            }
+        }
+
+        $curMetrics = $this->summarizeMetrics($curSessions);
+        $prevMetrics = $this->summarizeMetrics($prevSessions);
+        $paymentSummary = OwnerDashboardService::summarizeSessionsByPaymentGroup($curSessions);
+
+        $paid = round($curMetrics['paid'], 0);
+        $prevPaid = round($prevMetrics['paid'], 0);
+        $billsCount = $curMetrics['bills_count'];
+        $avgBill = round($curMetrics['avg_per_bill'], 0);
+        $prevAvgBill = round($prevMetrics['avg_per_bill'], 0);
+
+        $expenseTotal = $this->sumExpensesBetween($period['start_date'], $period['end_date']);
+        $voidStats = $this->summarizeVoidsBetween($period['start_dt'], $period['end_dt']);
+
+        // Mark highest revenue day
+        $maxDayRev = 0.0;
+        $highestDay = null;
+        foreach ($dailyBuckets as $dStr => $b) {
+            if ($b['revenue'] > $maxDayRev) {
+                $maxDayRev = $b['revenue'];
+                $highestDay = $dStr;
+            }
+        }
+        if ($highestDay !== null && isset($dailyBuckets[$highestDay])) {
+            $dailyBuckets[$highestDay]['is_highest'] = true;
+        }
+
+        $paymentMix = [];
+        foreach (['cash', 'card', 'bank_qr', 'other'] as $pk) {
+            $amt = (float) ($paymentSummary[$pk] ?? 0);
+            $cnt = (int) ($paymentSummary[$pk . '_count'] ?? 0);
+            if ($pk === 'other' && $amt <= 0 && $cnt === 0) {
+                continue;
+            }
+            $paymentMix[] = [
+                'key' => $pk,
+                'label' => $pk === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($pk),
+                'full_label' => OwnerDashboardService::paymentGroupLabel($pk),
+                'amount' => round($amt, 0),
+                'count' => $cnt,
+                'percent' => $paid > 0 ? (int) round(($amt / $paid) * 100) : 0,
+            ];
+        }
+
+        $areaMix = [];
+        foreach (['beach', 'indoor', 'other'] as $ak) {
+            $amt = (float) $areaTotals[$ak]['revenue'];
+            $cnt = (int) $areaTotals[$ak]['bills_count'];
+            if ($ak === 'other' && $amt <= 0 && $cnt === 0) {
+                continue;
+            }
+            $areaMix[] = [
+                'key' => $ak,
+                'label' => $areaTotals[$ak]['label'],
+                'revenue' => round($amt, 0),
+                'bills_count' => $cnt,
+                'percent' => $paid > 0 ? (int) round(($amt / $paid) * 100) : 0,
+            ];
+        }
+
+        $zPreview = $this->buildTodayZReportSnapshot($nowVn);
+
+        return [
+            'ok' => true,
+            'period' => $period,
+            'cards' => [
+                'paid' => [
+                    'value' => $paid,
+                    'prev_value' => $prevPaid,
+                    'delta_pct' => OwnerDashboardService::calcDeltaPct($paid, $prevPaid),
+                    'short_range' => $period['short_range'],
+                    'compare_label' => $period['compare_label'],
+                ],
+                'bills' => [
+                    'count' => $billsCount,
+                    'avg_per_bill' => $avgBill,
+                    'prev_avg_per_bill' => $prevAvgBill,
+                    'avg_delta_pct' => OwnerDashboardService::calcDeltaPct($avgBill, $prevAvgBill),
+                ],
+                'net_cashflow' => [
+                    'revenue' => $paid,
+                    'expense' => round($expenseTotal, 0),
+                    'net' => round($paid - $expenseTotal, 0),
+                ],
+                'voids' => [
+                    'count' => $voidStats['count'],
+                    'amount' => round($voidStats['amount'], 0),
+                    'mistake_count' => $voidStats['mistake_count'],
+                    'mistake_pct' => $voidStats['mistake_pct'],
+                ],
+            ],
+            'daily_bars' => array_values($dailyBuckets),
+            'highest_day' => $highestDay !== null ? $dailyBuckets[$highestDay] : null,
+            'payment_mix' => $paymentMix,
+            'area_mix' => $areaMix,
+            'zreport_preview' => $zPreview,
+        ];
+    }
+
+    /**
+     * Build Tab 2: Danh sách hoá đơn.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function getBills(array $filters = []): array
+    {
+        $preset = (string) ($filters['preset'] ?? 'today');
+        $startDate = !empty($filters['start_date']) ? (string) $filters['start_date'] : null;
+        $endDate = !empty($filters['end_date']) ? (string) $filters['end_date'] : null;
+        $search = trim((string) ($filters['q'] ?? ''));
+        $paymentFilter = strtolower(trim((string) ($filters['payment'] ?? 'all')));
+        $testMode = strtolower(trim((string) ($filters['test_mode'] ?? 'real'))); // 'real' | 'test' | 'all'
+
+        $period = $this->resolvePeriod($preset, $startDate, $endDate);
+
+        $q = DB::table('bamboo_table_sessions as s')
+            ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
+            ->where('s.status', 'closed')
+            ->whereBetween('s.closed_at', [$period['start_dt'], $period['end_dt']])
+            ->select([
+                's.id',
+                's.session_code',
+                's.dining_table_id',
+                's.guest_count',
+                's.subtotal',
+                's.discount_amount',
+                's.total_amount',
+                's.payment_method',
+                's.is_test',
+                's.bill_lang',
+                's.opened_at',
+                's.closed_at',
+                'dt.name as table_name',
+                'dt.table_code',
+                'dt.zone_name',
+            ])
+            ->orderByDesc('s.closed_at')
+            ->orderByDesc('s.id');
+
+        if ($testMode === 'real') {
+            $q->where('s.is_test', 0);
+        } elseif ($testMode === 'test') {
+            $q->where('s.is_test', 1);
+        }
+
+        $allRows = $q->get();
+        $filtered = [];
+        $totalAmount = 0.0;
+        $realCount = 0;
+        $testCount = 0;
+
+        foreach ($allRows as $row) {
+            if ((int) ($row->is_test ?? 0) === 1) {
+                $testCount++;
+            } else {
+                $realCount++;
+            }
+
+            $pGroup = OwnerDashboardService::normalizePaymentGroup($row->payment_method ?? null);
+            if ($paymentFilter !== '' && $paymentFilter !== 'all' && $pGroup !== $paymentFilter) {
+                continue;
+            }
+
+            $tableName = (string) ($row->table_name ?: ($row->table_code ?: ('Bàn #' . $row->dining_table_id)));
+            $code = (string) ($row->session_code ?? '');
+            $amt = (float) ($row->total_amount ?? 0);
+
+            if ($search !== '') {
+                $sLower = mb_strtolower($search, 'UTF-8');
+                $digitsSearch = preg_replace('/\D+/', '', $search) ?? '';
+                $amtStr = (string) ((int) round($amt));
+                $hit = str_contains(mb_strtolower($tableName, 'UTF-8'), $sLower)
+                    || str_contains(mb_strtolower($code, 'UTF-8'), $sLower)
+                    || ($digitsSearch !== '' && str_contains($amtStr, $digitsSearch));
+                if (!$hit) {
+                    continue;
+                }
+            }
+
+            $closedTs = !empty($row->closed_at) ? strtotime((string) $row->closed_at) : false;
+            $openedTs = !empty($row->opened_at) ? strtotime((string) $row->opened_at) : false;
+            $totalAmount += $amt;
+
+            $filtered[] = [
+                'id' => (int) $row->id,
+                'session_code' => $code,
+                'table_name' => $tableName,
+                'zone_name' => (string) ($row->zone_name ?? ''),
+                'guest_count' => max(1, (int) ($row->guest_count ?? 1)),
+                'payment_group' => $pGroup,
+                'payment_label' => $pGroup === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($pGroup),
+                'payment_method_raw' => (string) ($row->payment_method ?? ''),
+                'subtotal' => (float) ($row->subtotal ?? $amt),
+                'discount_amount' => (float) ($row->discount_amount ?? 0),
+                'total_amount' => round($amt, 0),
+                'is_test' => (int) ($row->is_test ?? 0) === 1,
+                'bill_lang' => (string) ($row->bill_lang ?: 'vi'),
+                'time_display' => $closedTs ? date('H:i', $closedTs) : '--:--',
+                'date_display' => $closedTs ? date('d/m', $closedTs) : '',
+                'opened_display' => $openedTs ? date('H:i', $openedTs) : '--:--',
+                'closed_at' => (string) ($row->closed_at ?? ''),
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'period' => $period,
+            'summary' => [
+                'count' => count($filtered),
+                'total_amount' => round($totalAmount, 0),
+                'real_count' => $realCount,
+                'test_count' => $testCount,
+            ],
+            'bills' => $filtered,
+        ];
+    }
+
+    /**
+     * Get single bill detail sheet payload.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getBillDetail(int $sessionId): ?array
+    {
+        $session = DB::table('bamboo_table_sessions as s')
+            ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
+            ->where('s.id', $sessionId)
+            ->select(['s.*', 'dt.name as table_name', 'dt.table_code', 'dt.zone_name'])
+            ->first();
+
+        if (!$session) {
+            return null;
+        }
+
+        $orders = DB::table('orders')->where('table_session_id', $sessionId)->orderBy('order_id')->get();
+        $orderIds = $orders->pluck('order_id')->all();
+
+        $items = [];
+        if (!empty($orderIds)) {
+            $hasCancelled = Schema::hasColumn('order_menus', 'is_cancelled');
+            $omQ = DB::table('order_menus')
+                ->whereIn('order_id', $orderIds)
+                ->orderBy('order_menu_id');
+            if ($hasCancelled) {
+                $omQ->where(function ($w): void {
+                    $w->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+                });
+            }
+            foreach ($omQ->get() as $om) {
+                $qty = max(1, (int) $om->quantity);
+                $sub = (float) ($om->subtotal ?? ($qty * (float) $om->price));
+                $items[] = [
+                    'order_menu_id' => (int) $om->order_menu_id,
+                    'menu_id' => (int) ($om->menu_id ?? 0),
+                    'name' => BambooPrintService::cleanVietnameseDishName((string) $om->name),
+                    'quantity' => $qty,
+                    'unit_price' => (float) ($om->price ?? 0),
+                    'subtotal' => round($sub, 0),
+                    'comment' => (string) ($om->comment ?? ''),
+                ];
+            }
+        }
+
+        $corrections = [];
+        if (Schema::hasTable('bamboo_payment_corrections')) {
+            $corrRows = DB::table('bamboo_payment_corrections as c')
+                ->leftJoin('admin_users as u', 'u.user_id', '=', 'c.admin_user_id')
+                ->where('c.session_id', $sessionId)
+                ->orderByDesc('c.id')
+                ->select(['c.*', 'u.name as admin_name', 'u.username as admin_username'])
+                ->get();
+            foreach ($corrRows as $cr) {
+                $fromGrp = OwnerDashboardService::normalizePaymentGroup($cr->from_method);
+                $toGrp = OwnerDashboardService::normalizePaymentGroup($cr->to_method);
+                $corrections[] = [
+                    'id' => (int) $cr->id,
+                    'from_method' => $cr->from_method,
+                    'from_label' => $fromGrp === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($fromGrp),
+                    'to_method' => $cr->to_method,
+                    'to_label' => $toGrp === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($toGrp),
+                    'admin_name' => $cr->admin_name ?: ($cr->admin_username ?: 'Quản trị viên'),
+                    'reason' => $cr->reason ?: '',
+                    'created_at' => (string) $cr->created_at,
+                ];
+            }
+        }
+
+        $printHistory = [];
+        if (Schema::hasTable('bamboo_print_jobs') && !empty($orderIds)) {
+            $pjRows = DB::table('bamboo_print_jobs')
+                ->whereIn('order_id', $orderIds)
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get(['id', 'station', 'job_type', 'paper_width', 'status', 'created_at', 'printed_at']);
+            foreach ($pjRows as $pj) {
+                $printHistory[] = [
+                    'id' => (int) $pj->id,
+                    'station' => (string) $pj->station,
+                    'job_type' => (string) ($pj->job_type ?? 'station_ticket'),
+                    'paper_width' => (string) ($pj->paper_width ?? '80mm'),
+                    'status' => (string) $pj->status,
+                    'created_at' => (string) $pj->created_at,
+                    'printed_at' => (string) ($pj->printed_at ?? ''),
+                ];
+            }
+        }
+        if (Schema::hasTable('bamboo_print_jobs')) {
+            $receiptJobs = DB::table('bamboo_print_jobs')
+                ->where('dining_table_id', $session->dining_table_id)
+                ->where('station', 'cashier')
+                ->when(!empty($session->opened_at), fn ($q) => $q->where('created_at', '>=', $session->opened_at))
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get(['id', 'station', 'job_type', 'paper_width', 'status', 'created_at', 'printed_at']);
+            $existingIds = array_column($printHistory, 'id');
+            foreach ($receiptJobs as $pj) {
+                if (in_array((int) $pj->id, $existingIds, true)) {
+                    continue;
+                }
+                $printHistory[] = [
+                    'id' => (int) $pj->id,
+                    'station' => (string) $pj->station,
+                    'job_type' => (string) ($pj->job_type ?? 'customer_receipt'),
+                    'paper_width' => (string) ($pj->paper_width ?? '80mm'),
+                    'status' => (string) $pj->status,
+                    'created_at' => (string) $pj->created_at,
+                    'printed_at' => (string) ($pj->printed_at ?? ''),
+                ];
+            }
+        }
+
+        $pGroup = OwnerDashboardService::normalizePaymentGroup($session->payment_method ?? null);
+        $closedTs = !empty($session->closed_at) ? strtotime((string) $session->closed_at) : false;
+        $openedTs = !empty($session->opened_at) ? strtotime((string) $session->opened_at) : false;
+
+        return [
+            'ok' => true,
+            'bill' => [
+                'id' => (int) $session->id,
+                'session_code' => (string) $session->session_code,
+                'table_name' => (string) ($session->table_name ?: ($session->table_code ?: ('Bàn #' . $session->dining_table_id))),
+                'zone_name' => (string) ($session->zone_name ?? ''),
+                'guest_count' => max(1, (int) ($session->guest_count ?? 1)),
+                'status' => (string) $session->status,
+                'is_test' => (int) ($session->is_test ?? 0) === 1,
+                'bill_lang' => strtolower(trim((string) ($session->bill_lang ?: 'vi'))),
+                'payment_group' => $pGroup,
+                'payment_label' => $pGroup === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($pGroup),
+                'payment_method_raw' => (string) ($session->payment_method ?? ''),
+                'subtotal' => (float) ($session->subtotal ?? $session->total_amount ?? 0),
+                'discount_amount' => (float) ($session->discount_amount ?? 0),
+                'total_amount' => (float) ($session->total_amount ?? 0),
+                'time_display' => $closedTs ? date('H:i', $closedTs) : '--:--',
+                'opened_display' => $openedTs ? date('H:i', $openedTs) : '--:--',
+                'date_display' => $closedTs ? date('d/m/Y', $closedTs) : '',
+                'items' => $items,
+                'payment_corrections' => $corrections,
+                'print_history' => $printHistory,
+            ],
+        ];
+    }
+
+    /**
+     * Correct payment method on a closed bill & log immutable audit row.
+     *
+     * @return array<string, mixed>
+     */
+    public function correctPaymentMethod(int $sessionId, string $toMethod, int $adminUserId, ?string $reason = null): array
+    {
+        $this->ensurePaymentCorrectionsTable();
+
+        $normalizedTarget = OwnerDashboardService::normalizePaymentGroup($toMethod);
+        if (!in_array($normalizedTarget, ['cash', 'card', 'bank_qr'], true)) {
+            return ['ok' => false, 'status' => 422, 'message' => 'Phương thức thanh toán không hợp lệ (chọn Tiền mặt, Thẻ hoặc CK / QR).'];
+        }
+
+        $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+        if (!$session) {
+            return ['ok' => false, 'status' => 404, 'message' => 'Không tìm thấy hoá đơn!'];
+        }
+
+        $currentGroup = OwnerDashboardService::normalizePaymentGroup($session->payment_method ?? null);
+        $fromRaw = (string) ($session->payment_method ?: $currentGroup);
+
+        if ($currentGroup === $normalizedTarget && $session->payment_method === $normalizedTarget) {
+            return ['ok' => false, 'status' => 422, 'message' => 'Cách trả đã đúng phương thức này rồi.'];
+        }
+
+        $cleanReason = $reason !== null ? trim(mb_substr($reason, 0, 250)) : null;
+        if ($cleanReason === '') {
+            $cleanReason = null;
+        }
+        $nowVn = OwnerDashboardService::nowVn()->format('Y-m-d H:i:s');
+
+        $corrId = DB::transaction(function () use ($sessionId, $fromRaw, $normalizedTarget, $adminUserId, $cleanReason, $nowVn): int {
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
+                'payment_method' => $normalizedTarget,
+                'updated_at' => now(),
+            ]);
+            if (Schema::hasTable('orders')) {
+                DB::table('orders')->where('table_session_id', $sessionId)->update([
+                    'payment' => $normalizedTarget,
+                ]);
+            }
+
+            return (int) DB::table('bamboo_payment_corrections')->insertGetId([
+                'session_id' => $sessionId,
+                'from_method' => mb_substr($fromRaw, 0, 32),
+                'to_method' => $normalizedTarget,
+                'admin_user_id' => $adminUserId > 0 ? $adminUserId : null,
+                'reason' => $cleanReason,
+                'created_at' => $nowVn,
+            ]);
+        });
+
+        $label = $normalizedTarget === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($normalizedTarget);
+
+        return [
+            'ok' => true,
+            'correction_id' => $corrId,
+            'session_id' => $sessionId,
+            'from_method' => $fromRaw,
+            'to_method' => $normalizedTarget,
+            'to_label' => $label,
+            'message' => "Đã sửa cách trả #{$session->session_code} sang {$label} và lưu nhật ký kiểm toán.",
+        ];
+    }
+
+    /**
+     * Queue 80mm receipt reprint via relay in chosen guest language (no token in URL).
+     *
+     * @return array<string, mixed>
+     */
+    public function reprintBill(int $sessionId, string $lang = 'vi', string $paperWidth = '80mm'): array
+    {
+        $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+        if (!$session) {
+            return ['ok' => false, 'status' => 404, 'message' => 'Không tìm thấy hoá đơn!'];
+        }
+        $validLangs = ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'];
+        $langClean = in_array(strtolower(trim($lang)), $validLangs, true) ? strtolower(trim($lang)) : 'vi';
+        $paper = $paperWidth === '58mm' ? '58mm' : '80mm';
+
+        $jobId = $this->printService->queueCustomerReceiptJob($sessionId, $paper, $langClean);
+
+        return [
+            'ok' => true,
+            'job_id' => $jobId,
+            'lang' => $langClean,
+            'paper_width' => $paper,
+            'preview_url' => "/pos/print/receipt/{$sessionId}?lang={$langClean}&paper={$paper}",
+            'message' => $jobId
+                ? "Đã gửi lệnh in lại hoá đơn ({$langClean}, {$paper}) tới máy in (#{$jobId})."
+                : "Đã tạo bản xem in lại hoá đơn ({$langClean}, {$paper}).",
+        ];
+    }
+
+    /**
+     * Toggle is_test flag on a closed bill & linked orders.
+     *
+     * @return array<string, mixed>
+     */
+    public function toggleTestBill(int $sessionId, ?bool $targetIsTest = null): array
+    {
+        $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
+        if (!$session) {
+            return ['ok' => false, 'status' => 404, 'message' => 'Không tìm thấy hoá đơn!'];
+        }
+
+        $next = $targetIsTest !== null ? ($targetIsTest ? 1 : 0) : ((int) ($session->is_test ?? 0) === 1 ? 0 : 1);
+
+        DB::transaction(function () use ($sessionId, $next): void {
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
+                'is_test' => $next,
+                'updated_at' => now(),
+            ]);
+            if (Schema::hasTable('orders') && Schema::hasColumn('orders', 'is_test')) {
+                DB::table('orders')->where('table_session_id', $sessionId)->update([
+                    'is_test' => $next,
+                ]);
+            }
+        });
+
+        return [
+            'ok' => true,
+            'session_id' => $sessionId,
+            'is_test' => $next === 1,
+            'message' => $next === 1
+                ? "Đã đánh dấu #{$session->session_code} là đơn thử (loại khỏi doanh thu thật)."
+                : "Đã chuyển #{$session->session_code} về đơn doanh thu thật.",
+        ];
+    }
+
+    /**
+     * Void / cancel a closed bill (Owner only, reason required, uses void log path).
+     *
+     * @return array<string, mixed>
+     */
+    public function voidClosedBill(int $sessionId, string $reason, object $adminUser): array
+    {
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            return ['ok' => false, 'status' => 422, 'message' => 'Vui lòng nhập lý do huỷ bill.'];
+        }
+
+        $session = DB::table('bamboo_table_sessions as s')
+            ->leftJoin('dining_tables as dt', 'dt.id', '=', 's.dining_table_id')
+            ->where('s.id', $sessionId)
+            ->select(['s.*', 'dt.name as table_name'])
+            ->first();
+
+        if (!$session) {
+            return ['ok' => false, 'status' => 404, 'message' => 'Không tìm thấy hoá đơn!'];
+        }
+        if ((string) $session->status === 'cancelled') {
+            return ['ok' => false, 'status' => 422, 'message' => 'Hoá đơn này đã bị huỷ trước đó.'];
+        }
+
+        $staffName = (string) ($adminUser->name ?? $adminUser->username ?? 'Chủ quán');
+        $tableName = (string) ($session->table_name ?: ('Bàn #' . $session->dining_table_id));
+
+        DB::transaction(function () use ($sessionId, $session, $cleanReason, $staffName, $tableName): void {
+            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
+                'status' => 'cancelled',
+                'updated_at' => now(),
+            ]);
+
+            $orderIds = DB::table('orders')->where('table_session_id', $sessionId)->pluck('order_id');
+            if ($orderIds->isNotEmpty()) {
+                DB::table('orders')->whereIn('order_id', $orderIds)->update(['status_id' => 7]);
+                $omUpdate = ['is_cancelled' => 1];
+                if (Schema::hasColumn('order_menus', 'cancel_reason')) {
+                    $omUpdate['cancel_reason'] = $cleanReason;
+                    $omUpdate['cancelled_at'] = now();
+                    $omUpdate['cancelled_by'] = $staffName;
+                }
+                DB::table('order_menus')
+                    ->whereIn('order_id', $orderIds)
+                    ->where(function ($q): void {
+                        $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+                    })
+                    ->update($omUpdate);
+            }
+
+            if (Schema::hasTable('bamboo_void_logs')) {
+                DB::table('bamboo_void_logs')->insert([
+                    'table_session_id' => $sessionId,
+                    'dining_table_id' => $session->dining_table_id,
+                    'table_name' => $tableName,
+                    'item_name' => '[HUỶ BILL] ' . $tableName . ' · #' . $session->session_code,
+                    'qty_cancelled' => 1,
+                    'unit_price' => (float) ($session->total_amount ?? 0),
+                    'amount_cancelled' => (float) ($session->total_amount ?? 0),
+                    'printer_station' => 'cashier',
+                    'cancel_reason' => $cleanReason,
+                    'cancelled_by' => $staffName,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        return [
+            'ok' => true,
+            'session_id' => $sessionId,
+            'message' => "Đã huỷ hoá đơn #{$session->session_code} ({$tableName}) và ghi nhật ký kiểm toán.",
+        ];
+    }
+
+    /**
+     * Build live today Z-Report snapshot (shared by Overview "Chốt ca hôm nay" sheet & print job).
+     *
+     * @return array<string, mixed>
+     */
+    public function buildTodayZReportSnapshot(?CarbonInterface $now = null): array
+    {
+        $nowVn = OwnerDashboardService::nowVn($now);
+        $todayStart = $nowVn->toDateString() . ' 00:00:00';
+        $todayEnd = $nowVn->toDateString() . ' 23:59:59';
+
+        $closedToday = DB::table('bamboo_table_sessions')
+            ->where('status', 'closed')
+            ->whereBetween('closed_at', [$todayStart, $todayEnd])
+            ->get();
+
+        $realClosed = $closedToday->where('is_test', 0);
+        $testClosed = $closedToday->where('is_test', 1);
+        $paySummary = OwnerDashboardService::summarizeSessionsByPaymentGroup($realClosed);
+
+        $openTables = DB::table('bamboo_table_sessions')
+            ->whereIn('status', ['open', 'billing'])
+            ->where('is_test', 0)
+            ->get(['id', 'total_amount']);
+
+        $voids = $this->summarizeVoidsBetween($todayStart, $todayEnd);
+
+        $recentZ = Schema::hasTable('bamboo_zreports')
+            ? DB::table('bamboo_zreports')->orderByDesc('id')->limit(5)->get()->map(fn ($r) => [
+                'id' => (int) $r->id,
+                'report_date' => (string) $r->report_date,
+                'real_revenue' => (float) $r->real_revenue,
+                'real_bills_count' => (int) $r->real_bills_count,
+                'created_at' => (string) ($r->created_at ?? ''),
+            ])->all()
+            : [];
+
+        return [
+            'report_date' => $nowVn->format('d/m/Y'),
+            'report_date_iso' => $nowVn->toDateString(),
+            'report_time' => $nowVn->format('H:i'),
+            'real_revenue' => round($paySummary['total'], 0),
+            'test_revenue' => round((float) $testClosed->sum('total_amount'), 0),
+            'real_bills_count' => $realClosed->count(),
+            'test_bills_count' => $testClosed->count(),
+            'cash_revenue' => round($paySummary['cash'], 0),
+            'card_revenue' => round($paySummary['card'], 0),
+            'bank_revenue' => round($paySummary['bank_qr'], 0),
+            'other_revenue' => round($paySummary['other'], 0),
+            'discount_total' => round((float) $realClosed->sum('discount_amount'), 0),
+            'voids_count' => $voids['count'],
+            'voids_amount' => round($voids['amount'], 0),
+            'open_tables_count' => $openTables->count(),
+            'open_tables_amount' => round((float) $openTables->sum('total_amount'), 0),
+            'recent_zreports' => $recentZ,
+        ];
+    }
+
+    /**
+     * Execute "Chốt ca hôm nay": save bamboo_zreports row + queue 80mm thermal job via relay (no Telegram).
+     *
+     * @return array<string, mixed>
+     */
+    public function closeZReportToday(BambooSystemController $systemController, ?object $adminUser = null): array
+    {
+        $nowVn = OwnerDashboardService::nowVn();
+        $snap = $this->buildTodayZReportSnapshot($nowVn);
+        $baseData = $systemController->buildZReportData();
+        $closedBy = (string) ($adminUser->name ?? $adminUser->username ?? 'Chủ quán');
+
+        $payload = array_merge($baseData, [
+            'is_zreport' => true,
+            'is_receipt' => false,
+            'voids_count' => $snap['voids_count'],
+            'voids_amount' => $snap['voids_amount'],
+            'open_tables_count' => $snap['open_tables_count'],
+            'open_tables_amount' => $snap['open_tables_amount'],
+            'other_revenue' => $snap['other_revenue'],
+            'closed_by' => $closedBy,
+        ]);
+
+        $zreportId = null;
+        if (Schema::hasTable('bamboo_zreports')) {
+            $zreportId = (int) DB::table('bamboo_zreports')->insertGetId([
+                'report_date' => $snap['report_date_iso'],
+                'real_revenue' => $snap['real_revenue'],
+                'test_revenue' => $snap['test_revenue'],
+                'real_bills_count' => $snap['real_bills_count'],
+                'test_bills_count' => $snap['test_bills_count'],
+                'cash_amount' => $snap['cash_revenue'],
+                'bank_amount' => $snap['bank_revenue'],
+                'card_amount' => $snap['card_revenue'],
+                'payload_json' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                'sent_to_telegram' => 0,
+                'sent_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $cashierPrinter = $this->printService->getStationPrinter('cashier');
+        $jobId = $this->printService->createPrintJob(
+            orderId: null,
+            diningTableId: null,
+            station: 'cashier',
+            paperWidth: '80mm',
+            payload: $payload,
+            connectionType: 'relay',
+            printerTarget: $cashierPrinter->ip_address ?? null,
+            printerId: $cashierPrinter ? (int) $cashierPrinter->id : null,
+            printerName: $cashierPrinter->name ?? 'Thu ngân (80mm)',
+            copies: 1,
+            jobType: 'z_report'
+        );
+
+        return [
+            'ok' => true,
+            'zreport_id' => $zreportId,
+            'print_job_id' => $jobId,
+            'snapshot' => $snap,
+            'message' => "Đã lưu chốt ca hôm nay (#{$zreportId}) và gửi phiếu Z-Report 80mm tới máy in (#{$jobId}).",
+        ];
+    }
+
+    /**
+     * @param  array<int, object>  $sessions
+     * @return array{paid: float, bills_count: int, guests: int, avg_per_bill: float}
+     */
+    protected function summarizeMetrics(array $sessions): array
+    {
+        $paid = 0.0;
+        $guests = 0;
+        $cnt = 0;
+        foreach ($sessions as $s) {
+            $paid += (float) ($s->total_amount ?? 0);
+            $guests += max(0, (int) ($s->guest_count ?? 0));
+            $cnt++;
+        }
+
+        return [
+            'paid' => $paid,
+            'bills_count' => $cnt,
+            'guests' => $guests,
+            'avg_per_bill' => $cnt > 0 ? $paid / $cnt : 0.0,
+        ];
+    }
+
+    protected function sumExpensesBetween(string $startDate, string $endDate): float
+    {
+        if (!Schema::hasTable('bamboo_expenses')) {
+            return 0.0;
+        }
+        try {
+            return (float) DB::table('bamboo_expenses')
+                ->where('is_deleted', 0)
+                ->whereBetween('expense_date', [$startDate, $endDate])
+                ->sum('total_amount');
+        } catch (\Throwable $e) {
+            return 0.0;
+        }
+    }
+
+    /**
+     * @return array{count: int, amount: float, mistake_count: int, mistake_pct: int}
+     */
+    protected function summarizeVoidsBetween(string $startDt, string $endDt): array
+    {
+        if (!Schema::hasTable('bamboo_void_logs')) {
+            return ['count' => 0, 'amount' => 0.0, 'mistake_count' => 0, 'mistake_pct' => 0];
+        }
+        try {
+            $rows = DB::table('bamboo_void_logs as v')
+                ->leftJoin('bamboo_table_sessions as s', 's.id', '=', 'v.table_session_id')
+                ->whereBetween('v.created_at', [$startDt, $endDt])
+                ->where(function ($q): void {
+                    $q->where('s.is_test', 0)->orWhereNull('s.is_test');
+                })
+                ->get(['v.amount_cancelled', 'v.cancel_reason']);
+
+            $cnt = $rows->count();
+            $amt = 0.0;
+            $mistake = 0;
+            foreach ($rows as $r) {
+                $amt += (float) ($r->amount_cancelled ?? 0);
+                $reason = mb_strtolower((string) ($r->cancel_reason ?? ''), 'UTF-8');
+                if (str_contains($reason, 'nhầm') || str_contains($reason, 'sai bàn')) {
+                    $mistake++;
+                }
+            }
+
+            return [
+                'count' => $cnt,
+                'amount' => $amt,
+                'mistake_count' => $mistake,
+                'mistake_pct' => $cnt > 0 ? (int) round(($mistake / $cnt) * 100) : 0,
+            ];
+        } catch (\Throwable $e) {
+            return ['count' => 0, 'amount' => 0.0, 'mistake_count' => 0, 'mistake_pct' => 0];
+        }
+    }
+
+    public function buildExcelHtml(array $overview, array $bills): string
+    {
+        $period = $overview['period'] ?? [];
+        $cards = $overview['cards'] ?? [];
+        $paid = number_format((float) ($cards['paid']['value'] ?? 0), 0, ',', '.');
+        $exp = number_format((float) ($cards['net_cashflow']['expense'] ?? 0), 0, ',', '.');
+        $net = number_format((float) ($cards['net_cashflow']['net'] ?? 0), 0, ',', '.');
+
+        $rowsHtml = '';
+        foreach ($bills['bills'] ?? [] as $b) {
+            $rowsHtml .= '<tr>'
+                . '<td>' . htmlspecialchars((string) $b['session_code']) . '</td>'
+                . '<td>' . htmlspecialchars((string) $b['date_display'] . ' ' . $b['time_display']) . '</td>'
+                . '<td>' . htmlspecialchars((string) $b['table_name']) . '</td>'
+                . '<td style="text-align:center;">' . (int) $b['guest_count'] . '</td>'
+                . '<td>' . htmlspecialchars((string) $b['payment_label']) . '</td>'
+                . '<td style="text-align:right;">' . number_format((float) $b['discount_amount'], 0, ',', '.') . '</td>'
+                . '<td style="text-align:right;font-weight:bold;">' . number_format((float) $b['total_amount'], 0, ',', '.') . '</td>'
+                . '</tr>';
+        }
+
+        return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+            . '<head><meta charset="utf-8"></head><body>'
+            . '<h2>BAMBOO RESTAURANT — BÁO CÁO BÁN HÀNG (' . htmlspecialchars((string) ($period['short_range'] ?? '')) . ')</h2>'
+            . '<p>Đã thu: <b>' . $paid . ' đ</b> | Số bàn thanh toán: <b>' . (int) ($cards['bills']['count'] ?? 0) . '</b> | Chi đã nhập: <b>' . $exp . ' đ</b> | Thu - Chi: <b>' . $net . ' đ</b></p>'
+            . '<table border="1" cellspacing="0" cellpadding="6">'
+            . '<thead><tr style="background:#0F2A1D;color:#fff;"><th>Mã bill</th><th>Thời gian</th><th>Bàn</th><th>Khách</th><th>Cách trả</th><th>Giảm giá</th><th>Thực thu (đ)</th></tr></thead>'
+            . '<tbody>' . $rowsHtml . '</tbody>'
+            . '</table></body></html>';
+    }
+}

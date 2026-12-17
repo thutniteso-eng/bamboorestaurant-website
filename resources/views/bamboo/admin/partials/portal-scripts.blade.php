@@ -1769,7 +1769,6 @@
     }
 
     function exportBestSellingFile(format) {
-        const tokenParam = STAFF_TOKEN ? `&token=${encodeURIComponent(STAFF_TOKEN)}` : '';
         const params = new URLSearchParams({
             format: format,
             preset: currentBestSellingPreset,
@@ -1777,7 +1776,7 @@
             end_date: document.getElementById('bsEndDate')?.value || '',
             category_id: document.getElementById('bsCategorySelect')?.value || ''
         });
-        window.open(`/bamboo/api/reports/best-selling/export?` + params.toString() + tokenParam, '_blank');
+        window.open(`/bamboo/api/reports/best-selling/export?` + params.toString(), '_blank');
     }
 
     document.addEventListener('DOMContentLoaded', () => {

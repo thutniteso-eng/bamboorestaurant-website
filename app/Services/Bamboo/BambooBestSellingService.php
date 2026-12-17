@@ -15,57 +15,110 @@ class BambooBestSellingService
     public function resolveDateRange(string $preset = 'this_month', ?string $startDate = null, ?string $endDate = null): array
     {
         $now = now()->timezone('Asia/Ho_Chi_Minh');
+        if ($preset === '7d') {
+            $preset = 'last_7_days';
+        }
 
-        return match ($preset) {
+        $range = match ($preset) {
             'today' => [
                 'preset' => 'today',
                 'label' => 'Hôm nay (' . $now->format('d/m/Y') . ')',
                 'start_date' => $now->toDateString(),
                 'end_date' => $now->toDateString(),
+                'prev_start_date' => $now->copy()->subDay()->toDateString(),
+                'prev_end_date' => $now->copy()->subDay()->toDateString(),
+                'compare_label' => 'hôm qua',
             ],
             'yesterday' => [
                 'preset' => 'yesterday',
                 'label' => 'Hôm qua (' . $now->copy()->subDay()->format('d/m/Y') . ')',
                 'start_date' => $now->copy()->subDay()->toDateString(),
                 'end_date' => $now->copy()->subDay()->toDateString(),
+                'prev_start_date' => $now->copy()->subDays(2)->toDateString(),
+                'prev_end_date' => $now->copy()->subDays(2)->toDateString(),
+                'compare_label' => 'hôm trước',
             ],
             'last_7_days' => [
                 'preset' => 'last_7_days',
                 'label' => '7 ngày gần nhất (' . $now->copy()->subDays(6)->format('d/m') . ' – ' . $now->format('d/m/Y') . ')',
                 'start_date' => $now->copy()->subDays(6)->toDateString(),
                 'end_date' => $now->toDateString(),
+                'prev_start_date' => $now->copy()->subDays(13)->toDateString(),
+                'prev_end_date' => $now->copy()->subDays(7)->toDateString(),
+                'compare_label' => '7 ngày trước',
             ],
-            'this_month' => [
-                'preset' => 'this_month',
-                'label' => 'Tháng hiện tại (Tháng ' . $now->format('m/Y') . ')',
-                'start_date' => $now->copy()->startOfMonth()->toDateString(),
-                'end_date' => $now->copy()->endOfMonth()->toDateString(),
-            ],
-            'last_month' => [
-                'preset' => 'last_month',
-                'label' => 'Tháng trước (Tháng ' . $now->copy()->subMonthNoOverflow()->format('m/Y') . ')',
-                'start_date' => $now->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(),
-                'end_date' => $now->copy()->subMonthNoOverflow()->endOfMonth()->toDateString(),
-            ],
+            'this_month' => (function () use ($now): array {
+                $mStart = $now->copy()->startOfMonth();
+                $prevMonth = $now->copy()->subMonthNoOverflow();
+                $prevStart = $prevMonth->copy()->startOfMonth();
+                $prevEndDay = min($now->day, $prevMonth->daysInMonth);
+                $prevEnd = $prevMonth->copy()->startOfMonth()->day($prevEndDay);
+
+                return [
+                    'preset' => 'this_month',
+                    'label' => 'Tháng hiện tại (Tháng ' . $now->format('m/Y') . ')',
+                    'start_date' => $mStart->toDateString(),
+                    'end_date' => $now->toDateString(),
+                    'prev_start_date' => $prevStart->toDateString(),
+                    'prev_end_date' => $prevEnd->toDateString(),
+                    'compare_label' => 'tháng trước',
+                ];
+            })(),
+            'last_month' => (function () use ($now): array {
+                $lm = $now->copy()->subMonthNoOverflow();
+                $prev = $lm->copy()->subMonthNoOverflow();
+
+                return [
+                    'preset' => 'last_month',
+                    'label' => 'Tháng trước (Tháng ' . $lm->format('m/Y') . ')',
+                    'start_date' => $lm->copy()->startOfMonth()->toDateString(),
+                    'end_date' => $lm->copy()->endOfMonth()->toDateString(),
+                    'prev_start_date' => $prev->copy()->startOfMonth()->toDateString(),
+                    'prev_end_date' => $prev->copy()->endOfMonth()->toDateString(),
+                    'compare_label' => 'tháng ' . $prev->format('m'),
+                ];
+            })(),
             'this_year' => [
                 'preset' => 'this_year',
                 'label' => 'Năm hiện tại (' . $now->format('Y') . ')',
                 'start_date' => $now->copy()->startOfYear()->toDateString(),
-                'end_date' => $now->copy()->endOfYear()->toDateString(),
+                'end_date' => $now->toDateString(),
+                'prev_start_date' => $now->copy()->subYear()->startOfYear()->toDateString(),
+                'prev_end_date' => $now->copy()->subYear()->toDateString(),
+                'compare_label' => 'năm trước',
             ],
-            'custom' => [
-                'preset' => 'custom',
-                'label' => 'Tùy chọn (' . ($startDate ? date('d/m/Y', strtotime($startDate)) : $now->format('d/m/Y')) . ' – ' . ($endDate ? date('d/m/Y', strtotime($endDate)) : $now->format('d/m/Y')) . ')',
-                'start_date' => $startDate ?: $now->copy()->startOfMonth()->toDateString(),
-                'end_date' => $endDate ?: $now->toDateString(),
-            ],
+            'custom' => (function () use ($now, $startDate, $endDate): array {
+                $s = $startDate ?: $now->copy()->startOfMonth()->toDateString();
+                $e = $endDate ?: $now->toDateString();
+                if ($e < $s) {
+                    [$s, $e] = [$e, $s];
+                }
+                $days = max(1, (int) \Carbon\Carbon::parse($s, 'Asia/Ho_Chi_Minh')->diffInDays(\Carbon\Carbon::parse($e, 'Asia/Ho_Chi_Minh')) + 1);
+                $pEnd = \Carbon\Carbon::parse($s, 'Asia/Ho_Chi_Minh')->subDay();
+                $pStart = $pEnd->copy()->subDays($days - 1);
+
+                return [
+                    'preset' => 'custom',
+                    'label' => 'Tùy chọn (' . date('d/m/Y', strtotime($s)) . ' – ' . date('d/m/Y', strtotime($e)) . ')',
+                    'start_date' => $s,
+                    'end_date' => $e,
+                    'prev_start_date' => $pStart->toDateString(),
+                    'prev_end_date' => $pEnd->toDateString(),
+                    'compare_label' => "{$days} ngày trước",
+                ];
+            })(),
             default => [
                 'preset' => 'all_time',
                 'label' => 'Toàn thời gian',
                 'start_date' => '2020-01-01',
                 'end_date' => $now->copy()->endOfYear()->toDateString(),
+                'prev_start_date' => null,
+                'prev_end_date' => null,
+                'compare_label' => 'kỳ trước',
             ],
         };
+
+        return $range;
     }
 
     /**
@@ -185,13 +238,14 @@ class BambooBestSellingService
         $endDate = !empty($filters['end_date']) ? (string) $filters['end_date'] : null;
         // Mặc định hiển thị tối thiểu 35 món mỗi mục (Đồ ăn >= 30 loại, Đồ uống >= 30 loại)
         $limit = isset($filters['limit']) ? (int) $filters['limit'] : 35;
+        $sortBy = strtolower(trim((string) ($filters['sort'] ?? 'qty'))) === 'revenue' ? 'revenue' : 'qty';
         $categoryId = !empty($filters['category_id']) ? (int) $filters['category_id'] : null;
         $station = !empty($filters['station']) ? (string) $filters['station'] : null;
 
         $range = $this->resolveDateRange($preset, $startDate, $endDate);
         $hasMenuSoldOut = Schema::hasColumn('menus', 'is_sold_out');
 
-        // 1. Nạp toàn bộ danh mục món ăn & đồ uống trong bảng `menus` để mỗi mục luôn có đầy đủ >= 30 loại
+        // 1. Nạp toàn bộ danh mục món ăn, đồ uống & dịch vụ trong bảng `menus`
         $allMenusQuery = DB::table('menus')
             ->leftJoin('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
             ->leftJoin('categories', 'menu_categories.category_id', '=', 'categories.category_id')
@@ -218,10 +272,13 @@ class BambooBestSellingService
 
         $grouped = [];
 
-        // Khởi tạo khung dữ liệu từ thực đơn gốc (Food: 33 món, Drink: 34 món)
+        // Khởi tạo khung dữ liệu từ thực đơn gốc (Food, Drink, Service tách biệt)
         foreach ($catalogMenus as $m) {
             $mId = (int) $m->menu_id;
             $dishKey = 'menu_' . $mId;
+            if (isset($grouped[$dishKey])) {
+                continue;
+            }
             $nameVi = BambooPrintService::cleanVietnameseDishName((string) ($m->menu_name_vi ?: $m->menu_name));
             $catName = $m->category_name_vi ?: ($m->category_name_en ?: 'Thực đơn');
             $st = BambooPrintService::resolvePrinterStation(
@@ -232,9 +289,6 @@ class BambooBestSellingService
             $catId = $m->category_id ? (int) $m->category_id : null;
 
             $itemGroup = $this->classifyFoodOrDrink($nameVi, $catName, $st, $catId);
-            if ($itemGroup === 'service') {
-                continue;
-            }
 
             $dishStatus = 'active';
             $dishStatusLabel = 'Đang kinh doanh';
@@ -246,17 +300,28 @@ class BambooBestSellingService
                 $dishStatusLabel = 'Tạm hết món';
             }
 
+            $groupLabel = match ($itemGroup) {
+                'drink' => 'Đồ Uống',
+                'service' => 'Dịch Vụ',
+                default => 'Đồ Ăn',
+            };
+            $stationLabel = match ($itemGroup) {
+                'drink' => 'Quầy Bar (Đồ Uống)',
+                'service' => 'Dịch Vụ (Không In Bếp/Bar)',
+                default => 'Bếp Nóng (Đồ Ăn)',
+            };
+
             $grouped[$dishKey] = [
                 'dish_key' => $dishKey,
                 'menu_id' => $mId,
-                'item_group' => $itemGroup, // 'food' hoặc 'drink'
-                'item_group_label' => $itemGroup === 'drink' ? 'Đồ Uống' : 'Đồ Ăn',
+                'item_group' => $itemGroup, // 'food', 'drink', hoặc 'service'
+                'item_group_label' => $groupLabel,
                 'dish_name' => $nameVi,
                 'dish_name_en' => $m->menu_name ?: '',
                 'category_id' => $catId,
                 'category_name' => $catName,
-                'station' => $itemGroup === 'drink' ? 'bar' : 'kitchen',
-                'station_label' => $itemGroup === 'drink' ? 'Quầy Bar (Đồ Uống)' : 'Bếp Nóng (Đồ Ăn)',
+                'station' => $itemGroup === 'drink' ? 'bar' : ($itemGroup === 'service' ? 'none' : 'kitchen'),
+                'station_label' => $stationLabel,
                 'image_url' => !empty($m->image_url) ? $m->image_url : '/images/bamboo/bamboo-logo.png',
                 'dish_status' => $dishStatus,
                 'dish_status_label' => $dishStatusLabel,
@@ -264,6 +329,8 @@ class BambooBestSellingService
                 'min_sold_price' => (float) $m->menu_price,
                 'max_sold_price' => (float) $m->menu_price,
                 'total_qty' => 0,
+                'prev_qty' => 0,
+                'qty_delta_pct' => null,
                 'orders_count_map' => [],
                 'gross_revenue' => 0.0,
                 'net_revenue' => 0.0,
@@ -308,9 +375,18 @@ class BambooBestSellingService
             ->get();
 
         $distinctOrders = [];
+        $seenOrderMenuIds = [];
         $dailyTrendMap = [];
 
         foreach ($rawRows as $row) {
+            $omId = (int) ($row->order_menu_id ?? 0);
+            if ($omId > 0 && isset($seenOrderMenuIds[$omId])) {
+                continue;
+            }
+            if ($omId > 0) {
+                $seenOrderMenuIds[$omId] = true;
+            }
+
             $menuId = (int) ($row->menu_id ?? 0);
             $snapshotNameClean = BambooPrintService::cleanVietnameseDishName($this->extractCleanVietnameseDishName((string) $row->snapshot_name));
             $catName = $row->category_name_vi ?: ($row->category_name_en ?: ($menuId === 0 ? 'Món theo yêu cầu' : 'Chưa phân nhóm'));
@@ -322,9 +398,6 @@ class BambooBestSellingService
             $catId = $row->category_id ? (int) $row->category_id : null;
 
             $itemGroup = $this->classifyFoodOrDrink($snapshotNameClean, $catName, $st, $catId);
-            if ($itemGroup === 'service') {
-                continue;
-            }
 
             $dishKey = $menuId > 0
                 ? ('menu_' . $menuId)
@@ -347,38 +420,41 @@ class BambooBestSellingService
                 $netSub = $grossSub;
             }
 
-            $distinctOrders[$row->order_id] = true;
+            if ($itemGroup !== 'service') {
+                $distinctOrders[$row->order_id] = true;
 
-            $saleDate = !empty($row->session_closed_at)
-                ? date('Y-m-d', strtotime((string) $row->session_closed_at))
-                : (string) $row->order_date;
+                $saleDate = !empty($row->session_closed_at)
+                    ? date('Y-m-d', strtotime((string) $row->session_closed_at))
+                    : (string) $row->order_date;
 
-            if (!isset($dailyTrendMap[$saleDate])) {
-                $dailyTrendMap[$saleDate] = [
-                    'date' => $saleDate,
-                    'total_qty' => 0,
-                    'food_qty' => 0,
-                    'drink_qty' => 0,
-                    'gross_revenue' => 0.0,
-                    'net_revenue' => 0.0,
-                ];
+                if (!isset($dailyTrendMap[$saleDate])) {
+                    $dailyTrendMap[$saleDate] = [
+                        'date' => $saleDate,
+                        'total_qty' => 0,
+                        'food_qty' => 0,
+                        'drink_qty' => 0,
+                        'gross_revenue' => 0.0,
+                        'net_revenue' => 0.0,
+                    ];
+                }
+                $dailyTrendMap[$saleDate]['total_qty'] += $qty;
+                if ($itemGroup === 'drink') {
+                    $dailyTrendMap[$saleDate]['drink_qty'] += $qty;
+                } else {
+                    $dailyTrendMap[$saleDate]['food_qty'] += $qty;
+                }
+                $dailyTrendMap[$saleDate]['gross_revenue'] += $grossSub;
+                $dailyTrendMap[$saleDate]['net_revenue'] += $netSub;
             }
-            $dailyTrendMap[$saleDate]['total_qty'] += $qty;
-            if ($itemGroup === 'drink') {
-                $dailyTrendMap[$saleDate]['drink_qty'] += $qty;
-            } else {
-                $dailyTrendMap[$saleDate]['food_qty'] += $qty;
-            }
-            $dailyTrendMap[$saleDate]['gross_revenue'] += $grossSub;
-            $dailyTrendMap[$saleDate]['net_revenue'] += $netSub;
 
             if (!isset($grouped[$dishKey])) {
                 $existsInMenu = !empty($row->current_menu_id);
                 $isActiveMenu = $existsInMenu && ((int) ($row->current_menu_status ?? 1) === 1);
 
-                $displayNameVi = $existsInMenu
+                $rawDisplay = $existsInMenu
                     ? ($row->current_name_vi ?: $row->current_name_en ?: $snapshotNameClean)
                     : $snapshotNameClean;
+                $displayNameVi = BambooPrintService::cleanVietnameseDishName((string) $rawDisplay);
                 $displayNameEn = $existsInMenu ? ($row->current_name_en ?: '') : '';
 
                 $dishStatus = 'active';
@@ -401,17 +477,28 @@ class BambooBestSellingService
                     ? (float) $row->current_menu_price
                     : (float) $row->sold_unit_price;
 
+                $groupLabel = match ($itemGroup) {
+                    'drink' => 'Đồ Uống',
+                    'service' => 'Dịch Vụ',
+                    default => 'Đồ Ăn',
+                };
+                $stationLabel = match ($itemGroup) {
+                    'drink' => 'Quầy Bar (Đồ Uống)',
+                    'service' => 'Dịch Vụ (Không In Bếp/Bar)',
+                    default => 'Bếp Nóng (Đồ Ăn)',
+                };
+
                 $grouped[$dishKey] = [
                     'dish_key' => $dishKey,
                     'menu_id' => $menuId,
                     'item_group' => $itemGroup,
-                    'item_group_label' => $itemGroup === 'drink' ? 'Đồ Uống' : 'Đồ Ăn',
+                    'item_group_label' => $groupLabel,
                     'dish_name' => $displayNameVi,
                     'dish_name_en' => $displayNameEn,
                     'category_id' => $catId,
                     'category_name' => $catName,
-                    'station' => $itemGroup === 'drink' ? 'bar' : 'kitchen',
-                    'station_label' => $itemGroup === 'drink' ? 'Quầy Bar (Đồ Uống)' : 'Bếp Nóng (Đồ Ăn)',
+                    'station' => $itemGroup === 'drink' ? 'bar' : ($itemGroup === 'service' ? 'none' : 'kitchen'),
+                    'station_label' => $stationLabel,
                     'image_url' => !empty($row->current_image_url) ? $row->current_image_url : '/images/bamboo/bamboo-logo.png',
                     'dish_status' => $dishStatus,
                     'dish_status_label' => $dishStatusLabel,
@@ -419,6 +506,8 @@ class BambooBestSellingService
                     'min_sold_price' => (float) $row->sold_unit_price,
                     'max_sold_price' => (float) $row->sold_unit_price,
                     'total_qty' => 0,
+                    'prev_qty' => 0,
+                    'qty_delta_pct' => null,
                     'orders_count_map' => [],
                     'gross_revenue' => 0.0,
                     'net_revenue' => 0.0,
@@ -441,14 +530,48 @@ class BambooBestSellingService
             $grouped[$dishKey]['discount_allocated'] += max(0.0, $grossSub - $netSub);
         }
 
-        // 3. Tách riêng thành 2 danh sách: ĐỒ ĂN (food) và ĐỒ UỐNG (drink)
+        // 2b. Số lượng bán kỳ trước tương ứng để tính ▲▼ so với kỳ trước
+        $prevQtyMap = [];
+        if (!empty($range['prev_start_date']) && !empty($range['prev_end_date'])) {
+            $prevRows = $this->buildValidOrderItemsQuery($range['prev_start_date'], $range['prev_end_date'], $categoryId, $station)
+                ->select(['order_menus.order_menu_id', 'order_menus.menu_id', 'order_menus.name as snapshot_name', 'order_menus.quantity'])
+                ->get();
+            $seenPrev = [];
+            foreach ($prevRows as $pr) {
+                $omId = (int) ($pr->order_menu_id ?? 0);
+                if ($omId > 0 && isset($seenPrev[$omId])) {
+                    continue;
+                }
+                if ($omId > 0) {
+                    $seenPrev[$omId] = true;
+                }
+                $mId = (int) ($pr->menu_id ?? 0);
+                $snapClean = BambooPrintService::cleanVietnameseDishName($this->extractCleanVietnameseDishName((string) $pr->snapshot_name));
+                $pk = $mId > 0 ? ('menu_' . $mId) : ('custom_' . md5(mb_strtolower(trim($snapClean), 'UTF-8')));
+                $prevQtyMap[$pk] = ($prevQtyMap[$pk] ?? 0) + (int) $pr->quantity;
+            }
+        }
+        foreach ($grouped as $dk => &$itemRef) {
+            $pq = (int) ($prevQtyMap[$dk] ?? 0);
+            $cq = (int) $itemRef['total_qty'];
+            $itemRef['prev_qty'] = $pq;
+            if ($pq > 0) {
+                $itemRef['qty_delta_pct'] = round((($cq - $pq) / $pq) * 100, 1);
+            } elseif ($cq > 0) {
+                $itemRef['qty_delta_pct'] = null;
+            }
+        }
+        unset($itemRef);
+
+        // 3. Tách riêng thành 3 danh sách: ĐỒ ĂN (food), ĐỒ UỐNG (drink), DỊCH VỤ (service)
         $allValues = collect(array_values($grouped));
 
-        $foodRanked = $this->rankAndFormatGroup($allValues->where('item_group', 'food')->values(), $limit);
-        $drinkRanked = $this->rankAndFormatGroup($allValues->where('item_group', 'drink')->values(), $limit);
+        $foodRanked = $this->rankAndFormatGroup($allValues->where('item_group', 'food')->values(), $limit, $sortBy);
+        $drinkRanked = $this->rankAndFormatGroup($allValues->where('item_group', 'drink')->values(), $limit, $sortBy);
+        $serviceRanked = $this->rankAndFormatGroup($allValues->where('item_group', 'service')->values(), $limit, $sortBy);
 
-        // Bảng gộp chung (phục vụ tương thích ngược nếu cần)
-        $combinedRanked = $this->rankAndFormatGroup($allValues, $limit > 0 ? $limit * 2 : 0);
+        // Bảng gộp chung (không bao gồm service để giữ tương thích)
+        $combinedRanked = $this->rankAndFormatGroup($allValues->where('item_group', '!=', 'service')->values(), $limit > 0 ? $limit * 2 : 0, $sortBy);
 
         ksort($dailyTrendMap);
 
@@ -457,9 +580,13 @@ class BambooBestSellingService
             'filter' => [
                 'preset' => $range['preset'],
                 'label' => $range['label'],
+                'compare_label' => $range['compare_label'] ?? 'kỳ trước',
                 'start_date' => $range['start_date'],
                 'end_date' => $range['end_date'],
+                'prev_start_date' => $range['prev_start_date'] ?? null,
+                'prev_end_date' => $range['prev_end_date'] ?? null,
                 'limit' => $limit,
+                'sort' => $sortBy,
                 'category_id' => $categoryId,
                 'station' => $station,
             ],
@@ -477,9 +604,12 @@ class BambooBestSellingService
                 'top_1_dish' => $combinedRanked['summary']['top_1_dish'],
                 'top_1_food' => $foodRanked['summary']['top_1_dish'],
                 'top_1_drink' => $drinkRanked['summary']['top_1_dish'],
+                'service_qty' => $serviceRanked['summary']['total_qty'],
+                'service_revenue' => $serviceRanked['summary']['gross_revenue'],
             ],
             'food_section' => $foodRanked,
             'drink_section' => $drinkRanked,
+            'service_section' => $serviceRanked,
             'chart_data' => [
                 'food_top_labels' => collect($foodRanked['items'])->take(15)->pluck('dish_name')->all(),
                 'food_top_quantities' => collect($foodRanked['items'])->take(15)->pluck('total_qty')->all(),
@@ -492,9 +622,9 @@ class BambooBestSellingService
     }
 
     /**
-     * Sắp xếp từ cao xuống thấp và tính tỷ trọng % nội bộ cho từng nhóm (Đồ ăn riêng, Đồ uống riêng).
+     * Sắp xếp từ cao xuống thấp và tính tỷ trọng % nội bộ + danh sách "Ít bán" cho từng nhóm.
      */
-    protected function rankAndFormatGroup($groupCollection, int $limit): array
+    protected function rankAndFormatGroup($groupCollection, int $limit, string $sortBy = 'qty'): array
     {
         $groupGrossRevenue = (float) $groupCollection->sum('gross_revenue');
         $groupNetRevenue = (float) $groupCollection->sum('net_revenue');
@@ -502,12 +632,21 @@ class BambooBestSellingService
         $groupDiscount = (float) $groupCollection->sum('discount_allocated');
 
         $sorted = $groupCollection
-            ->sort(function ($a, $b) {
-                if ($b['total_qty'] !== $a['total_qty']) {
-                    return $b['total_qty'] <=> $a['total_qty'];
-                }
-                if ($b['gross_revenue'] !== $a['gross_revenue']) {
-                    return $b['gross_revenue'] <=> $a['gross_revenue'];
+            ->sort(function ($a, $b) use ($sortBy) {
+                if ($sortBy === 'revenue') {
+                    if (abs($b['gross_revenue'] - $a['gross_revenue']) > 0.01) {
+                        return $b['gross_revenue'] <=> $a['gross_revenue'];
+                    }
+                    if ($b['total_qty'] !== $a['total_qty']) {
+                        return $b['total_qty'] <=> $a['total_qty'];
+                    }
+                } else {
+                    if ($b['total_qty'] !== $a['total_qty']) {
+                        return $b['total_qty'] <=> $a['total_qty'];
+                    }
+                    if ($b['gross_revenue'] !== $a['gross_revenue']) {
+                        return $b['gross_revenue'] <=> $a['gross_revenue'];
+                    }
                 }
                 return strcmp((string) $a['dish_name'], (string) $b['dish_name']);
             })
@@ -535,6 +674,24 @@ class BambooBestSellingService
                 return $item;
             });
 
+        // "Ít bán": 3-5 món đang kinh doanh có số phần bán thấp nhất trong kỳ (ưu tiên có bán >=1 nếu có, hoặc tất cả kể cả 0 phần)
+        $activePool = $sorted->filter(fn ($it) => ($it['dish_status'] ?? 'active') === 'active' && ($it['menu_id'] ?? 0) > 0);
+        $soldActive = $activePool->filter(fn ($it) => (int) ($it['total_qty'] ?? 0) > 0);
+        $lessPool = $soldActive->count() >= 3 ? $soldActive : $activePool;
+        $lessSold = $lessPool
+            ->sort(function ($a, $b) {
+                if ((int) $a['total_qty'] !== (int) $b['total_qty']) {
+                    return (int) $a['total_qty'] <=> (int) $b['total_qty'];
+                }
+                if (abs((float) $a['gross_revenue'] - (float) $b['gross_revenue']) > 0.01) {
+                    return (float) $a['gross_revenue'] <=> (float) $b['gross_revenue'];
+                }
+                return strcmp((string) $a['dish_name'], (string) $b['dish_name']);
+            })
+            ->take(5)
+            ->values()
+            ->all();
+
         // Đảm bảo mỗi mục luôn có ít nhất 30 loại nếu người dùng chọn limit >= 30 hoặc mặc định
         $effectiveLimit = ($limit > 0 && $limit < 30) ? 30 : $limit;
         $displayed = ($effectiveLimit > 0) ? $sorted->take($effectiveLimit)->values()->all() : $sorted->values()->all();
@@ -555,6 +712,7 @@ class BambooBestSellingService
                 'top_1_item' => $sorted->first(),
             ],
             'items' => $displayed,
+            'less_sold' => $lessSold,
         ];
     }
 
@@ -613,11 +771,37 @@ class BambooBestSellingService
 
         $first = $rows->first();
         $dishName = $first
-            ? ($first->menu_name_vi ?: $this->extractCleanVietnameseDishName((string) $first->snapshot_name))
+            ? BambooPrintService::cleanVietnameseDishName((string) ($first->menu_name_vi ?: $this->extractCleanVietnameseDishName((string) $first->snapshot_name)))
             : ($filters['dish_name'] ?? 'Món ăn / Đồ uống');
 
-        $historyList = $rows->map(function ($r) {
+        $seenOm = [];
+        $hourlyBuckets = [];
+        for ($h = 9; $h <= 23; $h++) {
+            $hourlyBuckets[$h] = ['hour' => $h, 'label' => sprintf('%02d:00', $h), 'total_qty' => 0, 'total_revenue' => 0.0];
+        }
+
+        $historyList = $rows->filter(function ($r) use (&$seenOm) {
+            $omId = (int) ($r->order_menu_id ?? 0);
+            if ($omId > 0 && isset($seenOm[$omId])) {
+                return false;
+            }
+            if ($omId > 0) {
+                $seenOm[$omId] = true;
+            }
+            return true;
+        })->map(function ($r) use (&$hourlyBuckets) {
             $saleDate = !empty($r->closed_at) ? date('d/m/Y H:i', strtotime((string) $r->closed_at)) : (date('d/m/Y', strtotime((string) $r->order_date)) . ' ' . substr((string) $r->order_time, 0, 5));
+            $hourInt = !empty($r->order_time)
+                ? (int) substr((string) $r->order_time, 0, 2)
+                : (!empty($r->closed_at) ? (int) date('H', strtotime((string) $r->closed_at)) : 12);
+            if ($hourInt < 9) {
+                $hourInt = 9;
+            } elseif ($hourInt > 23) {
+                $hourInt = 23;
+            }
+            $hourlyBuckets[$hourInt]['total_qty'] += (int) $r->quantity;
+            $hourlyBuckets[$hourInt]['total_revenue'] += (float) $r->item_subtotal;
+
             return [
                 'order_menu_id' => (int) $r->order_menu_id,
                 'order_id' => (int) $r->order_id,
@@ -627,6 +811,7 @@ class BambooBestSellingService
                 'round_number' => (int) ($r->round_number ?? 1),
                 'sale_datetime' => $saleDate,
                 'sale_date' => !empty($r->closed_at) ? date('Y-m-d', strtotime((string) $r->closed_at)) : $r->order_date,
+                'sale_hour' => $hourInt,
                 'quantity' => (int) $r->quantity,
                 'unit_price' => (float) $r->sold_unit_price,
                 'unit_price_formatted' => number_format((float) $r->sold_unit_price, 0, ',', '.') . ' ₫',
@@ -637,7 +822,7 @@ class BambooBestSellingService
             ];
         })->values()->all();
 
-        $byDate = collect($historyList)->groupBy('sale_date')->map(fn($g, $d) => [
+        $byDate = collect($historyList)->groupBy('sale_date')->map(fn ($g, $d) => [
             'date' => $d,
             'date_display' => date('d/m/Y', strtotime((string) $d)),
             'total_qty' => (int) $g->sum('quantity'),
@@ -653,6 +838,7 @@ class BambooBestSellingService
             'total_revenue_formatted' => number_format((float) collect($historyList)->sum('subtotal'), 0, ',', '.') . ' VNĐ',
             'records_count' => count($historyList),
             'by_date' => $byDate,
+            'by_hour' => array_values($hourlyBuckets),
             'history' => $historyList,
         ];
     }

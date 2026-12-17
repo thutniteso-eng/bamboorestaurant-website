@@ -1787,7 +1787,37 @@ class BambooPrintService
         $gs = "\x1D";
 
         $out = $esc . "@"; // Initialize printer
-        if (!empty($payload['is_void_ticket'])) {
+        if (!empty($payload['is_zreport'])) {
+            $fmt = static fn ($v): string => number_format((float) $v, 0, ',', '.') . ' d';
+            $out .= $esc . "a\x01"; // Center
+            $out .= $esc . "!\x18";
+            $out .= "BAMBOO RESTAURANT PHU QUOC\n";
+            $out .= "BAO CAO CHOT CA (Z-REPORT)\n";
+            $out .= $esc . "!\x00";
+            $out .= "Ngay: " . ($payload['report_date'] ?? '') . " | Gio chot: " . ($payload['report_time'] ?? '') . "\n";
+            if (!empty($payload['closed_by'])) {
+                $out .= "Nguoi chot: " . $this->stripVietnameseAccents((string) $payload['closed_by']) . "\n";
+            }
+            $out .= $esc . "a\x00";
+            $out .= $doubleDivider;
+            $out .= $esc . "!\x08";
+            $out .= "DOANH THU THUC TE: " . $fmt($payload['real_revenue'] ?? 0) . "\n";
+            $out .= $esc . "!\x00";
+            $out .= "So hoa don chinh thuc: " . (int) ($payload['real_bills_count'] ?? 0) . " bill\n";
+            $out .= "Tien giam gia / VIP:   -" . $fmt($payload['discount_total'] ?? 0) . "\n";
+            $out .= $divider;
+            $out .= "CHI TIET THANH TOAN:\n";
+            $out .= " - Tien mat:           " . $fmt($payload['cash_revenue'] ?? 0) . "\n";
+            $out .= " - Quet the POS:       " . $fmt($payload['card_revenue'] ?? 0) . "\n";
+            $out .= " - Chuyen khoan / QR:  " . $fmt($payload['bank_revenue'] ?? 0) . "\n";
+            if ((float) ($payload['other_revenue'] ?? 0) > 0) {
+                $out .= " - Khac:               " . $fmt($payload['other_revenue']) . "\n";
+            }
+            $out .= $divider;
+            $out .= "Mon bi huy hom nay:    " . (int) ($payload['voids_count'] ?? 0) . " luot (" . $fmt($payload['voids_amount'] ?? 0) . ")\n";
+            $out .= "Ban dang mo hien tai:  " . (int) ($payload['open_tables_count'] ?? 0) . " ban (" . $fmt($payload['open_tables_amount'] ?? 0) . ")\n";
+            $out .= "Don test da tach:      " . (int) ($payload['test_bills_count'] ?? 0) . " bill\n";
+        } elseif (!empty($payload['is_void_ticket'])) {
             // VOID / CANCEL TICKET - BÁO HỦY MÓN BẾP / BAR (TIẾNG VIỆT RÕ RÀNG, CỠ CHỮ VỪA PHẢI)
             $out .= $esc . "a\x01"; // Center align
             $out .= $esc . "!\x18"; // Double height + Bold (cỡ chữ trung bình, rõ nét, không tràn dòng)

@@ -13,9 +13,13 @@ if (!class_exists(\App\Services\Bamboo\BambooBestSellingService::class) && is_fi
 if (!class_exists(\App\Services\Bamboo\AdminReservationService::class) && is_file(app_path('Services/Bamboo/AdminReservationService.php'))) {
     require_once app_path('Services/Bamboo/AdminReservationService.php');
 }
+if (!class_exists(\App\Services\Bamboo\AdminSalesService::class) && is_file(app_path('Services/Bamboo/AdminSalesService.php'))) {
+    require_once app_path('Services/Bamboo/AdminSalesService.php');
+}
 
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\AdminReservationService;
+use App\Services\Bamboo\AdminSalesService;
 use App\Services\Bamboo\BambooBestSellingService;
 use App\Services\Bamboo\BambooExpenseService;
 use Igniter\User\Facades\AdminAuth;
@@ -49,28 +53,16 @@ class BambooAdminScreensController extends Controller
                 'view' => 'bamboo.admin.pages.dashboard',
                 'type' => 'cms',
             ],
-            'revenue' => [
+            'sales' => [
                 'group' => 'group_1',
                 'group_title' => '1. Tổng Quan & Doanh Thu',
-                'title' => 'Quản Lý Doanh Thu, Hóa Đơn & Chốt Ca (Z-Report)',
-                'short_title' => '2. Doanh Thu & Hóa Đơn',
-                'subtitle' => 'Đối soát hóa đơn đã thanh toán, phân tách dữ liệu Thật / Test, xuất HĐĐT & báo cáo chốt ca Z-Report',
-                'icon' => 'fa-file-invoice-dollar',
-                'color' => '#16A34A',
-                'url' => '/admin/bamboo/revenue',
-                'view' => 'bamboo.admin.pages.revenue',
-                'type' => 'cms',
-            ],
-            'best-selling' => [
-                'group' => 'group_1',
-                'group_title' => '1. Tổng Quan & Doanh Thu',
-                'title' => 'Thống Kê Đồ Ăn & Đồ Uống Bán Chạy Nhất',
-                'short_title' => '3. Món Ăn & Đồ Uống Bán Chạy',
-                'subtitle' => 'Tách riêng Mục 1: Đồ Ăn (≥ 35 món) & Mục 2: Đồ Uống (≥ 35 loại), biểu đồ tiêu thụ & lịch sử bán từng món',
-                'icon' => 'fa-fire',
-                'color' => '#DC2626',
-                'url' => '/admin/bamboo/best-selling',
-                'view' => 'bamboo.admin.pages.best-selling',
+                'title' => 'Bán Hàng — Tổng Quan · Hoá Đơn · Món Bán Chạy',
+                'short_title' => '2. Bán Hàng',
+                'subtitle' => 'Tổng quan doanh thu thực thu, danh sách hoá đơn (sửa cách trả / in lại / chốt ca) & món bán chạy',
+                'icon' => 'fa-chart-line',
+                'color' => '#0E7C86',
+                'url' => '/admin/bamboo/sales',
+                'view' => 'bamboo.admin.pages.sales',
                 'type' => 'portal',
             ],
             'expenses' => [
@@ -273,23 +265,50 @@ class BambooAdminScreensController extends Controller
         }
 
         $legacyTabMap = [
-            'expenses-voice' => 'nhap',
-            'expenses-reports' => 'baocao',
-            'expenses-catalog' => 'mathang',
+            'expenses-voice' => '/admin/bamboo/expenses?tab=nhap',
+            'expenses-reports' => '/admin/bamboo/expenses?tab=baocao',
+            'expenses-catalog' => '/admin/bamboo/expenses?tab=mathang',
+            'revenue' => '/admin/bamboo/sales?tab=tongquan',
+            'best-selling' => '/admin/bamboo/sales?tab=monban',
         ];
         if (isset($legacyTabMap[$screenKey]) && (string) $request->query('v', '') !== 'old') {
-            $qs = ['tab' => $legacyTabMap[$screenKey]];
-            foreach (['date', 'month', 'view', 'preset', 'start_date', 'end_date', 'token'] as $passKey) {
+            $baseUrlParts = parse_url($legacyTabMap[$screenKey]);
+            parse_str($baseUrlParts['query'] ?? '', $qs);
+            foreach (['date', 'month', 'view', 'preset', 'start_date', 'end_date', 'payment', 'q'] as $passKey) {
                 $val = $request->query($passKey);
                 if ($val !== null && $val !== '') {
                     $qs[$passKey] = $val;
                 }
             }
-            return redirect()->to('/admin/bamboo/expenses?' . http_build_query($qs));
+            return redirect()->to(($baseUrlParts['path'] ?? '/admin/bamboo/sales') . '?' . http_build_query($qs));
         }
 
         $screens = self::getScreensMeta();
         $legacyMeta = [
+            'revenue' => [
+                'group' => 'group_1',
+                'group_title' => '1. Tổng Quan & Doanh Thu',
+                'title' => 'Quản Lý Doanh Thu, Hóa Đơn & Chốt Ca (Z-Report)',
+                'short_title' => '2. Bán Hàng',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-file-invoice-dollar',
+                'color' => '#16A34A',
+                'url' => '/admin/bamboo/revenue?v=old',
+                'view' => 'bamboo.admin.pages.revenue',
+                'type' => 'cms',
+            ],
+            'best-selling' => [
+                'group' => 'group_1',
+                'group_title' => '1. Tổng Quan & Doanh Thu',
+                'title' => 'Thống Kê Đồ Ăn & Đồ Uống Bán Chạy Nhất',
+                'short_title' => '2. Bán Hàng',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-fire',
+                'color' => '#DC2626',
+                'url' => '/admin/bamboo/best-selling?v=old',
+                'view' => 'bamboo.admin.pages.best-selling',
+                'type' => 'portal',
+            ],
             'expenses-voice' => [
                 'group' => 'group_2',
                 'group_title' => '2. Quản Lý Chi Phí & Kho',
@@ -400,7 +419,35 @@ class BambooAdminScreensController extends Controller
                 ? DB::table('categories')->where('status', 1)->orderBy('priority')->get()
                 : collect();
 
-            if ($screenKey === 'expenses') {
+            if ($screenKey === 'sales') {
+                $salesService = app(AdminSalesService::class);
+                $salesService->ensurePaymentCorrectionsTable();
+                $requestedTab = strtolower(trim((string) $request->query('tab', 'tongquan')));
+                $activeSalesTab = in_array($requestedTab, ['tongquan', 'hoadon', 'monban'], true) ? $requestedTab : 'tongquan';
+                $ovPreset = (string) $request->query('preset', 'this_month');
+                $ovStart = $request->query('start_date') ? (string) $request->query('start_date') : null;
+                $ovEnd = $request->query('end_date') ? (string) $request->query('end_date') : null;
+                $billPreset = (string) ($request->query('bill_preset') ?: ($request->query('date') ? 'custom' : ($activeSalesTab === 'hoadon' && $request->query('preset') ? $request->query('preset') : 'today')));
+                $billDate = $request->query('date') ? (string) $request->query('date') : null;
+                $viewData['activeSalesTab'] = $activeSalesTab;
+                $viewData['initialSalesOverview'] = $salesService->getOverview($ovPreset, $ovStart, $ovEnd);
+                $viewData['initialSalesBills'] = $salesService->getBills([
+                    'preset' => $billDate ? 'custom' : $billPreset,
+                    'start_date' => $billDate ?: $ovStart,
+                    'end_date' => $billDate ?: $ovEnd,
+                    'payment' => (string) $request->query('payment', 'all'),
+                    'q' => (string) $request->query('q', ''),
+                ]);
+                $viewData['initialBestSelling'] = $this->bestSellingService->getBestSellingReport([
+                    'preset' => $ovPreset ?: 'this_month',
+                    'start_date' => $ovStart,
+                    'end_date' => $ovEnd,
+                    'sort' => (string) $request->query('sort', 'revenue'),
+                    'limit' => 50,
+                ]);
+                $viewData['initialDailyReport'] = ['summary' => [], 'transactions' => []];
+                $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
+            } elseif ($screenKey === 'expenses') {
                 $requestedTab = strtolower(trim((string) $request->query('tab', 'nhap')));
                 $activeExpenseTab = in_array($requestedTab, ['nhap', 'baocao', 'mathang'], true) ? $requestedTab : 'nhap';
                 $selectedDate = ($request->query('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')))

@@ -1359,7 +1359,7 @@ class OwnerDashboardService
         return $rows;
     }
 
-    protected static function calcDeltaPct(float $current, float $previous): ?float
+    public static function calcDeltaPct(float $current, float $previous): ?float
     {
         if ($previous > 0) {
             return round((($current - $previous) / $previous) * 100, 1);

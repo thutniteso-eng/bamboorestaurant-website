@@ -35,6 +35,7 @@ Route::middleware([BambooStaffAuth::class])->group(function () {
     // 15 Dedicated Admin Screens (Separated 1 Screen per Section with Left Sidebar)
     Route::get('/admin/bamboo', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'dashboard'))->name('bamboo.admin.dashboard');
     Route::get('/admin/bamboo/dashboard-data', [OwnerDashboardController::class, 'data'])->name('bamboo.admin.dashboard.data');
+    Route::get('/admin/bamboo/sales', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'sales'))->name('bamboo.admin.sales');
     Route::get('/admin/bamboo/revenue', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'revenue'))->name('bamboo.admin.revenue');
     Route::get('/admin/bamboo/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.bestselling.screen');
     Route::get('/admin/bamboo/expenses', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses'))->name('bamboo.admin.expenses');
@@ -133,6 +134,17 @@ Route::prefix('bamboo/api')->group(function () {
         Route::get('/reports/best-selling', [BambooManagementModulesController::class, 'getBestSellingDishes'])->name('bamboo.api.reports.bestselling');
         Route::get('/reports/best-selling/history', [BambooManagementModulesController::class, 'getBestSellingDishHistory'])->name('bamboo.api.reports.bestselling.history');
         Route::get('/reports/best-selling/export', [BambooManagementModulesController::class, 'exportBestSellingDishes'])->name('bamboo.api.reports.bestselling.export');
+
+        // Admin Sales ("Bán hàng" — Tổng quan · Hoá đơn · Món bán chạy · Chốt ca Z-Report)
+        Route::get('/sales/overview', [BambooManagementModulesController::class, 'getSalesOverview'])->name('bamboo.api.sales.overview');
+        Route::get('/sales/bills', [BambooManagementModulesController::class, 'getSalesBills'])->name('bamboo.api.sales.bills');
+        Route::get('/sales/bills/{id}', [BambooManagementModulesController::class, 'getSalesBillDetail'])->name('bamboo.api.sales.bill.detail');
+        Route::post('/sales/bills/{id}/payment-method', [BambooManagementModulesController::class, 'correctSalesBillPayment'])->name('bamboo.api.sales.bill.payment');
+        Route::post('/sales/bills/{id}/reprint', [BambooManagementModulesController::class, 'reprintSalesBill'])->name('bamboo.api.sales.bill.reprint');
+        Route::post('/sales/bills/{id}/toggle-test', [BambooManagementModulesController::class, 'toggleSalesBillTest'])->name('bamboo.api.sales.bill.test');
+        Route::post('/sales/bills/{id}/void', [BambooManagementModulesController::class, 'voidSalesBill'])->name('bamboo.api.sales.bill.void');
+        Route::post('/sales/zreport/close', [BambooManagementModulesController::class, 'closeSalesZReport'])->name('bamboo.api.sales.zreport.close');
+        Route::get('/sales/export', [BambooManagementModulesController::class, 'exportSalesReport'])->name('bamboo.api.sales.export');
     });
 
     // 5. Stateless Mobile / Sunmi POS APIs (v1) - Supports Bearer Token & PIN Login for Flutter App

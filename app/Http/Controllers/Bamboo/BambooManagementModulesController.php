@@ -10,8 +10,12 @@ if (!class_exists(\App\Services\Bamboo\BambooExpenseService::class) && is_file(a
 if (!class_exists(\App\Services\Bamboo\BambooBestSellingService::class) && is_file(app_path('Services/Bamboo/BambooBestSellingService.php'))) {
     require_once app_path('Services/Bamboo/BambooBestSellingService.php');
 }
+if (!class_exists(\App\Services\Bamboo\AdminSalesService::class) && is_file(app_path('Services/Bamboo/AdminSalesService.php'))) {
+    require_once app_path('Services/Bamboo/AdminSalesService.php');
+}
 
 use App\Http\Controllers\Controller;
+use App\Services\Bamboo\AdminSalesService;
 use App\Services\Bamboo\BambooBestSellingService;
 use App\Services\Bamboo\BambooExpenseService;
 use Igniter\User\Facades\AdminAuth;
@@ -435,6 +439,7 @@ class BambooManagementModulesController extends Controller
             'start_date' => $request->query('start_date'),
             'end_date' => $request->query('end_date'),
             'limit' => $request->query('limit', 35),
+            'sort' => $request->query('sort', 'qty'),
             'category_id' => $request->query('category_id'),
             'station' => $request->query('station'),
         ]);
@@ -741,6 +746,163 @@ class BambooManagementModulesController extends Controller
         return response((string) $csvContent, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control' => 'max-age=0',
+        ]);
+    }
+
+    // =========================================================================
+    // MODULE C (AG-P046): ADMIN "BÁN HÀNG" (TỔNG QUAN · HOÁ ĐƠN · CHỐT CA)
+    // =========================================================================
+
+    public function getSalesOverview(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem báo cáo bán hàng!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $data = $salesService->getOverview(
+            (string) $request->query('preset', 'this_month'),
+            $request->query('start_date') ? (string) $request->query('start_date') : null,
+            $request->query('end_date') ? (string) $request->query('end_date') : null
+        );
+
+        return response()->json($data);
+    }
+
+    public function getSalesBills(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem danh sách hoá đơn!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $data = $salesService->getBills([
+            'preset' => (string) $request->query('preset', 'today'),
+            'start_date' => $request->query('start_date') ? (string) $request->query('start_date') : null,
+            'end_date' => $request->query('end_date') ? (string) $request->query('end_date') : null,
+            'q' => (string) $request->query('q', ''),
+            'payment' => (string) $request->query('payment', 'all'),
+            'test_mode' => (string) $request->query('test_mode', 'real'),
+        ]);
+
+        return response()->json($data);
+    }
+
+    public function getSalesBillDetail(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem chi tiết hoá đơn!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->getBillDetail($id);
+        if (!$res) {
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy hoá đơn!'], 404);
+        }
+
+        return response()->json($res);
+    }
+
+    public function correctSalesBillPayment(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền sửa cách trả!'], 403);
+        }
+
+        $toMethod = trim((string) $request->input('to_method', $request->input('payment_method', '')));
+        $reason = $request->input('reason') !== null ? (string) $request->input('reason') : null;
+
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->correctPaymentMethod($id, $toMethod, (int) $staff->user_id, $reason);
+
+        return response()->json($res, (int) ($res['status'] ?? ($res['ok'] ? 200 : 422)));
+    }
+
+    public function reprintSalesBill(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền in lại hoá đơn!'], 403);
+        }
+
+        $lang = (string) $request->input('lang', 'vi');
+        $paper = (string) $request->input('paper_width', '80mm');
+
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->reprintBill($id, $lang, $paper);
+
+        return response()->json($res, (int) ($res['status'] ?? ($res['ok'] ? 200 : 404)));
+    }
+
+    public function toggleSalesBillTest(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền đánh dấu đơn thử!'], 403);
+        }
+
+        $isTest = $request->has('is_test') ? $request->boolean('is_test') : null;
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->toggleTestBill($id, $isTest);
+
+        return response()->json($res, (int) ($res['status'] ?? ($res['ok'] ? 200 : 404)));
+    }
+
+    public function voidSalesBill(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        $isOwner = $staff && ((int) ($staff->super_user ?? 0) === 1 || (AdminAuth::getUser() && method_exists(AdminAuth::getUser(), 'isSuperUser') && AdminAuth::getUser()->isSuperUser()));
+        if (!$isOwner) {
+            return response()->json(['ok' => false, 'message' => 'Chỉ tài khoản Chủ quán mới được huỷ bill đã thu!'], 403);
+        }
+
+        $reason = trim((string) $request->input('reason', ''));
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->voidClosedBill($id, $reason, $staff);
+
+        return response()->json($res, (int) ($res['status'] ?? ($res['ok'] ? 200 : 422)));
+    }
+
+    public function closeSalesZReport(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền chốt ca!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $sysCtrl = app(BambooSystemController::class);
+        $res = $salesService->closeZReportToday($sysCtrl, $staff);
+
+        return response()->json($res, 200);
+    }
+
+    public function exportSalesReport(Request $request): Response
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            abort(403, 'Bạn không có quyền xuất báo cáo bán hàng.');
+        }
+
+        $preset = (string) $request->query('preset', 'this_month');
+        $start = $request->query('start_date') ? (string) $request->query('start_date') : null;
+        $end = $request->query('end_date') ? (string) $request->query('end_date') : null;
+
+        $salesService = app(AdminSalesService::class);
+        $overview = $salesService->getOverview($preset, $start, $end);
+        $bills = $salesService->getBills(['preset' => $preset, 'start_date' => $start, 'end_date' => $end]);
+        $html = $salesService->buildExcelHtml($overview, $bills);
+
+        $fname = 'bamboo_ban_hang_' . date('Ymd_His') . '.xls';
+
+        return response($html, 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fname . '"',
             'Cache-Control' => 'max-age=0',
         ]);
     }

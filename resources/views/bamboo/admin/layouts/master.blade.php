@@ -450,9 +450,9 @@
         <i class="fa-solid fa-calendar-check fs-6"></i>
         <span>Đặt Bàn</span>
     </a>
-    <a href="/admin/bamboo/best-selling{{ $tokenSuffix }}" class="{{ ($activeScreen ?? '') === 'best-selling' ? 'active' : '' }}">
-        <i class="fa-solid fa-fire fs-6"></i>
-        <span>Món Hot</span>
+    <a href="/admin/bamboo/sales{{ $tokenSuffix }}" class="{{ in_array($activeScreen ?? '', ['sales', 'revenue', 'best-selling'], true) ? 'active' : '' }}">
+        <i class="fa-solid fa-chart-line fs-6"></i>
+        <span>Bán Hàng</span>
     </a>
     <button type="button" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar">
         <i class="fa-solid fa-bars fs-6 text-warning"></i>
