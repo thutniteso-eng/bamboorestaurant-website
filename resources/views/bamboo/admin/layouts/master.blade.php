@@ -442,9 +442,9 @@
         <i class="fa-solid fa-chart-pie fs-6"></i>
         <span>Tổng Quan</span>
     </a>
-    <a href="/admin/bamboo/expenses/voice{{ $tokenSuffix }}" class="{{ ($activeScreen ?? '') === 'expenses-voice' ? 'active' : '' }}">
-        <i class="fa-solid fa-microphone-lines fs-6"></i>
-        <span>Nói Chi Phí</span>
+    <a href="/admin/bamboo/expenses{{ $tokenSuffix }}" class="{{ in_array($activeScreen ?? '', ['expenses', 'expenses-voice', 'expenses-reports', 'expenses-catalog'], true) ? 'active' : '' }}">
+        <i class="fa-solid fa-wallet fs-6"></i>
+        <span>Chi Phí</span>
     </a>
     <a href="/admin/bamboo/reservations{{ $tokenSuffix }}" class="{{ ($activeScreen ?? '') === 'reservations' ? 'active' : '' }}">
         <i class="fa-solid fa-calendar-check fs-6"></i>
