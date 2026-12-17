@@ -1207,7 +1207,6 @@
         async function v2Api(path, method = 'GET', body = null) {
             const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
             if (state.token) {
-                headers['Authorization'] = 'Bearer ' + state.token;
                 headers['X-Bamboo-Token'] = state.token;
             }
             const res = await fetch(API_BASE + path, {

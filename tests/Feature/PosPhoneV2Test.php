@@ -415,6 +415,7 @@ class PosPhoneV2Test extends TestCase
         $this->assertStringContainsString('Bamboo POS v2', $htmlV2);
         $this->assertStringContainsString('id="loginGate"', $htmlV2);
         $this->assertStringContainsString('id="btnV2BackToOldPin"', $htmlV2);
+        $this->assertStringNotContainsString("headers['Authorization']", $htmlV2);
         $this->assertStringNotContainsString(self::MGR_TOKEN, $htmlV2);
 
         // Cookie bamboo_pos_ui=v2 serves v2 directly without query param
