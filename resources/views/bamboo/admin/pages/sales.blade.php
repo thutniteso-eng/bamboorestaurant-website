@@ -182,25 +182,21 @@
         gap: 6px;
     }
 
-    /* Single-chevron clean select */
+    /* Single-chevron clean native select (never duplicate chevron) */
     .sls-select {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        -moz-appearance: none !important;
         background-color: #FFFFFF !important;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2314221B' d='M2.2 4.2 6 8l3.8-3.8-.9-.9L6 6.2 3.1 3.3z'/%3E%3C/svg%3E") !important;
-        background-repeat: no-repeat !important;
-        background-position: right 10px center !important;
-        background-size: 11px 11px !important;
+        background-image: none !important;
         border: 1.5px solid var(--sls-border);
         border-radius: 12px;
         min-height: 44px;
-        padding: 0 28px 0 11px !important;
+        height: 44px;
+        padding: 0 10px !important;
         font-size: 13px;
         font-weight: 700;
         color: var(--sls-ink);
         width: auto;
         min-width: 0;
+        box-sizing: border-box;
     }
 
     /* KPI 2x2 Grid */
@@ -436,38 +432,32 @@
         font-weight: 700;
     }
     .sls-bill-row {
-        display: flex !important;
-        flex-wrap: nowrap !important;
+        display: grid !important;
+        grid-template-columns: 40px minmax(0, 1fr) auto auto;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
         width: 100%;
         background: transparent;
         border: none;
         border-bottom: 1px solid #EFECE4;
-        padding: 13px 2px;
+        padding: 12px 2px;
         min-height: 54px;
         text-align: left;
         cursor: pointer;
     }
     .sls-bill-row:last-child { border-bottom: none; }
-    .sls-bill-left {
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        align-items: center;
-        gap: 10px;
+    .sls-bill-info {
         min-width: 0;
-        flex: 1;
+        overflow: hidden;
     }
     .sls-bill-time {
-        font-size: 13px;
+        font-size: 12.5px;
         color: var(--sls-muted);
         font-weight: 600;
-        flex-shrink: 0;
-        min-width: 42px;
+        white-space: nowrap;
     }
     .sls-bill-title {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 800;
         color: var(--sls-ink);
         white-space: nowrap;
@@ -818,7 +808,7 @@
                 <span id="billCountLabel">Hôm nay · 0 bill</span>
                 <strong id="billTotalLabel" style="color:#14221B;">0 đ</strong>
             </div>
-            <select class="sls-select" id="billTestFilterSelect" onchange="slsLoadBills()" style="min-height:36px;height:38px;font-size:12px;">
+            <select class="sls-select" id="billTestFilterSelect" onchange="slsLoadBills()" style="min-height:44px;height:44px;font-size:12.5px;">
                 <option value="real">Đơn thật</option>
                 <option value="test">Đơn test</option>
                 <option value="all">Tất cả</option>
@@ -1337,12 +1327,10 @@ function slsRenderBills() {
 
     document.getElementById('billsListCard').innerHTML = bills.map(b => `
         <button type="button" class="sls-bill-row" data-session-id="${b.id}" onclick="slsOpenBillDetail(${b.id})">
-            <div class="sls-bill-left">
-                <span class="sls-bill-time">${slsEsc(b.time_display)}</span>
-                <div class="min-w-0">
-                    <div class="sls-bill-title">${slsEsc(b.table_name)} · ${b.guest_count} khách ${b.is_test ? '<span class="badge bg-warning text-dark">TEST</span>' : ''}</div>
-                    <div style="font-size:11px;color:#64748B;">#${slsEsc(b.session_code)}${period.preset !== 'today' && period.preset !== 'yesterday' ? ' · ' + slsEsc(b.date_display) : ''}</div>
-                </div>
+            <span class="sls-bill-time">${slsEsc(b.time_display)}</span>
+            <div class="sls-bill-info">
+                <div class="sls-bill-title">${slsEsc(b.table_name)} · ${b.guest_count} khách ${b.is_test ? '<span class="badge bg-warning text-dark">TEST</span>' : ''}</div>
+                <div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${slsEsc(b.session_code)}${period.preset !== 'today' && period.preset !== 'yesterday' ? ' · ' + slsEsc(b.date_display) : ''}</div>
             </div>
             <span class="sls-pay-pill ${slsEsc(b.payment_group)}">${slsEsc(b.payment_label)}</span>
             <span class="sls-bill-amt">${slsFmtDot(b.total_amount)} <span style="color:#94A3B8;">›</span></span>
@@ -1381,7 +1369,7 @@ function slsRenderBillSheet() {
                 <span>${slsFmtDot(it.subtotal)}</span>
             </div>
         `).join('') + `
-            <button type="button" class="sls-bill-line w-100 bg-transparent border-0 text-start" style="color:#5B6660;cursor:pointer;" onclick="SLS_BILL_ITEMS_EXPANDED=true; slsRenderBillSheet();">
+            <button type="button" class="sls-bill-line w-100 bg-transparent border-0 text-start" style="color:#5B6660;cursor:pointer;min-height:44px;align-items:center;" onclick="SLS_BILL_ITEMS_EXPANDED=true; slsRenderBillSheet();">
                 <span>+ ${rest.length} món khác</span>
                 <span>${slsFmtDot(restSum)}</span>
             </button>
