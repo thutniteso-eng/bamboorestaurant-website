@@ -771,6 +771,8 @@ class AdminSalesRedesignTest extends TestCase
 
         $this->assertStringContainsString('2. Bán Hàng', $html);
         $this->assertStringContainsString('4. Chi Phí &amp; Kho', $html);
+        $this->assertStringContainsString('.sls-page {', $html);
+        $this->assertStringContainsString('function slsSwitchTab(', $html);
         $this->assertStringNotContainsString('2. Doanh Thu &amp; Hóa Đơn', $html);
         $this->assertStringNotContainsString('3. Món Ăn &amp; Đồ Uống Bán Chạy', $html);
         $this->assertStringNotContainsString('<input type="date"', $html);

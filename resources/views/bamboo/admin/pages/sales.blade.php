@@ -1,6 +1,9 @@
 @extends('bamboo.admin.layouts.master')
 
-@push('styles')
+@section('content')
+@php
+    $activeSalesTab = $activeSalesTab ?? 'tongquan';
+@endphp
 <style>
     :root {
         --sls-bg: #F6F3EC;
@@ -165,7 +168,7 @@
         color: #FFFFFF;
     }
 
-    /* Custom VN date picker box (no <input type="date">) */
+    /* Custom VN date picker box (VN select dropdowns, no native date input) */
     .sls-date-picker-box {
         background: #FFFFFF;
         border: 1.5px solid var(--sls-border);
@@ -716,12 +719,7 @@
         color: #FFFFFF;
     }
 </style>
-@endpush
 
-@section('content')
-@php
-    $activeSalesTab = $activeSalesTab ?? 'tongquan';
-@endphp
 <div class="sls-page" id="slsRoot">
     <!-- Top Header -->
     <div class="sls-header">
@@ -934,7 +932,7 @@
 </div>
 @endsection
 
-@push('scripts')
+@section('scripts')
 <script>
 const SLS_IS_OWNER = @json(!empty($isOwnerSuperUser));
 const SLS_TODAY = @json($today ?? date('Y-m-d'));
@@ -1021,7 +1019,7 @@ function slsMarkActiveChip(rowId, preset) {
     });
 }
 
-/* ==================== VN DATE SELECT PICKERS (no <input type="date">) ==================== */
+/* ==================== VN DATE SELECT PICKERS (no native date input) ==================== */
 function slsBuildVnDateSelectHtml(prefix, isoDate) {
     const parts = (isoDate || SLS_TODAY).split('-');
     const y = parseInt(parts[0], 10) || 2026;
@@ -1712,4 +1710,4 @@ document.addEventListener('DOMContentLoaded', () => {
     slsSwitchTab(SLS_TAB);
 });
 </script>
-@endpush
+@endsection
