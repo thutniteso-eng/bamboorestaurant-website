@@ -73,40 +73,16 @@ class BambooAdminScreensController extends Controller
                 'view' => 'bamboo.admin.pages.best-selling',
                 'type' => 'portal',
             ],
-            'expenses-voice' => [
+            'expenses' => [
                 'group' => 'group_2',
-                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
-                'title' => 'Nhập Chi Phí Hàng Ngày (Giọng Nói & Bàn Phím)',
-                'short_title' => '4. Nhập Chi Phí Giọng Nói',
-                'subtitle' => 'Ghi nhận chi tiêu bằng giọng nói tiếng Việt theo nhịp dừng, tự động thêm mặt hàng mới vào kho & phân loại danh mục',
-                'icon' => 'fa-microphone-lines',
-                'color' => '#F59E0B',
-                'url' => '/admin/bamboo/expenses/voice',
-                'view' => 'bamboo.admin.pages.expenses-voice',
-                'type' => 'portal',
-            ],
-            'expenses-reports' => [
-                'group' => 'group_2',
-                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
-                'title' => 'Báo Cáo Chi Phí Ngày & Tổng Hợp Tháng (Gộp Trùng Lặp)',
-                'short_title' => '5. Báo Cáo Chi Phí Ngày/Tháng',
-                'subtitle' => 'Xem báo cáo chi tiêu theo từng ngày và báo cáo tổng hợp tháng tự động gộp các mặt hàng nhập nhiều lần',
-                'icon' => 'fa-chart-column',
-                'color' => '#0EA5E9',
-                'url' => '/admin/bamboo/expenses/reports',
-                'view' => 'bamboo.admin.pages.expenses-reports',
-                'type' => 'portal',
-            ],
-            'expenses-catalog' => [
-                'group' => 'group_2',
-                'group_title' => '2. Quản Lý Chi Phí Hàng Ngày',
-                'title' => 'Danh Mục Chi Phí, Từ Điển Mặt Hàng & Lịch Sử Kiểm Toán',
-                'short_title' => '6. Danh Mục & Kho Mặt Hàng',
-                'subtitle' => 'Quản lý 12+ danh mục chi phí, từ điển mặt hàng chuẩn hóa đã học, gộp mặt hàng & nhật ký kiểm toán sửa/xóa',
-                'icon' => 'fa-boxes-packing',
-                'color' => '#8B5CF6',
-                'url' => '/admin/bamboo/expenses/catalog',
-                'view' => 'bamboo.admin.pages.expenses-catalog',
+                'group_title' => '2. Quản Lý Chi Phí & Kho',
+                'title' => 'Chi Phí & Kho',
+                'short_title' => '4. Chi Phí & Kho',
+                'subtitle' => 'Nhập chi phí giọng nói / bàn phím, báo cáo thu – chi & danh mục mặt hàng chuẩn hóa',
+                'icon' => 'fa-wallet',
+                'color' => '#0E7C86',
+                'url' => '/admin/bamboo/expenses',
+                'view' => 'bamboo.admin.pages.expenses',
                 'type' => 'portal',
             ],
             'menu' => [
@@ -241,7 +217,7 @@ class BambooAdminScreensController extends Controller
             'revenue' => 'revenue',
             'customers' => 'customers',
             'wifi' => 'wifi',
-            'expenses' => 'expenses-voice',
+            'expenses' => 'expenses',
             'voice-expense' => 'expenses-voice',
             'expenses-voice' => 'expenses-voice',
             'daily-report' => 'expenses-reports',
@@ -296,11 +272,65 @@ class BambooAdminScreensController extends Controller
             } catch (\Throwable $e) {}
         }
 
+        $legacyTabMap = [
+            'expenses-voice' => 'nhap',
+            'expenses-reports' => 'baocao',
+            'expenses-catalog' => 'mathang',
+        ];
+        if (isset($legacyTabMap[$screenKey]) && (string) $request->query('v', '') !== 'old') {
+            $qs = ['tab' => $legacyTabMap[$screenKey]];
+            foreach (['date', 'month', 'view', 'preset', 'start_date', 'end_date', 'token'] as $passKey) {
+                $val = $request->query($passKey);
+                if ($val !== null && $val !== '') {
+                    $qs[$passKey] = $val;
+                }
+            }
+            return redirect()->to('/admin/bamboo/expenses?' . http_build_query($qs));
+        }
+
         $screens = self::getScreensMeta();
-        if (!isset($screens[$screenKey])) {
+        $legacyMeta = [
+            'expenses-voice' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí & Kho',
+                'title' => 'Nhập Chi Phí Hàng Ngày (Giọng Nói & Bàn Phím)',
+                'short_title' => '4. Chi Phí & Kho',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-microphone-lines',
+                'color' => '#F59E0B',
+                'url' => '/admin/bamboo/expenses/voice?v=old',
+                'view' => 'bamboo.admin.pages.expenses-voice',
+                'type' => 'portal',
+            ],
+            'expenses-reports' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí & Kho',
+                'title' => 'Báo Cáo Chi Phí Ngày & Tổng Hợp Tháng',
+                'short_title' => '4. Chi Phí & Kho',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-chart-column',
+                'color' => '#0EA5E9',
+                'url' => '/admin/bamboo/expenses/reports?v=old',
+                'view' => 'bamboo.admin.pages.expenses-reports',
+                'type' => 'portal',
+            ],
+            'expenses-catalog' => [
+                'group' => 'group_2',
+                'group_title' => '2. Quản Lý Chi Phí & Kho',
+                'title' => 'Danh Mục Chi Phí, Từ Điển Mặt Hàng & Lịch Sử Kiểm Toán',
+                'short_title' => '4. Chi Phí & Kho',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-boxes-packing',
+                'color' => '#8B5CF6',
+                'url' => '/admin/bamboo/expenses/catalog?v=old',
+                'view' => 'bamboo.admin.pages.expenses-catalog',
+                'type' => 'portal',
+            ],
+        ];
+        if (!isset($screens[$screenKey]) && !isset($legacyMeta[$screenKey])) {
             $screenKey = self::mapLegacyTabToScreen($screenKey);
         }
-        $currentScreen = $screens[$screenKey];
+        $currentScreen = $screens[$screenKey] ?? $legacyMeta[$screenKey] ?? $screens['dashboard'];
 
         // Xác thực & lấy token nhân viên/quản trị
         $staffUser = AdminAuth::getUser();
@@ -370,7 +400,24 @@ class BambooAdminScreensController extends Controller
                 ? DB::table('categories')->where('status', 1)->orderBy('priority')->get()
                 : collect();
 
-            if ($screenKey === 'expenses-voice') {
+            if ($screenKey === 'expenses') {
+                $requestedTab = strtolower(trim((string) $request->query('tab', 'nhap')));
+                $activeExpenseTab = in_array($requestedTab, ['nhap', 'baocao', 'mathang'], true) ? $requestedTab : 'nhap';
+                $selectedDate = ($request->query('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')))
+                    ? (string) $request->query('date')
+                    : $today;
+                $selectedMonth = ($request->query('month') && preg_match('/^\d{4}-\d{2}$/', (string) $request->query('month')))
+                    ? (string) $request->query('month')
+                    : $currentMonth;
+                $selectedPreset = $request->query('preset') ? trim((string) $request->query('preset')) : null;
+                $viewData['activeExpenseTab'] = $activeExpenseTab;
+                $viewData['selectedExpenseDate'] = $selectedDate;
+                $viewData['initialDailyReport'] = $this->expenseService->getDailyReport($selectedDate);
+                $viewData['initialMonthlyReport'] = $this->expenseService->getMonthlyReport($selectedMonth, null, null, $selectedPreset);
+                $viewData['lastPricesMap'] = $this->expenseService->getLastUnitPricesLookup($selectedDate);
+                $viewData['initialExpenseLogs'] = $this->expenseService->getExpenseLogs(null, 50);
+                $viewData['initialBestSelling'] = ['summary' => [], 'food_section' => ['items' => []], 'drink_section' => ['items' => []]];
+            } elseif ($screenKey === 'expenses-voice') {
                 $viewData['initialDailyReport'] = $this->expenseService->getDailyReport($today);
                 $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
                 $viewData['initialBestSelling'] = ['summary' => [], 'food_section' => ['items' => []], 'drink_section' => ['items' => []]];

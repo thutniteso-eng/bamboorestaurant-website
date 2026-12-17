@@ -2,9 +2,10 @@
     $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
     $isOwnerDashScreen = ($activeScreen ?? '') === 'dashboard';
     $isNewReservationsScreen = ($activeScreen ?? '') === 'reservations' && request()->query('v') !== 'old';
+    $isNewExpensesScreen = ($activeScreen ?? '') === 'expenses' && request()->query('v') !== 'old';
     $vnTodayDm = now()->timezone('Asia/Ho_Chi_Minh')->format('d/m');
 @endphp
-<header class="admin-topbar bg-white border-bottom px-2 px-lg-4 py-2 sticky-top shadow-sm {{ $isNewReservationsScreen ? 'd-none d-lg-block' : '' }}" style="{{ $isOwnerDashScreen ? 'background:#FFFFFF !important;' : '' }}">
+<header class="admin-topbar bg-white border-bottom px-2 px-lg-4 py-2 sticky-top shadow-sm {{ ($isNewReservationsScreen || $isNewExpensesScreen) ? 'd-none d-lg-block' : '' }}" style="{{ $isOwnerDashScreen ? 'background:#FFFFFF !important;' : '' }}">
     @if($isOwnerDashScreen)
         {{-- R4: Compact single-row mobile header (<992px) saving vertical space so KPIs fit above fold --}}
         <div class="d-flex d-lg-none align-items-center justify-content-between gap-2" style="flex-wrap: nowrap !important;">
@@ -34,8 +35,8 @@
         </div>
     @endif
 
-    <div class="{{ $isOwnerDashScreen ? 'd-none d-lg-flex' : 'd-flex' }} flex-wrap {{ $isNewReservationsScreen ? 'justify-content-end' : 'justify-content-between' }} align-items-center gap-2">
-        @unless($isNewReservationsScreen)
+    <div class="{{ $isOwnerDashScreen ? 'd-none d-lg-flex' : 'd-flex' }} flex-wrap {{ ($isNewReservationsScreen || $isNewExpensesScreen) ? 'justify-content-end' : 'justify-content-between' }} align-items-center gap-2">
+        @unless($isNewReservationsScreen || $isNewExpensesScreen)
         <div class="d-flex align-items-center gap-2">
             <!-- Nút mở Sidebar trên Mobile / Tablet -->
             <button type="button" class="btn btn-sm btn-dark d-lg-none px-2 py-1 fw-bold text-warning border-warning" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar">

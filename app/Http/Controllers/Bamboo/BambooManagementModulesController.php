@@ -211,6 +211,7 @@ class BambooManagementModulesController extends Controller
                 'saved_records' => $res['saved_records'],
                 'daily_report' => $this->expenseService->getDailyReport($targetDate),
                 'canonical_items' => $this->expenseService->getCanonicalItemsList(),
+                'last_prices_map' => $this->expenseService->getLastUnitPricesLookup($targetDate),
                 'message' => $res['saved_count'] > 0
                     ? "Đã lưu thành công {$res['saved_count']} khoản chi vào nhật ký ngày " . date('d/m/Y', strtotime($targetDate)) . "!"
                     : "Các khoản chi này đã được đồng bộ trước đó (chống ghi trùng).",
@@ -334,8 +335,9 @@ class BambooManagementModulesController extends Controller
         $month = $request->query('month') ? trim((string) $request->query('month')) : null;
         $startDate = $request->query('start_date') ? trim((string) $request->query('start_date')) : null;
         $endDate = $request->query('end_date') ? trim((string) $request->query('end_date')) : null;
+        $preset = $request->query('preset') ? trim((string) $request->query('preset')) : null;
 
-        return response()->json($this->expenseService->getMonthlyReport($month, $startDate, $endDate));
+        return response()->json($this->expenseService->getMonthlyReport($month, $startDate, $endDate, $preset));
     }
 
     /**
@@ -409,8 +411,9 @@ class BambooManagementModulesController extends Controller
         $month = $request->query('month') ? (string) $request->query('month') : null;
         $startDate = $request->query('start_date') ? (string) $request->query('start_date') : null;
         $endDate = $request->query('end_date') ? (string) $request->query('end_date') : null;
-        $rep = $this->expenseService->getMonthlyReport($month, $startDate, $endDate);
-        $slugPeriod = $startDate && $endDate ? "{$startDate}_{$endDate}" : ($rep['month'] ?? date('Y-m'));
+        $preset = $request->query('preset') ? trim((string) $request->query('preset')) : null;
+        $rep = $this->expenseService->getMonthlyReport($month, $startDate, $endDate, $preset);
+        $slugPeriod = $startDate && $endDate ? "{$startDate}_{$endDate}" : ($preset ?: ($rep['month'] ?? date('Y-m')));
         $filename = "Bao-Cao-Chi-Phi-Thang-{$slugPeriod}." . ($format === 'csv' ? 'csv' : 'xls');
 
         return $this->streamExpenseExcelResponse($rep, 'monthly', $format, $filename);

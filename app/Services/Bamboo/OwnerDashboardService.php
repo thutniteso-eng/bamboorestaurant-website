@@ -56,6 +56,24 @@ class OwnerDashboardService
     }
 
     /**
+     * Real closed table session revenue (excluding is_test = 1) matching Owner Dashboard truth.
+     */
+    public static function getRealClosedRevenueBetween(string $startDate, string $endDate): float
+    {
+        if (!Schema::hasTable('bamboo_table_sessions')) {
+            return 0.0;
+        }
+        $start = Carbon::parse($startDate, 'Asia/Ho_Chi_Minh')->startOfDay()->format('Y-m-d H:i:s');
+        $end = Carbon::parse($endDate, 'Asia/Ho_Chi_Minh')->endOfDay()->format('Y-m-d H:i:s');
+
+        return (float) DB::table('bamboo_table_sessions')
+            ->where('status', 'closed')
+            ->where('is_test', 0)
+            ->whereBetween('closed_at', [$start, $end])
+            ->sum('total_amount');
+    }
+
+    /**
      * Map raw POS / CMS payment_method codes into 4 canonical dashboard groups.
      * Unknown / empty values go to 'other' ("Khác") so revenue is never dropped.
      */

@@ -36,7 +36,6 @@
         };
         if (isJson) h['Content-Type'] = 'application/json';
         if (STAFF_TOKEN) {
-            h['Authorization'] = 'Bearer ' + STAFF_TOKEN;
             h['X-Bamboo-Token'] = STAFF_TOKEN;
         }
         return h;
@@ -1760,13 +1759,12 @@
     }
 
     function exportExpenseReportFile(type, format) {
-        const tokenParam = STAFF_TOKEN ? `&token=${encodeURIComponent(STAFF_TOKEN)}` : '';
         if (type === 'daily') {
             const d = document.getElementById('dailyReportDateFilter')?.value || '{{ $today }}';
-            window.open(`/bamboo/api/expenses/export?type=daily&format=${format}&date=${encodeURIComponent(d)}${tokenParam}`, '_blank');
+            window.open(`/bamboo/api/expenses/export?type=daily&format=${format}&date=${encodeURIComponent(d)}`, '_blank');
         } else {
             const m = document.getElementById('monthlyReportMonthFilter')?.value || '{{ $currentMonth }}';
-            window.open(`/bamboo/api/expenses/export?type=monthly&format=${format}&month=${encodeURIComponent(m)}${tokenParam}`, '_blank');
+            window.open(`/bamboo/api/expenses/export?type=monthly&format=${format}&month=${encodeURIComponent(m)}`, '_blank');
         }
     }
 

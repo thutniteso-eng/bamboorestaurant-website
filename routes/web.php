@@ -37,6 +37,7 @@ Route::middleware([BambooStaffAuth::class])->group(function () {
     Route::get('/admin/bamboo/dashboard-data', [OwnerDashboardController::class, 'data'])->name('bamboo.admin.dashboard.data');
     Route::get('/admin/bamboo/revenue', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'revenue'))->name('bamboo.admin.revenue');
     Route::get('/admin/bamboo/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.bestselling.screen');
+    Route::get('/admin/bamboo/expenses', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses'))->name('bamboo.admin.expenses');
     Route::get('/admin/bamboo/expenses/voice', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-voice'))->name('bamboo.admin.expenses.voice.screen');
     Route::get('/admin/bamboo/expenses/reports', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-reports'))->name('bamboo.admin.expenses.reports.screen');
     Route::get('/admin/bamboo/expenses/catalog', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-catalog'))->name('bamboo.admin.expenses.catalog.screen');

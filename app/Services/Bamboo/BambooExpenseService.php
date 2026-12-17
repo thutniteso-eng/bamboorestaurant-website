@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
+if (!class_exists(OwnerDashboardService::class) && is_file(__DIR__ . '/OwnerDashboardService.php')) {
+    require_once __DIR__ . '/OwnerDashboardService.php';
+}
+
 class BambooExpenseService
 {
     /**
@@ -587,9 +591,11 @@ class BambooExpenseService
         $displayName = $this->formatProperVietnameseItemName($cleanRaw, $brandToken, $matchedCanonical);
         $canonicalName = $matchedCanonical ? $matchedCanonical->canonical_name : $displayName;
 
-        // 3. Xác định Danh mục chi phí (Category)
+        // 3. Xác định Danh mục chi phí (Category): bảo đảm thương hiệu bia/nước giải khát luôn ưu tiên beer_drinks nếu DB lỡ gán nhầm
         $categoryId = null;
-        if ($matchedCanonical && !empty($matchedCanonical->default_category_id) && $categories->has($matchedCanonical->default_category_id)) {
+        if ($brandToken !== null && $categoriesByCode->has('beer_drinks')) {
+            $categoryId = (int) $categoriesByCode->get('beer_drinks')->id;
+        } elseif ($matchedCanonical && !empty($matchedCanonical->default_category_id) && $categories->has($matchedCanonical->default_category_id)) {
             $categoryId = (int) $matchedCanonical->default_category_id;
         } else {
             $categoryId = $this->classifyCategoryByKeywords($cleanRaw, $brandToken, $categories, $categoriesByCode);
@@ -743,56 +749,61 @@ class BambooExpenseService
             }
         }
 
-        $lower = mb_strtolower(trim($itemName), 'UTF-8');
+        // Loại bỏ từ đơn vị nếu còn sót để phân loại dựa trên tên mặt hàng thuần (item name before unit words)
+        $cleanItem = trim((string) preg_replace(
+            '/(?<![\p{L}\p{N}])(?:thùng|két|lốc|lon|chai|bình|kg|ký|kí|lạng|gram|bao|can|lít|con|khoản)(?![\p{L}\p{N}])/iu',
+            ' ',
+            $itemName
+        ));
+        $cleanItem = trim((string) preg_replace('/\s+/u', ' ', $cleanItem));
+        $targetStr = $cleanItem !== '' ? $cleanItem : $itemName;
+
+        $lower = mb_strtolower(trim($targetStr), 'UTF-8');
         $ascii = $this->stripAccents($lower);
-
-        // Kiểm tra Nước đá
-        if (preg_match('/(?<=^|\s)(đá|nước đá|đá viên|đá bi|đá cây|tiền đá|da vien|nuoc da)(?=$|\s)/u', $lower)) {
-            $iceCat = $categoriesByCode->get('ice');
-            if ($iceCat) {
-                return (int) $iceCat->id;
-            }
-        }
-
-        // Kiểm tra Điện, nước, internet, rác
-        if (preg_match('/(?<=^|\s)(tiền điện|điện|tiền nước|tiền mạng|tiền wifi|wifi|internet|tiền rác|phí vệ sinh)(?=$|\s)/u', $lower)) {
-            $utilCat = $categoriesByCode->get('utilities');
-            if ($utilCat) {
-                return (int) $utilCat->id;
-            }
-        }
-
-        // Kiểm tra Máy in, giấy in, vật tư tiêu hao
-        if (preg_match('/(?<=^|\s)(máy in|tiền máy in|giấy in|mực in|khăn giấy|khăn lạnh|ống hút|hộp xốp|túi nilon|nước rửa chén|lau sàn)(?=$|\s)/u', $lower)) {
-            $consCat = $categoriesByCode->get('consumables');
-            if ($consCat) {
-                return (int) $consCat->id;
-            }
-        }
 
         $bestCatId = null;
         $bestScore = 0;
 
+        // Hợp nhất toàn bộ từ khóa từ bảng categories + nhóm phụ trợ để từ khóa dài nhất / đặc hiệu nhất (whole-word) luôn thắng
+        $supplementalKeywords = [
+            'ice' => ['nước đá', 'đá viên', 'đá bi', 'đá cây', 'tiền đá', 'đá'],
+            'utilities' => ['tiền điện', 'tiền nước', 'tiền mạng', 'tiền wifi', 'tiền rác', 'phí vệ sinh', 'internet', 'wifi', 'điện'],
+            'consumables' => ['tiền máy in', 'nước rửa chén', 'giấy in', 'mực in', 'khăn giấy', 'khăn lạnh', 'ống hút', 'hộp xốp', 'túi nilon', 'máy in', 'lau sàn'],
+        ];
+
+        $candidates = [];
         foreach ($categories as $cat) {
-            if (empty($cat->keywords_hint)) {
-                continue;
+            $catId = (int) $cat->id;
+            $kws = !empty($cat->keywords_hint)
+                ? array_filter(array_map('trim', explode(',', mb_strtolower((string) $cat->keywords_hint, 'UTF-8'))))
+                : [];
+            if (!empty($cat->code) && isset($supplementalKeywords[$cat->code])) {
+                $kws = array_values(array_unique(array_merge($kws, $supplementalKeywords[$cat->code])));
             }
-            $keywords = array_filter(array_map('trim', explode(',', mb_strtolower((string) $cat->keywords_hint, 'UTF-8'))));
+            $candidates[$catId] = $kws;
+        }
+
+        foreach ($candidates as $catId => $keywords) {
             foreach ($keywords as $kw) {
+                $kw = trim((string) $kw);
+                if ($kw === '') {
+                    continue;
+                }
                 $kwAscii = $this->stripAccents($kw);
+                $kwLen = mb_strlen($kw, 'UTF-8');
                 if ($lower === $kw || $ascii === $kwAscii) {
-                    $score = 100 + mb_strlen($kw);
-                } elseif (preg_match('/(?<=^|\s)' . preg_quote($kw, '/') . '(?=$|\s)/u', $lower)) {
-                    $score = 60 + mb_strlen($kw);
-                } elseif (mb_strlen($kwAscii) >= 4 && preg_match('/(?<=^|\s)' . preg_quote($kwAscii, '/') . '(?=$|\s)/', $ascii)) {
-                    $score = 50 + strlen($kwAscii);
+                    $score = 1000 + $kwLen;
+                } elseif (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($kw, '/') . '(?![\p{L}\p{N}])/u', $lower)) {
+                    $score = 500 + $kwLen;
+                } elseif (mb_strlen($kwAscii, 'UTF-8') >= 4 && preg_match('/(?<![a-z0-9])' . preg_quote($kwAscii, '/') . '(?![a-z0-9])/', $ascii)) {
+                    $score = 400 + strlen($kwAscii);
                 } else {
                     $score = 0;
                 }
 
                 if ($score > $bestScore) {
                     $bestScore = $score;
-                    $bestCatId = (int) $cat->id;
+                    $bestCatId = $catId;
                 }
             }
         }
@@ -838,11 +849,14 @@ class BambooExpenseService
         $needsReviewCount = 0;
         $newlyRegisteredCount = 0;
 
+        $lastPricesMap = $this->getLastUnitPricesLookup($detectedDate);
+
         foreach ($clauses as $clause) {
             $parsed = $this->parseSingleExpenseClause($clause, $detectedDate);
             if ($parsed === null) {
                 continue;
             }
+            $parsed = $this->attachPriceComparisonToParsedItem($parsed, $lastPricesMap);
             $parsed['line_index'] = count($parsedItems) + 1;
             if ($parsed['confidence_status'] === 'needs_review') {
                 $needsReviewCount++;
@@ -867,6 +881,7 @@ class BambooExpenseService
             'total_amount' => (float) $totalAmount,
             'total_amount_formatted' => number_format((float) $totalAmount, 0, ',', '.') . ' VNĐ',
             'canonical_items' => $this->getCanonicalItemsList(),
+            'last_prices_map' => $lastPricesMap,
             'items' => $parsedItems,
             'message' => count($parsedItems) > 0
                 ? ($needsReviewCount > 0
@@ -947,9 +962,9 @@ class BambooExpenseService
             (string) $withDelimiters
         );
 
-        // 5. Tách theo dấu "|", dấu phẩy, chấm phẩy, chấm câu, hoặc từ nối ("và", "với lại", "rồi thêm")
+        // 5. Tách theo dấu "|", dấu phẩy/chấm phẩy (khi đứng trước khoảng trắng hoặc cuối câu, vẫn bảo vệ số thập phân kiểu "1,5 triệu"), dấu chấm câu, hoặc từ nối
         $parts = preg_split(
-            '/(?:\s*\|\s*|(?<!\d)[,;](?!\d)|(?<!\d)\.(?!\d)|\s+(?:và|với\s+lại|rồi\s+thêm|tiếp\s+theo)\s+)/iu',
+            '/(?:\s*\|\s*|[,;](?=\s|$)|(?<!\d)[,;](?!\d)|(?<!\d)\.(?!\d)|\s+(?:và|với\s+lại|rồi\s+thêm|tiếp\s+theo)\s+)/iu',
             (string) $withDelimiters
         );
 
@@ -2136,6 +2151,13 @@ class BambooExpenseService
                 'day_total_formatted' => number_format((float) $d->day_total, 0, ',', '.') . ' ₫',
             ])->values()->all();
 
+        $monthStart = Carbon::parse($targetDate, 'Asia/Ho_Chi_Minh')->startOfMonth()->toDateString();
+        $mtdSpent = (float) DB::table('bamboo_expenses')
+            ->whereBetween('expense_date', [$monthStart, $targetDate])
+            ->where('is_deleted', 0)
+            ->sum('total_amount');
+        $revenueReal = OwnerDashboardService::getRealClosedRevenueBetween($targetDate, $targetDate);
+
         return [
             'ok' => true,
             'date' => $targetDate,
@@ -2150,6 +2172,10 @@ class BambooExpenseService
                 'keyboard_count' => $rows->where('input_source', 'keyboard')->count(),
                 'cash_total' => (float) $rows->where('payment_method', 'cash')->sum('total_amount'),
                 'bank_total' => (float) $rows->where('payment_method', 'bank_transfer')->sum('total_amount'),
+                'mtd_spent' => $mtdSpent,
+                'mtd_month_num' => (int) date('n', strtotime($targetDate)),
+                'revenue_real' => $revenueReal,
+                'net_thu_chi' => $revenueReal - $totalSpent,
             ],
             'by_category' => $byCategory,
             'by_item' => $byItem,
@@ -2159,33 +2185,57 @@ class BambooExpenseService
         ];
     }
 
-    public function getMonthlyReport(?string $month = null, ?string $startDate = null, ?string $endDate = null): array
+    public function getMonthlyReport(?string $month = null, ?string $startDate = null, ?string $endDate = null, ?string $preset = null): array
     {
         $this->ensureExpenseSchema();
 
         $now = now()->timezone('Asia/Ho_Chi_Minh');
 
-        if (!empty($startDate) && !empty($endDate)) {
+        if ($preset === '7d' || $preset === 'last_7_days') {
+            $periodStart = $now->copy()->subDays(6)->startOfDay();
+            $periodEnd = $now->copy()->endOfDay();
+            $monthKey = $now->format('Y-m');
+            $periodLabel = '7 ngày (' . $periodStart->format('d/m') . '–' . $periodEnd->format('d/m') . ')';
+            $prevStart = $periodStart->copy()->subDays(7)->startOfDay();
+            $prevEnd = $periodStart->copy()->subDay()->endOfDay();
+            $prevLabel = $prevStart->format('d/m') . '–' . $prevEnd->format('d/m');
+        } elseif (!empty($startDate) && !empty($endDate)) {
             $periodStart = Carbon::parse($startDate, 'Asia/Ho_Chi_Minh')->startOfDay();
             $periodEnd = Carbon::parse($endDate, 'Asia/Ho_Chi_Minh')->endOfDay();
             $monthKey = $periodStart->format('Y-m');
             $periodLabel = 'Từ ' . $periodStart->format('d/m/Y') . ' đến ' . $periodEnd->format('d/m/Y');
-            $daysDiff = max(1, $periodStart->diffInDays($periodEnd) + 1);
+            $daysDiff = max(1, (int) $periodStart->diffInDays($periodEnd) + 1);
             $prevStart = $periodStart->copy()->subDays($daysDiff);
             $prevEnd = $periodStart->copy()->subDay()->endOfDay();
             $prevLabel = $prevStart->format('d/m/Y') . ' – ' . $prevEnd->format('d/m/Y');
         } else {
             $monthKey = ($month && preg_match('/^\d{4}-\d{2}$/', $month)) ? $month : $now->format('Y-m');
             $periodStart = Carbon::createFromFormat('Y-m-d', $monthKey . '-01', 'Asia/Ho_Chi_Minh')->startOfMonth();
-            $periodEnd = $periodStart->copy()->endOfMonth();
-            $periodLabel = 'Tháng ' . $periodStart->format('m/Y');
             $prevStart = $periodStart->copy()->subMonthNoOverflow()->startOfMonth();
-            $prevEnd = $periodStart->copy()->subMonthNoOverflow()->endOfMonth();
-            $prevLabel = 'Tháng ' . $prevStart->format('m/Y');
+
+            if ($monthKey === $now->format('Y-m')) {
+                $dayCap = $now->day;
+                $periodEnd = $now->copy()->endOfDay();
+                $prevDayCap = min($dayCap, $prevStart->daysInMonth);
+                $prevEnd = $prevStart->copy()->day($prevDayCap)->endOfDay();
+                $periodLabel = 'Tháng ' . $periodStart->format('n') . ' (1–' . $dayCap . ')';
+                $prevLabel = '1–' . $prevDayCap . '/' . $prevStart->format('n');
+            } else {
+                $periodEnd = $periodStart->copy()->endOfMonth();
+                $prevEnd = $prevStart->copy()->endOfMonth();
+                $periodLabel = 'Tháng ' . $periodStart->format('n/Y');
+                $prevLabel = 'Tháng ' . $prevStart->format('n/Y');
+            }
         }
 
         $categories = DB::table('bamboo_expense_categories')->get()->keyBy('id');
         $canonicalItems = DB::table('bamboo_expense_items')->get()->keyBy('id');
+        $canonicalByNormKey = [];
+        foreach ($canonicalItems as $ci) {
+            if (!empty($ci->normalized_key)) {
+                $canonicalByNormKey[$ci->normalized_key] = $ci;
+            }
+        }
 
         $currentRows = DB::table('bamboo_expenses')
             ->whereBetween('expense_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
@@ -2204,6 +2254,9 @@ class BambooExpenseService
         $prevTotalSpent = (float) $prevRows->sum('total_amount');
         $diffAmount = $totalSpent - $prevTotalSpent;
         $diffPercent = $prevTotalSpent > 0 ? round(($diffAmount / $prevTotalSpent) * 100, 1) : ($totalSpent > 0 ? 100.0 : 0.0);
+
+        $revenueReal = OwnerDashboardService::getRealClosedRevenueBetween($periodStart->toDateString(), $periodEnd->toDateString());
+        $netThuChi = $revenueReal - $totalSpent;
 
         $prevByCategoryMap = $prevRows->groupBy('category_id')->map(fn($g) => (float) $g->sum('total_amount'));
 
@@ -2229,18 +2282,55 @@ class BambooExpenseService
             ];
         })->sortByDesc('total_amount')->values()->all();
 
-        $prevByItemMap = $prevRows->groupBy(fn($r) => $r->canonical_item_id ?: ('raw_' . $this->makeNormalizedKey($r->item_name)))
+        $resolveGroupKey = function ($r) use ($canonicalByNormKey): string {
+            if (!empty($r->canonical_item_id)) {
+                return 'cid_' . (int) $r->canonical_item_id;
+            }
+            $norm = $this->makeNormalizedKey((string) ($r->item_name ?? ''));
+            if ($norm !== '' && isset($canonicalByNormKey[$norm])) {
+                return 'cid_' . (int) $canonicalByNormKey[$norm]->id;
+            }
+            return 'raw_' . $norm;
+        };
+
+        $prevByItemMap = $prevRows->groupBy($resolveGroupKey)
             ->map(fn($g) => [
                 'total_amount' => (float) $g->sum('total_amount'),
                 'total_qty' => (float) $g->sum('quantity'),
             ]);
 
-        $anomalies = [];
+        // Map historical latest price BEFORE period start (per group key + unit) to catch >5% jumps even on 1st entry in period
+        $prePeriodLatest = [];
+        $preRows = DB::table('bamboo_expenses')
+            ->where('expense_date', '<', $periodStart->toDateString())
+            ->where('is_deleted', 0)
+            ->where('unit_price', '>', 0)
+            ->orderByDesc('expense_date')
+            ->orderByDesc('expense_time')
+            ->orderByDesc('id')
+            ->get(['canonical_item_id', 'item_name', 'unit', 'unit_price']);
+        foreach ($preRows as $pr) {
+            $gk = $resolveGroupKey($pr);
+            $uk = $gk . '|' . mb_strtolower(trim((string) $pr->unit), 'UTF-8');
+            if (!isset($prePeriodLatest[$uk])) {
+                $prePeriodLatest[$uk] = (float) $pr->unit_price;
+            }
+            if (!isset($prePeriodLatest[$gk])) {
+                $prePeriodLatest[$gk] = (float) $pr->unit_price;
+            }
+        }
 
-        $byItem = $currentRows->groupBy(fn($r) => $r->canonical_item_id ?: ('raw_' . $this->makeNormalizedKey($r->item_name)))
-            ->map(function ($grp, $groupKey) use ($categories, $canonicalItems, $totalSpent, $prevByItemMap, &$anomalies) {
+        $anomalies = [];
+        $priceAlerts = [];
+
+        $byItem = $currentRows->groupBy($resolveGroupKey)
+            ->map(function ($grp, $groupKey) use ($categories, $canonicalItems, $canonicalByNormKey, $totalSpent, $prevByItemMap, $prePeriodLatest, &$anomalies, &$priceAlerts) {
                 $first = $grp->first();
                 $canon = $first->canonical_item_id ? $canonicalItems->get($first->canonical_item_id) : null;
+                if (!$canon) {
+                    $norm = $this->makeNormalizedKey((string) ($first->item_name ?? ''));
+                    $canon = $canonicalByNormKey[$norm] ?? null;
+                }
                 $cat = $categories->get($first->category_id);
 
                 $itemName = $canon ? $canon->canonical_name : $first->item_name;
@@ -2296,6 +2386,31 @@ class BambooExpenseService
                     ];
                 })->values()->all();
 
+                // Detect latest purchase price jump > 5% vs immediately preceding purchase (in period or pre-period)
+                $pricedRows = $grp->filter(fn($tx) => (float) $tx->unit_price > 0 && ($tx->unit ?? '') !== 'khoản')->values();
+                $latestUnitPrice = $pricedRows->isNotEmpty() ? (float) $pricedRows->last()->unit_price : (float) $avgUnitPrice;
+                $prevUnitPriceRef = null;
+                if ($pricedRows->count() >= 2) {
+                    $prevUnitPriceRef = (float) $pricedRows->get($pricedRows->count() - 2)->unit_price;
+                } elseif ($pricedRows->isNotEmpty()) {
+                    $uk = $groupKey . '|' . mb_strtolower(trim((string) $pricedRows->last()->unit), 'UTF-8');
+                    $prevUnitPriceRef = $prePeriodLatest[$uk] ?? ($prePeriodLatest[$groupKey] ?? null);
+                }
+                $latestChangePct = ($prevUnitPriceRef !== null && $prevUnitPriceRef > 0 && $latestUnitPrice > 0)
+                    ? round((($latestUnitPrice - $prevUnitPriceRef) / $prevUnitPriceRef) * 100, 1)
+                    : 0.0;
+                $isPriceRising = $latestChangePct > 5.0;
+                if ($isPriceRising) {
+                    $priceAlerts[] = [
+                        'group_key' => (string) $groupKey,
+                        'item_name' => $itemName,
+                        'unit' => $primaryUnit,
+                        'latest_unit_price' => $latestUnitPrice,
+                        'prev_unit_price' => $prevUnitPriceRef,
+                        'change_percent' => $latestChangePct,
+                    ];
+                }
+
                 $prevInfo = $prevByItemMap->get($groupKey);
                 $prevCost = $prevInfo ? (float) $prevInfo['total_amount'] : 0.0;
                 $costDiff = $totalCost - $prevCost;
@@ -2316,7 +2431,7 @@ class BambooExpenseService
 
                 return [
                     'group_key' => (string) $groupKey,
-                    'canonical_item_id' => $first->canonical_item_id ? (int) $first->canonical_item_id : null,
+                    'canonical_item_id' => $canon ? (int) $canon->id : ($first->canonical_item_id ? (int) $first->canonical_item_id : null),
                     'item_name' => $itemName,
                     'category_id' => (int) $first->category_id,
                     'category_name' => $cat ? $cat->name : 'Chi phí khác',
@@ -2328,6 +2443,10 @@ class BambooExpenseService
                     'unit' => $primaryUnit,
                     'avg_unit_price' => $avgUnitPrice,
                     'avg_unit_price_formatted' => number_format($avgUnitPrice, 0, ',', '.') . ' VNĐ/' . $primaryUnit,
+                    'latest_unit_price' => $latestUnitPrice,
+                    'prev_unit_price' => $prevUnitPriceRef,
+                    'price_change_percent' => $latestChangePct,
+                    'is_price_rising' => $isPriceRising,
                     'min_unit_price' => (float) $grp->min('unit_price'),
                     'max_unit_price' => (float) $grp->max('unit_price'),
                     'total_amount' => $totalCost,
@@ -2343,15 +2462,33 @@ class BambooExpenseService
                 ];
             })->sortByDesc('total_amount')->values()->all();
 
-        $byDay = $currentRows->groupBy('expense_date')->map(function ($grp, $d) {
-            return [
-                'date' => $d,
-                'date_display' => date('d/m/Y', strtotime((string) $d)),
-                'day_short' => date('d/m', strtotime((string) $d)),
-                'transactions_count' => $grp->count(),
-                'total_amount' => (float) $grp->sum('total_amount'),
+        $rowsByDate = $currentRows->groupBy('expense_date');
+        $byDay = [];
+        $activeDaysCount = 0;
+        $endDayCursor = $periodEnd->copy()->startOfDay();
+        if ($endDayCursor->gt($now->copy()->startOfDay())) {
+            $endDayCursor = $now->copy()->startOfDay();
+        }
+        $startDayCursor = $periodStart->copy()->startOfDay();
+        $vnWeekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        for ($cursor = $endDayCursor->copy(); $cursor->gte($startDayCursor); $cursor->subDay()) {
+            $dStr = $cursor->toDateString();
+            $grp = $rowsByDate->get($dStr);
+            $cnt = $grp ? $grp->count() : 0;
+            $amt = $grp ? (float) $grp->sum('total_amount') : 0.0;
+            if ($cnt > 0) {
+                $activeDaysCount++;
+            }
+            $byDay[] = [
+                'date' => $dStr,
+                'date_display' => $cursor->format('d/m/Y'),
+                'day_short' => $cursor->format('d/m'),
+                'weekday_short' => $vnWeekdays[(int) $cursor->dayOfWeek] ?? '',
+                'transactions_count' => $cnt,
+                'total_amount' => $amt,
+                'is_missing' => $cnt === 0,
             ];
-        })->sortKeys()->values()->all();
+        }
 
         $transactions = $currentRows->sortByDesc(fn($r) => $r->expense_date . ' ' . ($r->expense_time ?: '00:00:00') . ' ' . str_pad((string) $r->id, 8, '0', STR_PAD_LEFT))
             ->map(function ($r) use ($categories, $canonicalItems) {
@@ -2394,6 +2531,7 @@ class BambooExpenseService
         return [
             'ok' => true,
             'month' => $monthKey,
+            'preset' => $preset ?: 'month',
             'period_label' => $periodLabel,
             'start_date' => $periodStart->toDateString(),
             'end_date' => $periodEnd->toDateString(),
@@ -2403,22 +2541,100 @@ class BambooExpenseService
                 'total_spent_formatted' => number_format($totalSpent, 0, ',', '.') . ' VNĐ',
                 'transactions_count' => $currentRows->count(),
                 'distinct_items_count' => count($byItem),
-                'active_days_count' => count($byDay),
-                'avg_per_active_day' => count($byDay) > 0 ? round($totalSpent / count($byDay), 0) : 0.0,
+                'active_days_count' => $activeDaysCount,
+                'missing_days_count' => count($byDay) - $activeDaysCount,
+                'avg_per_active_day' => $activeDaysCount > 0 ? round($totalSpent / $activeDaysCount, 0) : 0.0,
                 'prev_total_spent' => $prevTotalSpent,
                 'prev_total_spent_formatted' => number_format($prevTotalSpent, 0, ',', '.') . ' VNĐ',
                 'diff_amount' => $diffAmount,
                 'diff_amount_formatted' => ($diffAmount >= 0 ? '+' : '') . number_format($diffAmount, 0, ',', '.') . ' VNĐ',
                 'diff_percent' => $diffPercent,
+                'revenue_real' => $revenueReal,
+                'net_thu_chi' => $netThuChi,
                 'anomalies_count' => count($anomalies),
+                'price_alerts_count' => count($priceAlerts),
                 'reconciled_exact' => (abs($totalSpent - $reconciledCategorySum) < 1) && (abs($totalSpent - $reconciledItemSum) < 1),
             ],
             'by_category' => $byCategory,
             'by_item' => $byItem,
             'by_day' => $byDay,
+            'price_alerts' => $priceAlerts,
             'anomalies' => $anomalies,
             'transactions' => $transactions,
         ];
+    }
+
+    public function getLastUnitPricesLookup(?string $beforeOrOnDate = null): array
+    {
+        $this->ensureExpenseSchema();
+
+        $query = DB::table('bamboo_expenses')
+            ->where('is_deleted', 0)
+            ->where('unit_price', '>', 0)
+            ->orderByDesc('expense_date')
+            ->orderByDesc('expense_time')
+            ->orderByDesc('id');
+
+        if ($beforeOrOnDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $beforeOrOnDate)) {
+            $query->where('expense_date', '<=', $beforeOrOnDate);
+        }
+
+        $rows = $query->limit(500)->get(['canonical_item_id', 'item_name', 'unit', 'unit_price', 'expense_date']);
+        $byCid = [];
+        $byKey = [];
+
+        foreach ($rows as $row) {
+            $entry = [
+                'unit_price' => (float) $row->unit_price,
+                'unit' => (string) ($row->unit ?: 'khoản'),
+                'date' => (string) $row->expense_date,
+            ];
+            if (!empty($row->canonical_item_id)) {
+                $cid = (int) $row->canonical_item_id;
+                if (!isset($byCid[$cid])) {
+                    $byCid[$cid] = $entry;
+                }
+            }
+            $norm = $this->makeNormalizedKey((string) ($row->item_name ?? ''));
+            if ($norm !== '' && !isset($byKey[$norm])) {
+                $byKey[$norm] = $entry;
+            }
+        }
+
+        return ['by_cid' => $byCid, 'by_key' => $byKey];
+    }
+
+    protected function attachPriceComparisonToParsedItem(array $item, array $lookup): array
+    {
+        $unit = (string) ($item['unit'] ?? 'khoản');
+        $uPrice = (float) ($item['unit_price'] ?? 0);
+        $cid = !empty($item['canonical_item_id']) ? (int) $item['canonical_item_id'] : null;
+        $normKey = (string) ($item['normalized_key'] ?? $this->makeNormalizedKey((string) ($item['item_name'] ?? '')));
+
+        $ref = null;
+        if ($cid !== null && isset($lookup['by_cid'][$cid])) {
+            $ref = $lookup['by_cid'][$cid];
+        } elseif ($normKey !== '' && isset($lookup['by_key'][$normKey])) {
+            $ref = $lookup['by_key'][$normKey];
+        }
+
+        $lastUnitPrice = ($ref && (float) ($ref['unit_price'] ?? 0) > 0) ? (float) $ref['unit_price'] : null;
+        $pct = null;
+        $flag = false;
+        if ($lastUnitPrice !== null && $lastUnitPrice > 0 && $uPrice > 0 && $unit !== 'khoản') {
+            $pct = round((($uPrice - $lastUnitPrice) / $lastUnitPrice) * 100, 1);
+            $flag = $pct > 5.0;
+        }
+
+        $item['last_unit_price'] = $lastUnitPrice;
+        $item['last_purchase_date'] = $ref ? date('d/m', strtotime((string) $ref['date'])) : null;
+        $item['price_change_percent'] = $pct;
+        $item['price_increase_flag'] = $flag;
+        $item['price_increase_label'] = $flag
+            ? ('▲ ' . (floor($pct) == $pct ? (int) $pct : round($pct)) . '% so với lần trước')
+            : null;
+
+        return $item;
     }
 
     public function getActiveCategories(): array
