@@ -726,4 +726,70 @@ class PosPhoneV2Test extends TestCase
             ])->assertStatus(200)->assertJson(['ok' => true]);
         $this->assertDatabaseHas('bamboo_table_sessions', ['dining_table_id' => 3, 'status' => 'open']);
     }
+
+    public function test_db_utc_timestamps_stay_accurate_when_php_runtime_tz_is_asia_ho_chi_minh(): void
+    {
+        $prevPhpTz = date_default_timezone_get();
+        date_default_timezone_set('Asia/Ho_Chi_Minh');
+        try {
+            $nowApp = now();
+            // Table 1 open 45m -> must NOT trigger 150m overdue; must stay ~45m
+            $sessId = DB::table('bamboo_table_sessions')->insertGetId([
+                'dining_table_id' => 1,
+                'session_code' => 'SS-TZ1',
+                'status' => 'open',
+                'guest_count' => 4,
+                'total_rounds' => 1,
+                'subtotal' => 220000,
+                'total_amount' => 220000,
+                'opened_at' => $nowApp->copy()->subMinutes(45),
+                'created_at' => $nowApp->copy()->subMinutes(45),
+                'updated_at' => $nowApp,
+            ]);
+            DB::table('dining_tables')->where('id', 1)->update(['current_status' => 'occupied']);
+
+            $ordId = DB::table('orders')->insertGetId([
+                'first_name' => 'Bàn A1', 'last_name' => 'TZ', 'location_id' => 1,
+                'dining_table_id' => 1, 'table_session_id' => $sessId, 'round_number' => 1,
+                'total_items' => 1, 'order_total' => 220000, 'order_source' => 'pos',
+                'order_date' => now('Asia/Ho_Chi_Minh')->toDateString(),
+                'order_time' => now('Asia/Ho_Chi_Minh')->subMinutes(5)->format('H:i:s'),
+                'created_at' => $nowApp->copy()->subMinutes(5), 'updated_at' => $nowApp,
+            ]);
+            DB::table('order_menus')->insert([
+                'order_id' => $ordId, 'menu_id' => 10, 'name' => 'Mực nướng',
+                'quantity' => 1, 'price' => 220000, 'subtotal' => 220000, 'printer_station' => 'kitchen',
+            ]);
+            DB::table('bamboo_print_jobs')->insert([
+                'order_id' => $ordId, 'dining_table_id' => 1, 'station' => 'kitchen',
+                'job_type' => 'kitchen_ticket', 'status' => 'pending',
+                'created_at' => $nowApp->copy()->subMinutes(5), 'updated_at' => $nowApp,
+            ]);
+
+            // Table 2 cleaning 15s -> must NOT auto-clear to available
+            DB::table('bamboo_table_sessions')->insert([
+                'dining_table_id' => 2, 'session_code' => 'SS-TZ2', 'status' => 'closed',
+                'guest_count' => 2, 'opened_at' => $nowApp->copy()->subMinutes(30),
+                'closed_at' => $nowApp->copy()->subSeconds(15),
+                'cleaning_started_at' => $nowApp->copy()->subSeconds(15),
+                'created_at' => $nowApp->copy()->subMinutes(30), 'updated_at' => $nowApp,
+            ]);
+            DB::table('dining_tables')->where('id', 2)->update(['current_status' => 'cleaning']);
+
+            $sync = $this->withHeader('X-Bamboo-Token', self::WAITER_TOKEN)
+                ->getJson('/bamboo/api/v1/mobile/sync-delta')
+                ->assertStatus(200);
+            $byId = collect($sync->json('tables'))->keyBy('id');
+
+            $t1 = $byId[1];
+            $this->assertFalse($t1['session']['is_overdue_150']);
+            $this->assertGreaterThanOrEqual(44, $t1['session']['minutes_seated']);
+            $this->assertLessThanOrEqual(46, $t1['session']['minutes_seated']);
+            $pend = $t1['session']['orders_rounds'][0]['print_status']['kitchen']['pending_minutes'];
+            $this->assertLessThanOrEqual(6, $pend);
+            $this->assertSame('cleaning', $byId[2]['status']);
+        } finally {
+            date_default_timezone_set($prevPhpTz);
+        }
+    }
 }

@@ -194,17 +194,17 @@
         }
         .v2-tbl {
             min-height: 78px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
-            padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between;
+            padding: 6px 5px; display: flex; flex-direction: column; justify-content: space-between;
             text-align: left; position: relative; min-width: 0;
         }
         .v2-tbl-name { font-size: 17px; font-weight: 700; line-height: 1.15; }
-        .v2-tbl-sub { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v2-tbl-sub { font-size: 10.5px; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .v2-tbl.is-open { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
-        .v2-tbl.is-billed { background: var(--amber-bg); border: 2px solid var(--amber); color: var(--amber-ink); padding: 5px 7px; }
-        .v2-tbl.is-reserved { background: var(--surface); border: 2px dashed var(--teal); padding: 5px 7px; }
+        .v2-tbl.is-billed { background: var(--amber-bg); border: 2px solid var(--amber); color: var(--amber-ink); padding: 5px 4px; }
+        .v2-tbl.is-reserved { background: var(--surface); border: 2px dashed var(--teal); padding: 5px 4px; }
         .v2-tbl.is-reserved .v2-tbl-sub { color: var(--teal-dark); }
         .v2-tbl.is-cleaning { background: var(--surface-alt); border-color: var(--border); color: var(--muted); }
-        .v2-tbl.is-overdue { border: 3px solid var(--gold); padding: 4px 6px; }
+        .v2-tbl.is-overdue { border: 3px solid var(--gold); padding: 4px 3px; }
         .v2-tbl-call {
             position: absolute; top: -6px; right: -6px; width: 22px; height: 22px;
             border-radius: 11px; background: var(--red); border: 2px solid var(--bg);

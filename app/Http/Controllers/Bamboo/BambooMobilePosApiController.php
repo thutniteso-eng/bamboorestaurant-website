@@ -447,9 +447,10 @@ class BambooMobilePosApiController extends Controller
                         ->where('dining_table_id', $t->id)
                         ->orderByDesc('id')
                         ->first();
-                    $cleanSecs = ($lastSess && !empty($lastSess->cleaning_started_at))
-                        ? (time() - strtotime((string)$lastSess->cleaning_started_at))
-                        : 999;
+                    $cleanDt = ($lastSess && !empty($lastSess->cleaning_started_at))
+                        ? self::parseDbTimestamp((string) $lastSess->cleaning_started_at)
+                        : null;
+                    $cleanSecs = $cleanDt ? (now()->timestamp - $cleanDt->timestamp) : 999;
                     if ($cleanSecs >= 120) {
                         DB::table('dining_tables')->where('id', $t->id)->update([
                             'current_status' => 'available',
@@ -487,7 +488,9 @@ class BambooMobilePosApiController extends Controller
                         'discount_amount' => (float) $sess->discount_amount,
                         'total_amount' => (float) $sess->total_amount,
                         'opened_at' => $sess->opened_at,
-                        'opened_at_time' => !empty($sess->opened_at) ? Carbon::parse((string) $sess->opened_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i') : '',
+                        'opened_at_time' => ($openDt = !empty($sess->opened_at) ? self::parseDbTimestamp((string) $sess->opened_at) : null)
+                            ? $openDt->copy()->timezone('Asia/Ho_Chi_Minh')->format('H:i')
+                            : '',
                         'minutes_seated' => $v2Meta['minutes_seated'],
                         'is_overdue_150' => $v2Meta['is_overdue_150'],
                         'bill_printed' => $v2Meta['bill_printed'],
@@ -837,34 +840,26 @@ class BambooMobilePosApiController extends Controller
                 $status = 'available';
             }
 
-            $minutesSeated = $sess && $sess->opened_at
-                ? max(1, (int) round((time() - strtotime((string) $sess->opened_at)) / 60))
+            $openDt = ($sess && !empty($sess->opened_at)) ? self::parseDbTimestamp((string) $sess->opened_at) : null;
+            $minutesSeated = $openDt
+                ? max(1, (int) round((now()->timestamp - $openDt->timestamp) / 60))
                 : 0;
 
             $openedAtDisplay = '';
             $openedAtTime = '';
-            if ($sess && !empty($sess->opened_at)) {
-                try {
-                    $dtOpen = \Carbon\Carbon::parse((string) $sess->opened_at)->timezone('Asia/Ho_Chi_Minh');
-                    $openedAtDisplay = $dtOpen->format('H:i (d/m/Y)');
-                    $openedAtTime = $dtOpen->format('H:i');
-                } catch (\Throwable $e) {
-                    $openedAtDisplay = date('H:i (d/m/Y)', strtotime((string) $sess->opened_at));
-                    $openedAtTime = date('H:i', strtotime((string) $sess->opened_at));
-                }
+            if ($openDt) {
+                $dtOpen = $openDt->copy()->timezone('Asia/Ho_Chi_Minh');
+                $openedAtDisplay = $dtOpen->format('H:i (d/m/Y)');
+                $openedAtTime = $dtOpen->format('H:i');
             }
 
             $lastOrderConfirmedDisplay = '';
             $lastOrderConfirmedTime = $lastOrderTimeStr ?: '';
-            if ($lastOrderCreatedAt) {
-                try {
-                    $dtOrd = \Carbon\Carbon::parse($lastOrderCreatedAt)->timezone('Asia/Ho_Chi_Minh');
-                    $lastOrderConfirmedDisplay = $dtOrd->format('H:i:s (d/m/Y)');
-                    if (!$lastOrderConfirmedTime) {
-                        $lastOrderConfirmedTime = $dtOrd->format('H:i:s');
-                    }
-                } catch (\Throwable $e) {
-                    $lastOrderConfirmedDisplay = date('H:i:s (d/m/Y)', strtotime($lastOrderCreatedAt));
+            if ($lastOrderCreatedAt && ($ordDt = self::parseDbTimestamp((string) $lastOrderCreatedAt))) {
+                $dtOrd = $ordDt->copy()->timezone('Asia/Ho_Chi_Minh');
+                $lastOrderConfirmedDisplay = $dtOrd->format('H:i:s (d/m/Y)');
+                if (!$lastOrderConfirmedTime) {
+                    $lastOrderConfirmedTime = $dtOrd->format('H:i:s');
                 }
             } elseif ($openedAtDisplay) {
                 $lastOrderConfirmedDisplay = $openedAtDisplay;
@@ -3130,6 +3125,22 @@ class BambooMobilePosApiController extends Controller
         };
     }
 
+    /**
+     * Parse a DB timestamp string using PHP's runtime timezone (matching Laravel's now() after
+     * TastyIgniter calls date_default_timezone_set('Asia/Ho_Chi_Minh') while config('app.timezone') remains UTC).
+     */
+    protected static function parseDbTimestamp(?string $ts): ?Carbon
+    {
+        if ($ts === null || trim($ts) === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($ts, date_default_timezone_get() ?: 'Asia/Ho_Chi_Minh');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     protected function recordRelayHeartbeatIfApplicable(Request $request, ?object $staff): void
     {
         if (!$staff) {
@@ -3339,8 +3350,9 @@ class BambooMobilePosApiController extends Controller
         Collection $receiptJobsForTable
     ): array {
         $nowTs = now()->timestamp;
-        $minutesSeated = !empty($sess->opened_at)
-            ? max(1, (int) round(($nowTs - Carbon::parse((string) $sess->opened_at)->timestamp) / 60))
+        $openDt = !empty($sess->opened_at) ? self::parseDbTimestamp((string) $sess->opened_at) : null;
+        $minutesSeated = $openDt
+            ? max(1, (int) round(($nowTs - $openDt->timestamp) / 60))
             : 0;
 
         $hasServiceItem = false;
@@ -3397,7 +3409,8 @@ class BambooMobilePosApiController extends Controller
                 $jSt = strtolower((string) ($job->status ?? 'pending'));
                 if (in_array($jSt, ['printed', 'completed', 'cooking', 'ready', 'served'], true)) {
                     $tsRef = !empty($job->printed_at) ? (string) $job->printed_at : (string) $job->created_at;
-                    $hm = $tsRef !== '' ? Carbon::parse($tsRef)->timezone('Asia/Ho_Chi_Minh')->format('H:i') : '';
+                    $refDt = $tsRef !== '' ? self::parseDbTimestamp($tsRef) : null;
+                    $hm = $refDt ? $refDt->copy()->timezone('Asia/Ho_Chi_Minh')->format('H:i') : '';
                     $printStatus[$stKey] = [
                         'job_id' => (int) $job->id,
                         'status' => 'printed',
@@ -3406,7 +3419,8 @@ class BambooMobilePosApiController extends Controller
                         'is_delayed' => false,
                     ];
                 } else {
-                    $createdTs = !empty($job->created_at) ? Carbon::parse((string) $job->created_at)->timestamp : $nowTs;
+                    $jobDt = !empty($job->created_at) ? self::parseDbTimestamp((string) $job->created_at) : null;
+                    $createdTs = $jobDt ? $jobDt->timestamp : $nowTs;
                     $pendMins = max(0, (int) floor(($nowTs - $createdTs) / 60));
                     $printStatus[$stKey] = [
                         'job_id' => (int) $job->id,
@@ -3418,12 +3432,10 @@ class BambooMobilePosApiController extends Controller
                 }
             }
 
-            $timeHm = '';
-            if (!empty($o->created_at)) {
-                $timeHm = Carbon::parse((string) $o->created_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i');
-            } elseif (!empty($o->order_time)) {
-                $timeHm = substr((string) $o->order_time, 0, 5);
-            }
+            $ordDt = !empty($o->created_at) ? self::parseDbTimestamp((string) $o->created_at) : null;
+            $timeHm = $ordDt
+                ? $ordDt->copy()->timezone('Asia/Ho_Chi_Minh')->format('H:i')
+                : (!empty($o->order_time) ? substr((string) $o->order_time, 0, 5) : '');
 
             $ordersRounds[] = [
                 'order_id' => (int) $o->order_id,
