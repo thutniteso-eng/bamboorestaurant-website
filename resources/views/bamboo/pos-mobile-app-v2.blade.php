@@ -185,12 +185,12 @@
         .v2-chip.teal-outline.active { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
 
         /* Scrollable main region */
-        .v2-scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 0 12px 12px; }
+        .v2-scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 0 10px 12px; }
 
         /* 4-column Table Grid */
         .v2-table-grid {
             display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-            grid-auto-rows: minmax(78px, auto); gap: 8px;
+            grid-auto-rows: minmax(78px, auto); gap: 6px;
         }
         .v2-tbl {
             min-height: 78px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
@@ -198,7 +198,7 @@
             text-align: left; position: relative; min-width: 0;
         }
         .v2-tbl-name { font-size: 17px; font-weight: 700; line-height: 1.15; }
-        .v2-tbl-sub { font-size: 10.5px; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v2-tbl-sub { font-size: 10px; letter-spacing: -0.03em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .v2-tbl.is-open { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
         .v2-tbl.is-billed { background: var(--amber-bg); border: 2px solid var(--amber); color: var(--amber-ink); padding: 5px 4px; }
         .v2-tbl.is-reserved { background: var(--surface); border: 2px dashed var(--teal); padding: 5px 4px; }
@@ -1770,7 +1770,7 @@
             const chips = [
                 `<button type="button" class="v2-chip ${state.activeCatId === 'popular' ? 'active' : ''}" onclick="v2PickCategory('popular')">Hay gọi</button>`,
                 ...state.categories.filter(c => counts[c.category_id] > 0).map(c =>
-                    `<button type="button" class="v2-chip ${Number(state.activeCatId) === Number(c.category_id) ? 'active' : ''}" onclick="v2PickCategory(${c.category_id})">${v2Esc(c.name)} ${counts[c.category_id]}</button>`
+                    `<button type="button" class="v2-chip ${Number(state.activeCatId) === Number(c.category_id) ? 'active' : ''}" onclick="v2PickCategory(${c.category_id})">${v2Esc(c.name_vi || c.name)} ${counts[c.category_id]}</button>`
                 ),
             ];
             document.getElementById('v2CatChips').innerHTML = chips.join('');
@@ -1810,7 +1810,8 @@
                 if (soldOut) {
                     subLine = 'Hết món hôm nay';
                 } else if (isMarket) {
-                    subLine = `${v2Esc(m.name_en || 'Market price')} · thời giá`;
+                    const cleanEn = String(m.name_en || 'Market price').replace(/\s*\((?:depend\s+on\s+price|thời\s*giá)\)/ig, '').trim();
+                    subLine = `${v2Esc(cleanEn)} · thời giá`;
                 } else {
                     subLine = `${Math.round(Number(m.price)).toLocaleString('vi-VN')}${stTag}`;
                 }
@@ -2198,7 +2199,7 @@
                 const lbl = String(t.name || '').replace(/^Bàn\s+/i, '');
                 return `<button type="button" class="v2-tbl ${occ ? 'is-open' : ''}" data-tid="${t.id}" onclick="v2PickTransferTarget(${t.id}, '${v2Esc(t.name)}', this)">
                     <b class="v2-tbl-name">${v2Esc(lbl)}</b>
-                    <span class="v2-tbl-sub">${occ ? 'Đang có khách' : 'Trống'}</span>
+                    <span class="v2-tbl-sub">${occ ? 'Có khách' : 'Trống'}</span>
                 </button>`;
             }).join('');
             const btn = document.getElementById('v2ConfirmTransferBtn');

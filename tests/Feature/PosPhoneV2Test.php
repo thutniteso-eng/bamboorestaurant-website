@@ -792,4 +792,58 @@ class PosPhoneV2Test extends TestCase
             date_default_timezone_set($prevPhpTz);
         }
     }
+
+    public function test_review_r1_r3_vn_category_names_clean_item_names_and_kds_vi_only(): void
+    {
+        // Seed English category + bilingual KDS item + (Depend on Price) menu item
+        DB::table('categories')->insert([
+            'category_id' => 20, 'name' => 'Seafood', 'printer_station' => 'kitchen', 'priority' => 20, 'status' => 1,
+        ]);
+        DB::table('menus')->insert([
+            'menu_id' => 20, 'menu_name' => 'Lobster (Depend on Price)', 'menu_name_vi' => 'Tôm Hùm',
+            'menu_price' => 0, 'printer_station' => 'kitchen', 'menu_status' => 1, 'is_sold_out' => 0,
+        ]);
+        DB::table('menu_categories')->insert(['menu_id' => 20, 'category_id' => 20]);
+
+        $boot = $this->withHeader('X-Bamboo-Token', self::WAITER_TOKEN)
+            ->getJson('/bamboo/api/v1/mobile/bootstrap')
+            ->assertStatus(200);
+
+        $cat20 = collect($boot->json('categories'))->firstWhere('category_id', 20);
+        $this->assertSame('Hải sản', $cat20['name_vi']);
+
+        $menu20 = collect($boot->json('menus'))->firstWhere('menu_id', 20);
+        $this->assertSame('Lobster', $menu20['name_en']);
+        $this->assertStringNotContainsString('Depend on Price', $menu20['name_en']);
+
+        // Bilingual KDS order row -> Vietnamese only (cut at ' / ')
+        $sessId = DB::table('bamboo_table_sessions')->insertGetId([
+            'dining_table_id' => 1, 'session_code' => 'SS-R2', 'status' => 'open', 'guest_count' => 2,
+            'opened_at' => now()->subMinutes(10), 'created_at' => now()->subMinutes(10), 'updated_at' => now(),
+        ]);
+        $ordId = DB::table('orders')->insertGetId([
+            'first_name' => 'Bàn A1', 'last_name' => 'R2', 'location_id' => 1, 'dining_table_id' => 1,
+            'table_session_id' => $sessId, 'round_number' => 1, 'total_items' => 1, 'order_total' => 120000,
+            'order_source' => 'pos', 'order_date' => now('Asia/Ho_Chi_Minh')->toDateString(),
+            'order_time' => now('Asia/Ho_Chi_Minh')->format('H:i:s'),
+        ]);
+        DB::table('order_menus')->insert([
+            'order_id' => $ordId, 'menu_id' => 10, 'name' => 'Nem Rán Hà Nội / Fried Spring Roll Hanoi',
+            'quantity' => 1, 'price' => 120000, 'subtotal' => 120000, 'printer_station' => 'kitchen',
+        ]);
+
+        $sync = $this->withHeader('X-Bamboo-Token', self::WAITER_TOKEN)
+            ->getJson('/bamboo/api/v1/mobile/sync-delta')
+            ->assertStatus(200);
+
+        $kdsOrd = collect($sync->json('active_orders'))->firstWhere('order_id', $ordId);
+        $this->assertSame('Nem Rán Hà Nội', $kdsOrd['items'][0]['name']);
+        $t1 = collect($sync->json('tables'))->firstWhere('id', 1);
+        $this->assertSame('Nem Rán Hà Nội', $t1['session']['orders_rounds'][0]['items'][0]['name']);
+
+        // Confirm v2 blade uses name_vi and "Có khách" transfer label
+        $htmlV2 = $this->get('/pos-app?ui=v2')->assertStatus(200)->getContent();
+        $this->assertStringContainsString('c.name_vi || c.name', $htmlV2);
+        $this->assertStringContainsString("occ ? 'Có khách' : 'Trống'", $htmlV2);
+    }
 }

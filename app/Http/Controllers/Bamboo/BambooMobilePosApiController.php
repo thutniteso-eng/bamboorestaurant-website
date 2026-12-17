@@ -299,10 +299,41 @@ class BambooMobilePosApiController extends Controller
     {
         $cms = $this->systemController->getCmsSettings();
 
+        $catViMap = [
+            'appetizer & meat' => 'Khai vị & Thịt',
+            'appetizer' => 'Khai vị',
+            'seafood' => 'Hải sản',
+            'rice' => 'Cơm',
+            'noodle' => 'Mì & Miến',
+            'noodles' => 'Mì & Miến',
+            'hotpot' => 'Lẩu',
+            'soup' => 'Canh & Súp',
+            'vegetable' => 'Rau',
+            'vegetables' => 'Rau',
+            'salad' => 'Gỏi & Salad',
+            'coffee' => 'Cà phê',
+            'smoothie & juice' => 'Sinh tố & Nước ép',
+            'beer & wine' => 'Bia & Rượu',
+            'cocktail' => 'Cocktail',
+            'drink' => 'Đồ uống',
+            'drinks' => 'Đồ uống',
+            'dessert' => 'Tráng miệng',
+            'dịch vụ khác' => 'Dịch vụ khác',
+            'other services' => 'Dịch vụ khác',
+        ];
         $categories = DB::table('categories')
             ->where('status', 1)
             ->orderBy('priority')
-            ->get();
+            ->get()
+            ->map(function ($c) use ($catViMap) {
+                $rawName = trim((string) ($c->name ?? ''));
+                $dbVi = isset($c->name_vi) ? trim((string) $c->name_vi) : '';
+                if ($dbVi === '' || strtolower($dbVi) === strtolower($rawName)) {
+                    $dbVi = $catViMap[strtolower($rawName)] ?? $rawName;
+                }
+                $c->name_vi = $dbVi;
+                return $c;
+            });
 
         $menus = DB::table('menus')
             ->join('menu_categories', 'menus.menu_id', '=', 'menu_categories.menu_id')
@@ -312,17 +343,19 @@ class BambooMobilePosApiController extends Controller
             ->orderBy('menus.menu_priority')
             ->get()
             ->map(function ($m) {
+                $cleanVi = BambooPrintService::cleanVietnameseDishName((string) ($m->menu_name_vi ?: $m->menu_name));
+                $cleanEn = BambooPrintService::cleanEnglishDishName((string) $m->menu_name);
                 $aliases = trim((string) ($m->shorthand_aliases ?? ''));
                 if ($aliases === '') {
-                    $aliases = $this->systemController->generateDefaultShorthand((string) ($m->menu_name_vi ?: $m->menu_name));
+                    $aliases = $this->systemController->generateDefaultShorthand($cleanVi);
                 }
                 return [
                     'menu_id' => (int) $m->menu_id,
                     'category_id' => (int) $m->category_id,
-                    'name_vi' => $m->menu_name_vi ?: $m->menu_name,
-                    'name_en' => $m->menu_name,
+                    'name_vi' => $cleanVi,
+                    'name_en' => $cleanEn,
                     'shorthand_aliases' => $aliases,
-                    'search_text' => strtolower($this->printService->stripVietnameseAccents(($m->menu_name_vi ?: '') . ' ' . $m->menu_name . ' ' . $aliases)),
+                    'search_text' => strtolower($this->printService->stripVietnameseAccents($cleanVi . ' ' . $cleanEn . ' ' . $aliases)),
                     'price' => (float) $m->menu_price,
                     'is_market_price' => ((float) $m->menu_price) <= 0,
                     'is_sold_out' => !empty($m->is_sold_out),
@@ -968,7 +1001,7 @@ class BambooMobilePosApiController extends Controller
             $items = $todayItemsByOrder->get($o->order_id, collect())->map(fn($it) => [
                 'order_menu_id' => (int) $it->order_menu_id,
                 'menu_id' => (int) $it->menu_id,
-                'name' => $it->name,
+                'name' => BambooPrintService::cleanVietnameseDishName((string) $it->name),
                 'qty' => (int) $it->quantity,
                 'price' => (float) $it->price,
                 'subtotal' => (float) $it->subtotal,
@@ -3381,7 +3414,7 @@ class BambooMobilePosApiController extends Controller
                 $roundItems[] = [
                     'order_menu_id' => (int) $it->order_menu_id,
                     'menu_id' => (int) $it->menu_id,
-                    'name' => $it->name,
+                    'name' => BambooPrintService::cleanVietnameseDishName((string) $it->name),
                     'qty' => (int) $it->quantity,
                     'price' => (float) $it->price,
                     'subtotal' => (float) $it->subtotal,
