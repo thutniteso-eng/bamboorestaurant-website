@@ -750,8 +750,8 @@
 
                 <div class="sls-card mb-3">
                     <div class="sls-card-head">
-                        <h2 class="sls-card-title">Doanh thu theo ngày</h2>
-                        <span class="sls-card-hint">triệu đ · chạm cột để xem bill</span>
+                        <h2 class="sls-card-title" id="ovChartTitle">Doanh thu theo ngày</h2>
+                        <span class="sls-card-hint" id="ovChartHint">triệu đ · chạm cột để xem bill</span>
                     </div>
                     <div class="sls-bars-wrap" id="ovDailyBars"></div>
                     <div class="sls-bars-axis" id="ovDailyAxis"></div>
@@ -1156,22 +1156,43 @@ function slsRenderOverview() {
         </div>
     `;
 
-    // Daily bars
-    const bars = d.daily_bars || [];
-    const maxRev = Math.max(1, ...bars.map(b => Number(b.revenue || 0)));
-    document.getElementById('ovDailyBars').innerHTML = bars.map(b => {
-        const rev = Number(b.revenue || 0);
-        const hPct = rev > 0 ? Math.max(12, Math.round((rev / maxRev) * 100)) : 4;
-        return `<button type="button" class="sls-bar-col" data-date="${slsEsc(b.date)}" title="${slsEsc(b.display_date)}: ${slsFmtFull(rev)}" onclick="slsJumpToDayBills('${slsEsc(b.date)}')">
-            <div class="sls-bar-fill ${b.is_highest ? 'highest' : ''}" style="height:${hPct}%;"></div>
-        </button>`;
-    }).join('');
+    // R2: Single-day period ("Hôm nay" / "Hôm qua") shows hourly revenue 09..23 instead of 1 giant daily bar
+    const isSingleDay = !!d.is_single_day && Array.isArray(d.hourly_bars) && d.hourly_bars.length > 0;
+    const chartTitleEl = document.getElementById('ovChartTitle');
+    if (isSingleDay) {
+        if (chartTitleEl) chartTitleEl.innerText = 'Doanh thu theo giờ';
+        const hBars = d.hourly_bars || [];
+        const maxHRev = Math.max(1, ...hBars.map(b => Number(b.revenue || 0)));
+        document.getElementById('ovDailyBars').innerHTML = hBars.map(b => {
+            const rev = Number(b.revenue || 0);
+            const hPct = rev > 0 ? Math.max(12, Math.round((rev / maxHRev) * 100)) : 4;
+            return `<button type="button" class="sls-bar-col" data-date="${slsEsc(b.date)}" data-hour="${slsEsc(b.hour)}" title="${slsEsc(b.display_label)}: ${slsFmtFull(rev)} (${b.bills_count} bill)" onclick="slsJumpToDayBills('${slsEsc(b.date)}')">
+                <div class="sls-bar-fill ${b.is_highest ? 'highest' : ''}" style="height:${hPct}%;"></div>
+                <div style="font-size:9.5px;color:#5B6660;margin-top:3px;line-height:1;">${slsEsc(b.label)}</div>
+            </button>`;
+        }).join('');
 
-    const firstLbl = bars.length ? bars[0].short_label : '';
-    const lastLbl = bars.length ? bars[bars.length - 1].short_label : '';
-    const hi = d.highest_day;
-    const hiLbl = (hi && Number(hi.revenue) > 0) ? `${hi.short_label} · cao nhất ${slsFmtCompact(hi.revenue)}` : 'Chưa phát sinh doanh thu';
-    document.getElementById('ovDailyAxis').innerHTML = `<span>${slsEsc(firstLbl)}</span><span>${slsEsc(hiLbl)}</span><span>${slsEsc(lastLbl)}</span>`;
+        const hh = d.highest_hour;
+        const hiLbl = (hh && Number(hh.revenue) > 0) ? `${hh.short_label} · cao nhất ${slsFmtCompact(hh.revenue)}` : 'Chưa phát sinh doanh thu';
+        document.getElementById('ovDailyAxis').innerHTML = `<span>09:00</span><span>${slsEsc(hiLbl)}</span><span>23:00</span>`;
+    } else {
+        if (chartTitleEl) chartTitleEl.innerText = 'Doanh thu theo ngày';
+        const bars = d.daily_bars || [];
+        const maxRev = Math.max(1, ...bars.map(b => Number(b.revenue || 0)));
+        document.getElementById('ovDailyBars').innerHTML = bars.map(b => {
+            const rev = Number(b.revenue || 0);
+            const hPct = rev > 0 ? Math.max(12, Math.round((rev / maxRev) * 100)) : 4;
+            return `<button type="button" class="sls-bar-col" data-date="${slsEsc(b.date)}" title="${slsEsc(b.display_date)}: ${slsFmtFull(rev)}" onclick="slsJumpToDayBills('${slsEsc(b.date)}')">
+                <div class="sls-bar-fill ${b.is_highest ? 'highest' : ''}" style="height:${hPct}%;"></div>
+            </button>`;
+        }).join('');
+
+        const firstLbl = bars.length ? bars[0].short_label : '';
+        const lastLbl = bars.length ? bars[bars.length - 1].short_label : '';
+        const hi = d.highest_day;
+        const hiLbl = (hi && Number(hi.revenue) > 0) ? `${hi.short_label} · cao nhất ${slsFmtCompact(hi.revenue)}` : 'Chưa phát sinh doanh thu';
+        document.getElementById('ovDailyAxis').innerHTML = `<span>${slsEsc(firstLbl)}</span><span>${slsEsc(hiLbl)}</span><span>${slsEsc(lastLbl)}</span>`;
+    }
 
     // Payment mix
     const pMix = d.payment_mix || [];
@@ -1408,8 +1429,8 @@ function slsRenderBillSheet() {
         : '';
 
     const langs = [
-        {c:'vi', l:'🇻🇳 VI'}, {c:'en', l:'🇬🇧 EN'}, {c:'ru', l:'🇷🇺 RU'}, {c:'de', l:'🇩🇪 DE'},
-        {c:'fr', l:'🇫🇷 FR'}, {c:'ja', l:'🇯🇵 JA'}, {c:'ko', l:'🇰🇷 KO'}, {c:'zh', l:'🇨🇳 ZH'}
+        {c:'vi', l:'VI'}, {c:'en', l:'EN'}, {c:'ru', l:'RU'}, {c:'de', l:'DE'},
+        {c:'fr', l:'FR'}, {c:'ja', l:'JA'}, {c:'ko', l:'KO'}, {c:'zh', l:'ZH'}
     ];
 
     const printHistHtml = (b.print_history || []).map(pj => `
@@ -1447,7 +1468,7 @@ function slsRenderBillSheet() {
         </div>
 
         <div id="slsReprintLangBox" class="d-none mt-3 p-3 rounded-3" style="background:#F6F3EC;">
-            <div class="fw-bold mb-1" style="font-size:13px;">Chọn ngôn ngữ in lại (80mm via máy in quầy)</div>
+            <div class="fw-bold mb-1" style="font-size:13px;">Chọn ngôn ngữ in lại (80mm qua máy in quầy)</div>
             <div class="sls-lang-grid">
                 ${langs.map(lg => `<button type="button" class="sls-lang-btn ${(b.bill_lang||'vi')===lg.c?'active':''}" onclick="slsDoReprint('${lg.c}')">${lg.l}</button>`).join('')}
             </div>
@@ -1631,7 +1652,8 @@ function slsRenderBestSelling() {
         </button>`;
     }).join('') || '<div class="text-muted text-center py-3">Chưa có món phát sinh trong kỳ.</div>';
 
-    const lessSold = sec.less_sold || [];
+    const shownKeys = new Set(allOrShown.map(it => it.dish_key));
+    const lessSold = (sec.less_sold || []).filter(ls => !shownKeys.has(ls.dish_key)).slice(0, 5);
     document.getElementById('bsLessSoldBox').classList.toggle('d-none', lessSold.length === 0);
     document.getElementById('bsLessSoldList').innerHTML = lessSold.map(ls => `
         <div class="sls-less-row">${slsEsc(ls.dish_name)} · ${Number(ls.total_qty || 0)} phần</div>

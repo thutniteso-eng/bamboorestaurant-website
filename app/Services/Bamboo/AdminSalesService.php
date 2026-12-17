@@ -175,6 +175,22 @@ class AdminSalesService
         $curSessions = [];
         $prevSessions = [];
         $dailyBuckets = [];
+        $isSingleDay = $period['start_date'] === $period['end_date'];
+        $hourlyBuckets = [];
+        if ($isSingleDay) {
+            for ($h = 9; $h <= 23; $h++) {
+                $hourlyBuckets[$h] = [
+                    'hour' => $h,
+                    'label' => (string) $h,
+                    'short_label' => sprintf('%02dh', $h),
+                    'display_label' => sprintf('%02d:00–%02d:59', $h, $h),
+                    'date' => $period['start_date'],
+                    'revenue' => 0.0,
+                    'bills_count' => 0,
+                    'is_highest' => false,
+                ];
+            }
+        }
 
         $cursor = Carbon::parse($period['start_date'], 'Asia/Ho_Chi_Minh');
         $endDay = Carbon::parse($period['end_date'], 'Asia/Ho_Chi_Minh');
@@ -216,6 +232,16 @@ class AdminSalesService
                     $dailyBuckets[$dKey]['bills_count']++;
                     $dailyBuckets[$dKey][$pGrp] += $amt;
                 }
+                if ($isSingleDay) {
+                    $hInt = (int) substr($cAt, 11, 2);
+                    if ($hInt < 9) {
+                        $hInt = 9;
+                    } elseif ($hInt > 23) {
+                        $hInt = 23;
+                    }
+                    $hourlyBuckets[$hInt]['revenue'] += $amt;
+                    $hourlyBuckets[$hInt]['bills_count']++;
+                }
                 $aKey = OwnerDashboardService::normalizeAreaKey($r->zone_code ?? null, $r->zone_name ?? null);
                 $areaTotals[$aKey]['revenue'] += $amt;
                 $areaTotals[$aKey]['bills_count']++;
@@ -248,6 +274,21 @@ class AdminSalesService
         }
         if ($highestDay !== null && isset($dailyBuckets[$highestDay])) {
             $dailyBuckets[$highestDay]['is_highest'] = true;
+        }
+
+        // Mark highest revenue hour when single-day period is selected (09..23)
+        $highestHour = null;
+        if ($isSingleDay) {
+            $maxHourRev = 0.0;
+            foreach ($hourlyBuckets as $hInt => $hb) {
+                if ($hb['revenue'] > $maxHourRev) {
+                    $maxHourRev = $hb['revenue'];
+                    $highestHour = $hInt;
+                }
+            }
+            if ($highestHour !== null && isset($hourlyBuckets[$highestHour])) {
+                $hourlyBuckets[$highestHour]['is_highest'] = true;
+            }
         }
 
         $paymentMix = [];
@@ -314,8 +355,11 @@ class AdminSalesService
                     'mistake_pct' => $voidStats['mistake_pct'],
                 ],
             ],
+            'is_single_day' => $isSingleDay,
             'daily_bars' => array_values($dailyBuckets),
             'highest_day' => $highestDay !== null ? $dailyBuckets[$highestDay] : null,
+            'hourly_bars' => array_values($hourlyBuckets),
+            'highest_hour' => $highestHour !== null ? $hourlyBuckets[$highestHour] : null,
             'payment_mix' => $paymentMix,
             'area_mix' => $areaMix,
             'zreport_preview' => $zPreview,

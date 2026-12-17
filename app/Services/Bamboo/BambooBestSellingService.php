@@ -674,27 +674,35 @@ class BambooBestSellingService
                 return $item;
             });
 
-        // "Ít bán": 3-5 món đang kinh doanh có số phần bán thấp nhất trong kỳ (ưu tiên có bán >=1 nếu có, hoặc tất cả kể cả 0 phần)
-        $activePool = $sorted->filter(fn ($it) => ($it['dish_status'] ?? 'active') === 'active' && ($it['menu_id'] ?? 0) > 0);
-        $soldActive = $activePool->filter(fn ($it) => (int) ($it['total_qty'] ?? 0) > 0);
-        $lessPool = $soldActive->count() >= 3 ? $soldActive : $activePool;
-        $lessSold = $lessPool
-            ->sort(function ($a, $b) {
-                if ((int) $a['total_qty'] !== (int) $b['total_qty']) {
-                    return (int) $a['total_qty'] <=> (int) $b['total_qty'];
-                }
-                if (abs((float) $a['gross_revenue'] - (float) $b['gross_revenue']) > 0.01) {
-                    return (float) $a['gross_revenue'] <=> (float) $b['gross_revenue'];
-                }
-                return strcmp((string) $a['dish_name'], (string) $b['dish_name']);
-            })
-            ->take(5)
-            ->values()
-            ->all();
-
         // Đảm bảo mỗi mục luôn có ít nhất 30 loại nếu người dùng chọn limit >= 30 hoặc mặc định
         $effectiveLimit = ($limit > 0 && $limit < 30) ? 30 : $limit;
         $displayed = ($effectiveLimit > 0) ? $sorted->take($effectiveLimit)->values()->all() : $sorted->values()->all();
+
+        // R1: "Ít bán": món đang kinh doanh (active) thuộc đúng nhóm, KHÔNG nằm trong danh sách top phía trên,
+        // bao gồm cả món bán 0 phần trong kỳ; tối đa 5 món; ẩn khung nếu nhóm có <= 6 món active.
+        $activePool = $sorted->filter(fn ($it) => ($it['dish_status'] ?? 'active') === 'active' && ($it['menu_id'] ?? 0) > 0);
+        if ($activePool->count() <= 6) {
+            $lessSold = [];
+        } else {
+            $soldDisplayed = collect($displayed)->filter(fn ($it) => (int) ($it['total_qty'] ?? 0) > 0)->values();
+            $topShownKeys = ($soldDisplayed->isNotEmpty() ? $soldDisplayed->take(35) : collect($displayed)->take(10))
+                ->pluck('dish_key')
+                ->all();
+            $lessSold = $activePool
+                ->reject(fn ($it) => in_array($it['dish_key'], $topShownKeys, true))
+                ->sort(function ($a, $b) {
+                    if ((int) $a['total_qty'] !== (int) $b['total_qty']) {
+                        return (int) $a['total_qty'] <=> (int) $b['total_qty'];
+                    }
+                    if (abs((float) $a['gross_revenue'] - (float) $b['gross_revenue']) > 0.01) {
+                        return (float) $a['gross_revenue'] <=> (float) $b['gross_revenue'];
+                    }
+                    return strcmp((string) $a['dish_name'], (string) $b['dish_name']);
+                })
+                ->take(5)
+                ->values()
+                ->all();
+        }
 
         return [
             'total_types_count' => $sorted->count(),

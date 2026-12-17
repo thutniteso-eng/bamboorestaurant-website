@@ -391,6 +391,13 @@ class AdminSalesRedesignTest extends TestCase
             ['menu_id' => 12, 'menu_name' => 'Tiger Beer', 'menu_name_vi' => 'Bia Tiger Lon', 'menu_price' => 45000, 'menu_status' => 1, 'printer_station' => 'bar'],
             ['menu_id' => 13, 'menu_name' => 'Sunbed Rental', 'menu_name_vi' => 'Thuê Ghế & Dù Bãi Biển', 'menu_price' => 150000, 'menu_status' => 1, 'printer_station' => 'service'],
             ['menu_id' => 14, 'menu_name' => 'Boiled Clams', 'menu_name_vi' => 'Nghêu Hấp Sả', 'menu_price' => 160000, 'menu_status' => 1, 'printer_station' => 'kitchen'],
+            ['menu_id' => 21, 'menu_name' => 'Coconut Juice', 'menu_name_vi' => 'Nước Dừa Tươi', 'menu_price' => 55000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 22, 'menu_name' => 'Pineapple Juice', 'menu_name_vi' => 'Nước Ép Dứa', 'menu_price' => 60000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 23, 'menu_name' => 'Watermelon Juice', 'menu_name_vi' => 'Nước Ép Dưa Hấu', 'menu_price' => 60000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 24, 'menu_name' => 'Lime Soda', 'menu_name_vi' => 'Soda Chanh Đường', 'menu_price' => 45000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 25, 'menu_name' => 'Black Coffee', 'menu_name_vi' => 'Cà Phê Đen Đá', 'menu_price' => 40000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 26, 'menu_name' => 'Passion Fruit Juice', 'menu_name_vi' => 'Nước Chanh Dây', 'menu_price' => 55000, 'menu_status' => 1, 'printer_station' => 'bar'],
+            ['menu_id' => 27, 'menu_name' => 'Mineral Water', 'menu_name_vi' => 'Nước Suối Lạnh', 'menu_price' => 25000, 'menu_status' => 1, 'printer_station' => 'bar'],
         ]);
 
         DB::table('menu_categories')->insert([
@@ -398,6 +405,13 @@ class AdminSalesRedesignTest extends TestCase
             ['menu_id' => 12, 'category_id' => 2],
             ['menu_id' => 13, 'category_id' => 3],
             ['menu_id' => 14, 'category_id' => 1],
+            ['menu_id' => 21, 'category_id' => 2],
+            ['menu_id' => 22, 'category_id' => 2],
+            ['menu_id' => 23, 'category_id' => 2],
+            ['menu_id' => 24, 'category_id' => 2],
+            ['menu_id' => 25, 'category_id' => 2],
+            ['menu_id' => 26, 'category_id' => 2],
+            ['menu_id' => 27, 'category_id' => 2],
         ]);
 
         // Closed sessions across today (2026-12-17), earlier this month (2026-12-05), and same-period Nov (2026-11-10)
@@ -598,9 +612,18 @@ class AdminSalesRedesignTest extends TestCase
         $this->assertSame(1190000.0, (float) $salesTodayRes['cards']['paid']['value']);
         $this->assertSame(2, (int) $salesTodayRes['cards']['bills']['count']);
 
+        // R2: Single-day overview switches chart to hourly revenue (09..23)
+        $this->assertTrue((bool) $salesTodayRes['is_single_day']);
+        $this->assertCount(15, $salesTodayRes['hourly_bars']);
+        $hBars = collect($salesTodayRes['hourly_bars'])->keyBy('hour');
+        $this->assertSame(950000.0, (float) ($hBars[12]['revenue'] ?? 0));
+        $this->assertSame(240000.0, (float) ($hBars[13]['revenue'] ?? 0));
+        $this->assertSame(12, (int) ($salesTodayRes['highest_hour']['hour'] ?? 0));
+
         // Month parity: 1..17/12 = 1,190,000 + 320,000 = 1,510,000; Nov 1..17 = 500,000 => delta +202.0%
         $ownerMonth = $ownerSvc->getRealClosedRevenueBetween('2026-12-01', '2026-12-17');
         $salesMonthRes = $this->getJson('/bamboo/api/sales/overview?preset=this_month')->assertStatus(200)->json();
+        $this->assertFalse((bool) $salesMonthRes['is_single_day']);
 
         $this->assertSame((float) $ownerMonth, (float) $salesMonthRes['cards']['paid']['value']);
         $this->assertSame(3, (int) $salesMonthRes['cards']['bills']['count']);
@@ -738,8 +761,18 @@ class AdminSalesRedesignTest extends TestCase
         $this->assertSame(2, (int) $clams['total_qty']);
         $this->assertSame(2, (int) $beer['total_qty']);
 
-        // less_sold populated inside section
-        $this->assertNotEmpty($best['food_section']['less_sold']);
+        // R1: "Ít bán" rules:
+        // - Groups with <= 6 active items (food has 2, service has 1) hide the box ([]).
+        // - Groups with > 6 active items (drink has 8 active: 1 sold + 7 zero-sale) show up to 5 lowest-selling active items NOT in top list (all 0-sale here).
+        $this->assertSame([], $best['food_section']['less_sold']);
+        $this->assertSame([], $best['service_section']['less_sold']);
+        $drinkLess = $best['drink_section']['less_sold'];
+        $this->assertCount(5, $drinkLess);
+        $drinkLessIds = array_column($drinkLess, 'menu_id');
+        $this->assertNotContains(12, $drinkLessIds);
+        foreach ($drinkLess as $ls) {
+            $this->assertSame(0, (int) $ls['total_qty']);
+        }
 
         // History API works with session auth (200) and includes by_date + by_hour
         $hist = $this->getJson('/bamboo/api/reports/best-selling/history?menu_id=11&period=month')
@@ -773,6 +806,10 @@ class AdminSalesRedesignTest extends TestCase
         $this->assertStringContainsString('4. Chi Phí &amp; Kho', $html);
         $this->assertStringContainsString('.sls-page {', $html);
         $this->assertStringContainsString('function slsSwitchTab(', $html);
+        $this->assertStringContainsString('Doanh thu theo giờ', $html);
+        $this->assertStringContainsString("{c:'vi', l:'VI'}", $html);
+        $this->assertStringNotContainsString('🇻🇳', $html);
+        $this->assertStringNotContainsString('🇬🇧', $html);
         $this->assertStringNotContainsString('2. Doanh Thu &amp; Hóa Đơn', $html);
         $this->assertStringNotContainsString('3. Món Ăn &amp; Đồ Uống Bán Chạy', $html);
         $this->assertStringNotContainsString('<input type="date"', $html);
