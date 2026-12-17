@@ -2663,21 +2663,21 @@
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint(b.print_receipt_url || '/pos/print/receipt/${b.id}?lang=vi&paper=${paper}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
+                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint('${b.print_receipt_url || `/pos/print/receipt/${b.id}?lang=vi&paper=${paper}`}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
                                 <i class="fa-solid fa-print me-1"></i> In Ngay
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split py-0 px-1" data-bs-toggle="dropdown" title="In lại với ngôn ngữ khác">
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
                                 <li><h6 class="dropdown-header small fw-bold">CHỌN NGÔN NGỮ IN</h6></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1" target="_blank">🇻🇳 Tiếng Việt</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1" target="_blank">🇬🇧 English</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1" target="_blank">🇷🇺 Русский (Nga)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1" target="_blank">🇨🇳 中文 (Trung)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1" target="_blank">🇫🇷 Français (Pháp)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.vi ? `${b.reprint_urls.vi}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1`}" target="_blank">🇻🇳 Tiếng Việt</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.en ? `${b.reprint_urls.en}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1`}" target="_blank">🇬🇧 English</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.ru ? `${b.reprint_urls.ru}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1`}" target="_blank">🇷🇺 Русский (Nga)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.ko ? `${b.reprint_urls.ko}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1`}" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.ja ? `${b.reprint_urls.ja}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1`}" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.zh ? `${b.reprint_urls.zh}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1`}" target="_blank">🇨🇳 中文 (Trung)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.de ? `${b.reprint_urls.de}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1`}" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
+                                <li><a class="dropdown-item" href="${b.reprint_urls?.fr ? `${b.reprint_urls.fr}&autoprint=1` : `/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1`}" target="_blank">🇫🇷 Français (Pháp)</a></li>
                             </ul>
                         </div>
                     </td>

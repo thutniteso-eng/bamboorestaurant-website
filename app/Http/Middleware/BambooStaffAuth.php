@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use Carbon\Carbon;
+use App\Http\Controllers\Bamboo\BambooMobilePosApiController;
 use Closure;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\Request;
@@ -33,13 +33,8 @@ class BambooStaffAuth
                 ->where('api_token', $token)
                 ->where('status', 1)
                 ->first();
-            if ($staff) {
-                $notExpired = !Schema::hasColumn('admin_users', 'api_token_expires_at')
-                    || empty($staff->api_token_expires_at)
-                    || !Carbon::parse((string) $staff->api_token_expires_at)->isPast();
-                if ($notExpired) {
-                    return $next($request);
-                }
+            if ($staff && BambooMobilePosApiController::hasValidStaffTokenExpiry($staff)) {
+                return $next($request);
             }
         }
 

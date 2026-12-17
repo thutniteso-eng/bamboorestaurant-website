@@ -28,7 +28,7 @@ class BambooMobilePosApiController extends Controller
     /**
      * Lowest-privilege print relay accounts stay non-expiring; all staff tokens expire after 16 hours.
      */
-    protected function isRelayAccount(object $user): bool
+    public static function isRelayStaffUser(object $user): bool
     {
         $uname = strtolower(trim((string) ($user->username ?? '')));
         $relayUname = strtolower(trim((string) env('BAMBOO_RELAY_USERNAME', 'print_relay')));
@@ -39,6 +39,36 @@ class BambooMobilePosApiController extends Controller
         return (string) ($user->pos_role ?? '') === 'kitchen'
             && (int) ($user->super_user ?? 0) === 0
             && str_contains($uname, 'relay');
+    }
+
+    /**
+     * Shared expiry check across POS Mobile API, web staff middleware, and print controller.
+     * Non-relay staff tokens must carry a non-expired api_token_expires_at once the column exists.
+     */
+    public static function hasValidStaffTokenExpiry(object $user): bool
+    {
+        if (!Schema::hasColumn('admin_users', 'api_token_expires_at')) {
+            return true;
+        }
+
+        if (self::isRelayStaffUser($user)) {
+            return true;
+        }
+
+        if (empty($user->api_token_expires_at)) {
+            return false;
+        }
+
+        try {
+            return !Carbon::parse((string) $user->api_token_expires_at)->isPast();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    protected function isRelayAccount(object $user): bool
+    {
+        return self::isRelayStaffUser($user);
     }
 
     /**
@@ -57,15 +87,8 @@ class BambooMobilePosApiController extends Controller
                 ->where('status', 1)
                 ->first();
             if ($user) {
-                $hasExpiryCol = Schema::hasColumn('admin_users', 'api_token_expires_at');
-                if ($hasExpiryCol && !$this->isRelayAccount($user) && !empty($user->api_token_expires_at)) {
-                    try {
-                        if (Carbon::parse((string) $user->api_token_expires_at)->isPast()) {
-                            return null;
-                        }
-                    } catch (\Throwable $e) {
-                        return null;
-                    }
+                if (!self::hasValidStaffTokenExpiry($user)) {
+                    return null;
                 }
 
                 return $this->hydrateStaffUser($user, true);
@@ -234,7 +257,6 @@ class BambooMobilePosApiController extends Controller
             ->get()
             ->map(fn($u) => [
                 'user_id' => (int) $u->user_id,
-                'username' => $u->username,
                 'name' => $u->name,
                 'pos_role' => $u->pos_role ?? ($u->super_user ? 'manager' : 'waiter'),
                 'role_label' => $this->getRoleLabel($u->pos_role ?? ($u->super_user ? 'manager' : 'waiter')),

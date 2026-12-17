@@ -44,13 +44,8 @@ class BambooSystemController extends Controller
                 ->where('api_token', $candidate)
                 ->where('status', 1)
                 ->first();
-            if ($staffRow) {
-                $notExpired = !Schema::hasColumn('admin_users', 'api_token_expires_at')
-                    || empty($staffRow->api_token_expires_at)
-                    || !Carbon::parse((string) $staffRow->api_token_expires_at)->isPast();
-                if ($notExpired) {
-                    return (string) $staffRow->api_token;
-                }
+            if ($staffRow && BambooMobilePosApiController::hasValidStaffTokenExpiry($staffRow)) {
+                return (string) $staffRow->api_token;
             }
         }
 
@@ -4689,9 +4684,7 @@ class BambooSystemController extends Controller
             if (!empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
                 $staffRow = DB::table('admin_users')->where('api_token', $staffToken)->where('status', 1)->first();
                 if ($staffRow) {
-                    $isStaff = !Schema::hasColumn('admin_users', 'api_token_expires_at')
-                        || empty($staffRow->api_token_expires_at)
-                        || !Carbon::parse((string) $staffRow->api_token_expires_at)->isPast();
+                    $isStaff = BambooMobilePosApiController::hasValidStaffTokenExpiry($staffRow);
                 }
             }
         }
@@ -7349,14 +7342,14 @@ class BambooSystemController extends Controller
                 'session' => $session,
                 'resolved_bill_lang' => self::resolveSessionBillLang($session),
                 'items' => array_values($merged),
-                'reprint_url_vi' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'vi']),
-                'reprint_url_en' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'en']),
-                'reprint_url_ru' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ru']),
-                'reprint_url_de' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'de']),
-                'reprint_url_fr' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'fr']),
-                'reprint_url_ja' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ja']),
-                'reprint_url_ko' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ko']),
-                'reprint_url_zh' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'zh']),
+                'reprint_url_vi' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'vi'], 960),
+                'reprint_url_en' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'en'], 960),
+                'reprint_url_ru' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ru'], 960),
+                'reprint_url_de' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'de'], 960),
+                'reprint_url_fr' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'fr'], 960),
+                'reprint_url_ja' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ja'], 960),
+                'reprint_url_ko' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'ko'], 960),
+                'reprint_url_zh' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['lang' => 'zh'], 960),
             ]);
         }
 
@@ -8199,8 +8192,8 @@ class BambooSystemController extends Controller
                 'payload' => $payload,
                 'waiting_minutes' => $waitingMins,
                 'wait_level' => $wLevel,
-                'print_url_80' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => '80mm']),
-                'print_url_58' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => '58mm']),
+                'print_url_80' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => '80mm'], 960),
+                'print_url_58' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => '58mm'], 960),
                 'rawbt_url_80' => $this->printService->buildRawBtIntentUrl($payload, '80mm'),
                 'rawbt_url_58' => $this->printService->buildRawBtIntentUrl($payload, '58mm'),
                 'created_at' => $job->created_at,
@@ -8362,7 +8355,17 @@ class BambooSystemController extends Controller
                 'is_test' => (int) ($s->is_test ?? 0),
                 'notes' => $s->notes,
                 'closed_at' => $s->closed_at ? date('H:i d/m', strtotime((string)$s->closed_at)) : '',
-                'print_receipt_url' => \App\Services\Bamboo\BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id),
+                'print_receipt_url' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, [], 960),
+                'reprint_urls' => [
+                    'vi' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'vi'], 960),
+                    'en' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'en'], 960),
+                    'ru' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'ru'], 960),
+                    'ko' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'ko'], 960),
+                    'ja' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'ja'], 960),
+                    'zh' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'zh'], 960),
+                    'de' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'de'], 960),
+                    'fr' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $s->id, ['lang' => 'fr'], 960),
+                ],
             ];
         });
 

@@ -163,6 +163,9 @@ class SecurityPackTest extends TestCase
             $table->time('order_time')->default('16:00:00');
             $table->date('order_date')->default('2026-12-17');
             $table->decimal('order_total', 15, 4)->default(0);
+            $table->integer('total_items')->default(1);
+            $table->string('payment')->nullable();
+            $table->text('comment')->nullable();
             $table->integer('status_id')->default(1);
             $table->tinyInteger('is_test')->default(0);
             $table->string('pos_status', 32)->default('confirmed');
@@ -437,7 +440,7 @@ class SecurityPackTest extends TestCase
             'id' => 10,
             'dining_table_id' => 1,
             'session_code' => 'BB-SEC-010',
-            'status' => 'paid',
+            'status' => 'closed',
             'guest_count' => 2,
             'subtotal' => 250000,
             'total_amount' => 250000,
@@ -509,6 +512,92 @@ class SecurityPackTest extends TestCase
         Carbon::setTestNow(Carbon::create(2026, 12, 17, 16, 10, 0, 'Asia/Ho_Chi_Minh'));
         $this->get('/pos/print/receipt/10?lang=en&token=waiter-token-initial')->assertOk();
         $this->get('/pos/print/job/50?token=waiter-token-initial')->assertOk();
+    }
+
+    public function test_r2_list_print_urls_stay_valid_past_11_min_and_r4_sync_delta_signs_at_fetch_time(): void
+    {
+        // Staff phone / POS browser WITHOUT AdminAuth session loads closed-bills & pending-jobs lists
+        $poll = $this->withHeader('X-Bamboo-Token', 'waiter-token-initial')
+            ->getJson('/bamboo/api/pos/poll');
+        $poll->assertOk()->assertJsonPath('ok', true);
+
+        $listReceiptUrl = (string) $poll->json('closed_sessions_today.0.print_receipt_url');
+        $listEnUrl = (string) $poll->json('closed_sessions_today.0.reprint_urls.en');
+        $listJobUrl = (string) $poll->json('pending_print_jobs.0.print_url_80');
+        $this->assertStringContainsString('signature=', $listReceiptUrl);
+        $this->assertStringContainsString('signature=', $listEnUrl);
+        $this->assertStringContainsString('signature=', $listJobUrl);
+
+        $details = $this->withHeader('X-Bamboo-Token', 'waiter-token-initial')
+            ->postJson('/bamboo/api/cms/action', ['action' => 'get_session_details', 'session_id' => 10]);
+        $details->assertOk();
+        $detailRuUrl = (string) $details->json('reprint_url_ru');
+
+        // Advance +11 min: immediate 10-min URL expires (403), while 16h list/detail links still work (200)
+        $immediate10mUrl = BambooPrintService::buildSignedPrintUrl('receipt', 10, ['lang' => 'vi'], 10);
+        Carbon::setTestNow(now()->addMinutes(11));
+
+        // Simulate un-headered browser print tab navigation (only URL signature authorizes it)
+        $this->flushHeaders();
+        $this->get($immediate10mUrl)->assertStatus(403);
+        $this->get($listReceiptUrl)->assertOk();
+        $this->get($listEnUrl . '&autoprint=1')->assertOk();
+        $this->get($listJobUrl)->assertOk();
+        $this->get($detailRuUrl)->assertOk();
+
+        // R4: Job created while relay was stopped 15 min gets freshly signed 10-min URL when relay polls sync-delta
+        Carbon::setTestNow(now()->addMinutes(4)); // total +15 min since job #50 created
+        $syncRes = $this->withHeader('Authorization', 'Bearer relay-token-persistent')
+            ->getJson('/bamboo/api/v1/mobile/sync-delta');
+        $syncRes->assertOk();
+        $fetchedPrintUrl = (string) $syncRes->json('pending_print_jobs.0.print_url');
+        $this->assertStringContainsString('signature=', $fetchedPrintUrl);
+        $this->assertStringNotContainsString('token=', $fetchedPrintUrl);
+        $this->flushHeaders();
+        $this->get($fetchedPrintUrl)->assertOk();
+
+        // Advance past 16h: list links expire too (403)
+        Carbon::setTestNow(now()->addHours(17));
+        $this->get($listReceiptUrl)->assertStatus(403);
+    }
+
+    public function test_r1_migration_backfills_legacy_non_relay_tokens_and_rejects_null_non_relay_expiry(): void
+    {
+        // Simulate pre-AG-P047 accounts having active api_token but api_token_expires_at = null
+        DB::table('admin_users')->whereIn('user_id', [1, 2, 3, 6])->update([
+            'api_token_expires_at' => null,
+        ]);
+
+        // Unmigrated non-relay user with null expiry is rejected by runtime helper once column exists
+        $this->withHeader('X-Bamboo-Token', 'waiter-token-initial')
+            ->getJson('/bamboo/api/v1/mobile/auth/me')
+            ->assertStatus(401);
+
+        // Run migration 2026_12_17_000003 up() (idempotent backfill rule for release)
+        $migration = require base_path('database/migrations/2026_12_17_000003_add_agp047_security_columns_to_admin_users.php');
+        $migration->up();
+
+        // Non-relay users get +16h expiry; relay stays NULL (valid forever)
+        $waiterExp = DB::table('admin_users')->where('user_id', 3)->value('api_token_expires_at');
+        $ownerExp = DB::table('admin_users')->where('user_id', 1)->value('api_token_expires_at');
+        $relayExp = DB::table('admin_users')->where('user_id', 6)->value('api_token_expires_at');
+        $this->assertNotNull($ownerExp);
+        $this->assertNotNull($waiterExp);
+        $this->assertNull($relayExp);
+
+        // No one is logged out right after release (valid during 16h window)
+        $this->withHeader('X-Bamboo-Token', 'waiter-token-initial')
+            ->getJson('/bamboo/api/v1/mobile/auth/me')
+            ->assertOk();
+
+        // After 16h, migrated legacy staff token expires -> 401; relay continues 200
+        Carbon::setTestNow(now()->addHours(17));
+        $this->withHeader('X-Bamboo-Token', 'waiter-token-initial')
+            ->getJson('/bamboo/api/v1/mobile/auth/me')
+            ->assertStatus(401);
+        $this->withHeader('Authorization', 'Bearer relay-token-persistent')
+            ->getJson('/bamboo/api/v1/mobile/sync-delta')
+            ->assertOk();
     }
 
     public function test_print_jobs_and_voice_parse_require_staff_authentication(): void
