@@ -7,9 +7,12 @@ namespace App\Http\Controllers\Bamboo;
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\BambooPrintService;
 use App\Services\Bamboo\OwnerDashboardService;
+use Carbon\Carbon;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -321,6 +324,8 @@ class BambooMobilePosApiController extends Controller
                     'shorthand_aliases' => $aliases,
                     'search_text' => strtolower($this->printService->stripVietnameseAccents(($m->menu_name_vi ?: '') . ' ' . $m->menu_name . ' ' . $aliases)),
                     'price' => (float) $m->menu_price,
+                    'is_market_price' => ((float) $m->menu_price) <= 0,
+                    'is_sold_out' => !empty($m->is_sold_out),
                     'printer_station' => BambooPrintService::resolvePrinterStation($m, (object) ['printer_station' => $m->category_station ?? null]),
                     'prep_time_minutes' => (int) ($m->prep_time_minutes ?? 15),
                     'serving_size_vi' => $m->serving_size_vi ?? '1 phần',
@@ -363,11 +368,16 @@ class BambooMobilePosApiController extends Controller
             $ordersBySession = $orders->groupBy('table_session_id');
         }
 
+        $resContext = $this->getTodayReservationContext();
+        $tableResMap = $resContext['table_map'];
+        $printJobsByOrderStation = $this->batchLoadLatestPrintJobsByOrder($ordersBySession->flatten(1)->pluck('order_id')->all());
+        $receiptJobsByTable = $this->batchLoadReceiptJobsByTable($openSessions->keys()->all());
+
         $tables = DB::table('dining_tables')
             ->where('is_enabled', 1)
             ->orderBy('priority')
             ->get()
-            ->map(function ($t) use ($staff, $openSessions, $ordersBySession, $cms) {
+            ->map(function ($t) use ($staff, $openSessions, $ordersBySession, $cms, $tableResMap, $printJobsByOrderStation, $receiptJobsByTable) {
                 $sess = $openSessions->get($t->id);
                 $orders = $sess ? $ordersBySession->get($sess->id, collect())->values() : collect();
 
@@ -448,6 +458,15 @@ class BambooMobilePosApiController extends Controller
                         $status = 'available';
                     }
                 }
+                $v2Meta = $sess
+                    ? $this->buildSessionRoundsAndMeta(
+                        $sess,
+                        $orders,
+                        $printJobsByOrderStation,
+                        $receiptJobsByTable->get($t->id, collect())
+                    )
+                    : null;
+
                 return [
                     'id' => (int) $t->id,
                     'name' => $t->name,
@@ -456,6 +475,7 @@ class BambooMobilePosApiController extends Controller
                     'zone_code' => $t->zone_code,
                     'zone_name' => $t->zone_name,
                     'status' => $status,
+                    'matched_reservation' => !$sess ? ($tableResMap[$t->id] ?? null) : null,
                     'latest_order_status' => $sess ? $latestOrderStatus : null,
                     'session' => $sess ? [
                         'id' => (int) $sess->id,
@@ -467,6 +487,12 @@ class BambooMobilePosApiController extends Controller
                         'discount_amount' => (float) $sess->discount_amount,
                         'total_amount' => (float) $sess->total_amount,
                         'opened_at' => $sess->opened_at,
+                        'opened_at_time' => !empty($sess->opened_at) ? Carbon::parse((string) $sess->opened_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i') : '',
+                        'minutes_seated' => $v2Meta['minutes_seated'],
+                        'is_overdue_150' => $v2Meta['is_overdue_150'],
+                        'bill_printed' => $v2Meta['bill_printed'],
+                        'split_data' => $v2Meta['split_data'],
+                        'orders_rounds' => $v2Meta['orders_rounds'],
                         'bill_lang' => $sess->bill_lang ?? null,
                         'resolved_bill_lang' => ($billCtx = BambooSystemController::resolveSessionBillContext($sess))['lang'],
                         'resolved_bill_source' => $billCtx['reservation_code'],
@@ -484,10 +510,15 @@ class BambooMobilePosApiController extends Controller
                 ];
             });
 
+        $printerHealth = $this->getPrinterHealth();
+
         return [
             'ok' => true,
             'server_time' => now()->timezone('Asia/Ho_Chi_Minh')->toIso8601String(),
             'staff' => $staff,
+            'printer_health' => $printerHealth,
+            'popular_menu_ids' => $this->getPopularMenuIds14Days(),
+            'tonight_reservations_count' => $resContext['tonight_count'],
             'restaurant' => [
                 'name' => 'Bamboo Restaurant Phú Quốc',
                 'address' => $cms['address_vi'] ?? 'Dinh Ba, Ông Lang, Phú Quốc, Kiên Giang',
@@ -664,6 +695,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $cms = $this->systemController->getCmsSettings();
         $bankConfig = [
@@ -711,7 +743,12 @@ class BambooMobilePosApiController extends Controller
         $waitWarnMins = max(1, (int) ($cms['wait_warning_minutes'] ?? 15));
         $waitOverdueMins = max($waitWarnMins + 1, (int) ($cms['wait_overdue_minutes'] ?? 25));
 
-        $tablesPayload = $tables->map(function ($t) use ($openSessions, $ordersBySession, $bankConfig, $waitWarnMins, $waitOverdueMins) {
+        $resContext = $this->getTodayReservationContext();
+        $tableResMap = $resContext['table_map'];
+        $printJobsByOrderStation = $this->batchLoadLatestPrintJobsByOrder($ordersBySession->flatten(1)->pluck('order_id')->all());
+        $receiptJobsByTable = $this->batchLoadReceiptJobsByTable($openSessions->keys()->all());
+
+        $tablesPayload = $tables->map(function ($t) use ($openSessions, $ordersBySession, $bankConfig, $waitWarnMins, $waitOverdueMins, $tableResMap, $printJobsByOrderStation, $receiptJobsByTable) {
             $sess = $openSessions->get($t->id);
             $orders = $sess ? $ordersBySession->get($sess->id, collect())->values() : collect();
 
@@ -843,6 +880,15 @@ class BambooMobilePosApiController extends Controller
                 }
             }
 
+            $v2Meta = $sess
+                ? $this->buildSessionRoundsAndMeta(
+                    $sess,
+                    $orders,
+                    $printJobsByOrderStation,
+                    $receiptJobsByTable->get($t->id, collect())
+                )
+                : null;
+
             return [
                 'id' => (int) $t->id,
                 'name' => $t->name,
@@ -851,6 +897,7 @@ class BambooMobilePosApiController extends Controller
                 'zone_code' => $t->zone_code,
                 'zone_name' => $t->zone_name,
                 'status' => $status,
+                'matched_reservation' => !$sess ? ($tableResMap[$t->id] ?? null) : null,
                 'minutes_seated' => $minutesSeated,
                 'wait_level' => $waitLevel,
                 'latest_order_status' => $sess ? $latestOrderStatus : null,
@@ -870,6 +917,10 @@ class BambooMobilePosApiController extends Controller
                     'last_order_time' => $lastOrderConfirmedTime,
                     'minutes_seated' => $minutesSeated,
                     'wait_level' => $waitLevel,
+                    'is_overdue_150' => $v2Meta['is_overdue_150'],
+                    'bill_printed' => $v2Meta['bill_printed'],
+                    'split_data' => $v2Meta['split_data'],
+                    'orders_rounds' => $v2Meta['orders_rounds'],
                     'bill_lang' => $sess->bill_lang ?? null,
                     'resolved_bill_lang' => ($billCtx = BambooSystemController::resolveSessionBillContext($sess))['lang'],
                     'resolved_bill_source' => $billCtx['reservation_code'],
@@ -928,6 +979,7 @@ class BambooMobilePosApiController extends Controller
                 'subtotal' => (float) $it->subtotal,
                 'note' => $it->comment ?? '',
                 'item_status' => $it->item_status ?? 'pending',
+                'item_status_label' => self::translateKdsItemStatus((string) ($it->item_status ?? 'pending')),
                 'printer_station' => $it->printer_station ?? 'kitchen',
             ])->values();
 
@@ -1033,6 +1085,10 @@ class BambooMobilePosApiController extends Controller
             ->sum('total_amount');
 
         $openFloorTotal = (float) $openSessions->sum('total_amount');
+        $printerHealth = $this->getPrinterHealth();
+        $soldOutIds = Schema::hasColumn('menus', 'is_sold_out')
+            ? DB::table('menus')->where('is_sold_out', 1)->pluck('menu_id')->map(fn ($id) => (int) $id)->values()->all()
+            : [];
 
         return response()->json([
             'ok' => true,
@@ -1040,12 +1096,16 @@ class BambooMobilePosApiController extends Controller
             'max_order_id' => $maxOrderId,
             'max_reservation_id' => $maxReservationId,
             'max_job_id' => $maxJobId,
+            'printer_health' => $printerHealth,
+            'popular_menu_ids' => $this->getPopularMenuIds14Days(),
+            'sold_out_ids' => $soldOutIds,
             'kpi' => [
                 'occupied_tables' => $openSessions->count(),
                 'total_tables' => $tables->count(),
                 'open_floor_total' => $openFloorTotal,
                 'paid_today_total' => $paidToday,
                 'pending_reservations_count' => $pendingReservationsCount,
+                'tonight_reservations_count' => $resContext['tonight_count'],
                 'pending_calls_count' => $serviceCalls->count(),
                 'pending_print_jobs_count' => $pendingPrintJobs->count(),
             ],
@@ -1132,6 +1192,12 @@ class BambooMobilePosApiController extends Controller
             }
 
             $price = (float) $menuRow->menu_price;
+            if ($price <= 0) {
+                $customPrice = (float) ($row['custom_price'] ?? $row['price'] ?? 0);
+                if ($customPrice > 0) {
+                    $price = $customPrice;
+                }
+            }
             $subtotal = $price * $qty;
             $orderTotal += $subtotal;
             $totalQty += $qty;
@@ -1513,7 +1579,7 @@ class BambooMobilePosApiController extends Controller
         }
 
         // TÍNH NĂNG GỘP BÀN, CHUYỂN BÀN, TÁCH BILL: Mọi vai trò nhân sự đều có quyền thực hiện
-        if (in_array($action, ['transfer_table', 'merge_tables', 'split_bill_by_items', 'split_bill_equally', 'reset_split_bill', 'split_and_pay_items'], true)) {
+        if (in_array($action, ['transfer_table', 'merge_tables', 'split_bill_by_items', 'split_bill_equally', 'reset_split_bill', 'split_and_pay_items', 'mark_split_part_paid', 'clear_attention'], true)) {
             return $this->systemController->handlePosTableAction($request);
         }
 
@@ -1522,8 +1588,30 @@ class BambooMobilePosApiController extends Controller
             return $this->systemController->handlePosTableAction($request);
         }
 
-        if ($action === 'apply_discount' && empty($perms['can_apply_discount']) && !$isPrivileged) {
-            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền giảm giá hóa đơn!'], 403);
+        if (in_array($action, ['apply_discount', 'apply_happy_hour'], true)) {
+            $isManager = ($staff->pos_role === 'manager') || ((int) ($staff->super_user ?? 0) === 1);
+            if (!$isManager) {
+                $mgrPin = trim((string) $request->input('manager_pin', ''));
+                $mgrOk = false;
+                if ($mgrPin !== '') {
+                    $mgrUser = DB::table('admin_users')
+                        ->where('pin_code', $mgrPin)
+                        ->where('status', 1)
+                        ->where(function ($q) {
+                            $q->where('pos_role', 'manager')->orWhere('super_user', 1);
+                        })
+                        ->first();
+                    $mgrOk = $mgrUser !== null;
+                }
+                if (!$mgrOk) {
+                    return response()->json([
+                        'ok' => false,
+                        'requires_manager_pin' => true,
+                        'message' => 'Chỉ Quản lý mới được giảm giá / áp dụng Giờ vàng! Vui lòng nhập PIN Quản lý.',
+                    ], 403);
+                }
+            }
+            return $this->systemController->handlePosTableAction($request);
         }
         if ($action === 'checkout' && empty($perms['can_checkout_bill'])) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền thanh toán hóa đơn!'], 403);
@@ -1536,8 +1624,23 @@ class BambooMobilePosApiController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Bàn không tồn tại!'], 404);
             }
 
-            $guestCount = max(1, (int) $request->input('guest_count', 2));
+            $reservationId = (int) $request->input('reservation_id', 0);
+            $matchedRes = ($reservationId > 0 && Schema::hasTable('bamboo_reservations'))
+                ? DB::table('bamboo_reservations')->where('id', $reservationId)->first()
+                : null;
+
+            $guestCount = $request->filled('guest_count')
+                ? max(1, (int) $request->input('guest_count', 2))
+                : ($matchedRes && (int) ($matchedRes->guest_count ?? 0) > 0 ? (int) $matchedRes->guest_count : 2);
             $note = trim((string) $request->input('note', ''));
+
+            $resBillLang = null;
+            if ($matchedRes) {
+                $loc = strtolower(trim((string) ($matchedRes->locale ?? '')));
+                if (in_array($loc, ['vi', 'en', 'ru', 'de', 'fr', 'ja', 'ko', 'zh'], true)) {
+                    $resBillLang = $loc;
+                }
+            }
 
             $activeSession = DB::table('bamboo_table_sessions')
                 ->where('dining_table_id', $tableId)
@@ -1546,7 +1649,7 @@ class BambooMobilePosApiController extends Controller
                 ->first();
 
             if (!$activeSession) {
-                $sessionId = DB::table('bamboo_table_sessions')->insertGetId([
+                $insertSession = [
                     'dining_table_id' => $tableId,
                     'session_code' => 'TB' . str_pad((string) $tableId, 2, '0', STR_PAD_LEFT) . '-' . strtoupper(Str::random(5)),
                     'status' => 'open',
@@ -1561,14 +1664,32 @@ class BambooMobilePosApiController extends Controller
                     'opened_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if ($resBillLang !== null && Schema::hasColumn('bamboo_table_sessions', 'bill_lang')) {
+                    $insertSession['bill_lang'] = $resBillLang;
+                }
+                $sessionId = DB::table('bamboo_table_sessions')->insertGetId($insertSession);
             } else {
                 $sessionId = $activeSession->id;
+                $updSession = [
+                    'guest_count' => $guestCount,
+                    'notes' => $note ?: $activeSession->notes,
+                    'updated_at' => now(),
+                ];
+                if ($resBillLang !== null && empty($activeSession->bill_lang) && Schema::hasColumn('bamboo_table_sessions', 'bill_lang')) {
+                    $updSession['bill_lang'] = $resBillLang;
+                }
                 DB::table('bamboo_table_sessions')
                     ->where('id', $sessionId)
+                    ->update($updSession);
+            }
+
+            if ($matchedRes) {
+                DB::table('bamboo_reservations')
+                    ->where('id', $matchedRes->id)
                     ->update([
-                        'guest_count' => $guestCount,
-                        'notes' => $note ?: $activeSession->notes,
+                        'assigned_table_id' => $tableId,
+                        'status' => 'seated',
                         'updated_at' => now(),
                     ]);
             }
@@ -1583,6 +1704,8 @@ class BambooMobilePosApiController extends Controller
                 'table_id' => $tableId,
                 'session_id' => $sessionId,
                 'guest_count' => $guestCount,
+                'reservation_id' => $matchedRes ? (int) $matchedRes->id : null,
+                'bill_lang' => $resBillLang,
                 'message' => "Đã mở {$table->name} thành công cho {$guestCount} khách!",
             ]);
         }
@@ -1840,6 +1963,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $jobId = (int) $request->input('job_id', 0);
         $deviceId = substr(trim((string) $request->input('device_id', 'POS')), 0, 110);
@@ -1873,6 +1997,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $jobIds = (array) $request->input('job_ids', []);
         if ($request->has('job_id')) {
@@ -1909,6 +2034,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))), fn($v) => $v > 0));
         if (empty($ids)) {
@@ -2963,6 +3089,11 @@ class BambooMobilePosApiController extends Controller
      */
     public function renderPosMobileApp(Request $request)
     {
+        $uiQuery = strtolower(trim((string) $request->query('ui', '')));
+        $uiCookie = strtolower(trim((string) ($request->cookie('bamboo_pos_ui') ?? ($_COOKIE['bamboo_pos_ui'] ?? ''))));
+        $useV2 = $uiQuery === 'v2' || ($uiQuery !== 'v1' && $uiCookie === 'v2');
+        $viewName = $useV2 ? 'bamboo.pos-mobile-app-v2' : 'bamboo.pos-mobile-app';
+
         $staff = $this->resolveStaffUser($request);
         if (!$staff) {
             $bootstrapData = [
@@ -2971,18 +3102,358 @@ class BambooMobilePosApiController extends Controller
                 'menus' => [],
                 'categories' => [],
                 'printers' => [],
+                'popular_menu_ids' => [],
                 'reservations' => [],
                 'reservations_pending_count' => 0,
+                'tonight_reservations_count' => 0,
                 'since_reservation_id' => 0,
                 'vietqr' => [],
+                'printer_health' => $this->getPrinterHealth(),
                 'quick_modifiers' => ['kitchen' => [], 'bar' => []],
                 'wait_thresholds' => ['warning_minutes' => 15, 'overdue_minutes' => 30],
             ];
-            return view('bamboo.pos-mobile-app', compact('bootstrapData'));
+            return view($viewName, compact('bootstrapData'));
         }
 
         $bootstrapData = $this->getBootstrapData($staff);
         $bootstrapData['authenticated'] = true;
-        return view('bamboo.pos-mobile-app', compact('bootstrapData'));
+        return view($viewName, compact('bootstrapData'));
+    }
+
+    public static function translateKdsItemStatus(string $status): string
+    {
+        return match (strtolower(trim($status))) {
+            'cooking' => 'Đang làm',
+            'ready' => 'Đã xong',
+            'served' => 'Đã ra món',
+            default => 'Chờ làm',
+        };
+    }
+
+    protected function recordRelayHeartbeatIfApplicable(Request $request, ?object $staff): void
+    {
+        if (!$staff) {
+            return;
+        }
+        $ua = (string) ($request->userAgent() ?? '');
+        if (
+            ($staff->username ?? '') === 'relay_printer'
+            || stripos($ua, 'BambooLanPrintRelay') !== false
+            || $request->boolean('relay_heartbeat')
+        ) {
+            Cache::put('bamboo_print_relay_last_seen_at', now()->timestamp, 600);
+        }
+    }
+
+    public function getPrinterHealth(): array
+    {
+        $lastSeen = Cache::get('bamboo_print_relay_last_seen_at');
+        $secs = $lastSeen !== null ? max(0, now()->timestamp - (int) $lastSeen) : null;
+        $relayOk = $secs !== null && $secs < 60;
+
+        return [
+            'relay_ok' => $relayOk,
+            'last_seen_seconds' => $secs,
+            'label' => $relayOk ? 'Máy in OK' : 'Máy in mất kết nối',
+        ];
+    }
+
+    public function getPopularMenuIds14Days(): array
+    {
+        return Cache::remember('bamboo_pos_popular_menu_ids_14d', 300, function (): array {
+            if (!Schema::hasTable('order_menus') || !Schema::hasTable('orders')) {
+                return [];
+            }
+            try {
+                $since = now()->timezone('Asia/Ho_Chi_Minh')->subDays(14)->toDateString();
+                $q = DB::table('order_menus as om')
+                    ->join('orders as o', 'o.order_id', '=', 'om.order_id')
+                    ->where('om.menu_id', '>', 0);
+
+                if (Schema::hasColumn('orders', 'order_date')) {
+                    $q->where('o.order_date', '>=', $since);
+                } else {
+                    $q->where('o.created_at', '>=', now()->subDays(14));
+                }
+                if (Schema::hasColumn('order_menus', 'is_cancelled')) {
+                    $q->where(function ($w) {
+                        $w->where('om.is_cancelled', 0)->orWhereNull('om.is_cancelled');
+                    });
+                }
+
+                return $q->groupBy('om.menu_id')
+                    ->orderByDesc(DB::raw('SUM(om.quantity)'))
+                    ->limit(12)
+                    ->pluck('om.menu_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values()
+                    ->all();
+            } catch (\Throwable $e) {
+                return [];
+            }
+        });
+    }
+
+    protected function getTodayReservationContext(): array
+    {
+        $tableMap = [];
+        $tonightCount = 0;
+
+        if (!Schema::hasTable('bamboo_reservations')) {
+            return ['table_map' => $tableMap, 'tonight_count' => 0];
+        }
+
+        try {
+            $nowVn = now()->timezone('Asia/Ho_Chi_Minh');
+            $today = $nowVn->toDateString();
+            $hasPreorder = Schema::hasColumn('bamboo_reservations', 'preorder_json');
+
+            $cols = [
+                'id', 'reservation_code', 'customer_name', 'guest_count',
+                'reservation_date', 'reservation_time', 'status', 'assigned_table_id',
+            ];
+            foreach (['adults', 'kids', 'locale', 'notes'] as $optCol) {
+                if (Schema::hasColumn('bamboo_reservations', $optCol)) {
+                    $cols[] = $optCol;
+                }
+            }
+            if ($hasPreorder) {
+                $cols[] = 'preorder_json';
+            }
+
+            $rows = DB::table('bamboo_reservations')
+                ->where('reservation_date', $today)
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->orderBy('reservation_time')
+                ->orderBy('id')
+                ->get($cols);
+
+            foreach ($rows as $r) {
+                $timeStr = substr((string) ($r->reservation_time ?? '00:00:00'), 0, 8);
+                if (strlen($timeStr) === 5) {
+                    $timeStr .= ':00';
+                }
+                try {
+                    $resVn = Carbon::parse("{$r->reservation_date} {$timeStr}", 'Asia/Ho_Chi_Minh');
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                $diffFromResSec = $nowVn->timestamp - $resVn->timestamp;
+                // Tonight/still-to-arrive count: reservations whose time hasn't passed by >30 min
+                if ($diffFromResSec <= 1800) {
+                    $tonightCount++;
+                }
+
+                // C5 match rule: confirmed booking assigned to table within [-2 h, +30 min]
+                $assignedId = (int) ($r->assigned_table_id ?? 0);
+                if (
+                    $r->status === 'confirmed'
+                    && $assignedId > 0
+                    && $diffFromResSec >= -7200
+                    && $diffFromResSec <= 1800
+                    && !isset($tableMap[$assignedId])
+                ) {
+                    $rawName = trim((string) ($r->customer_name ?? 'Khách'));
+                    $parts = preg_split('/\s+/u', $rawName) ?: [$rawName];
+                    // Use given name: Western first word unless multi-word VN (heuristic: keep first <=12 chars cleanly)
+                    $shortName = mb_substr($parts[0], 0, 12, 'UTF-8');
+
+                    $preorderTotal = 0.0;
+                    $preorderCount = 0;
+                    if ($hasPreorder && !empty($r->preorder_json)) {
+                        $pj = json_decode((string) $r->preorder_json, true);
+                        if (is_array($pj)) {
+                            $preorderTotal = (float) ($pj['total'] ?? $pj['subtotal'] ?? 0);
+                            $preorderCount = is_array($pj['items'] ?? null) ? count($pj['items']) : 0;
+                        }
+                    }
+
+                    $loc = strtolower(trim((string) ($r->locale ?? 'vi'))) ?: 'vi';
+
+                    $tableMap[$assignedId] = [
+                        'id' => (int) $r->id,
+                        'reservation_code' => (string) ($r->reservation_code ?? ''),
+                        'customer_name' => $rawName,
+                        'short_name' => $shortName,
+                        'time_hm' => substr($timeStr, 0, 5),
+                        'guest_count' => (int) $r->guest_count,
+                        'adults' => (int) ($r->adults ?? $r->guest_count),
+                        'kids' => (int) ($r->kids ?? 0),
+                        'locale' => $loc,
+                        'notes' => (string) ($r->notes ?? ''),
+                        'preorder_total' => $preorderTotal,
+                        'preorder_items_count' => $preorderCount,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return [
+            'table_map' => $tableMap,
+            'tonight_count' => $tonightCount,
+        ];
+    }
+
+    protected function batchLoadLatestPrintJobsByOrder(array $orderIds): array
+    {
+        $map = [];
+        $orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds), fn ($id) => $id > 0)));
+        if (empty($orderIds) || !Schema::hasTable('bamboo_print_jobs')) {
+            return $map;
+        }
+
+        $jobs = DB::table('bamboo_print_jobs')
+            ->whereIn('order_id', $orderIds)
+            ->whereIn('station', ['kitchen', 'bar'])
+            ->orderBy('id')
+            ->get(['id', 'order_id', 'station', 'status', 'created_at', 'printed_at']);
+
+        foreach ($jobs as $j) {
+            $map[(int) $j->order_id][(string) $j->station] = $j;
+        }
+
+        return $map;
+    }
+
+    protected function batchLoadReceiptJobsByTable(array $tableIds): Collection
+    {
+        $tableIds = array_values(array_unique(array_filter(array_map('intval', $tableIds), fn ($id) => $id > 0)));
+        if (empty($tableIds) || !Schema::hasTable('bamboo_print_jobs')) {
+            return collect();
+        }
+
+        return DB::table('bamboo_print_jobs')
+            ->whereIn('dining_table_id', $tableIds)
+            ->where('job_type', 'customer_receipt')
+            ->orderByDesc('id')
+            ->get(['id', 'dining_table_id', 'created_at'])
+            ->groupBy('dining_table_id');
+    }
+
+    protected function buildSessionRoundsAndMeta(
+        object $sess,
+        Collection $orders,
+        array $printJobsByOrderStation,
+        Collection $receiptJobsForTable
+    ): array {
+        $nowTs = now()->timestamp;
+        $minutesSeated = !empty($sess->opened_at)
+            ? max(1, (int) round(($nowTs - Carbon::parse((string) $sess->opened_at)->timestamp) / 60))
+            : 0;
+
+        $hasServiceItem = false;
+        $ordersRounds = [];
+
+        foreach ($orders->sortByDesc('order_id')->values() as $o) {
+            $roundItems = [];
+            $hasKitchen = false;
+            $hasBar = false;
+
+            foreach ($o->items as $it) {
+                if (!empty($it->is_cancelled)) {
+                    continue;
+                }
+                $st = strtolower(trim((string) ($it->printer_station ?? 'kitchen')));
+                $isSvc = BambooPrintService::isNonPrintableStation($st)
+                    || BambooPrintService::isServiceKeywordMatch((string) ($it->name ?? ''));
+                if ($isSvc) {
+                    $hasServiceItem = true;
+                } elseif ($st === 'bar') {
+                    $hasBar = true;
+                } else {
+                    $hasKitchen = true;
+                }
+
+                $roundItems[] = [
+                    'order_menu_id' => (int) $it->order_menu_id,
+                    'menu_id' => (int) $it->menu_id,
+                    'name' => $it->name,
+                    'qty' => (int) $it->quantity,
+                    'price' => (float) $it->price,
+                    'subtotal' => (float) $it->subtotal,
+                    'note' => trim((string) ($it->comment ?? '')),
+                    'printer_station' => $st,
+                    'is_service' => $isSvc,
+                    'item_status' => $it->item_status ?? 'pending',
+                    'item_status_label' => self::translateKdsItemStatus((string) ($it->item_status ?? 'pending')),
+                ];
+            }
+
+            if (empty($roundItems)) {
+                continue;
+            }
+
+            $printStatus = [];
+            foreach (['kitchen' => $hasKitchen, 'bar' => $hasBar] as $stKey => $needed) {
+                if (!$needed) {
+                    continue;
+                }
+                $job = $printJobsByOrderStation[(int) $o->order_id][$stKey] ?? null;
+                if (!$job) {
+                    continue;
+                }
+                $jSt = strtolower((string) ($job->status ?? 'pending'));
+                if (in_array($jSt, ['printed', 'completed', 'cooking', 'ready', 'served'], true)) {
+                    $tsRef = !empty($job->printed_at) ? (string) $job->printed_at : (string) $job->created_at;
+                    $hm = $tsRef !== '' ? Carbon::parse($tsRef)->timezone('Asia/Ho_Chi_Minh')->format('H:i') : '';
+                    $printStatus[$stKey] = [
+                        'job_id' => (int) $job->id,
+                        'status' => 'printed',
+                        'time_hm' => $hm,
+                        'pending_minutes' => 0,
+                        'is_delayed' => false,
+                    ];
+                } else {
+                    $createdTs = !empty($job->created_at) ? Carbon::parse((string) $job->created_at)->timestamp : $nowTs;
+                    $pendMins = max(0, (int) floor(($nowTs - $createdTs) / 60));
+                    $printStatus[$stKey] = [
+                        'job_id' => (int) $job->id,
+                        'status' => $jSt,
+                        'time_hm' => null,
+                        'pending_minutes' => $pendMins,
+                        'is_delayed' => $pendMins > 2 || $jSt === 'failed',
+                    ];
+                }
+            }
+
+            $timeHm = '';
+            if (!empty($o->created_at)) {
+                $timeHm = Carbon::parse((string) $o->created_at)->timezone('Asia/Ho_Chi_Minh')->format('H:i');
+            } elseif (!empty($o->order_time)) {
+                $timeHm = substr((string) $o->order_time, 0, 5);
+            }
+
+            $ordersRounds[] = [
+                'order_id' => (int) $o->order_id,
+                'round_number' => (int) ($o->round_number ?? 1),
+                'time_hm' => $timeHm,
+                'order_source' => $o->order_source ?? 'pos',
+                'has_kitchen' => $hasKitchen,
+                'has_bar' => $hasBar,
+                'print_status' => $printStatus,
+                'items' => $roundItems,
+            ];
+        }
+
+        $matchedReceipt = $receiptJobsForTable->first(function ($j) use ($sess) {
+            return empty($sess->opened_at) || (string) $j->created_at >= (string) $sess->opened_at;
+        });
+        $billPrinted = (($sess->status ?? '') === 'billing') || ($matchedReceipt !== null);
+
+        $isOverdue150 = $minutesSeated > OwnerDashboardService::OPEN_TABLE_ALERT_MINUTES
+            && (($sess->payment_status ?? '') !== 'paid')
+            && !$hasServiceItem;
+
+        $splitData = !empty($sess->split_data) ? json_decode((string) $sess->split_data, true) : null;
+
+        return [
+            'minutes_seated' => $minutesSeated,
+            'bill_printed' => $billPrinted,
+            'is_overdue_150' => $isOverdue150,
+            'split_data' => is_array($splitData) ? $splitData : null,
+            'orders_rounds' => $ordersRounds,
+        ];
     }
 }

@@ -8,6 +8,32 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" type="image/png" href="/images/bamboo/bamboo-logo.png">
+    <script>
+        (function () {
+            try {
+                var q = new URLSearchParams(location.search).get('ui');
+                if (q === 'v1' || q === 'v2') {
+                    localStorage.setItem('bamboo_pos_ui', q);
+                    document.cookie = 'bamboo_pos_ui=' + q + ';path=/;max-age=31536000;SameSite=Lax';
+                } else if (localStorage.getItem('bamboo_pos_ui') === 'v2') {
+                    document.cookie = 'bamboo_pos_ui=v2;path=/;max-age=31536000;SameSite=Lax';
+                    location.replace(location.pathname + location.search);
+                }
+            } catch (e) {}
+        })();
+        window.switchPosUi = function (ver) {
+            var target = ver === 'v2' ? 'v2' : 'v1';
+            try {
+                localStorage.setItem('bamboo_pos_ui', target);
+                document.cookie = 'bamboo_pos_ui=' + target + ';path=/;max-age=31536000;SameSite=Lax';
+                var url = new URL(location.href);
+                url.searchParams.delete('ui');
+                location.assign(url.pathname + url.search);
+            } catch (e) {
+                location.assign('/pos-app?ui=' + target);
+            }
+        };
+    </script>
 
     <!-- Bootstrap 5.3 & FontAwesome 6 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -456,9 +482,12 @@
             </div>
 
             <!-- Speaker Audio Test / Unlock button right on login screen -->
-            <div class="mt-3 pt-2 border-top d-flex justify-content-center">
+            <div class="mt-3 pt-2 border-top d-flex flex-wrap justify-content-center gap-2">
                 <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-bold" onclick="testOrUnlockSpeaker()">
                     <i class="fa-solid fa-volume-high me-1"></i> 🔊 BẬT & THỬ LOA THÔNG BÁO
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-bold" id="btnSwitchToPosV2Pin" onclick="switchPosUi('v2')">
+                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Dùng POS mới (v2)
                 </button>
             </div>
         </div>
@@ -534,6 +563,7 @@
                     <li id="managerDashboardMenuLi" class="d-none"><a class="dropdown-item fw-bold" href="/admin/bamboo">📊 Dashboard</a></li>
                     <li><button class="dropdown-item" onclick="openPinLoginModal()"><i class="fa-solid fa-users me-2"></i>Đổi nhân viên (PIN)</button></li>
                     <li><button class="dropdown-item" onclick="toggleDarkMode()"><i class="fa-solid fa-moon me-2"></i>Giao diện Sáng/Tối</button></li>
+                    <li><button class="dropdown-item fw-semibold text-primary" id="btnSwitchToPosV2Menu" onclick="switchPosUi('v2')"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Dùng POS mới (v2)</button></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="/"><i class="fa-solid fa-globe me-2"></i>Trang chủ Website</a></li>
                     <li><button class="dropdown-item text-danger" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</button></li>
