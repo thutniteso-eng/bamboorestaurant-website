@@ -1,8 +1,31 @@
 <script>
     const CMS_CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const SERVER_STAFF_TOKEN = @json($staffToken ?? '');
-    if (SERVER_STAFF_TOKEN) {
-        try { localStorage.setItem('bamboo_pos_token', SERVER_STAFF_TOKEN); } catch(e) {}
+
+    async function unlockStaffPinFromAdmin(userId, btnEl) {
+        if (btnEl) btnEl.disabled = true;
+        try {
+            const res = await fetch(`/bamboo/api/staff/${userId}/unlock-pin`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': CMS_CSRF
+                },
+                body: '{}'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                showCmsToast(data.message || 'Đã mở khóa PIN!');
+                setTimeout(() => window.location.reload(), 400);
+            } else {
+                alert(data.message || 'Không thể mở khóa PIN');
+                if (btnEl) btnEl.disabled = false;
+            }
+        } catch (e) {
+            alert('Lỗi kết nối: ' + e.message);
+            if (btnEl) btnEl.disabled = false;
+        }
     }
 
     let currentContactPhone = '';
@@ -172,20 +195,13 @@
     };
 
     function reloadCurrentCmsTab(preferredTab = null) {
-        const currentUrl = new URL(window.location.href);
-        const token = currentUrl.searchParams.get('token') || localStorage.getItem('bamboo_pos_token') || (typeof SERVER_STAFF_TOKEN !== 'undefined' ? SERVER_STAFF_TOKEN : '');
         if (preferredTab) {
             const cleanKey = String(preferredTab).replace('#tab-', '').trim();
             const targetPath = BAMBOO_SCREEN_ROUTES[cleanKey];
             if (targetPath) {
-                window.location.href = targetPath + (token ? ('?token=' + encodeURIComponent(token)) : '');
+                window.location.href = targetPath;
                 return;
             }
-        }
-        if (token && !currentUrl.searchParams.has('token')) {
-            currentUrl.searchParams.set('token', token);
-            window.location.href = currentUrl.toString();
-            return;
         }
         window.location.reload();
     }
@@ -193,14 +209,11 @@
     function switchCmsTab(targetSelector) {
         const cleanKey = String(targetSelector || '').replace('#tab-', '').trim();
         const targetPath = BAMBOO_SCREEN_ROUTES[cleanKey] || '/admin/bamboo';
-        const currentUrl = new URL(window.location.href);
-        const token = currentUrl.searchParams.get('token') || localStorage.getItem('bamboo_pos_token') || (typeof SERVER_STAFF_TOKEN !== 'undefined' ? SERVER_STAFF_TOKEN : '');
-        window.location.href = targetPath + (token ? ('?token=' + encodeURIComponent(token)) : '');
+        window.location.href = targetPath;
     }
 
     async function callCmsApi(payload) {
-        const urlParams = new URLSearchParams(window.location.search);
-        const token = urlParams.get('token') || localStorage.getItem('bamboo_pos_token') || SERVER_STAFF_TOKEN || '';
+        const token = localStorage.getItem('bamboo_pos_token') || '';
         const headers = {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -208,9 +221,6 @@
         };
         if (token) {
             headers['X-Bamboo-Token'] = token;
-            if (typeof payload === 'object' && payload !== null && !payload.token) {
-                payload.token = token;
-            }
         }
         const endpoint = window.location.pathname.startsWith('/admin/') ? '/admin/bamboo-cms/action' : '/bamboo/api/cms/action';
         const res = await fetch(endpoint, {
@@ -301,10 +311,6 @@
                 if (tabKey) {
                     const url = new URL(window.location.href);
                     url.searchParams.set('tab', tabKey);
-                    const token = url.searchParams.get('token') || localStorage.getItem('bamboo_pos_token') || (typeof SERVER_STAFF_TOKEN !== 'undefined' ? SERVER_STAFF_TOKEN : '');
-                    if (token && !url.searchParams.has('token')) {
-                        url.searchParams.set('token', token);
-                    }
                     window.history.replaceState({ tab: tabKey }, '', url.toString());
                     sessionStorage.setItem('bamboo_active_cms_tab', tabKey);
                 }
@@ -2128,7 +2134,7 @@
         document.getElementById('modalWifiTitle').innerHTML = '<i class="fa-solid fa-wifi me-2"></i>Thêm Mạng Wi-Fi / Modem Mới';
         document.getElementById('wifiNetName').value = '';
         document.getElementById('wifiNetSsid').value = 'Bamboo Restaurant_Guest';
-        document.getElementById('wifiNetPassword').value = 'bamboo6868';
+        document.getElementById('wifiNetPassword').value = '';
         document.getElementById('wifiNetSecurity').value = 'WPA';
         document.getElementById('wifiNetLocation').value = 'Khu Vực Bãi Cát';
         document.getElementById('wifiNetNotes').value = 'Băng tần 5GHz tốc độ cao dành cho khách hàng';

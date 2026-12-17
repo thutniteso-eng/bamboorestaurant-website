@@ -718,7 +718,7 @@ class AdminSalesService
             'job_id' => $jobId,
             'lang' => $langClean,
             'paper_width' => $paper,
-            'preview_url' => "/pos/print/receipt/{$sessionId}?lang={$langClean}&paper={$paper}",
+            'preview_url' => BambooPrintService::buildSignedPrintUrl('receipt', $sessionId, ['lang' => $langClean, 'paper' => $paper]),
             'message' => $jobId
                 ? "Đã gửi lệnh in lại hoá đơn ({$langClean}, {$paper}) tới máy in (#{$jobId})."
                 : "Đã tạo bản xem in lại hoá đơn ({$langClean}, {$paper}).",

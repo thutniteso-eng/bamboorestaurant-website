@@ -26,7 +26,24 @@ class BambooMobilePosApiController extends Controller
     ) {}
 
     /**
+     * Lowest-privilege print relay accounts stay non-expiring; all staff tokens expire after 16 hours.
+     */
+    protected function isRelayAccount(object $user): bool
+    {
+        $uname = strtolower(trim((string) ($user->username ?? '')));
+        $relayUname = strtolower(trim((string) env('BAMBOO_RELAY_USERNAME', 'print_relay')));
+        if ($uname !== '' && in_array($uname, array_filter([$relayUname, 'print_relay', 'relay_printer', 'bamboo_relay']), true)) {
+            return true;
+        }
+
+        return (string) ($user->pos_role ?? '') === 'kitchen'
+            && (int) ($user->super_user ?? 0) === 0
+            && str_contains($uname, 'relay');
+    }
+
+    /**
      * Resolve authenticated staff user from Bearer token, X-Bamboo-Token header, or Web AdminAuth session.
+     * Rejects expired staff tokens (>16h); relay lowest-role account has no expiry.
      */
     protected function resolveStaffUser(Request $request): ?object
     {
@@ -40,6 +57,17 @@ class BambooMobilePosApiController extends Controller
                 ->where('status', 1)
                 ->first();
             if ($user) {
+                $hasExpiryCol = Schema::hasColumn('admin_users', 'api_token_expires_at');
+                if ($hasExpiryCol && !$this->isRelayAccount($user) && !empty($user->api_token_expires_at)) {
+                    try {
+                        if (Carbon::parse((string) $user->api_token_expires_at)->isPast()) {
+                            return null;
+                        }
+                    } catch (\Throwable $e) {
+                        return null;
+                    }
+                }
+
                 return $this->hydrateStaffUser($user, true);
             }
         }
@@ -84,6 +112,16 @@ class BambooMobilePosApiController extends Controller
                 ->first()
             : null;
 
+        $pinLockedUntil = property_exists($user, 'pin_locked_until') ? $user->pin_locked_until : null;
+        $isPinLocked = false;
+        if (!empty($pinLockedUntil)) {
+            try {
+                $isPinLocked = Carbon::parse((string) $pinLockedUntil)->isFuture();
+            } catch (\Throwable $e) {
+                $isPinLocked = false;
+            }
+        }
+
         return (object) [
             'user_id' => (int) $user->user_id,
             'username' => $user->username,
@@ -97,6 +135,10 @@ class BambooMobilePosApiController extends Controller
             'status' => (int) $user->status,
             'super_user' => (int) ($user->super_user ?? 0),
             'api_token' => $exposeSensitive ? ($user->api_token ?? '') : '',
+            'api_token_expires_at' => property_exists($user, 'api_token_expires_at') ? $user->api_token_expires_at : null,
+            'pin_failed_attempts' => property_exists($user, 'pin_failed_attempts') ? (int) ($user->pin_failed_attempts ?? 0) : 0,
+            'pin_locked_until' => $pinLockedUntil,
+            'is_pin_locked' => $isPinLocked,
             'permissions' => $permissions,
             'last_login' => $user->last_login,
             'active_shift' => $activeShift,
@@ -218,16 +260,98 @@ class BambooMobilePosApiController extends Controller
         $pinCode = trim((string) $request->input('pin_code', ''));
         $userId = (int) $request->input('user_id', 0);
 
+        $hasLockCols = Schema::hasColumn('admin_users', 'pin_failed_attempts')
+            && Schema::hasColumn('admin_users', 'pin_locked_until');
+
         $user = null;
 
         if ($loginMode === 'pin' || (!empty($pinCode) && empty($password))) {
-            $query = DB::table('admin_users')->where('pin_code', $pinCode);
+            $candidate = null;
             if ($userId > 0) {
-                $query->where('user_id', $userId);
-            } elseif (!empty($username)) {
-                $query->where('username', $username);
+                $candidate = DB::table('admin_users')->where('user_id', $userId)->first();
+            } elseif ($username !== '') {
+                $candidate = DB::table('admin_users')->where('username', $username)->first();
             }
-            $user = $query->first();
+
+            if ($candidate) {
+                if ($hasLockCols && !empty($candidate->pin_locked_until)) {
+                    try {
+                        $lockedUntil = Carbon::parse((string) $candidate->pin_locked_until);
+                        if ($lockedUntil->isFuture()) {
+                            return response()->json([
+                                'ok' => false,
+                                'locked' => true,
+                                'locked_until' => $lockedUntil->toIso8601String(),
+                                'message' => 'Tài khoản này tạm khóa 5 phút do nhập sai PIN 10 lần. Quản lý có thể mở khóa trong Admin.',
+                            ], 423);
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                }
+
+                if ($pinCode !== '' && hash_equals((string) ($candidate->pin_code ?? ''), $pinCode)) {
+                    $user = $candidate;
+                } else {
+                    if ($hasLockCols) {
+                        $attempts = ((int) ($candidate->pin_failed_attempts ?? 0)) + 1;
+                        if (!empty($candidate->pin_locked_until) && Carbon::parse((string) $candidate->pin_locked_until)->isPast()) {
+                            $attempts = 1;
+                        }
+                        if ($attempts >= 10) {
+                            $until = now()->addMinutes(5);
+                            DB::table('admin_users')->where('user_id', $candidate->user_id)->update([
+                                'pin_failed_attempts' => $attempts,
+                                'pin_locked_until' => $until,
+                                'updated_at' => now(),
+                            ]);
+
+                            return response()->json([
+                                'ok' => false,
+                                'locked' => true,
+                                'locked_until' => $until->toIso8601String(),
+                                'message' => 'Nhập sai PIN 10 lần — tài khoản này bị khóa 5 phút!',
+                            ], 423);
+                        }
+
+                        DB::table('admin_users')->where('user_id', $candidate->user_id)->update([
+                            'pin_failed_attempts' => $attempts,
+                            'pin_locked_until' => null,
+                            'updated_at' => now(),
+                        ]);
+                        $remaining = max(0, 10 - $attempts);
+
+                        return response()->json([
+                            'ok' => false,
+                            'attempts_remaining' => $remaining,
+                            'message' => "Mã PIN không chính xác! Còn {$remaining} lần thử.",
+                        ], 401);
+                    }
+
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Mã PIN không chính xác! Vui lòng kiểm tra lại.',
+                    ], 401);
+                }
+            } else {
+                $user = $pinCode !== ''
+                    ? DB::table('admin_users')->where('pin_code', $pinCode)->first()
+                    : null;
+
+                if ($user && $hasLockCols && !empty($user->pin_locked_until)) {
+                    try {
+                        $lockedUntil = Carbon::parse((string) $user->pin_locked_until);
+                        if ($lockedUntil->isFuture()) {
+                            return response()->json([
+                                'ok' => false,
+                                'locked' => true,
+                                'locked_until' => $lockedUntil->toIso8601String(),
+                                'message' => 'Tài khoản này tạm khóa 5 phút do nhập sai PIN nhiều lần.',
+                            ], 423);
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                }
+            }
 
             if (!$user) {
                 return response()->json([
@@ -257,21 +381,42 @@ class BambooMobilePosApiController extends Controller
             ], 403);
         }
 
-        $apiToken = $user->api_token ?: hash('sha256', 'bamboo-pos-' . $user->user_id . '-' . Str::random(32));
+        $isRelay = $this->isRelayAccount($user);
+        $apiToken = $isRelay && !empty($user->api_token)
+            ? (string) $user->api_token
+            : hash('sha256', 'bamboo-pos-' . $user->user_id . '-' . Str::random(32));
+        $expiresAt = $isRelay ? null : now()->addHours(16);
 
-        DB::table('admin_users')->where('user_id', $user->user_id)->update([
+        $upd = [
             'api_token' => $apiToken,
             'last_login' => now(),
             'updated_at' => now(),
-        ]);
+        ];
+        if (Schema::hasColumn('admin_users', 'api_token_expires_at')) {
+            $upd['api_token_expires_at'] = $expiresAt;
+        }
+        if ($hasLockCols) {
+            $upd['pin_failed_attempts'] = 0;
+            $upd['pin_locked_until'] = null;
+        }
+
+        DB::table('admin_users')->where('user_id', $user->user_id)->update($upd);
 
         $user->api_token = $apiToken;
+        if (Schema::hasColumn('admin_users', 'api_token_expires_at')) {
+            $user->api_token_expires_at = $expiresAt;
+        }
+        if ($hasLockCols) {
+            $user->pin_failed_attempts = 0;
+            $user->pin_locked_until = null;
+        }
         $hydrated = $this->hydrateStaffUser($user);
 
         return response()->json([
             'ok' => true,
             'message' => 'Đăng nhập thành công! Xin chào ' . $hydrated->name,
             'token' => $apiToken,
+            'expires_at' => $expiresAt ? $expiresAt->toIso8601String() : null,
             'staff' => $hydrated,
         ]);
     }
@@ -1090,7 +1235,7 @@ class BambooMobilePosApiController extends Controller
                 'payload' => $payload,
                 'escpos_base64' => base64_encode($escPosBinary),
                 'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                'print_url' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
                 'created_at' => $job->created_at,
             ];
         });
@@ -1434,7 +1579,7 @@ class BambooMobilePosApiController extends Controller
                     'payload' => $payload,
                     'escpos_base64' => base64_encode($escPosBinary),
                     'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                    'print_url' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
                 ];
             });
 
@@ -1946,7 +2091,6 @@ class BambooMobilePosApiController extends Controller
                         $paperWidth = $job->paper_width ?: '80mm';
                         $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
                         $langParam = $payload['lang'] ?? $request->input('lang', 'vi');
-                        $tokenParam = (string) ($staff->api_token ?? '') ?: ($request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '');
                         $resData['receipt_job'] = [
                             'id' => (int) $job->id,
                             'station' => 'cashier',
@@ -1955,7 +2099,7 @@ class BambooMobilePosApiController extends Controller
                             'payload' => $payload,
                             'escpos_base64' => base64_encode($escPosBinary),
                             'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                            'print_url' => url("/pos/print/receipt/{$session->id}?paper={$paperWidth}&lang={$langParam}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
+                            'print_url' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $session->id, ['paper' => $paperWidth, 'lang' => $langParam]),
                         ];
                     }
                 }
@@ -2131,7 +2275,6 @@ class BambooMobilePosApiController extends Controller
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             $payload = $job ? (json_decode((string) $job->payload, true) ?: []) : [];
             $escPosBinary = $this->printService->buildEscPosBinary($payload, $paperWidth);
-            $tokenParam = (string) ($staff->api_token ?? '') ?: ($request->bearerToken() ?: $request->header('X-Bamboo-Token') ?: '');
 
             return response()->json([
                 'ok' => true,
@@ -2147,7 +2290,7 @@ class BambooMobilePosApiController extends Controller
                     'payload' => $payload,
                     'escpos_base64' => base64_encode($escPosBinary),
                     'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => url("/pos/print/receipt/{$sessionId}?paper={$paperWidth}&lang={$lang}") . ($tokenParam !== '' ? '&token=' . urlencode($tokenParam) : ''),
+                    'print_url' => BambooPrintService::buildSignedPrintUrl('receipt', (int) $sessionId, ['paper' => $paperWidth, 'lang' => $lang]),
                 ],
             ]);
         }
@@ -2217,7 +2360,7 @@ class BambooMobilePosApiController extends Controller
                 'payload' => $payload,
                 'escpos_base64' => base64_encode($escPosBinary),
                 'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                'print_url' => url("/pos/print/job/{$job->id}?paper={$jobPaper}"),
+                'print_url' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
             ];
         });
 
@@ -2418,6 +2561,39 @@ class BambooMobilePosApiController extends Controller
             'message' => $newStatus === 1
                 ? "Đã mở khóa tài khoản nhân viên {$target->name}!"
                 : "Đã khóa tài khoản nhân viên {$target->name}!",
+        ]);
+    }
+
+    /**
+     * POST /bamboo/api/v1/mobile/staff/unlock-pin
+     * Allows Manager/Owner to clear temporary PIN lockout on any account (including own Owner account via Admin).
+     */
+    public function unlockStaffPin(Request $request): JsonResponse
+    {
+        $staff = $this->resolveStaffUser($request);
+        if (!$staff || (!$staff->permissions['can_manage_staff'] && $staff->pos_role !== 'manager' && (int) ($staff->super_user ?? 0) !== 1)) {
+            return response()->json(['ok' => false, 'message' => 'Chỉ Quản lý / Chủ quán mới được mở khóa PIN!'], 403);
+        }
+
+        $targetUserId = (int) $request->input('user_id', 0);
+        $target = DB::table('admin_users')->where('user_id', $targetUserId)->first();
+        if (!$target) {
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy tài khoản!'], 404);
+        }
+
+        $upd = ['updated_at' => now()];
+        if (Schema::hasColumn('admin_users', 'pin_failed_attempts')) {
+            $upd['pin_failed_attempts'] = 0;
+        }
+        if (Schema::hasColumn('admin_users', 'pin_locked_until')) {
+            $upd['pin_locked_until'] = null;
+        }
+        DB::table('admin_users')->where('user_id', $targetUserId)->update($upd);
+
+        return response()->json([
+            'ok' => true,
+            'user_id' => $targetUserId,
+            'message' => "Đã mở khóa nhập PIN cho {$target->name}!",
         ]);
     }
 

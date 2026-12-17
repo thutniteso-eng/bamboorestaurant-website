@@ -6,6 +6,7 @@ namespace App\Services\Bamboo;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 
 class BambooPrintService
 {
@@ -1097,7 +1098,10 @@ class BambooPrintService
             'ok' => true,
             'job_id' => $jobId,
             'lan_sent' => $lanSent,
-            'print_url' => url("/pos/print/job/{$jobId}?paper={$printer->paper_width}&autoprint=1"),
+            'print_url' => self::buildSignedPrintUrl('job', (int) $jobId, [
+                'paper' => $printer->paper_width,
+                'autoprint' => 1,
+            ]),
             'rawbt_url' => 'rawbt:base64,' . base64_encode($escBinary),
             'escpos_base64' => base64_encode($escBinary),
             'message' => $statusText,
@@ -2159,5 +2163,17 @@ class BambooPrintService
         ];
 
         return strtr($str, $accents);
+    }
+
+    /**
+     * Build a 10-minute Laravel temporary signed URL for thermal print / receipt routes (zero ?token= in URL).
+     *
+     * @param  array<string, scalar>  $extraParams
+     */
+    public static function buildSignedPrintUrl(string $type, int $id, array $extraParams = [], int $ttlMinutes = 10): string
+    {
+        $params = array_merge(['type' => $type, 'id' => $id], $extraParams);
+
+        return URL::temporarySignedRoute('bamboo.print', now()->addMinutes($ttlMinutes), $params);
     }
 }

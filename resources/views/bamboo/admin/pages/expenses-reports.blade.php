@@ -13,7 +13,7 @@
             <i class="fa-solid fa-calendar-day text-info me-1"></i> 2. Báo Cáo Chi Tiết Từng Ngày
         </button>
     </div>
-    <a href="/admin/bamboo/expenses/voice{{ !empty($staffToken) ? '?token=' . urlencode($staffToken) : '' }}" class="btn btn-sm btn-warning fw-bold text-dark">
+    <a href="/admin/bamboo/expenses/voice" class="btn btn-sm btn-warning fw-bold text-dark">
         <i class="fa-solid fa-microphone-lines me-1"></i> + Nhập Chi Phí Mới
     </a>
 </div>

@@ -192,7 +192,7 @@
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-dark">Mật Khẩu Wi-Fi (Password):</label>
                                 <div class="input-group">
-                                    <input type="text" id="wifiNetPassword" class="form-control fw-bold font-monospace text-danger" placeholder="VD: bamboo6868" oninput="updateWifiQrPreviewInModal()">
+                                    <input type="text" id="wifiNetPassword" class="form-control fw-bold font-monospace text-danger" placeholder="Nhập mật khẩu Wi-Fi tại quán..." oninput="updateWifiQrPreviewInModal()">
                                     <button type="button" class="btn btn-outline-secondary" onclick="generateRandomWifiPass()">
                                         <i class="fa-solid fa-key me-1"></i> Sinh Pass
                                     </button>
@@ -233,10 +233,10 @@
                                 <i class="fa-solid fa-qrcode me-1"></i> Xem Trước Mã QR Wi-Fi
                             </div>
                             <div class="p-2 bg-white rounded-3 shadow-sm border mb-2">
-                                <img id="wifiModalQrPreviewImg" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=WIFI:S:Bamboo_Guest;T:WPA;P:bamboo6868;;" alt="Wi-Fi QR Preview" style="width: 170px; height: 170px; object-fit: contain;">
+                                <img id="wifiModalQrPreviewImg" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=WIFI:S:Bamboo_Guest;T:WPA;P:;;" alt="Wi-Fi QR Preview" style="width: 170px; height: 170px; object-fit: contain;">
                             </div>
                             <div class="small text-muted font-monospace p-1 bg-white rounded border w-100 text-truncate" id="wifiModalQrStringPreview" style="font-size: 11px;">
-                                WIFI:S:Bamboo_Guest;T:WPA;P:bamboo6868;;
+                                WIFI:S:Bamboo_Guest;T:WPA;P:;;
                             </div>
                             <div class="small text-teal mt-2" style="color: #0D9488;">
                                 <i class="fa-solid fa-circle-check me-1"></i>Mã QR tự động đồng bộ thời gian thực theo SSID và Mật khẩu bạn nhập!

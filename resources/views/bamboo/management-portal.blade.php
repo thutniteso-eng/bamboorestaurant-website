@@ -202,10 +202,10 @@
             <span id="offlineOutboxBadge" class="badge bg-warning text-dark d-none" style="cursor:pointer;" onclick="syncOfflineExpenseOutbox()">
                 <i class="fa-solid fa-cloud-arrow-up me-1"></i> <span id="offlineOutboxCount">0</span> đơn chờ mạng
             </span>
-            <a href="/admin/bamboo-cms{{ !empty($staffToken) ? '?token=' . $staffToken : '' }}" class="btn btn-sm btn-outline-warning fw-semibold">
+            <a href="/admin/bamboo-cms" class="btn btn-sm btn-outline-warning fw-semibold">
                 <i class="fa-solid fa-sliders me-1"></i> <span class="d-none d-md-inline">Bamboo</span> CMS
             </a>
-            <a href="/pos{{ !empty($staffToken) ? '?token=' . $staffToken : '' }}" class="btn btn-sm btn-warning fw-bold text-dark">
+            <a href="/pos" class="btn btn-sm btn-warning fw-bold text-dark">
                 <i class="fa-solid fa-cash-register me-1"></i> POS
             </a>
         </div>
@@ -2832,18 +2832,16 @@
     }
 
     function exportExpenseReportFile(type, format) {
-        const tokenParam = STAFF_TOKEN ? `&token=${encodeURIComponent(STAFF_TOKEN)}` : '';
         if (type === 'daily') {
             const d = document.getElementById('dailyReportDateFilter')?.value || '{{ $today }}';
-            window.open(`/bamboo/api/expenses/export?type=daily&format=${format}&date=${encodeURIComponent(d)}${tokenParam}`, '_blank');
+            window.open(`/bamboo/api/expenses/export?type=daily&format=${format}&date=${encodeURIComponent(d)}`, '_blank');
         } else {
             const m = document.getElementById('monthlyReportMonthFilter')?.value || '{{ $currentMonth }}';
-            window.open(`/bamboo/api/expenses/export?type=monthly&format=${format}&month=${encodeURIComponent(m)}${tokenParam}`, '_blank');
+            window.open(`/bamboo/api/expenses/export?type=monthly&format=${format}&month=${encodeURIComponent(m)}`, '_blank');
         }
     }
 
     function exportBestSellingFile(format) {
-        const tokenParam = STAFF_TOKEN ? `&token=${encodeURIComponent(STAFF_TOKEN)}` : '';
         const params = new URLSearchParams({
             format: format,
             preset: currentBestSellingPreset,
@@ -2851,7 +2849,7 @@
             end_date: document.getElementById('bsEndDate')?.value || '',
             category_id: document.getElementById('bsCategorySelect')?.value || ''
         });
-        window.open(`/bamboo/api/reports/best-selling/export?` + params.toString() + tokenParam, '_blank');
+        window.open(`/bamboo/api/reports/best-selling/export?` + params.toString(), '_blank');
     }
 
     document.addEventListener('DOMContentLoaded', () => {

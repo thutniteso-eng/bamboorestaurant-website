@@ -1,6 +1,3 @@
-@php
-    $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
-@endphp
 <div class="sidebar-brand d-flex align-items-center gap-2 px-3 py-2 border-bottom" style="border-color: rgba(212,163,89,0.28) !important;">
     <img src="/images/bamboo/bamboo-logo-white.png" alt="Bamboo" style="height: 30px;" onerror="this.src='/images/bamboo/bamboo-logo.png'">
     <div class="overflow-hidden">
@@ -23,7 +20,7 @@
                 @foreach($group['items'] as $sKey => $item)
                     @php
                         $isActive = ($activeScreen ?? 'dashboard') === $sKey;
-                        $href = $item['url'] . $tokenSuffix;
+                        $href = $item['url'];
                     @endphp
                     <a href="{{ $href }}" class="sidebar-nav-item d-flex align-items-center gap-2 rounded-2 text-decoration-none {{ $isActive ? 'active' : '' }}" style="padding: 4.5px 8px;">
                         <span class="sidebar-item-icon d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 21px; height: 21px; background: {{ $isActive ? 'rgba(16,40,26,0.18)' : 'rgba(255,255,255,0.08)' }}; color: {{ $isActive ? '#10281A' : $item['color'] }};">
@@ -44,11 +41,11 @@
             CÔNG CỤ IN & HỆ THỐNG
         </div>
         <div class="d-flex gap-1">
-            <a href="/qr-tables{{ $tokenSuffix }}" target="_blank" class="sidebar-nav-item flex-fill d-flex align-items-center justify-content-center gap-1 py-1 px-1 rounded-2 text-decoration-none" title="In Bảng Mã QR Bàn" style="background: rgba(255,255,255,0.05);">
+            <a href="/qr-tables" target="_blank" class="sidebar-nav-item flex-fill d-flex align-items-center justify-content-center gap-1 py-1 px-1 rounded-2 text-decoration-none" title="In Bảng Mã QR Bàn" style="background: rgba(255,255,255,0.05);">
                 <i class="fa-solid fa-qrcode text-warning" style="font-size: 11px;"></i>
                 <span style="font-size: 11px;">QR Bàn</span>
             </a>
-            <a href="/admin/wifi-qr-print{{ $tokenSuffix }}" target="_blank" class="sidebar-nav-item flex-fill d-flex align-items-center justify-content-center gap-1 py-1 px-1 rounded-2 text-decoration-none" title="In Standee QR Wi-Fi" style="background: rgba(255,255,255,0.05);">
+            <a href="/admin/wifi-qr-print" target="_blank" class="sidebar-nav-item flex-fill d-flex align-items-center justify-content-center gap-1 py-1 px-1 rounded-2 text-decoration-none" title="In Standee QR Wi-Fi" style="background: rgba(255,255,255,0.05);">
                 <i class="fa-solid fa-wifi text-info" style="font-size: 11px;"></i>
                 <span style="font-size: 11px;">QR Wi-Fi</span>
             </a>

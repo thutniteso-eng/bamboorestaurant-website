@@ -1,5 +1,4 @@
 @php
-    $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
     $isOwnerDashScreen = ($activeScreen ?? '') === 'dashboard';
     $isNewReservationsScreen = ($activeScreen ?? '') === 'reservations' && request()->query('v') !== 'old';
     $isNewExpensesScreen = ($activeScreen ?? '') === 'expenses' && request()->query('v') !== 'old';
@@ -24,7 +23,7 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-1 flex-shrink-0" style="flex-wrap: nowrap !important;">
-                <a href="/pos{{ $tokenSuffix }}" class="btn btn-warning text-dark fw-bold d-inline-flex align-items-center justify-content-center p-0 shadow-sm" style="width:44px; height:44px; border-radius:12px;" title="Mở POS" aria-label="Mở POS">
+                <a href="/pos" class="btn btn-warning text-dark fw-bold d-inline-flex align-items-center justify-content-center p-0 shadow-sm" style="width:44px; height:44px; border-radius:12px;" title="Mở POS" aria-label="Mở POS">
                     <i class="fa-solid fa-cash-register fs-6"></i>
                 </a>
                 @if(!empty($isOwnerSuperUser))
@@ -71,13 +70,13 @@
                 <i class="fa-solid fa-cloud-arrow-up me-1"></i> <span id="offlineOutboxCount">0</span> đơn chờ mạng
             </span>
 
-            <a href="/pos{{ $tokenSuffix }}" class="btn btn-sm btn-warning fw-bold text-dark shadow-sm">
+            <a href="/pos" class="btn btn-sm btn-warning fw-bold text-dark shadow-sm">
                 <i class="fa-solid fa-cash-register me-1"></i> Mở POS
             </a>
-            <a href="/pos-app{{ $tokenSuffix }}" class="btn btn-sm btn-outline-success fw-bold d-none d-sm-inline-block">
+            <a href="/pos-app" class="btn btn-sm btn-outline-success fw-bold d-none d-sm-inline-block">
                 <i class="fa-solid fa-mobile-screen-button me-1"></i> Mobile POS
             </a>
-            <a href="/pos/kds{{ $tokenSuffix }}" class="btn btn-sm btn-outline-danger fw-bold d-none d-md-inline-block">
+            <a href="/pos/kds" class="btn btn-sm btn-outline-danger fw-bold d-none d-md-inline-block">
                 <i class="fa-solid fa-fire-burner me-1"></i> Bếp & Bar (KDS)
             </a>
             <a href="/" target="_blank" class="btn btn-sm btn-outline-dark fw-semibold d-none d-xl-inline-block">

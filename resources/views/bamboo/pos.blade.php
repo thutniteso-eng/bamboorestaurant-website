@@ -1730,7 +1730,7 @@
             headers['X-Bamboo-Token'] = token;
             headers['Authorization'] = 'Bearer ' + token;
         }
-        const endpoint = token ? `/bamboo/api/pos/action?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/action';
+        const endpoint = '/bamboo/api/pos/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: headers,
@@ -2635,8 +2635,6 @@
         }
 
         const paper = localStorage.getItem('bamboo_paper_width') || '80mm';
-        const token = getPosStaffToken();
-        const tokQs = token ? `&token=${encodeURIComponent(token)}` : '';
 
         list.innerHTML = bills.map(b => {
             const isTest = parseInt(b.is_test) === 1;
@@ -2665,21 +2663,21 @@
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint('/pos/print/receipt/${b.id}?lang=vi&paper=${paper}${tokQs}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
+                            <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint(b.print_receipt_url || '/pos/print/receipt/${b.id}?lang=vi&paper=${paper}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">
                                 <i class="fa-solid fa-print me-1"></i> In Ngay
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split py-0 px-1" data-bs-toggle="dropdown" title="In lại với ngôn ngữ khác">
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
                                 <li><h6 class="dropdown-header small fw-bold">CHỌN NGÔN NGỮ IN</h6></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇻🇳 Tiếng Việt</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇬🇧 English</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇷🇺 Русский (Nga)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇨🇳 中文 (Trung)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
-                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1${tokQs}" target="_blank">🇫🇷 Français (Pháp)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=vi&paper=${paper}&autoprint=1" target="_blank">🇻🇳 Tiếng Việt</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=en&paper=${paper}&autoprint=1" target="_blank">🇬🇧 English</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ru&paper=${paper}&autoprint=1" target="_blank">🇷🇺 Русский (Nga)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ko&paper=${paper}&autoprint=1" target="_blank">🇰🇷 한국어 (Hàn)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=ja&paper=${paper}&autoprint=1" target="_blank">🇯🇵 日本語 (Nhật)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=zh&paper=${paper}&autoprint=1" target="_blank">🇨🇳 中文 (Trung)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=de&paper=${paper}&autoprint=1" target="_blank">🇩🇪 Deutsch (Đức)</a></li>
+                                <li><a class="dropdown-item" href="/pos/print/receipt/${b.id}?lang=fr&paper=${paper}&autoprint=1" target="_blank">🇫🇷 Français (Pháp)</a></li>
                             </ul>
                         </div>
                     </td>
@@ -4079,13 +4077,9 @@
     // Universal Print Engine for Web POS (Laptop / Desktop / Chrome / Edge)
     function executeBambooPrint(rawUrl, title = 'Phiếu In') {
         if (!rawUrl) return;
-        const token = getPosStaffToken();
         let url = rawUrl;
         if (!url.includes('autoprint=')) {
             url += (url.includes('?') ? '&' : '?') + 'autoprint=1';
-        }
-        if (!url.includes('token=') && token) {
-            url += '&token=' + encodeURIComponent(token);
         }
 
         // Method 1: Dedicated print popup window (guarantees browser print dialog fires synchronously and reliably)
@@ -4223,8 +4217,7 @@
                 t.session.payment_method = data.payment_method || deskPrintBillMethod;
                 t.session.bill_printed_at_hm = data.bill_printed_at_hm || new Date().toTimeString().slice(0, 5);
                 bootstrap.Modal.getInstance(document.getElementById('posPrintBillModal'))?.hide();
-                const tokQs = token ? `&token=${encodeURIComponent(token)}` : '';
-                const printUrl = data.receipt_url || `/pos/print/receipt/${t.session.id}?paper=${paper}&lang=${curLang}${tokQs}`;
+                const printUrl = data.receipt_url || `/pos/print/receipt/${t.session.id}?paper=${paper}&lang=${curLang}`;
                 if (printWin && !printWin.closed) {
                     printWin.location.href = printUrl + (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
                 } else {
@@ -4369,8 +4362,7 @@
         if (data.ok) {
             bootstrap.Modal.getInstance(document.getElementById('posCheckoutModal'))?.hide();
             const curLang = lang || 'vi';
-            const tokQs = token ? `&token=${encodeURIComponent(token)}` : '';
-            const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}${tokQs}`;
+            const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}`;
             executeBambooPrint(printUrl, 'Hóa Đơn Thanh Toán');
             fetchPosState(true);
         } else {
@@ -4398,8 +4390,7 @@
             printedJobIds.push(jId);
             sessionStorage.setItem('bamboo_printed_jobs', JSON.stringify(printedJobIds));
 
-            const tokQs = token ? `&token=${encodeURIComponent(token)}` : '';
-            const jobUrl = `/pos/print/job/${jId}?paper=${paper}&autoprint=1${tokQs}`;
+            const jobUrl = job.print_url_80 || `/pos/print/job/${jId}?paper=${paper}&autoprint=1`;
             executeBambooPrint(jobUrl, `Phiếu ${job.station || 'Bếp/Bar'} (#${jId}) — in dự phòng`);
 
             // Mark job as printed via API so other stations don't re-print

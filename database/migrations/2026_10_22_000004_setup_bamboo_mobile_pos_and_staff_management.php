@@ -160,14 +160,17 @@ return new class extends Migration
             ],
         ];
 
-        // Update existing admin user #1
+        $randomPin = static fn (): string => str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
+        $seedDefaultPassword = env('BAMBOO_SEED_DEFAULT_PASSWORD') ?: Str::random(16);
+
+        // Update existing admin user #1 without setting a predictable PIN
         $admin = DB::table('admin_users')->where('user_id', 1)->first();
         if ($admin) {
             DB::table('admin_users')->where('user_id', 1)->update([
                 'name' => $admin->name ?: 'Quản Lý Bamboo',
                 'telephone' => $admin->telephone ?: '0989259626',
                 'pos_role' => 'manager',
-                'pin_code' => $admin->pin_code ?: '1111',
+                'pin_code' => $admin->pin_code ?: $randomPin(),
                 'avatar_color' => '#1B432C',
                 'permissions_json' => json_encode($rolePermissions['manager'], JSON_UNESCAPED_UNICODE),
                 'api_token' => $admin->api_token ?: hash('sha256', 'bamboo-admin-token-' . Str::random(32)),
@@ -175,7 +178,7 @@ return new class extends Migration
             ]);
         }
 
-        // Seed default staff accounts if not already created
+        // Seed default staff accounts if not already created (with non-predictable initial PINs/passwords)
         $defaultStaffs = [
             [
                 'username' => 'thungan',
@@ -184,7 +187,7 @@ return new class extends Migration
                 'telephone' => '0989259627',
                 'user_role_id' => 2,
                 'pos_role' => 'cashier',
-                'pin_code' => '2222',
+                'pin_code' => $randomPin(),
                 'avatar_color' => '#0F766E',
                 'group_id' => 6,
                 'permissions' => $rolePermissions['cashier'],
@@ -196,7 +199,7 @@ return new class extends Migration
                 'telephone' => '0989259628',
                 'user_role_id' => 3,
                 'pos_role' => 'waiter',
-                'pin_code' => '3333',
+                'pin_code' => $randomPin(),
                 'avatar_color' => '#2D6A3E',
                 'group_id' => 7,
                 'permissions' => $rolePermissions['waiter'],
@@ -208,7 +211,7 @@ return new class extends Migration
                 'telephone' => '0989259629',
                 'user_role_id' => 3,
                 'pos_role' => 'waiter',
-                'pin_code' => '4444',
+                'pin_code' => $randomPin(),
                 'avatar_color' => '#B45309',
                 'group_id' => 7,
                 'permissions' => $rolePermissions['waiter'],
@@ -220,7 +223,7 @@ return new class extends Migration
                 'telephone' => '0989259630',
                 'user_role_id' => 3,
                 'pos_role' => 'kitchen',
-                'pin_code' => '5555',
+                'pin_code' => $randomPin(),
                 'avatar_color' => '#9E2A2B',
                 'group_id' => 8,
                 'permissions' => $rolePermissions['kitchen'],
@@ -239,7 +242,7 @@ return new class extends Migration
                     'status' => 1,
                     'sale_permission' => 1,
                     'username' => $st['username'],
-                    'password' => Hash::make('Bamboo@123'),
+                    'password' => Hash::make($seedDefaultPassword),
                     'pin_code' => $st['pin_code'],
                     'avatar_color' => $st['avatar_color'],
                     'permissions_json' => json_encode($st['permissions'], JSON_UNESCAPED_UNICODE),

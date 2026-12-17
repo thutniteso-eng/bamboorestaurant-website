@@ -122,10 +122,10 @@
             <a href="/qr-tables" class="btn btn-sm btn-success fw-bold">
                 <i class="fa-solid fa-qrcode me-1"></i> In {{ count($tables) }} Mã QR Bàn
             </a>
-            <a href="/admin/expenses-voice{{ !empty($staffToken) ? '?token=' . $staffToken : '' }}" class="btn btn-sm btn-info fw-bold text-dark">
+            <a href="/admin/expenses-voice" class="btn btn-sm btn-info fw-bold text-dark">
                 <i class="fa-solid fa-microphone-lines me-1"></i> Chi Phí Giọng Nói
             </a>
-            <a href="/admin/best-selling{{ !empty($staffToken) ? '?token=' . $staffToken : '' }}" class="btn btn-sm btn-warning fw-bold text-dark">
+            <a href="/admin/best-selling" class="btn btn-sm btn-warning fw-bold text-dark">
                 <i class="fa-solid fa-fire text-danger me-1"></i> Món Bán Chạy
             </a>
             <a href="/admin/dashboard" class="btn btn-sm btn-outline-warning">
@@ -2767,15 +2767,15 @@
                         <small class="text-muted">Tích hợp trực tiếp trên Admin Dashboard & Tối ưu giao diện toàn màn hình cho Điện thoại</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="/admin/expenses-voice?tab=voice-expense{{ !empty($staffToken) ? '&token=' . $staffToken : '' }}" target="_blank" class="btn btn-sm btn-success fw-bold">
+                        <a href="/admin/expenses-voice?tab=voice-expense" target="_blank" class="btn btn-sm btn-success fw-bold">
                             <i class="fa-solid fa-mobile-screen-button me-1"></i> Mở Giao Diện Điện Thoại Toàn Màn Hình
                         </a>
-                        <a href="/bamboo/api/expenses/export?type=monthly&format=xls{{ !empty($staffToken) ? '&token=' . $staffToken : '' }}" target="_blank" class="btn btn-sm btn-outline-success fw-bold">
+                        <a href="/bamboo/api/expenses/export?type=monthly&format=xls" target="_blank" class="btn btn-sm btn-outline-success fw-bold">
                             <i class="fa-solid fa-file-excel me-1"></i> Xuất Excel Chi Phí Tháng
                         </a>
                     </div>
                 </div>
-                <iframe id="iframeExpensesModule" src="/admin/expenses-voice?tab=voice-expense&embed=1{{ !empty($staffToken) ? '&token=' . $staffToken : '' }}" style="width: 100%; min-height: 920px; border: none; border-radius: 14px;" allow="microphone *"></iframe>
+                <iframe id="iframeExpensesModule" src="/admin/expenses-voice?tab=voice-expense&embed=1" style="width: 100%; min-height: 920px; border: none; border-radius: 14px;" allow="microphone *"></iframe>
             </div>
         </div>
 
@@ -2790,15 +2790,15 @@
                         <small class="text-muted">Xếp hạng theo số lượng bán thực tế từ cao xuống thấp, doanh thu, tỷ trọng %, biểu đồ tiêu thụ & lịch sử bán từng món</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="/admin/best-selling{{ !empty($staffToken) ? '?token=' . $staffToken : '' }}" target="_blank" class="btn btn-sm btn-warning fw-bold text-dark">
+                        <a href="/admin/best-selling" target="_blank" class="btn btn-sm btn-warning fw-bold text-dark">
                             <i class="fa-solid fa-up-right-from-square me-1"></i> Mở Chế Độ Toàn Màn Hình
                         </a>
-                        <a href="/bamboo/api/reports/best-selling/export?preset=this_month&format=xls{{ !empty($staffToken) ? '&token=' . $staffToken : '' }}" target="_blank" class="btn btn-sm btn-success fw-bold">
+                        <a href="/bamboo/api/reports/best-selling/export?preset=this_month&format=xls" target="_blank" class="btn btn-sm btn-success fw-bold">
                             <i class="fa-solid fa-file-excel me-1"></i> Xuất Excel Món Bán Chạy
                         </a>
                     </div>
                 </div>
-                <iframe id="iframeBestSellingModule" src="/admin/expenses-voice?tab=best-selling&embed=1{{ !empty($staffToken) ? '&token=' . $staffToken : '' }}" style="width: 100%; min-height: 920px; border: none; border-radius: 14px;"></iframe>
+                <iframe id="iframeBestSellingModule" src="/admin/expenses-voice?tab=best-selling&embed=1" style="width: 100%; min-height: 920px; border: none; border-radius: 14px;"></iframe>
             </div>
         </div>
     </div><!-- /tab-content -->
@@ -3612,7 +3612,7 @@
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-dark">Mật Khẩu Wi-Fi (Password):</label>
                                 <div class="input-group">
-                                    <input type="text" id="wifiNetPassword" class="form-control fw-bold font-monospace text-danger" placeholder="VD: bamboo6868" oninput="updateWifiQrPreviewInModal()">
+                                    <input type="text" id="wifiNetPassword" class="form-control fw-bold font-monospace text-danger" placeholder="Nhập mật khẩu Wi-Fi tại quán..." oninput="updateWifiQrPreviewInModal()">
                                     <button type="button" class="btn btn-outline-secondary" onclick="generateRandomWifiPass()">
                                         <i class="fa-solid fa-key me-1"></i> Sinh Pass
                                     </button>
@@ -3653,10 +3653,10 @@
                                 <i class="fa-solid fa-qrcode me-1"></i> Xem Trước Mã QR Wi-Fi
                             </div>
                             <div class="p-2 bg-white rounded-3 shadow-sm border mb-2">
-                                <img id="wifiModalQrPreviewImg" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=WIFI:S:Bamboo_Guest;T:WPA;P:bamboo6868;;" alt="Wi-Fi QR Preview" style="width: 170px; height: 170px; object-fit: contain;">
+                                <img id="wifiModalQrPreviewImg" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=WIFI:S:Bamboo_Guest;T:WPA;P:;;" alt="Wi-Fi QR Preview" style="width: 170px; height: 170px; object-fit: contain;">
                             </div>
                             <div class="small text-muted font-monospace p-1 bg-white rounded border w-100 text-truncate" id="wifiModalQrStringPreview" style="font-size: 11px;">
-                                WIFI:S:Bamboo_Guest;T:WPA;P:bamboo6868;;
+                                WIFI:S:Bamboo_Guest;T:WPA;P:;;
                             </div>
                             <div class="small text-teal mt-2" style="color: #0D9488;">
                                 <i class="fa-solid fa-circle-check me-1"></i>Mã QR tự động đồng bộ thời gian thực theo SSID và Mật khẩu bạn nhập!
@@ -3849,7 +3849,7 @@
                 payload.token = token;
             }
         }
-        const endpoint = token ? `/bamboo/api/cms/action?token=${encodeURIComponent(token)}` : '/bamboo/api/cms/action';
+        const endpoint = '/bamboo/api/cms/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             credentials: 'same-origin',
@@ -5644,7 +5644,7 @@
         document.getElementById('modalWifiTitle').innerHTML = '<i class="fa-solid fa-wifi me-2"></i>Thêm Mạng Wi-Fi / Modem Mới';
         document.getElementById('wifiNetName').value = '';
         document.getElementById('wifiNetSsid').value = 'Bamboo Restaurant_Guest';
-        document.getElementById('wifiNetPassword').value = 'bamboo6868';
+        document.getElementById('wifiNetPassword').value = '';
         document.getElementById('wifiNetSecurity').value = 'WPA';
         document.getElementById('wifiNetLocation').value = 'Khu Vực Bãi Cát';
         document.getElementById('wifiNetNotes').value = 'Băng tần 5GHz tốc độ cao dành cho khách hàng';

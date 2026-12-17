@@ -351,26 +351,25 @@ class BambooAdminScreensController extends Controller
         }
         $currentScreen = $screens[$screenKey] ?? $legacyMeta[$screenKey] ?? $screens['dashboard'];
 
-        // Xác thực & lấy token nhân viên/quản trị
+        // Xác thực nhân viên/quản trị theo session (tuyệt đối không rò rỉ staffToken ra URL/HTML)
         $staffUser = AdminAuth::getUser();
-        $staffToken = (string) ($request->query('token') ?: $request->cookie('bamboo_pos_token') ?: '');
-        if ($staffUser && Schema::hasColumn('admin_users', 'api_token')) {
-            $staffToken = (string) ($staffUser->api_token ?: $staffToken);
-            if (empty($staffToken)) {
-                $staffToken = bin2hex(random_bytes(32));
-                DB::table('admin_users')->where('user_id', $staffUser->user_id)->update(['api_token' => $staffToken]);
-            }
-        }
-        if (empty($staffToken) && Schema::hasColumn('admin_users', 'api_token')) {
-            $firstStaff = DB::table('admin_users')->where('status', 1)->first();
-            if ($firstStaff) {
-                $staffToken = (string) ($firstStaff->api_token ?? '');
-                if (empty($staffToken)) {
-                    $staffToken = bin2hex(random_bytes(32));
-                    DB::table('admin_users')->where('user_id', $firstStaff->user_id)->update(['api_token' => $staffToken]);
-                }
-                if (!$staffUser) {
-                    $staffUser = $firstStaff;
+        if (!$staffUser && Schema::hasColumn('admin_users', 'api_token')) {
+            $reqToken = (string) (
+                $request->header('X-Bamboo-Token')
+                ?: $request->bearerToken()
+                ?: $request->query('token')
+                ?: $request->cookie('bamboo_pos_token')
+                ?: ''
+            );
+            if ($reqToken !== '') {
+                $matched = DB::table('admin_users')->where('api_token', $reqToken)->where('status', 1)->first();
+                if ($matched) {
+                    $notExpired = !Schema::hasColumn('admin_users', 'api_token_expires_at')
+                        || empty($matched->api_token_expires_at)
+                        || !\Carbon\Carbon::parse((string) $matched->api_token_expires_at)->isPast();
+                    if ($notExpired) {
+                        $staffUser = $matched;
+                    }
                 }
             }
         }
@@ -396,6 +395,17 @@ class BambooAdminScreensController extends Controller
             || (AdminAuth::getUser() && method_exists(AdminAuth::getUser(), 'isSuperUser') && AdminAuth::getUser()->isSuperUser())
         );
 
+        $lockedPinUsers = [];
+        if ($isOwnerSuperUser && Schema::hasTable('admin_users') && Schema::hasColumn('admin_users', 'pin_locked_until')) {
+            $lockedPinUsers = DB::table('admin_users')
+                ->where('status', 1)
+                ->whereNotNull('pin_locked_until')
+                ->where('pin_locked_until', '>', now())
+                ->orderBy('user_id')
+                ->get(['user_id', 'name', 'pos_role', 'pin_failed_attempts', 'pin_locked_until'])
+                ->all();
+        }
+
         // Chuẩn bị dữ liệu cơ sở (chỉ tải dữ liệu cần thiết cho màn hình hiện tại)
         $viewData = [
             'activeScreen' => $screenKey,
@@ -404,8 +414,9 @@ class BambooAdminScreensController extends Controller
             'sidebarGroups' => $sidebarGroups,
             'staffUser' => $staffUser,
             'staff' => $staffUser,
-            'staffToken' => $staffToken,
+            'staffToken' => '',
             'isOwnerSuperUser' => $isOwnerSuperUser,
+            'lockedPinUsers' => $lockedPinUsers,
             'today' => $today,
             'currentMonth' => $currentMonth,
             'reportSubView' => $request->query('report_view', $request->query('view', 'monthly')),

@@ -2,7 +2,6 @@
 
 @section('content')
     @php
-        $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
         $canViewOwnerDashboard = !empty($isOwnerSuperUser);
     @endphp
 
@@ -242,7 +241,7 @@
                         @foreach($screensMeta ?? [] as $sKey => $sMeta)
                             @if($sKey !== 'dashboard')
                                 <div class="col-6">
-                                    <a href="{{ $sMeta['url'] . $tokenSuffix }}" class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light text-decoration-none text-dark h-100">
+                                    <a href="{{ $sMeta['url'] }}" class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light text-decoration-none text-dark h-100">
                                         <span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0" style="width: 30px; height: 30px; background: #10281A; color: {{ $sMeta['color'] }};">
                                             <i class="fa-solid {{ $sMeta['icon'] }}" style="font-size: 13px;"></i>
                                         </span>
@@ -292,6 +291,51 @@
                 </div>
 
                 <!-- 3. Alerts Bar (R2: right under tabs, above KPIs; hidden when empty) -->
+                @if(!empty($lockedPinUsers) && count($lockedPinUsers) > 0)
+                    <div class="p-2 px-3 rounded-3 border border-warning bg-warning-subtle mb-2 d-flex flex-wrap align-items-center justify-content-between gap-2" id="odLockedPinAlert">
+                        <div class="small fw-semibold text-dark">
+                            <i class="fa-solid fa-lock text-danger me-1"></i>
+                            {{ count($lockedPinUsers) }} tài khoản đang bị khóa PIN:
+                            @foreach($lockedPinUsers as $lu)
+                                <span class="badge bg-white text-dark border ms-1">#{{ $lu['user_id'] }} {{ $lu['name'] }} ({{ $lu['pos_role'] ?: 'staff' }})</span>
+                            @endforeach
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach($lockedPinUsers as $lu)
+                                <button type="button" class="btn btn-xs btn-danger fw-bold py-1 px-2" style="font-size:12px;" onclick="unlockDashboardStaffPin({{ (int) $lu['user_id'] }}, this)">
+                                    <i class="fa-solid fa-unlock me-1"></i> Mở PIN #{{ $lu['user_id'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <script>
+                        async function unlockDashboardStaffPin(userId, btnEl) {
+                            if (btnEl) btnEl.disabled = true;
+                            try {
+                                const res = await fetch(`/bamboo/api/staff/${userId}/unlock-pin`, {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                                    },
+                                    body: '{}'
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (res.ok && data.ok) {
+                                    window.location.reload();
+                                } else {
+                                    alert(data.message || 'Không thể mở khóa PIN.');
+                                    if (btnEl) btnEl.disabled = false;
+                                }
+                            } catch (e) {
+                                alert('Lỗi kết nối: ' + e.message);
+                                if (btnEl) btnEl.disabled = false;
+                            }
+                        }
+                    </script>
+                @endif
                 <div id="ownerAlertsBar" class="d-none mb-2 flex-column" style="gap: 6px;"></div>
 
                 <!-- Error banner -->
@@ -334,7 +378,7 @@
                         </div>
 
                         <div class="col-6 col-xl-3">
-                            <a href="/admin/bamboo/expenses/reports{{ $tokenSuffix }}" class="od-card p-2 p-md-3 h-100 d-block text-decoration-none text-dark">
+                            <a href="/admin/bamboo/expenses/reports" class="od-card p-2 p-md-3 h-100 d-block text-decoration-none text-dark">
                                 <div class="d-flex justify-content-between align-items-center gap-1 mb-1" style="flex-wrap: nowrap !important;">
                                     <span class="small fw-semibold" style="color: #0E7C86;">Thu – Chi hôm nay</span>
                                     <i class="fa-solid fa-chevron-right" style="font-size: 11px; color: #77807A;"></i>

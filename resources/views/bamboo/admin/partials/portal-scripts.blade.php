@@ -1,5 +1,4 @@
 <script>
-    const STAFF_TOKEN = @json($staffToken ?? '');
     let EXPENSE_CATEGORIES = @json($expenseCategories ?? []);
     let CANONICAL_ITEMS = @json($canonicalItems ?? []);
     let CURRENT_DAILY_REPORT = @json($initialDailyReport ?? []);
@@ -35,9 +34,6 @@
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
         };
         if (isJson) h['Content-Type'] = 'application/json';
-        if (STAFF_TOKEN) {
-            h['X-Bamboo-Token'] = STAFF_TOKEN;
-        }
         return h;
     }
 
@@ -60,10 +56,6 @@
 
     // Chuyển đổi giữa các Tab
         function switchPortalTab(tabId) {
-        const currentUrl = new URL(window.location.href);
-        const token = currentUrl.searchParams.get('token') || (typeof STAFF_TOKEN !== 'undefined' ? STAFF_TOKEN : '');
-        const tokenQs = token ? ('?token=' + encodeURIComponent(token)) : '';
-
         // Nếu đang ở màn hình Báo cáo Chi phí (có cả daily-report và monthly-report trên cùng trang)
         const dailyPane = document.getElementById('pane-daily-report');
         const monthlyPane = document.getElementById('pane-monthly-report');
@@ -84,11 +76,11 @@
         }
 
         const routeMap = {
-            'voice-expense': '/admin/bamboo/expenses/voice' + tokenQs,
-            'daily-report': '/admin/bamboo/expenses/reports' + (token ? (tokenQs + '&view=daily') : '?view=daily'),
-            'monthly-report': '/admin/bamboo/expenses/reports' + (token ? (tokenQs + '&view=monthly') : '?view=monthly'),
-            'best-selling': '/admin/bamboo/best-selling' + tokenQs,
-            'catalog': '/admin/bamboo/expenses/catalog' + tokenQs
+            'voice-expense': '/admin/bamboo/expenses/voice',
+            'daily-report': '/admin/bamboo/expenses/reports?view=daily',
+            'monthly-report': '/admin/bamboo/expenses/reports?view=monthly',
+            'best-selling': '/admin/bamboo/best-selling',
+            'catalog': '/admin/bamboo/expenses/catalog'
         };
         if (routeMap[tabId]) {
             window.location.href = routeMap[tabId];

@@ -906,4 +906,41 @@ class BambooManagementModulesController extends Controller
             'Cache-Control' => 'max-age=0',
         ]);
     }
+
+    /**
+     * POST /bamboo/api/staff/{id}/unlock-pin
+     * Clears 5-minute PIN lockout on a staff or owner account from Admin panel.
+     */
+    public function unlockStaffPin(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        $isOwner = $staff && (
+            (int) ($staff->super_user ?? 0) === 1
+            || (AdminAuth::getUser() && method_exists(AdminAuth::getUser(), 'isSuperUser') && AdminAuth::getUser()->isSuperUser())
+            || !empty($staff->permissions['can_manage_staff'])
+        );
+        if (!$isOwner) {
+            return response()->json(['ok' => false, 'message' => 'Chỉ Chủ quán / Quản lý mới được mở khóa PIN!'], 403);
+        }
+
+        $target = DB::table('admin_users')->where('user_id', $id)->first();
+        if (!$target) {
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy tài khoản!'], 404);
+        }
+
+        $upd = ['updated_at' => now()];
+        if (Schema::hasColumn('admin_users', 'pin_failed_attempts')) {
+            $upd['pin_failed_attempts'] = 0;
+        }
+        if (Schema::hasColumn('admin_users', 'pin_locked_until')) {
+            $upd['pin_locked_until'] = null;
+        }
+        DB::table('admin_users')->where('user_id', $id)->update($upd);
+
+        return response()->json([
+            'ok' => true,
+            'user_id' => $id,
+            'message' => "Đã mở khóa PIN cho tài khoản {$target->name}!",
+        ]);
+    }
 }

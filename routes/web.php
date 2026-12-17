@@ -73,15 +73,17 @@ Route::middleware([BambooStaffAuth::class])->group(function () {
     Route::get('/pos/kds', [BambooSystemController::class, 'kdsDashboard'])->name('bamboo.kds');
     Route::get('/kds', [BambooSystemController::class, 'kdsDashboard'])->name('bamboo.kds.short');
 
-    // Thermal Ticket & Receipt Printer View (Supports 80mm & 58mm + RawBT Sunmi/Android)
-    Route::get('/pos/print/{type}/{id}', [BambooSystemController::class, 'renderThermalPrint'])->name('bamboo.print');
-
     // Module B (Daily Expense Management - Voice Input) & Module A (Best-Selling Dishes) legacy aliases
     Route::get('/admin/expenses-voice', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.admin.expenses.voice');
     Route::get('/admin/bamboo-management', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.admin.management');
     Route::get('/admin/best-selling', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'best-selling'))->name('bamboo.admin.best.selling');
     Route::get('/pos/expenses', [BambooAdminScreensController::class, 'handleLegacyPortalRoute'])->name('bamboo.pos.expenses');
 });
+
+// Thermal Ticket & Receipt Printer View (Validates 10-min signed URL OR authenticated staff/AdminAuth)
+Route::middleware(['web'])
+    ->get('/pos/print/{type}/{id}', [BambooSystemController::class, 'renderThermalPrint'])
+    ->name('bamboo.print');
 
 // Electronic VAT Tax Invoice Public Lookup (Circular 78 & Decree 123)
 Route::get('/pos/einvoice/{code}', [BambooSystemController::class, 'renderEInvoice'])->name('bamboo.einvoice');
@@ -145,6 +147,7 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/sales/bills/{id}/void', [BambooManagementModulesController::class, 'voidSalesBill'])->name('bamboo.api.sales.bill.void');
         Route::post('/sales/zreport/close', [BambooManagementModulesController::class, 'closeSalesZReport'])->name('bamboo.api.sales.zreport.close');
         Route::get('/sales/export', [BambooManagementModulesController::class, 'exportSalesReport'])->name('bamboo.api.sales.export');
+        Route::post('/staff/{id}/unlock-pin', [BambooManagementModulesController::class, 'unlockStaffPin'])->name('bamboo.api.staff.unlock.pin');
     });
 
     // 5. Stateless Mobile / Sunmi POS APIs (v1) - Supports Bearer Token & PIN Login for Flutter App
@@ -177,6 +180,7 @@ Route::prefix('bamboo/api')->group(function () {
             Route::get('/staff/list', [BambooMobilePosApiController::class, 'staffList']);
             Route::post('/staff/save', [BambooMobilePosApiController::class, 'saveStaff']);
             Route::post('/staff/toggle-status', [BambooMobilePosApiController::class, 'toggleStaffStatus']);
+            Route::post('/staff/unlock-pin', [BambooMobilePosApiController::class, 'unlockStaffPin']);
             Route::post('/staff/shift', [BambooMobilePosApiController::class, 'handleShift']);
 
             Route::get('/reports/daily', [BambooMobilePosApiController::class, 'dailyReports']);

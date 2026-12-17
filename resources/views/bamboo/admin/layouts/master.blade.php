@@ -433,24 +433,21 @@
     </div>
 </div>
 
-@php
-    $tokenSuffix = !empty($staffToken) ? ('?token=' . urlencode((string) $staffToken)) : '';
-@endphp
 <!-- Thanh điều hướng nhanh đáy màn hình trên Điện thoại -->
 <nav class="mobile-bottom-nav d-lg-none">
-    <a href="/admin/bamboo{{ $tokenSuffix }}" class="{{ ($activeScreen ?? '') === 'dashboard' ? 'active' : '' }}">
+    <a href="/admin/bamboo" class="{{ ($activeScreen ?? '') === 'dashboard' ? 'active' : '' }}">
         <i class="fa-solid fa-chart-pie fs-6"></i>
         <span>Tổng Quan</span>
     </a>
-    <a href="/admin/bamboo/expenses{{ $tokenSuffix }}" class="{{ in_array($activeScreen ?? '', ['expenses', 'expenses-voice', 'expenses-reports', 'expenses-catalog'], true) ? 'active' : '' }}">
+    <a href="/admin/bamboo/expenses" class="{{ in_array($activeScreen ?? '', ['expenses', 'expenses-voice', 'expenses-reports', 'expenses-catalog'], true) ? 'active' : '' }}">
         <i class="fa-solid fa-wallet fs-6"></i>
         <span>Chi Phí</span>
     </a>
-    <a href="/admin/bamboo/reservations{{ $tokenSuffix }}" class="{{ ($activeScreen ?? '') === 'reservations' ? 'active' : '' }}">
+    <a href="/admin/bamboo/reservations" class="{{ ($activeScreen ?? '') === 'reservations' ? 'active' : '' }}">
         <i class="fa-solid fa-calendar-check fs-6"></i>
         <span>Đặt Bàn</span>
     </a>
-    <a href="/admin/bamboo/sales{{ $tokenSuffix }}" class="{{ in_array($activeScreen ?? '', ['sales', 'revenue', 'best-selling'], true) ? 'active' : '' }}">
+    <a href="/admin/bamboo/sales" class="{{ in_array($activeScreen ?? '', ['sales', 'revenue', 'best-selling'], true) ? 'active' : '' }}">
         <i class="fa-solid fa-chart-line fs-6"></i>
         <span>Bán Hàng</span>
     </a>

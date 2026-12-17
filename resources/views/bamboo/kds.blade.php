@@ -245,7 +245,7 @@
             headers['X-Bamboo-Token'] = token;
             headers['Authorization'] = 'Bearer ' + token;
         }
-        const endpoint = token ? `/bamboo/api/pos/action?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/action';
+        const endpoint = '/bamboo/api/pos/action';
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: headers,
@@ -260,7 +260,7 @@
         try {
             const urlParams = new URLSearchParams(window.location.search);
             const token = urlParams.get('token') || localStorage.getItem('bamboo_pos_token') || '';
-            const endpoint = token ? `/bamboo/api/pos/poll?token=${encodeURIComponent(token)}` : '/bamboo/api/pos/poll';
+            const endpoint = '/bamboo/api/pos/poll';
             const headers = { 'Accept': 'application/json' };
             if (token) headers['X-Bamboo-Token'] = token;
 

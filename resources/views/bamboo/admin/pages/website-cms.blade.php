@@ -256,7 +256,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-bold mb-1">Mật khẩu Wi-Fi tại quán</label>
-                                        <input type="text" class="form-control form-control-sm cms-setting-input" data-key="wifi_password" value="{{ $cms['wifi_password'] ?? 'bamboophuquoc' }}">
+                                        <input type="text" class="form-control form-control-sm cms-setting-input" data-key="wifi_password" value="{{ $cms['wifi_password'] ?? '' }}" placeholder="Chưa cấu hình mật khẩu Wi-Fi">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-bold mb-1">Email quản lý nhận thông báo đặt bàn mới</label>
@@ -426,6 +426,28 @@
                         <i class="fa-solid fa-floppy-disk me-2"></i>Lưu Toàn Bộ Nội Dung Website (7 Ngôn Ngữ)
                     </button>
                 </div>
+
+                @if(!empty($lockedPinUsers) && count($lockedPinUsers) > 0)
+                    <div class="mt-4 p-3 rounded-4 border border-warning bg-warning-subtle" id="pinLockoutAdminBox">
+                        <h6 class="fw-bold text-dark mb-2">
+                            <i class="fa-solid fa-lock text-danger me-1"></i> Tài khoản đang bị khóa PIN tạm thời ({{ count($lockedPinUsers) }})
+                        </h6>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach($lockedPinUsers as $lu)
+                                <div class="d-flex justify-content-between align-items-center bg-white rounded-3 px-3 py-2 border">
+                                    <div>
+                                        <span class="fw-bold text-dark">#{{ $lu['user_id'] }} · {{ $lu['name'] }}</span>
+                                        <span class="badge bg-secondary ms-1">{{ $lu['pos_role'] ?: 'staff' }}</span>
+                                        <small class="text-muted ms-2">Mở lại tự động lúc {{ $lu['pin_locked_until'] }}</small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-danger fw-bold" onclick="unlockStaffPinFromAdmin({{ (int) $lu['user_id'] }}, this)">
+                                        <i class="fa-solid fa-unlock me-1"></i> Mở khóa PIN
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
 

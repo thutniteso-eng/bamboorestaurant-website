@@ -155,9 +155,12 @@
                     <div class="fw-bold small text-dark">QUÉT MÃ ĐỂ XEM MENU & GỌI MÓN</div>
                     <div class="text-muted" style="font-size: 0.72rem;">SCAN QR TO ORDER DIRECTLY TO YOUR TABLE</div>
 
-                    <div class="mt-2 pt-2 border-top small" style="font-size: 0.72rem;">
-                        <i class="fa-solid fa-wifi text-success me-1"></i> Wi-Fi: <strong>bamboophuquoc</strong>
-                    </div>
+                    @if(!empty($wifiSsid) || !empty($wifiPassword))
+                        <div class="mt-2 pt-2 border-top small" style="font-size: 0.72rem;">
+                            <i class="fa-solid fa-wifi text-success me-1"></i>
+                            {{ $wifiSsid ?: 'Wi-Fi' }}@if(!empty($wifiPassword)) · MK: <strong>{{ $wifiPassword }}</strong>@endif
+                        </div>
+                    @endif
 
                     <div class="mt-2 no-print d-flex flex-column gap-1">
                         <a href="{{ $targetPath }}" target="_blank" class="btn btn-sm btn-danger w-100 fw-semibold" style="font-size: 0.76rem;">

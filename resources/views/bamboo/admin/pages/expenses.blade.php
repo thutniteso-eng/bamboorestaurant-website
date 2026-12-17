@@ -808,7 +808,6 @@
 @section('scripts')
 <script>
 (() => {
-    const STAFF_TOKEN = @json($staffToken ?? '');
     const TODAY_VN = @json($vnToday);
     const CURRENT_MONTH = @json($currentMonth ?? date('Y-m'));
     const PREV_MONTH = @json(now()->timezone('Asia/Ho_Chi_Minh')->subMonthNoOverflow()->format('Y-m'));
@@ -847,7 +846,6 @@
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
         };
         if (isJson) h['Content-Type'] = 'application/json';
-        if (STAFF_TOKEN) h['X-Bamboo-Token'] = STAFF_TOKEN;
         return h;
     }
 

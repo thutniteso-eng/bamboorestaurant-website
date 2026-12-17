@@ -399,19 +399,24 @@ class TokenAExposureTest extends TestCase
 
     public function test_print_urls_use_requesting_staff_own_token_and_relay_lowest_role_works(): void
     {
-        // Cashier uses own token -> receipt_url contains ONLY Cashier token
+        // Cashier uses own token -> receipt_url is short-lived signed URL with zero staff tokens
         $proforma = $this->withHeader('X-Bamboo-Token', self::STAFF_CASHIER_TOK)
             ->postJson('/bamboo/api/pos/action', ['action' => 'print_proforma', 'table_id' => 1, 'paper_width' => '80mm', 'lang' => 'vi']);
         $proforma->assertStatus(200)->assertJson(['ok' => true]);
         $receiptUrl = (string) $proforma->json('receipt_url');
-        $this->assertStringContainsString(self::STAFF_CASHIER_TOK, $receiptUrl);
+        $this->assertStringContainsString('signature=', $receiptUrl);
+        $this->assertStringContainsString('expires=', $receiptUrl);
+        $this->assertStringNotContainsString(self::STAFF_CASHIER_TOK, $receiptUrl);
         $this->assertStringNotContainsString(self::STAFF_MANAGER_TOK, $receiptUrl);
+        $this->get($receiptUrl)->assertStatus(200);
 
         $reprint = $this->withHeader('Authorization', 'Bearer ' . self::STAFF_CASHIER_TOK)
             ->postJson('/bamboo/api/v1/mobile/print-jobs/reprint', ['type' => 'receipt', 'session_id' => 1]);
         $reprint->assertStatus(200)->assertJson(['ok' => true]);
         $printUrl = (string) $reprint->json('job.print_url');
-        $this->assertStringContainsString(self::STAFF_CASHIER_TOK, $printUrl);
+        $this->assertStringContainsString('signature=', $printUrl);
+        $this->assertStringContainsString('expires=', $printUrl);
+        $this->assertStringNotContainsString(self::STAFF_CASHIER_TOK, $printUrl);
         $this->assertStringNotContainsString(self::STAFF_MANAGER_TOK, $printUrl);
         $jobId = (int) $reprint->json('job.id');
 

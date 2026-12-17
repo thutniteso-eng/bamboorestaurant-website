@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use Carbon\Carbon;
 use Closure;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class BambooStaffAuth
             return $next($request);
         }
 
-        // Also allow verified POS Staff Bearer / Query / Body / Cookie Token
+        // Also allow verified POS Staff Bearer / X-Bamboo-Token / Cookie (legacy ?token= accepted 7d for bookmarks)
         $token = $request->bearerToken()
             ?: $request->header('X-Bamboo-Token')
             ?: $request->input('token')
@@ -33,7 +34,12 @@ class BambooStaffAuth
                 ->where('status', 1)
                 ->first();
             if ($staff) {
-                return $next($request);
+                $notExpired = !Schema::hasColumn('admin_users', 'api_token_expires_at')
+                    || empty($staff->api_token_expires_at)
+                    || !Carbon::parse((string) $staff->api_token_expires_at)->isPast();
+                if ($notExpired) {
+                    return $next($request);
+                }
             }
         }
 

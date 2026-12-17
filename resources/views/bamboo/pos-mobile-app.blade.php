@@ -2203,6 +2203,12 @@
                     signal: controller.signal
                 });
                 clearTimeout(timeoutId);
+                if (res.status === 401 && !endpoint.startsWith('/auth/login')) {
+                    localStorage.removeItem('bamboo_pos_token');
+                    appState.token = '';
+                    appState.staff = null;
+                    if (typeof showLoginGate === 'function') showLoginGate();
+                }
                 return await res.json();
             } catch (e) {
                 clearTimeout(timeoutId);
@@ -4273,11 +4279,9 @@
         // và "cướp" lệnh in của LAN Relay). Lệnh in đã nằm trong hàng đợi máy chủ -> Relay đẩy thẳng tới máy in LAN.
         // Điện thoại chỉ theo dõi xác nhận; chỉ khi máy in không phản hồi mới hiện phương án in dự phòng.
         async function executeMobilePrint(rawUrl, rawbtUrl, escposBase64, title = 'Phiếu In', multipleJobs = [], jobIds = null) {
-            const token = localStorage.getItem('bamboo_pos_token') || (appState && appState.token) || '';
             let printUrl = rawUrl || '';
-            if (printUrl) {
-                if (!printUrl.includes('autoprint=')) printUrl += (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
-                if (!printUrl.includes('token=') && token) printUrl += '&token=' + encodeURIComponent(token);
+            if (printUrl && !printUrl.includes('autoprint=')) {
+                printUrl += (printUrl.includes('?') ? '&' : '?') + 'autoprint=1';
             }
 
             let ids = Array.isArray(jobIds) ? jobIds.filter(Boolean) : [];
@@ -4330,7 +4334,6 @@
                 listEl.innerHTML = multipleJobs.map((j) => {
                     let jUrl = j.print_url || `/pos/print/job/${j.id}?paper=${j.paper_width || '80mm'}`;
                     if (!jUrl.includes('autoprint=')) jUrl += (jUrl.includes('?') ? '&' : '?') + 'autoprint=1';
-                    if (!jUrl.includes('token=') && token) jUrl += '&token=' + encodeURIComponent(token);
                     const isBar = j.station === 'bar';
                     const icon = isBar ? '🍹' : '🍳';
                     const stName = isBar ? 'QUẦY BAR' : 'BẾP NÓNG';
