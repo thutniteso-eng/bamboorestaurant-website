@@ -4166,7 +4166,7 @@ class BambooSystemController extends Controller
                 . "• WhatsApp: https://wa.me/84989259626 (+84 989 259 626)\n"
                 . "• Zalo Bamboo: https://zalo.me/0989259626 (0989 259 626)\n"
                 . "• Hotline: +84 989 259 626\n"
-                . "• Địa chỉ: Hẻm Chùa Ông, Bãi biển Ông Lang, Cửa Dương, TP. Phú Quốc\n"
+                . "• Địa chỉ: " . $this->getCmsContactInfo('vi')['address'] . "\n"
                 . "• Website: https://bamboorestaurant.vn\n\n"
                 . "Bamboo Restaurant rất hân hạnh được đón tiếp Quý khách trong những chuyến du lịch Phú Quốc tiếp theo!\n"
                 . "© 2026 Bamboo Restaurant Phu Quoc.";
