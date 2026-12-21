@@ -45,6 +45,10 @@ class LoginTokenHotfixTest extends TestCase
             $table->string('name');
             $table->string('username')->unique();
             $table->string('email')->nullable();
+            $table->string('telephone')->nullable();
+            $table->string('pos_role')->nullable();
+            $table->string('avatar_color')->nullable();
+            $table->text('permissions_json')->nullable();
             $table->string('password')->nullable();
             $table->string('pin_code', 20)->nullable();
             $table->unsignedInteger('user_role_id')->default(1);
@@ -176,6 +180,19 @@ class LoginTokenHotfixTest extends TestCase
 
     public function test_pin_change_or_disable_invalidates_old_token(): void
     {
+        DB::table('admin_users')->insert([
+            'user_id' => 1,
+            'name' => 'Manager',
+            'username' => 'admin',
+            'password' => Hash::make('secret'),
+            'pin_code' => '8907',
+            'user_role_id' => 1,
+            'super_user' => 1,
+            'status' => 1,
+            'api_token' => 'mgr-token-123',
+            'api_token_expires_at' => now()->addHours(16),
+        ]);
+
         $r1 = $this->postJson('/bamboo/api/v1/mobile/auth/login', [
             'mode' => 'pin',
             'username' => 'phucvu1',
@@ -183,13 +200,35 @@ class LoginTokenHotfixTest extends TestCase
         ])->assertStatus(200);
         $tok = $r1->json('token');
 
-        DB::table('admin_users')->where('user_id', 3)->update([
-            'pin_code' => '1234',
-            'api_token' => null,
-            'api_token_expires_at' => null,
-        ]);
+        // Real staff/save endpoint changing PIN
+        $this->withHeaders(['X-Bamboo-Token' => 'mgr-token-123'])
+            ->postJson('/bamboo/api/v1/mobile/staff/save', [
+                'user_id' => 3,
+                'name' => 'Phuc Vu 1',
+                'username' => 'phucvu1',
+                'pos_role' => 'waiter',
+                'pin_code' => '1234',
+                'status' => 1,
+            ])->assertStatus(200);
 
         $this->withHeaders(['X-Bamboo-Token' => $tok])
+            ->getJson('/bamboo/api/v1/mobile/auth/me')
+            ->assertStatus(401);
+
+        // Log in again with new PIN, then disable via real staff/toggle-status
+        $r2 = $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+            'mode' => 'pin',
+            'username' => 'phucvu1',
+            'pin_code' => '1234',
+        ])->assertStatus(200);
+        $tok2 = $r2->json('token');
+
+        $this->withHeaders(['X-Bamboo-Token' => 'mgr-token-123'])
+            ->postJson('/bamboo/api/v1/mobile/staff/toggle-status', [
+                'user_id' => 3,
+            ])->assertStatus(200);
+
+        $this->withHeaders(['X-Bamboo-Token' => $tok2])
             ->getJson('/bamboo/api/v1/mobile/auth/me')
             ->assertStatus(401);
     }

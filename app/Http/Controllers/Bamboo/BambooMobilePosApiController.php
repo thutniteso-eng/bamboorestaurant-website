@@ -2570,6 +2570,16 @@ class BambooMobilePosApiController extends Controller
         }
 
         if ($targetUserId > 0) {
+            $existingUser = DB::table('admin_users')->where('user_id', $targetUserId)->first();
+            $pinChanged = $existingUser && (string) ($existingUser->pin_code ?? '') !== (string) ($data['pin_code'] ?? '');
+            $pwdChanged = !empty($password);
+            $disabled = (int) $status === 0;
+            if ($pinChanged || $pwdChanged || $disabled) {
+                $data['api_token'] = null;
+                if (Schema::hasColumn('admin_users', 'api_token_expires_at')) {
+                    $data['api_token_expires_at'] = null;
+                }
+            }
             DB::table('admin_users')->where('user_id', $targetUserId)->update($data);
             $savedId = $targetUserId;
             $msg = "Đã cập nhật hồ sơ & phân quyền nhân viên {$name}!";
@@ -2618,11 +2628,15 @@ class BambooMobilePosApiController extends Controller
         }
 
         $newStatus = ((int) $target->status === 1) ? 0 : 1;
-        DB::table('admin_users')->where('user_id', $targetUserId)->update([
+        $toggleUpd = [
             'status' => $newStatus,
             'api_token' => $newStatus === 0 ? null : hash('sha256', 'bamboo-staff-' . Str::random(24)),
             'updated_at' => now(),
-        ]);
+        ];
+        if ($newStatus === 0 && Schema::hasColumn('admin_users', 'api_token_expires_at')) {
+            $toggleUpd['api_token_expires_at'] = null;
+        }
+        DB::table('admin_users')->where('user_id', $targetUserId)->update($toggleUpd);
 
         return response()->json([
             'ok' => true,
