@@ -355,6 +355,22 @@ class BambooMobilePosApiController extends Controller
                     ], 401);
                 }
             } else {
+                $pinOnlyLockedUntil = \Illuminate\Support\Facades\Cache::get('bamboo_pin_only_locked_until');
+                if ($pinOnlyLockedUntil) {
+                    try {
+                        $lockedCarbon = Carbon::parse((string) $pinOnlyLockedUntil);
+                        if ($lockedCarbon->isFuture()) {
+                            return response()->json([
+                                'ok' => false,
+                                'locked' => true,
+                                'locked_until' => $lockedCarbon->toIso8601String(),
+                                'message' => 'Chế độ đăng nhập chỉ bằng PIN tạm khóa 5 phút do nhập sai 20 lần. Vui lòng chọn tên nhân viên để đăng nhập.',
+                            ], 423);
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                }
+
                 $user = $pinCode !== ''
                     ? DB::table('admin_users')->where('pin_code', $pinCode)->first()
                     : null;
@@ -376,6 +392,20 @@ class BambooMobilePosApiController extends Controller
             }
 
             if (!$user) {
+                if ($userId <= 0 && $username === '') {
+                    $attempts = (int) \Illuminate\Support\Facades\Cache::get('bamboo_pin_only_failed_attempts', 0) + 1;
+                    \Illuminate\Support\Facades\Cache::put('bamboo_pin_only_failed_attempts', $attempts, now()->addMinutes(5));
+                    if ($attempts >= 20) {
+                        $until = now()->addMinutes(5);
+                        \Illuminate\Support\Facades\Cache::put('bamboo_pin_only_locked_until', $until->toIso8601String(), $until);
+                        return response()->json([
+                            'ok' => false,
+                            'locked' => true,
+                            'locked_until' => $until->toIso8601String(),
+                            'message' => 'Chế độ đăng nhập chỉ bằng PIN tạm khóa 5 phút do nhập sai 20 lần. Vui lòng chọn tên nhân viên để đăng nhập.',
+                        ], 423);
+                    }
+                }
                 return response()->json([
                     'ok' => false,
                     'message' => 'Mã PIN không chính xác! Vui lòng kiểm tra lại.',
@@ -404,10 +434,27 @@ class BambooMobilePosApiController extends Controller
         }
 
         $isRelay = $this->isRelayAccount($user);
-        $apiToken = $isRelay && !empty($user->api_token)
-            ? (string) $user->api_token
-            : hash('sha256', 'bamboo-pos-' . $user->user_id . '-' . Str::random(32));
-        $expiresAt = $isRelay ? null : now()->addHours(16);
+        $hasValidReusableToken = false;
+        if (!$isRelay && !empty($user->api_token) && $this->hasValidStaffTokenExpiry($user)) {
+            try {
+                if (Carbon::parse((string) $user->api_token_expires_at)->gte(now()->addHours(2))) {
+                    $hasValidReusableToken = true;
+                }
+            } catch (\Throwable $e) {
+                $hasValidReusableToken = false;
+            }
+        }
+
+        if ($isRelay && !empty($user->api_token)) {
+            $apiToken = (string) $user->api_token;
+            $expiresAt = null;
+        } elseif ($hasValidReusableToken) {
+            $apiToken = (string) $user->api_token;
+            $expiresAt = Carbon::parse((string) $user->api_token_expires_at);
+        } else {
+            $apiToken = hash('sha256', 'bamboo-pos-' . $user->user_id . '-' . Str::random(32));
+            $expiresAt = $isRelay ? null : now()->addHours(16);
+        }
 
         $upd = [
             'api_token' => $apiToken,
