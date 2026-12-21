@@ -173,4 +173,24 @@ class LoginTokenHotfixTest extends TestCase
         $this->assertSame('relay-static-token-123', $u->api_token);
         $this->assertNull($u->api_token_expires_at);
     }
+
+    public function test_pin_change_or_disable_invalidates_old_token(): void
+    {
+        $r1 = $this->postJson('/bamboo/api/v1/mobile/auth/login', [
+            'mode' => 'pin',
+            'username' => 'phucvu1',
+            'pin_code' => '9815',
+        ])->assertStatus(200);
+        $tok = $r1->json('token');
+
+        DB::table('admin_users')->where('user_id', 3)->update([
+            'pin_code' => '1234',
+            'api_token' => null,
+            'api_token_expires_at' => null,
+        ]);
+
+        $this->withHeaders(['X-Bamboo-Token' => $tok])
+            ->getJson('/bamboo/api/v1/mobile/auth/me')
+            ->assertStatus(401);
+    }
 }
