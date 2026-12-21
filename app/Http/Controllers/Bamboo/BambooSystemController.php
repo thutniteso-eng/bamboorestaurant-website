@@ -3657,15 +3657,16 @@ class BambooSystemController extends Controller
         if ($ctx['hasPreorderBlock']) {
             $preOrderPlain .= "\n" . mb_strtoupper($v['lblPreOrder'], 'UTF-8') . "\n";
             if ($ctx['guestPreorderRows'] !== [] || $ctx['guestDecorRow'] !== null) {
-                foreach ($ctx['guestPreorderRows'] as $row) {
-                    $preOrderPlain .= "- {$row['name']} × {$row['qty']}: {$row['subtotal_text']}\n";
-                }
-                if ($ctx['guestDecorRow'] !== null) {
-                    $preOrderPlain .= "- {$ctx['guestDecorRow']['name']} × {$ctx['guestDecorRow']['qty']}: {$ctx['guestDecorRow']['subtotal_text']}\n";
-                }
-                if ($ctx['guestPreorderTotal'] !== null) {
-                    $preOrderPlain .= "* {$v['totalLabel']}: {$ctx['guestPreorderTotal']}\n";
-                }
+                    $frColon = ($effectiveLocale === 'fr') ? "\u{00A0}: " : ': ';
+                    foreach ($ctx['guestPreorderRows'] as $row) {
+                        $preOrderPlain .= "- {$row['name']} × {$row['qty']}{$frColon}{$row['subtotal_text']}\n";
+                    }
+                    if ($ctx['guestDecorRow'] !== null) {
+                        $preOrderPlain .= "- {$ctx['guestDecorRow']['name']} × {$ctx['guestDecorRow']['qty']}{$frColon}{$ctx['guestDecorRow']['subtotal_text']}\n";
+                    }
+                    if ($ctx['guestPreorderTotal'] !== null) {
+                        $preOrderPlain .= "* {$v['totalLabel']}{$frColon}{$ctx['guestPreorderTotal']}\n";
+                    }
             } else {
                 foreach ($ctx['guestRawLines'] as $line) {
                     $preOrderPlain .= "- {$line}\n";
@@ -3682,7 +3683,7 @@ class BambooSystemController extends Controller
             . "{$v['greetingPlain']}\n\n"
             . "{$v['introPlain']}\n\n"
             . "--------------------------------------------------\n"
-            . "{$v['codeLabel']}: #{$resCode}\n"
+            . ($effectiveLocale === 'fr' ? "{$v['codeLabel']}\u{00A0}: #{$resCode}\n" : "{$v['codeLabel']}: #{$resCode}\n")
             . "{$v['statusBadge']}\n"
             . "--------------------------------------------------\n"
             . mb_strtoupper($v['sectionDetailsTitle'], 'UTF-8') . "\n"
@@ -3706,7 +3707,7 @@ class BambooSystemController extends Controller
             . "• {$v['lblHotline']} {$cmsInfo['phone']}\n"
             . "• {$v['lblEmail']} {$cmsInfo['email']}\n"
             . "• {$v['lblAddress']} {$cmsInfo['address']}\n"
-            . "• {$v['btnMaps']}: {$cmsInfo['maps_url']}\n"
+            . ($effectiveLocale === 'fr' ? "• {$v['btnMaps']}\u{00A0}: {$cmsInfo['maps_url']}\n" : "• {$v['btnMaps']}: {$cmsInfo['maps_url']}\n")
             . "• {$v['lblHours']} {$cmsInfo['hours']}\n\n"
             . "{$v['closing']}\n"
             . "© 2026 {$v['footerBrand']}.\n"
@@ -4608,7 +4609,7 @@ class BambooSystemController extends Controller
         $waHref = $ctx['waDigits'] !== '' ? 'https://wa.me/' . htmlspecialchars($ctx['waDigits'], ENT_QUOTES, 'UTF-8') : '#';
         $zaloHref = $ctx['zaloDigits'] !== '' ? 'https://zalo.me/' . htmlspecialchars($ctx['zaloDigits'], ENT_QUOTES, 'UTF-8') : '#';
 
-        $html = "
+        return "
 <!DOCTYPE html>
 <html lang='vi'>
 <head>
