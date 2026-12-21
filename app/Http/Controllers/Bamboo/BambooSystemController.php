@@ -207,7 +207,7 @@ class BambooSystemController extends Controller
 
             // RUSSIAN (RU) - Tiếng Nga
             'hero_badge_ru' => 'ДИНЬ БА, ПЛЯЖ ОНГ ЛАНГ • ОСТРОВ ФУКУОК',
-            'hero_title_ru' => 'Морепродукты на углях Фукуока и уютная атмосфера под мягким светом фонариков',
+            'hero_title_ru' => 'Морепродукты на дровяном гриле Фукуока и уютная атмосфера под мягким светом фонариков',
             'hero_subtitle_ru' => 'Насладитесь свежими морепродуктами на гриле, традиционными вьетнамскими блюдами и тропическими напитками в бамбуковом зале или на пляжном песке.',
             'story_title_ru' => 'Кулинарная история Bamboo Restaurant Phu Quoc',
             'story_content_ru' => 'Расположенный прямо у дороги к живописному пляжу Онг Ланг, Bamboo Restaurant предлагает теплую и аутентичную атмосферу острова с традиционной бамбуковой архитектурой, мягким светом фонариков и свежайшими морепродуктами дневного улова Фукуока.',
@@ -237,14 +237,14 @@ class BambooSystemController extends Controller
 
             // JAPANESE (JA) - Tiếng Nhật
             'hero_badge_ja' => 'ディンバ、オンランビーチ • フーコック島',
-            'hero_title_ja' => '本格フーコック炭火焼き海鮮と温もりあるランタンの空間',
-            'hero_subtitle_ja' => '新鮮な島獲れ炭火焼き海鮮、伝統的なベトナム料理、トロピカルドリンクを、屋内竹ランタンホールと海辺の砂浜席でお楽しみいただけます。',
+            'hero_title_ja' => '本格フーコック薪火焼きシーフードと温もりあるランタンの空間',
+            'hero_subtitle_ja' => '新鮮な島獲れ薪火焼きシーフード、伝統的なベトナム料理、トロピカルドリンクを、屋内竹ランタンホールと海辺の砂浜席でお楽しみいただけます。',
             'story_title_ja' => 'バンブーレストラン・フーコックの料理物語',
             'story_content_ja' => '風光明媚なオンランビーチへの小道沿いに佇むバンブーレストランは、伝統的な竹建築と温かなランタンの灯り、そしてフーコック島でその日に獲れた新鮮な海の幸による心温まる本格的な島料理をご提供します。',
             'zone_indoor_title_ja' => '竹造り建築と情緒ある提灯の屋内ダイニング（10卓）',
             'zone_indoor_desc_ja' => '伝統的な竹葺き屋根と温かい提灯の灯り、涼やかな海風が通る心地よい空間。ご家族のディナーや雨天時にも安心してお寛ぎいただけます。',
             'zone_beach_title_ja' => '夕日を望むオンランビーチの砂浜ダイニング（20卓）',
-            'zone_beach_desc_ja' => '柔らかな砂浜に直接並ぶテーブル席。波の音とライトアップ、美しいサンセットと共に味わうカクテルや炭火焼きシーフードは格別です。',
+            'zone_beach_desc_ja' => '柔らかな砂浜に直接並ぶテーブル席。波の音とライトアップ、美しいサンセットと共に味わうカクテルや薪火焼きシーフードは格別です。',
             'restaurant_address_ja' => 'ベトナム・アンザン省フーコック特区 クアズオン オンラン地区 第5組（ディンバ・オンランビーチ周辺）',
             'landmark_directions_ja' => 'フーコック島クアドゥオン、オンランビーチ・ディンバ通り沿い。タクシー・車・バイクで直接お越しいただけ、広い駐車場もございます。',
             'reservation_note_ja' => 'お席の予約は完全無料です（前払い・デポジット不要）。ご予約時間から20分間優先的にお席を確保いたします。',
@@ -281,7 +281,7 @@ class BambooSystemController extends Controller
             'open_hours_fr' => '09h00 – 23h00 (Ouvert tous les jours)',
 
             // CHINESE (ZH) - Tiếng Trung
-            'restaurant_address_zh' => '越南安江省富国特区 门阳（Cua Duong）翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
+            'restaurant_address_zh' => '越南安江省富国特区 Cua Duong 翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
             'open_hours_zh' => '09:00 – 23:00（每日营业）',
 
             // SUNSET MODAL & DEPOSIT MULTILINGUAL CONTENT (7 LANGUAGES)
@@ -1181,14 +1181,14 @@ class BambooSystemController extends Controller
         }
 
         $labels = [
-            'vi' => ['pre' => 'Món đặt trước', 'decor' => 'Trang trí bàn lãng mạn (nến, khăn, hoa hồng)', 'total' => 'Tổng tạm tính'],
-            'en' => ['pre' => 'Pre-order Items', 'decor' => 'Romantic table decoration (candles, table runner, roses)', 'total' => 'Estimated total'],
-            'fr' => ['pre' => 'Plats précommandés', 'decor' => 'Décoration romantique de table (bougies, chemin de table, roses)', 'total' => 'Total estimatif'],
-            'de' => ['pre' => 'Vorbestellte Speisen', 'decor' => 'Romantische Tischdekoration (Kerzen, Tischläufer, Rosen)', 'total' => 'Geschätzte Gesamtsumme'],
-            'ru' => ['pre' => 'Предзаказ блюд', 'decor' => 'Романтическое оформление стола (свечи, скатерть, розы)', 'total' => 'Предварительный итог'],
-            'ko' => ['pre' => '사전 주문 내역', 'decor' => '로맨틱 테이블 데코레이션 (캔들, 테이블 러너, 장미)', 'total' => '예상 합계'],
-            'ja' => ['pre' => '事前ご注文内容', 'decor' => 'ロマンチックテーブル装飾（キャンドル・クロス・バラ）', 'total' => '概算合計'],
-            'zh' => ['pre' => '预订菜品', 'decor' => '浪漫餐桌布置（蜡烛、桌旗、玫瑰花）', 'total' => '预估总额'],
+            'vi' => ['pre' => 'Món đặt trước', 'decor' => 'Trang trí bàn lãng mạn (nến, khăn trải bàn, hoa hồng tươi)', 'total' => 'Tổng tạm tính'],
+            'en' => ['pre' => 'Pre-order Items', 'decor' => 'Romantic table decoration (candles, tablecloth, fresh roses)', 'total' => 'Estimated total'],
+            'fr' => ['pre' => 'Plats précommandés', 'decor' => 'Décoration romantique de table (bougies, nappe, roses fraîches)', 'total' => 'Total estimatif'],
+            'de' => ['pre' => 'Vorbestellte Speisen', 'decor' => 'Romantische Tischdekoration (Kerzen, Tischdecke, frische Rosen)', 'total' => 'Geschätzte Gesamtsumme'],
+            'ru' => ['pre' => 'Предзаказ блюд', 'decor' => 'Романтическое оформление стола (свечи, скатерть, свежие розы)', 'total' => 'Предварительный итог'],
+            'ko' => ['pre' => '사전 주문 내역', 'decor' => '로맨틱 테이블 데코레이션 (캔들, 테이블보, 생화 장미)', 'total' => '예상 합계'],
+            'ja' => ['pre' => '事前ご注文内容', 'decor' => 'ロマンチックテーブル装飾（キャンドル・テーブルクロス・生花のバラ）', 'total' => '概算合計'],
+            'zh' => ['pre' => '预订菜品', 'decor' => '浪漫餐桌布置（蜡烛、桌布、鲜玫瑰）', 'total' => '预估总额'],
         ];
         $l = $labels[$locale] ?? $labels['en'];
 
@@ -2011,7 +2011,7 @@ class BambooSystemController extends Controller
             'ja' => 'ベトナム・アンザン省フーコック特区 クアズオン オンラン地区 第5組（ディンバ・オンランビーチ周辺）',
             'ko' => '베트남 안장성 푸꾸옥 특구 끄어즈엉 옹랑 구역 5조 (딘바 – 옹랑 비치 인근)',
             'fr' => 'Groupe 5, Quartier d’Ong Lang, Cua Duong, Zone spéciale de Phu Quoc, Province d’An Giang, Vietnam (secteur Dinh Ba – plage d’Ong Lang)',
-            'zh' => '越南安江省富国特区 门阳（Cua Duong）翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
+            'zh' => '越南安江省富国特区 Cua Duong 翁郎区 第5组（Dinh Ba – 翁郎海滩一带）',
         ];
         $hoursFallbacks = [
             'vi' => '09:00 – 23:00 (Mở cửa hàng ngày)',
@@ -2380,10 +2380,40 @@ class BambooSystemController extends Controller
             'ru' => "Праздничный вечер {$short} (17:00–22:00)",
             'de' => "Festabend {$short} (17:00–22:00)",
             'fr' => "Soirée festive {$short} (17:00–22:00)",
-            'ja' => "フェスティブディナー {$short}（17:00–22:00）",
-            'ko' => "페스티브 디너 {$short} (17:00–22:00)",
+            'ja' => "特別ディナー {$short}（17:00–22:00）",
+            'ko' => "특별 디너 {$short} (17:00–22:00)",
             'zh' => "节日夜晚 {$short}（17:00–22:00）",
             default => "Festive Evening {$short} (17:00–22:00)",
+        };
+    }
+
+    /**
+     * Return the festive late/cancel note for 24/12, 25/12, 31/12, or 01/01 (Asia/Ho_Chi_Minh), else empty string.
+     */
+    protected function getFestiveLateCancelNote(string $dateYmd, string $locale): string
+    {
+        $cleanDate = trim($dateYmd);
+        if ($cleanDate === '') {
+            return '';
+        }
+        try {
+            $mmDd = \Carbon\Carbon::parse($cleanDate, 'Asia/Ho_Chi_Minh')->format('m-d');
+        } catch (\Throwable $e) {
+            return '';
+        }
+        if (!in_array($mmDd, ['12-24', '12-25', '12-31', '01-01'], true)) {
+            return '';
+        }
+
+        return match ($locale) {
+            'vi' => 'Nếu Quý khách đến trễ hoặc cần hủy bàn, vui lòng nhắn WhatsApp hoặc Zalo cho nhà hàng càng sớm càng tốt để chúng tôi giữ hoặc sắp xếp lại bàn. Tối lễ hội nhà hàng rất đông khách, xin cảm ơn Quý khách đã thông cảm.',
+            'fr' => 'Si vous êtes en retard ou devez annuler, merci de nous écrire sur WhatsApp ou Zalo le plus tôt possible afin que nous puissions garder votre table ou ajuster votre réservation. Les soirées festives sont très chargées, merci de votre compréhension.',
+            'de' => 'Falls Sie sich verspäten oder absagen müssen, schreiben Sie uns bitte so früh wie möglich per WhatsApp oder Zalo, damit wir Ihren Tisch freihalten oder Ihre Reservierung anpassen können. An den Festabenden ist das Restaurant sehr gut besucht. Vielen Dank für Ihr Verständnis.',
+            'ru' => 'Если вы опаздываете или хотите отменить бронь, пожалуйста, как можно скорее напишите нам в WhatsApp или Zalo, чтобы мы могли придержать столик или изменить бронь. В праздничные вечера у нас очень много гостей, спасибо за понимание.',
+            'ko' => '늦으시거나 예약을 취소하셔야 하는 경우, 테이블을 유지하거나 예약을 조정해 드릴 수 있도록 가능한 한 빨리 WhatsApp 또는 Zalo로 알려 주세요. 특별 디너 기간에는 손님이 많으니 양해 부탁드립니다.',
+            'ja' => 'ご到着が遅れる場合やご予約をキャンセルされる場合は、お席の確保またはご予約の調整のため、できるだけ早くWhatsAppまたはZaloでご連絡ください。特別ディナーの夜は大変混み合いますので、ご理解のほどよろしくお願いいたします。',
+            'zh' => '如您将迟到或需要取消预订，请尽早通过WhatsApp或Zalo告知我们，以便为您保留座位或调整预订。节日晚宴期间客人较多，感谢您的理解。',
+            default => 'If you are running late or need to cancel, please message us on WhatsApp or Zalo as early as possible so we can hold or rearrange your table. Festive evenings are very busy, so thank you for your understanding.',
         };
     }
 
@@ -2582,7 +2612,7 @@ class BambooSystemController extends Controller
                 'colItem' => 'Item',
                 'colQty' => 'Qty',
                 'colSubtotal' => 'Subtotal',
-                'decorLabel' => 'Romantic table decoration (candles, table runner, roses)',
+                'decorLabel' => 'Romantic table decoration (candles, tablecloth, fresh roses)',
                 'marketPrice' => 'Market price',
                 'totalLabel' => 'Estimated total',
                 'lblNotes' => 'Your Special Requests',
@@ -2629,7 +2659,7 @@ class BambooSystemController extends Controller
                 'colItem' => 'Món',
                 'colQty' => 'SL',
                 'colSubtotal' => 'Thành tiền',
-                'decorLabel' => 'Trang trí bàn lãng mạn (nến, khăn, hoa hồng)',
+                'decorLabel' => 'Trang trí bàn lãng mạn (nến, khăn trải bàn, hoa hồng tươi)',
                 'marketPrice' => 'Thời giá',
                 'totalLabel' => 'Tổng tạm tính',
                 'lblNotes' => 'Yêu cầu của quý khách',
@@ -2657,7 +2687,7 @@ class BambooSystemController extends Controller
             'ru' => [
                 'emailTitle' => 'ЗАПРОС НА БРОНИРОВАНИЕ ПОЛУЧЕН',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
-                'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
+                'subtitle' => 'МОРЕПРОДУКТЫ НА ДРОВЯНОМ ГРИЛЕ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
                 'greetingHtml' => "Уважаемый(ая) <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong>,",
                 'greetingPlain' => "Уважаемый(ая) {$custName},",
                 'introHtml' => 'Благодарим вас за выбор <strong>Bamboo Restaurant Phu Quoc</strong>. Мы получили ваш запрос на бронирование ниже. Наш сотрудник свяжется с вами в WhatsApp или по телефону в течение 2 часов (9:00–21:00) для подтверждения столика.',
@@ -2676,7 +2706,7 @@ class BambooSystemController extends Controller
                 'colItem' => 'Блюдо',
                 'colQty' => 'Кол-во',
                 'colSubtotal' => 'Сумма',
-                'decorLabel' => 'Романтическое оформление стола (свечи, скатерть, розы)',
+                'decorLabel' => 'Романтическое оформление стола (свечи, скатерть, свежие розы)',
                 'marketPrice' => 'По рыночной цене',
                 'totalLabel' => 'Предварительный итог',
                 'lblNotes' => 'Ваши пожелания',
@@ -2723,7 +2753,7 @@ class BambooSystemController extends Controller
                 'colItem' => 'Gericht / Artikel',
                 'colQty' => 'Menge',
                 'colSubtotal' => 'Betrag',
-                'decorLabel' => 'Romantische Tischdekoration (Kerzen, Tischläufer, Rosen)',
+                'decorLabel' => 'Romantische Tischdekoration (Kerzen, Tischdecke, frische Rosen)',
                 'marketPrice' => 'Tagespreis',
                 'totalLabel' => 'Vorläufige Gesamtsumme',
                 'lblNotes' => 'Ihre Wünsche',
@@ -2751,7 +2781,7 @@ class BambooSystemController extends Controller
             'ja' => [
                 'emailTitle' => 'ご予約リクエスト受付',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
-                'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
+                'subtitle' => '薪火焼きシーフード＆サンセットダイニング • オンランビーチ',
                 'greetingHtml' => "<strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 様",
                 'greetingPlain' => "{$custName} 様",
                 'introHtml' => 'この度は<strong>Bamboo Restaurant Phu Quoc</strong>をお選びいただきありがとうございます。下記のご予約リクエストを受付いたしました。2時間以内（9:00–21:00）にスタッフよりWhatsAppまたはお電話にてお席のご確認をご連絡いたします。',
@@ -2762,7 +2792,7 @@ class BambooSystemController extends Controller
                 'lblCode' => '予約番号:',
                 'lblDate' => 'ご来店日:',
                 'lblTime' => 'ご来店時間:',
-                'lblEvening' => 'フェスティブ営業:',
+                'lblEvening' => '特別ディナー:',
                 'lblParty' => 'ご利用人数:',
                 'lblZone' => 'お席のエリア:',
                 'lblPhone' => 'お電話番号:',
@@ -2770,7 +2800,7 @@ class BambooSystemController extends Controller
                 'colItem' => 'メニュー',
                 'colQty' => '数量',
                 'colSubtotal' => '小計',
-                'decorLabel' => 'ロマンチックテーブル装飾（キャンドル・クロス・バラ）',
+                'decorLabel' => 'ロマンチックテーブル装飾（キャンドル・テーブルクロス・生花のバラ）',
                 'marketPrice' => '時価',
                 'totalLabel' => '概算合計',
                 'lblNotes' => 'お客様のご要望',
@@ -2809,7 +2839,7 @@ class BambooSystemController extends Controller
                 'lblCode' => '예약 번호:',
                 'lblDate' => '방문 날짜:',
                 'lblTime' => '도착 시간:',
-                'lblEvening' => '페스티브 이브닝:',
+                'lblEvening' => '특별 디너:',
                 'lblParty' => '방문 인원:',
                 'lblZone' => '좌석 구역:',
                 'lblPhone' => '연락처:',
@@ -2817,7 +2847,7 @@ class BambooSystemController extends Controller
                 'colItem' => '메뉴',
                 'colQty' => '수량',
                 'colSubtotal' => '금액',
-                'decorLabel' => '로맨틱 테이블 데코레이션 (캔들, 테이블 러너, 장미)',
+                'decorLabel' => '로맨틱 테이블 데코레이션 (캔들, 테이블보, 생화 장미)',
                 'marketPrice' => '시가',
                 'totalLabel' => '예상 합계',
                 'lblNotes' => '고객 요청 사항',
@@ -2853,33 +2883,33 @@ class BambooSystemController extends Controller
                 'codeLabel' => 'CODE DE DEMANDE',
                 'statusBadge' => 'DEMANDE REÇUE – CONFIRMATION SOUS 2 HEURES',
                 'sectionDetailsTitle' => 'Informations de réservation',
-                'lblCode' => 'Code de réservation :',
-                'lblDate' => 'Date du repas :',
-                'lblTime' => 'Heure d’arrivée :',
-                'lblEvening' => 'Soirée festive :',
-                'lblParty' => 'Nombre de couverts :',
-                'lblZone' => 'Espace choisi :',
-                'lblPhone' => 'Téléphone :',
+                'lblCode' => "Code de réservation\u{00A0}:",
+                'lblDate' => "Date du repas\u{00A0}:",
+                'lblTime' => "Heure d’arrivée\u{00A0}:",
+                'lblEvening' => "Soirée festive\u{00A0}:",
+                'lblParty' => "Nombre de couverts\u{00A0}:",
+                'lblZone' => "Espace choisi\u{00A0}:",
+                'lblPhone' => "Téléphone\u{00A0}:",
                 'lblPreOrder' => 'Plats précommandés',
                 'colItem' => 'Plat / Article',
                 'colQty' => 'Qté',
                 'colSubtotal' => 'Montant',
-                'decorLabel' => 'Décoration romantique de table (bougies, chemin de table, roses)',
+                'decorLabel' => 'Décoration romantique de table (bougies, nappe, roses fraîches)',
                 'marketPrice' => 'Prix du marché',
                 'totalLabel' => 'Total estimatif',
                 'lblNotes' => 'Vos demandes particulières',
                 'noneNotes' => 'Aucune',
-                'estNote' => "Le total estimatif est donné à titre indicatif ; les plats ou boissons commandés en plus seront ajoutés à l'addition finale ; aucun paiement en ligne.",
+                'estNote' => "Le total estimatif est donné à titre indicatif\u{00A0}; les plats ou boissons commandés en plus seront ajoutés à l'addition finale\u{00A0}; aucun paiement en ligne.",
                 'noticeTitle' => 'Informations pour votre visite',
                 'notice2Html' => '<strong>Coucher de soleil sur la plage :</strong> Le soleil se couche magnifiquement sur la plage d’Ong Lang entre <strong>17h15 et 18h30</strong>.',
-                'notice2Plain' => 'Coucher de soleil sur la plage : Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.',
+                'notice2Plain' => "Coucher de soleil sur la plage\u{00A0}: Le soleil se couche magnifiquement sur la plage d’Ong Lang entre 17h15 et 18h30.",
                 'contactBoxTitle' => 'CONTACT & ACCÈS',
-                'lblHotline' => 'Téléphone :',
-                'lblZalo' => 'Zalo :',
-                'lblWhatsapp' => 'WhatsApp :',
-                'lblEmail' => 'E-mail :',
-                'lblAddress' => 'Adresse :',
-                'lblHours' => 'Horaires :',
+                'lblHotline' => "Téléphone\u{00A0}:",
+                'lblZalo' => "Zalo\u{00A0}:",
+                'lblWhatsapp' => "WhatsApp\u{00A0}:",
+                'lblEmail' => "E-mail\u{00A0}:",
+                'lblAddress' => "Adresse\u{00A0}:",
+                'lblHours' => "Horaires\u{00A0}:",
                 'btnZaloText' => 'Contacter sur Zalo',
                 'btnWhatsappText' => 'Contacter sur WhatsApp',
                 'btnMaps' => 'Itinéraire Google Maps',
@@ -2892,7 +2922,7 @@ class BambooSystemController extends Controller
             'zh' => [
                 'emailTitle' => '已收到订座申请',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 越南富国岛',
-                'subtitle' => '柴火炭烤海鲜与海滩日落晚餐 • 翁郎海滩',
+                'subtitle' => '柴火烤海鲜与海滩日落晚餐 • 翁郎海滩',
                 'greetingHtml' => "尊敬的 <strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 贵宾：",
                 'greetingPlain' => "尊敬的 {$custName} 贵宾：",
                 'introHtml' => '感谢您选择<strong>富国岛 Bamboo 餐厅</strong>。我们已收到您的以下订座申请。工作人员将在2小时内（9:00–21:00）通过 WhatsApp 或电话联系您确认桌位。',
@@ -2911,7 +2941,7 @@ class BambooSystemController extends Controller
                 'colItem' => '菜品',
                 'colQty' => '数量',
                 'colSubtotal' => '小计',
-                'decorLabel' => '浪漫餐桌布置（蜡烛、桌旗、玫瑰花）',
+                'decorLabel' => '浪漫餐桌布置（蜡烛、桌布、鲜玫瑰）',
                 'marketPrice' => '按时价',
                 'totalLabel' => '预估总额',
                 'lblNotes' => '您的特别要求',
@@ -3260,6 +3290,11 @@ class BambooSystemController extends Controller
             ? "<div style='margin-bottom: 6px;'>" . htmlspecialchars($v['changeNotice'], ENT_QUOTES, 'UTF-8') . "</div>"
             : '';
 
+        $festiveLateNote = $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale);
+        $festiveLateNoteHtml = ($festiveLateNote !== '')
+            ? "<div style='margin-bottom: 6px;'>" . htmlspecialchars($festiveLateNote, ENT_QUOTES, 'UTF-8') . "</div>"
+            : '';
+
         $festiveRowHtml = $ctx['isFestive']
             ? "<tr>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblEvening']}</td>
@@ -3365,7 +3400,10 @@ class BambooSystemController extends Controller
         $lblWhatsappClick = htmlspecialchars($cmsInfo['whatsapp'], ENT_QUOTES, 'UTF-8');
         $whatsappUrlHtml = htmlspecialchars($cmsInfo['whatsapp_url'], ENT_QUOTES, 'UTF-8');
         $phoneDisplayHtml = htmlspecialchars($cmsInfo['phone'], ENT_QUOTES, 'UTF-8');
-        $telHrefHtml = htmlspecialchars($cmsInfo['tel_href'], ENT_QUOTES, 'UTF-8');
+        $telHrefRaw = preg_replace('/(?!^)\+/', '', preg_replace('/[^0-9+]/', '', (string) $cmsInfo['tel_href'])) ?? '';
+        $telHrefHtml = htmlspecialchars($telHrefRaw, ENT_QUOTES, 'UTF-8');
+        $custPhoneHrefRaw = preg_replace('/(?!^)\+/', '', preg_replace('/[^0-9+]/', '', (string) ($data['customer_phone'] ?? ''))) ?? '';
+        $custPhoneHref = htmlspecialchars($custPhoneHrefRaw, ENT_QUOTES, 'UTF-8');
         $lblEmail = htmlspecialchars($v['lblEmail'], ENT_QUOTES, 'UTF-8');
         $emailDisplayHtml = htmlspecialchars($cmsInfo['email'], ENT_QUOTES, 'UTF-8');
         $lblAddress = htmlspecialchars($v['lblAddress'], ENT_QUOTES, 'UTF-8');
@@ -3380,7 +3418,7 @@ class BambooSystemController extends Controller
         $footerWebsite = htmlspecialchars($v['footerWebsite'], ENT_QUOTES, 'UTF-8');
         $footerMaps = htmlspecialchars($v['footerMaps'], ENT_QUOTES, 'UTF-8');
 
-        return "
+        $html = "
 <!DOCTYPE html>
 <html lang='{$effectiveLocale}'>
 <head>
@@ -3392,7 +3430,7 @@ class BambooSystemController extends Controller
     <div style='max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #E5E7EB;'>
         
         <!-- HEADER WITH BAMBOO LOGO & TITLE -->
-        <div style='background: linear-gradient(135deg, #132A1C 0%, #1D432B 100%); text-align: center; padding: 28px 20px 22px; border-bottom: 3px solid #D4A359;'>
+        <div style='background-color: #132A1C; background: linear-gradient(135deg, #132A1C 0%, #1D432B 100%); text-align: center; padding: 28px 20px 22px; border-bottom: 3px solid #D4A359;'>
             <table role='presentation' width='100%' cellspacing='0' cellpadding='0'>
                 <tr>
                     <td align='center'>
@@ -3452,7 +3490,7 @@ class BambooSystemController extends Controller
                 <tr>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; color: #6B7280; font-weight: 600;'>{$v['lblPhone']}</td>
                     <td style='padding: 10px 12px; border-bottom: 1px solid #E5E7EB; font-weight: bold; color: #111827;'>
-                        <a href='tel:{$custPhone}' style='color: #1E40AF; text-decoration: none;'>{$custPhone}</a>
+                        <a href='tel:{$custPhoneHref}' style='color: #1E40AF; text-decoration: none;'>{$custPhone}</a>
                     </td>
                 </tr>
             </table>
@@ -3464,7 +3502,7 @@ class BambooSystemController extends Controller
             <!-- IMPORTANT GUEST GUIDELINES -->
             <div style='background: #F0FDF4; border-left: 4px solid #16A34A; padding: 14px 16px; border-radius: 8px; margin-bottom: 22px; font-size: 13px; color: #14532D;'>
                 <div style='font-weight: bold; margin-bottom: 6px; font-size: 14px;'>{$v['noticeTitle']}</div>
-                <div style='line-height: 1.65;'>{$changeNoticeHtml}{$v['notice2Html']}</div>
+                <div style='line-height: 1.65;'>{$changeNoticeHtml}{$festiveLateNoteHtml}{$v['notice2Html']}</div>
             </div>
 
             <!-- RESTAURANT CONTACT & SUPPORT INFORMATION -->
@@ -3544,6 +3582,7 @@ class BambooSystemController extends Controller
 </body>
 </html>
 ";
+        return str_replace("\u{00A0}", '&nbsp;', $html);
     }
 
     /**
@@ -3611,6 +3650,8 @@ class BambooSystemController extends Controller
         $festiveLine = $ctx['isFestive'] ? "• {$v['lblEvening']} {$ctx['festiveEveningLabel']}\n" : '';
         $assignedTablePlainLine = !empty($ctx['assignedTableLabel']) ? "• {$v['lblAssignedTable']} {$ctx['assignedTableLabel']}\n" : '';
         $changeNoticePlainLine = ($v['changeNotice'] !== '') ? "• {$v['changeNotice']}\n" : '';
+        $festiveLateNotePlain = $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale);
+        $festiveLateNotePlainLine = ($festiveLateNotePlain !== '') ? "• {$festiveLateNotePlain}\n" : '';
 
         $preOrderPlain = '';
         if ($ctx['hasPreorderBlock']) {
@@ -3657,8 +3698,9 @@ class BambooSystemController extends Controller
             . ($specialReq !== '' ? $specialReq : $v['noneNotes']) . "\n\n"
             . mb_strtoupper($v['noticeTitle'], 'UTF-8') . "\n"
             . $changeNoticePlainLine
+            . $festiveLateNotePlainLine
             . "• {$v['notice2Plain']}\n\n"
-            . "{$v['contactBoxTitle']}:\n"
+            . ($effectiveLocale === 'fr' ? "{$v['contactBoxTitle']}\u{00A0}:\n" : "{$v['contactBoxTitle']}:\n")
             . "• {$v['lblZalo']} {$cmsInfo['zalo_url']} ({$cmsInfo['zalo_display']})\n"
             . "• {$v['lblWhatsapp']} {$cmsInfo['whatsapp_url']} ({$cmsInfo['whatsapp']})\n"
             . "• {$v['lblHotline']} {$cmsInfo['phone']}\n"
@@ -3709,7 +3751,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "Bamboo Restaurant luôn mở rộng vòng tay chào đón Quý khách cùng gia đình trong những chuyến ghé thăm đảo ngọc Phú Quốc tiếp theo!",
                 'contactBoxTitle' => '🎋 THÔNG TIN LIÊN HỆ & ĐẶT BÀN',
                 'lblAddress' => 'Địa chỉ:',
-                'addressVal' => 'Hẻm Chùa Ông, Bãi Biển Ông Lang, Cửa Dương, TP. Phú Quốc, Kiên Giang',
+                'addressVal' => $this->getCmsContactInfo('vi')['address'],
                 'lblHotline' => 'Hotline / Điện thoại:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => 'Giờ mở cửa:',
@@ -3739,7 +3781,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "We look forward to welcoming you, your family, and your friends back on your next trip to tropical Phu Quoc Island!",
                 'contactBoxTitle' => '🎋 CONTACT & LOCATION INFORMATION',
                 'lblAddress' => 'Address:',
-                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc Island, Kien Giang, Vietnam',
+                'addressVal' => $this->getCmsContactInfo('en')['address'],
                 'lblHotline' => 'Hotline / Phone:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => 'Opening Hours:',
@@ -3750,10 +3792,10 @@ class BambooSystemController extends Controller
             'ru' => [
                 'emailTitle' => 'БЛАГОДАРИМ ЗА ВАШ ВИЗИТ',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • ОСТРОВ ФУКУОК',
-                'subtitle' => 'МОРЕПРОДУКТЫ НА УГЛЯХ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
+                'subtitle' => 'МОРЕПРОДУКТЫ НА ДРОВЯНОМ ГРИЛЕ И УЖИН НА ЗАКАТЕ • ПЛЯЖ ОНГ ЛАНГ',
                 'greeting' => "Здравствуйте, уважаемый гость <strong style='color: #132A1C; font-size: 16px;'>{$custName}</strong>,",
                 'intro' => "Команда и руководство <strong>Bamboo Restaurant Phu Quoc</strong> искренне благодарят вас за визит и за то, что провели этот вечер с нами!",
-                'experience' => "Мы очень надеемся, что вам понравились свежие морепродукты на углях, тёплая атмосфера и чарующий закат на пляже Онг Ланг.",
+                'experience' => "Мы очень надеемся, что вам понравились свежие морепродукты на дровяном гриле, тёплая атмосфера и чарующий закат на пляже Онг Ланг.",
                 'recapTitle' => 'ДЕТАЛИ ВАШЕГО ВИЗИТА',
                 'lblCode' => 'Код бронирования:',
                 'lblDate' => 'Дата ужина:',
@@ -3769,7 +3811,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "Будем счастливы снова приветствовать вас при следующей поездке на солнечный остров Фукуок!",
                 'contactBoxTitle' => '🎋 КОНТАКТЫ И МАРШРУТ',
                 'lblAddress' => 'Адрес:',
-                'addressVal' => 'Переулок Чуа Онг, пляж Онг Ланг, Фукуок, Вьетнам',
+                'addressVal' => $this->getCmsContactInfo('ru')['address'],
                 'lblHotline' => 'Телефон:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => 'Часы работы:',
@@ -3799,7 +3841,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "Wir freuen uns schon darauf, Sie bei Ihrer nächsten Reise nach Phu Quoc wieder bei uns begrüßen zu dürfen!",
                 'contactBoxTitle' => '🎋 KONTAKT & ANFAHRT',
                 'lblAddress' => 'Adresse:',
-                'addressVal' => 'Chua Ong Gasse, Ong Lang Strand, Cua Duong, Insel Phu Quoc, Vietnam',
+                'addressVal' => $this->getCmsContactInfo('de')['address'],
                 'lblHotline' => 'Hotline / Telefon:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => 'Öffnungszeiten:',
@@ -3810,10 +3852,10 @@ class BambooSystemController extends Controller
             'ja' => [
                 'emailTitle' => 'ご来店誠にありがとうございました',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • フーコック島',
-                'subtitle' => '炭火焼き海鮮＆サンセットダイニング • オンランビーチ',
+                'subtitle' => '薪火焼きシーフード＆サンセットダイニング • オンランビーチ',
                 'greeting' => "<strong>{$custName}</strong> 様、",
                 'intro' => "この度は<strong>バンブーレストラン・フーコック</strong>にご来店いただき、誠にありがとうございました。",
-                'experience' => "当店自慢の新鮮な炭火焼きシーフードと、オンランビーチの美しい夕日をお楽しみいただけましたでしょうか。穏やかで心地よいひとときをお過ごしいただけておりましたら幸いです。",
+                'experience' => "当店自慢の新鮮な薪火焼きシーフードと、オンランビーチの美しい夕日をお楽しみいただけましたでしょうか。穏やかで心地よいひとときをお過ごしいただけておりましたら幸いです。",
                 'recapTitle' => 'ご来店情報のご確認',
                 'lblCode' => 'ご予約番号:',
                 'lblDate' => 'ご来店日:',
@@ -3829,7 +3871,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "またフーコック島にお越しの際は、ぜひお立ち寄りください。スタッフ一同、心よりお待ち申し上げております。",
                 'contactBoxTitle' => '🎋 店舗連絡先・次回のご予約',
                 'lblAddress' => '住所:',
-                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc, Vietnam',
+                'addressVal' => $this->getCmsContactInfo('ja')['address'],
                 'lblHotline' => 'お電話:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => '営業時間:',
@@ -3859,7 +3901,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "다음 푸꾸옥 여행에서도 다시 모실 수 있기를 기대하며, 늘 건강과 행복이 가득하시길 바랍니다.",
                 'contactBoxTitle' => '🎋 문의 및 다음 예약',
                 'lblAddress' => '주소:',
-                'addressVal' => 'Chua Ong Lane, Ong Lang Beach, Cua Duong, Phu Quoc, Vietnam',
+                'addressVal' => $this->getCmsContactInfo('ko')['address'],
                 'lblHotline' => '문의 전화:',
                 'lblWhatsapp' => 'WhatsApp / Zalo:',
                 'lblHours' => '영업 시간:',
@@ -3889,7 +3931,7 @@ class BambooSystemController extends Controller
                 'welcomeBack' => "Nous serons ravis de vous accueillir à nouveau lors de votre prochain séjour sur l'île de Phu Quoc !",
                 'contactBoxTitle' => '🎋 CONTACT ET INFORMATIONS',
                 'lblAddress' => 'Adresse :',
-                'addressVal' => 'Allée Chua Ong, Plage d\'Ong Lang, Cua Duong, Île de Phu Quoc, Vietnam',
+                'addressVal' => $this->getCmsContactInfo('fr')['address'],
                 'lblHotline' => 'Téléphone :',
                 'lblWhatsapp' => 'WhatsApp / Zalo :',
                 'lblHours' => 'Horaires :',
@@ -3930,7 +3972,7 @@ class BambooSystemController extends Controller
         $signature = $v['signature'];
         $disclaimer = $v['disclaimer'];
 
-        return "
+        $html = "
 <!DOCTYPE html>
 <html lang='{$locale}'>
 <head>
@@ -4372,7 +4414,7 @@ class BambooSystemController extends Controller
 
         $prepItems = [];
         if ($hasDecor) {
-            $prepItems[] = 'Trang trí bàn lãng mạn (chuẩn bị nến, khăn trải bàn, hoa hồng)';
+            $prepItems[] = 'Trang trí bàn lãng mạn (chuẩn bị nến, khăn trải bàn, hoa hồng tươi)';
         }
         if ($needsChildChair) {
             $prepItems[] = 'Ghế trẻ em';
@@ -4496,7 +4538,7 @@ class BambooSystemController extends Controller
                 $dFmt = $this->formatVndByLocale((float) $ctx['decorPrice'], 'vi');
                 $rowsHtml .= "
                     <tr>
-                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; color: #111827;'>Trang trí bàn lãng mạn (nến, khăn, hoa hồng)</td>
+                        <td style='padding: 8px 10px; border: 1px solid #E5DEC9; color: #111827;'>Trang trí bàn lãng mạn (nến, khăn trải bàn, hoa hồng tươi)</td>
                         <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: center;'>1</td>
                         <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; color: #4B5563;'>{$dFmt}</td>
                         <td style='padding: 8px 10px; border: 1px solid #E5DEC9; text-align: right; color: #111827; font-weight: bold;'>{$dFmt}</td>
@@ -4566,7 +4608,7 @@ class BambooSystemController extends Controller
         $waHref = $ctx['waDigits'] !== '' ? 'https://wa.me/' . htmlspecialchars($ctx['waDigits'], ENT_QUOTES, 'UTF-8') : '#';
         $zaloHref = $ctx['zaloDigits'] !== '' ? 'https://zalo.me/' . htmlspecialchars($ctx['zaloDigits'], ENT_QUOTES, 'UTF-8') : '#';
 
-        return "
+        $html = "
 <!DOCTYPE html>
 <html lang='vi'>
 <head>

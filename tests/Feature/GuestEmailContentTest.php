@@ -440,4 +440,117 @@ class GuestEmailContentTest extends TestCase
         $this->assertStringContainsString('Ghế trẻ em', $staffHtml);
         $this->assertStringContainsString('Báo giá món thời giá cho khách', $staffHtml);
     }
+
+    public function test_ag_p049_festive_fixes_all_8_locales_and_dates(): void
+    {
+        $ctrl = app(BambooSystemController::class);
+        $mHtml = new \ReflectionMethod($ctrl, 'buildCustomerReservationEmailHtml');
+        $mHtml->setAccessible(true);
+        $mPlain = new \ReflectionMethod($ctrl, 'buildCustomerReservationEmailPlainText');
+        $mPlain->setAccessible(true);
+
+        $decorExpect = [
+            'vi' => 'Trang trí bàn lãng mạn (nến, khăn trải bàn, hoa hồng tươi)',
+            'en' => 'Romantic table decoration (candles, tablecloth, fresh roses)',
+            'fr' => 'Décoration romantique de table (bougies, nappe, roses fraîches)',
+            'de' => 'Romantische Tischdekoration (Kerzen, Tischdecke, frische Rosen)',
+            'ru' => 'Романтическое оформление стола (свечи, скатерть, свежие розы)',
+            'ko' => '로맨틱 테이블 데코레이션 (캔들, 테이블보, 생화 장미)',
+            'ja' => 'ロマンチックテーブル装飾（キャンドル・テーブルクロス・生花のバラ）',
+            'zh' => '浪漫餐桌布置（蜡烛、桌布、鲜玫瑰）',
+        ];
+        $lateNoteMarker = [
+            'vi' => 'Nếu Quý khách đến trễ hoặc cần hủy bàn',
+            'en' => 'If you are running late or need to cancel',
+            'fr' => 'Si vous êtes en retard ou devez annuler',
+            'de' => 'Falls Sie sich verspäten oder absagen müssen',
+            'ru' => 'Если вы опаздываете или хотите отменить бронь',
+            'ko' => '늦으시거나 예약을 취소하셔야 하는 경우',
+            'ja' => 'ご到着が遅れる場合やご予約をキャンセルされる場合',
+            'zh' => '如您将迟到或需要取消预订',
+        ];
+
+        $festiveDates = ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'];
+        $normalDates = ['2026-12-23', '2026-12-27', '2027-01-02'];
+
+        foreach (array_keys($decorExpect) as $loc) {
+            foreach (['received', 'confirmed'] as $kind) {
+                $baseData = [
+                    'reservation_code' => 'BB-P049',
+                    'customer_name' => 'Alexey',
+                    'customer_phone' => '+7 (916) 555-01-99',
+                    'customer_email' => 'test@example.com',
+                    'reservation_date' => '2026-12-24',
+                    'reservation_time' => '18:30',
+                    'guest_count' => 2,
+                    'adults' => 2,
+                    'kids' => 0,
+                    'preferred_zone' => 'beach',
+                    'locale' => $loc,
+                    'email_kind' => $kind,
+                    'preorder' => [
+                        'items' => [['menu_id' => 18, 'name' => 'Lobster (500g)', 'qty' => 1, 'unit_price' => 950000]],
+                        'decor' => true,
+                        'decor_price' => 490000,
+                        'total' => 1440000,
+                    ],
+                ];
+
+                $html = (string) $mHtml->invoke($ctrl, $baseData, $loc);
+                $plain = (string) $mPlain->invoke($ctrl, $baseData, $loc);
+
+                $this->assertStringContainsString('background-color: #132A1C;', $html, "{$loc}/{$kind} missing Outlook header bg");
+                $this->assertStringContainsString($decorExpect[$loc], $html, "{$loc}/{$kind} decor HTML");
+                $this->assertStringContainsString($decorExpect[$loc], $plain, "{$loc}/{$kind} decor plain");
+                $this->assertStringContainsString("href='tel:+79165550199'", $html, "{$loc}/{$kind} guest tel href");
+
+                preg_match_all("/href=['\"](tel:[^'\"]+)['\"]/i", $html, $telMatches);
+                $this->assertNotEmpty($telMatches[1], "{$loc}/{$kind} should have tel links");
+                foreach ($telMatches[1] as $telLink) {
+                    $this->assertMatchesRegularExpression('/^tel:\+?[0-9]+$/', $telLink, "{$loc}/{$kind} invalid tel: {$telLink}");
+                }
+
+                if ($loc === 'ru') {
+                    $this->assertStringContainsString('МОРЕПРОДУКТЫ НА ДРОВЯНОМ ГРИЛЕ', $html);
+                    $this->assertStringNotContainsString('НА УГЛЯХ', $html);
+                } elseif ($loc === 'ja') {
+                    $this->assertStringContainsString('薪火焼きシーフード', $html);
+                    $this->assertStringNotContainsString('炭火焼き海鮮', $html);
+                    $this->assertStringContainsString('特別ディナー', $html);
+                    $this->assertStringNotContainsString('フェスティブ営業', $html);
+                    $this->assertStringNotContainsString('フェスティブディナー', $html);
+                } elseif ($loc === 'ko') {
+                    $this->assertStringContainsString('특별 디너', $html);
+                    $this->assertStringNotContainsString('페스티브 이브닝', $html);
+                    $this->assertStringNotContainsString('페스티브 디너', $html);
+                } elseif ($loc === 'zh') {
+                    $this->assertStringContainsString('柴火烤海鲜', $html);
+                    $this->assertStringNotContainsString('柴火炭烤', $html);
+                    $this->assertStringContainsString('Cua Duong', $html);
+                    $this->assertStringNotContainsString('门阳', $html);
+                } elseif ($loc === 'fr') {
+                    $this->assertStringContainsString('&nbsp;:', $html);
+                    $this->assertStringContainsString("\u{00A0}:", $plain);
+                }
+
+                foreach ($festiveDates as $fDate) {
+                    $d = $baseData;
+                    $d['reservation_date'] = $fDate;
+                    $fHtml = (string) $mHtml->invoke($ctrl, $d, $loc);
+                    $fPlain = (string) $mPlain->invoke($ctrl, $d, $loc);
+                    $this->assertStringContainsString($lateNoteMarker[$loc], $fHtml, "{$loc}/{$kind}/{$fDate} missing late note HTML");
+                    $this->assertStringContainsString($lateNoteMarker[$loc], $fPlain, "{$loc}/{$kind}/{$fDate} missing late note plain");
+                }
+
+                foreach ($normalDates as $nDate) {
+                    $d = $baseData;
+                    $d['reservation_date'] = $nDate;
+                    $nHtml = (string) $mHtml->invoke($ctrl, $d, $loc);
+                    $nPlain = (string) $mPlain->invoke($ctrl, $d, $loc);
+                    $this->assertStringNotContainsString($lateNoteMarker[$loc], $nHtml, "{$loc}/{$kind}/{$nDate} unexpected late note HTML");
+                    $this->assertStringNotContainsString($lateNoteMarker[$loc], $nPlain, "{$loc}/{$kind}/{$nDate} unexpected late note plain");
+                }
+            }
+        }
+    }
 }
