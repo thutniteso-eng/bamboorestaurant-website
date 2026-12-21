@@ -2828,7 +2828,7 @@ class BambooSystemController extends Controller
             'ko' => [
                 'emailTitle' => '예약 요청 접수',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
-                'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
+                'subtitle' => '장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
                 'greetingHtml' => "<strong style='color: #132A1C; font-size: 16px;'>{$custNameHtml}</strong> 고객님께,",
                 'greetingPlain' => "{$custName} 고객님께,",
                 'introHtml' => '<strong>Bamboo Restaurant Phu Quoc</strong>을 선택해 주셔서 감사합니다. 아래 예약 요청이 접수되었습니다. 직원이 2시간 이내(9:00–21:00)에 WhatsApp 또는 전화로 테이블 확정을 안내해 드립니다.',
@@ -3883,7 +3883,7 @@ class BambooSystemController extends Controller
             'ko' => [
                 'emailTitle' => '방문해 주셔서 진심으로 감사드립니다',
                 'brandBadge' => '🎋 BAMBOO RESTAURANT • 푸꾸옥 섬',
-                'subtitle' => '숯불 장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
+                'subtitle' => '장작구이 해산물 & 선셋 다이닝 • 옹랑 비치',
                 'greeting' => "<strong>{$custName}</strong> 고객님,",
                 'intro' => "<strong>푸꾸옥 밤부 레스토랑</strong>을 찾아주시고 저희와 함께 소중한 식사 시간을 보내주셔서 진심으로 감사드립니다.",
                 'experience' => "신선한 장작구이 해산물 요리와 옹랑 해변의 낭만적인 노을 속에서 행복하고 편안한 시간 되셨기를 바랍니다.",
@@ -4609,6 +4609,12 @@ class BambooSystemController extends Controller
         $waHref = $ctx['waDigits'] !== '' ? 'https://wa.me/' . htmlspecialchars($ctx['waDigits'], ENT_QUOTES, 'UTF-8') : '#';
         $zaloHref = $ctx['zaloDigits'] !== '' ? 'https://zalo.me/' . htmlspecialchars($ctx['zaloDigits'], ENT_QUOTES, 'UTF-8') : '#';
 
+        $custPhoneHref = htmlspecialchars(
+            preg_replace('/(?!^)\+/', '', preg_replace('/[^0-9+]/', '', (string) ($data['customer_phone'] ?? ''))) ?? '',
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
         return "
 <!DOCTYPE html>
 <html lang='vi'>
@@ -4642,7 +4648,7 @@ class BambooSystemController extends Controller
                 <div>
                     <a href='{$waHref}' style='display: inline-block; background: #16A34A; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>WhatsApp ({$custPhone})</a>
                     <a href='{$zaloHref}' style='display: inline-block; background: #0068FF; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>Zalo ({$custPhone})</a>
-                    <a href='tel:{$custPhone}' style='display: inline-block; background: #B91C1C; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>Gọi ngay ({$custPhone})</a>
+                    <a href='tel:{$custPhoneHref}' style='display: inline-block; background: #B91C1C; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 6px 3px 0;'>Gọi ngay ({$custPhone})</a>
                     <a href='{$manageUrl}' style='display: inline-block; background: #1F2937; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 13px; padding: 8px 14px; border-radius: 6px; margin: 3px 0;'>Mở phiếu trong Admin</a>
                 </div>
             </div>
@@ -4660,7 +4666,7 @@ class BambooSystemController extends Controller
                 <tr>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9; background: #FAF3E8; font-weight: bold;'>Số điện thoại:</td>
                     <td style='padding: 9px 12px; border: 1px solid #E5DEC9;'>
-                        <a href='tel:{$custPhone}' style='color: #9E2A2B; font-weight: bold; text-decoration: none;'>{$custPhone}</a>
+                        <a href='tel:{$custPhoneHref}' style='color: #9E2A2B; font-weight: bold; text-decoration: none;'>{$custPhone}</a>
                     </td>
                 </tr>
                 <tr>

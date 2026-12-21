@@ -439,6 +439,12 @@ class GuestEmailContentTest extends TestCase
         $this->assertStringContainsString('⚠ DỊ ỨNG', $staffHtml);
         $this->assertStringContainsString('Ghế trẻ em', $staffHtml);
         $this->assertStringContainsString('Báo giá món thời giá cho khách', $staffHtml);
+
+        preg_match_all("/href=['\"](tel:[^'\"]+)['\"]/i", $staffHtml, $staffTels);
+        $this->assertNotEmpty($staffTels[1]);
+        foreach ($staffTels[1] as $t) {
+            $this->assertMatchesRegularExpression('/^tel:\+?[0-9]+$/', $t, "Staff tel invalid: {$t}");
+        }
     }
 
     public function test_ag_p049_festive_fixes_all_8_locales_and_dates(): void
@@ -520,6 +526,8 @@ class GuestEmailContentTest extends TestCase
                     $this->assertStringNotContainsString('フェスティブ営業', $html);
                     $this->assertStringNotContainsString('フェスティブディナー', $html);
                 } elseif ($loc === 'ko') {
+                    $this->assertStringContainsString('장작구이 해산물', $html);
+                    $this->assertStringNotContainsString('숯불', $html);
                     $this->assertStringContainsString('특별 디너', $html);
                     $this->assertStringNotContainsString('페스티브 이브닝', $html);
                     $this->assertStringNotContainsString('페스티브 디너', $html);
