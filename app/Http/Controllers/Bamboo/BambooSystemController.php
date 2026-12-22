@@ -3277,7 +3277,7 @@ class BambooSystemController extends Controller
             ? "<div style='margin-bottom: 6px;'>" . htmlspecialchars($v['changeNotice'], ENT_QUOTES, 'UTF-8') . "</div>"
             : '';
 
-        $festiveLateNote = $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale);
+        $festiveLateNote = $ctx['isFestive'] ? $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale) : '';
         $festiveLateNoteHtml = ($festiveLateNote !== '')
             ? "<div style='margin-bottom: 6px;'>" . htmlspecialchars($festiveLateNote, ENT_QUOTES, 'UTF-8') . "</div>"
             : '';
@@ -3637,7 +3637,7 @@ class BambooSystemController extends Controller
         $festiveLine = $ctx['isFestive'] ? "• {$v['lblEvening']} {$ctx['festiveEveningLabel']}\n" : '';
         $assignedTablePlainLine = !empty($ctx['assignedTableLabel']) ? "• {$v['lblAssignedTable']} {$ctx['assignedTableLabel']}\n" : '';
         $changeNoticePlainLine = ($v['changeNotice'] !== '') ? "• {$v['changeNotice']}\n" : '';
-        $festiveLateNotePlain = $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale);
+        $festiveLateNotePlain = $ctx['isFestive'] ? $this->getFestiveLateCancelNote((string) ($data['reservation_date'] ?? ''), $effectiveLocale) : '';
         $festiveLateNotePlainLine = ($festiveLateNotePlain !== '') ? "• {$festiveLateNotePlain}\n" : '';
 
         $preOrderPlain = '';
