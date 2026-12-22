@@ -247,8 +247,11 @@ class BambooAdminScreensController extends Controller
             'expenses-catalog' => '/admin/bamboo/expenses?tab=mathang',
             'revenue' => '/admin/bamboo/sales?tab=tongquan',
             'best-selling' => '/admin/bamboo/sales?tab=monban',
+            'menu' => '/admin/bamboo/menu-printers?tab=mon',
+            'printers' => '/admin/bamboo/menu-printers?tab=mayin',
+            'happy-hour' => '/admin/bamboo/menu-printers?tab=mon',
         ];
-        if (isset($legacyTabMap[$screenKey]) && (string) $request->query('v', '') !== 'old') {
+        if (isset($legacyTabMap[$screenKey]) && ($screenKey === 'happy-hour' || (string) $request->query('v', '') !== 'old')) {
             $baseUrlParts = parse_url($legacyTabMap[$screenKey]);
             parse_str($baseUrlParts['query'] ?? '', $qs);
             foreach (['date', 'month', 'view', 'preset', 'start_date', 'end_date', 'payment', 'q'] as $passKey) {
@@ -262,6 +265,30 @@ class BambooAdminScreensController extends Controller
 
         $screens = self::getScreensMeta();
         $legacyMeta = [
+            'menu' => [
+                'group' => 'group_3',
+                'group_title' => '3. Vận Hành & Thực Đơn',
+                'title' => 'Quản Lý Thực Đơn & Chi Tiết Món Ăn',
+                'short_title' => 'Thực đơn & Máy in',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-utensils',
+                'color' => '#10B981',
+                'url' => '/admin/bamboo/menu?v=old',
+                'view' => 'bamboo.admin.pages.menu',
+                'type' => 'cms',
+            ],
+            'printers' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Lý Máy In (Bếp / Bar / Thu Ngân) & Hàng Đợi In',
+                'short_title' => 'Thực đơn & Máy in',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-print',
+                'color' => '#EC4899',
+                'url' => '/admin/bamboo/printers?v=old',
+                'view' => 'bamboo.admin.pages.printers',
+                'type' => 'cms',
+            ],
             'revenue' => [
                 'group' => 'group_1',
                 'group_title' => '1. Tổng Quan & Doanh Thu',

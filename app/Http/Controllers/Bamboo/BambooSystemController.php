@@ -6987,6 +6987,16 @@ class BambooSystemController extends Controller
 
         if ($action === 'delete_printer') {
             $printerId = (int) $request->input('printer_id', 0);
+            $targetPrinter = DB::table('bamboo_printers')->where('id', $printerId)->first();
+            if ($targetPrinter && (int) ($targetPrinter->is_enabled ?? 0) === 1) {
+                $enabledCount = DB::table('bamboo_printers')->where('is_enabled', 1)->count();
+                if ($enabledCount <= 1) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Không thể xoá máy in đang bật duy nhất.',
+                    ], 422);
+                }
+            }
             DB::table('bamboo_printers')->where('id', $printerId)->delete();
 
             return response()->json([
@@ -8682,38 +8692,6 @@ class BambooSystemController extends Controller
 
         if ($action === 'apply_happy_hour') {
             return response()->json(['ok' => false, 'message' => 'Giờ vàng đã ngừng áp dụng.'], 422);
-        }
-
-        if (false && $action === 'apply_happy_hour_legacy') {
-            $session = DB::table('bamboo_table_sessions')
-                ->where('dining_table_id', $tableId)
-                ->whereIn('status', ['open', 'billing'])
-                ->orderByDesc('id')
-                ->first();
-
-            if (!$session) {
-                return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiên bàn!'], 422);
-            }
-
-            $cms = $this->getCmsSettings();
-            $rate = (int) ($cms['happy_hour_discount_rate'] ?? 15);
-            $subtotal = (float) $session->subtotal;
-            $discAmount = round($subtotal * $rate / 100);
-            $totalAmount = max(0, $subtotal - $discAmount);
-
-            DB::table('bamboo_table_sessions')->where('id', $session->id)->update([
-                'discount_amount' => $discAmount,
-                'total_amount' => $totalAmount,
-                'notes' => ($session->notes ? $session->notes . ' | ' : '') . "Khuyến mãi Giờ Vàng Hoàng Hôn (-{$rate}%)",
-                'updated_at' => now(),
-            ]);
-
-            return response()->json([
-                'ok' => true,
-                'message' => "Đã áp dụng Giờ Vàng Hoàng Hôn (-{$rate}%)! Giảm: " . number_format($discAmount, 0, ',', '.') . " ₫",
-                'discount_amount' => $discAmount,
-                'total_amount' => $totalAmount,
-            ]);
         }
 
         if ($action === 'complete_print_job') {

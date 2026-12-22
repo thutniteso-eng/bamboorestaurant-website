@@ -42,7 +42,8 @@ Route::middleware([BambooStaffAuth::class])->group(function () {
     Route::get('/admin/bamboo/expenses/voice', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-voice'))->name('bamboo.admin.expenses.voice.screen');
     Route::get('/admin/bamboo/expenses/reports', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-reports'))->name('bamboo.admin.expenses.reports.screen');
     Route::get('/admin/bamboo/expenses/catalog', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'expenses-catalog'))->name('bamboo.admin.expenses.catalog.screen');
-    Route::get('/admin/bamboo/menu', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'menu'))->name('bamboo.admin.menu');
+    Route::get('/admin/bamboo/menu-printers', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'menu-printers'))->name('bamboo.admin.menu-printers');
+Route::get('/admin/bamboo/menu', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'menu'))->name('bamboo.admin.menu');
     Route::get('/admin/bamboo/reservations', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'reservations'))->name('bamboo.admin.reservations');
     Route::get('/admin/bamboo/tables-qr', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'tables-qr'))->name('bamboo.admin.tables.qr');
     Route::get('/admin/bamboo/customers', fn(\Illuminate\Http\Request $r) => app(BambooAdminScreensController::class)->renderScreen($r, 'customers'))->name('bamboo.admin.customers');

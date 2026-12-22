@@ -1,6 +1,19 @@
 @extends('bamboo.admin.layouts.master')
 
 @section('content')
+@php
+    $mpMenus = \Illuminate\Support\Facades\DB::table('menus')->orderBy('menu_id')->get();
+    $mpCategories = \Illuminate\Support\Facades\Schema::hasTable('categories')
+        ? \Illuminate\Support\Facades\DB::table('categories')->orderBy('category_id')->get()
+        : collect();
+    $mpPrinters = \Illuminate\Support\Facades\Schema::hasTable('bamboo_printers')
+        ? \Illuminate\Support\Facades\DB::table('bamboo_printers')->orderBy('id')->get()
+        : collect();
+    $mpJobs = \Illuminate\Support\Facades\Schema::hasTable('bamboo_print_jobs')
+        ? \Illuminate\Support\Facades\DB::table('bamboo_print_jobs')->orderByDesc('id')->limit(30)->get()
+        : collect();
+    $mpRelayLastSeen = \Illuminate\Support\Facades\Cache::get('bamboo_print_relay_last_seen_at');
+@endphp
 <style>
 .mp-wrap { max-width: 1280px; margin: 0 auto; padding-bottom: 84px; font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
 .mp-tabs { display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 14px; border: 1px solid #E5E7EB; margin-bottom: 12px; }
@@ -140,7 +153,23 @@
 </div>
 
 <script>
-const MP_STATE = { tab: 'mon', menus: [], categories: [], printers: [], jobs: [], relayLastSeen: null, activeCat: 'all', onlySoldOut: false, editingDish: null, editingPrinter: null, cms: {} };
+const MP_STATE = {
+    tab: 'mon',
+    menus: @json($mpMenus),
+    categories: @json($mpCategories),
+    printers: @json($mpPrinters),
+    jobs: @json($mpJobs),
+    relayLastSeen: @json($mpRelayLastSeen),
+    activeCat: 'all',
+    onlySoldOut: false,
+    editingDish: null,
+    editingPrinter: null,
+    cms: @json($cms ?? [])
+};
+
+function mpEsc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 
 function mpNorm(s) {
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -158,29 +187,19 @@ function mpSwitchTab(tab) {
 }
 
 async function mpApi(payload) {
-    const res = await fetch('/admin/bamboo-cms/api', {
+    const res = await fetch('/admin/bamboo-cms/action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
         body: JSON.stringify(payload),
     });
-    return await res.json();
+    const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi kết nối máy chủ' }));
+    if (!res.ok || !data.ok) {
+        alert(data.message || 'Thao tác thất bại');
+    }
+    return data;
 }
 
 async function mpLoadAll() {
-    const [mRes, pRes] = await Promise.all([
-        mpApi({ action: 'get_menus' }),
-        mpApi({ action: 'get_printers' }),
-    ]);
-    if (mRes && mRes.ok) {
-        MP_STATE.menus = mRes.menus || [];
-        MP_STATE.categories = mRes.categories || [];
-        MP_STATE.cms = mRes.cms || {};
-    }
-    if (pRes && pRes.ok) {
-        MP_STATE.printers = pRes.printers || [];
-        MP_STATE.jobs = pRes.jobs || [];
-        MP_STATE.relayLastSeen = pRes.relay_last_seen_at || null;
-    }
     mpRenderCats();
     mpRenderDishes();
     mpRenderPrinters();
@@ -246,14 +265,14 @@ function mpOpenDishEditor(menuId) {
         <div class="mp-field"><label>Tên tiếng Anh</label><input id="fMenuName" value="${m.menu_name || ''}"></div>
         <div class="mp-field"><label>Giá bán (đ)</label><input type="number" id="fMenuPrice" value="${Number(m.menu_price || 0)}"></div>
         <div class="mp-field"><label>Danh mục</label><select id="fMenuCat">${MP_STATE.categories.map(c => `<option value="${c.category_id}" ${String(c.category_id)===String(m.category_id)?'selected':''}>${c.name}</option>`).join('')}</select></div>
-        <div class="mp-field"><label>Phiếu in</label><select id="fMenuStation"><option value="kitchen" ${m.print_station==='kitchen'?'selected':''}>Bếp</option><option value="bar" ${m.print_station==='bar'?'selected':''}>Bar</option><option value="none" ${m.print_station==='none'?'selected':''}>Không in</option></select></div>
+        <div class="mp-field"><label>Phiếu in</label><select id="fMenuStation"><option value="kitchen" ${(m.printer_station||m.print_station)==='kitchen'?'selected':''}>Bếp</option><option value="bar" ${(m.printer_station||m.print_station)==='bar'?'selected':''}>Bar</option><option value="none" ${(m.printer_station||m.print_station)==='none'?'selected':''}>Không in</option></select></div>
         <details style="margin-top:8px;"><summary style="font-weight:600;cursor:pointer;">Mô tả, nguyên liệu, ghi chú thêm</summary>
-            <div class="mp-field" style="margin-top:8px;"><label>Mô tả (VI)</label><textarea id="fDescVi">${m.description_vi || ''}</textarea></div>
-            <div class="mp-field"><label>Mô tả (EN)</label><textarea id="fDescEn">${m.menu_description || ''}</textarea></div>
-            <div class="mp-field"><label>Nguyên liệu (VI)</label><input id="fIngVi" value="${m.ingredients_vi || ''}"></div>
-            <div class="mp-field"><label>Nguyên liệu (EN)</label><input id="fIngEn" value="${m.ingredients_en || ''}"></div>
+            <div class="mp-field" style="margin-top:8px;"><label>Mô tả (VI)</label><textarea id="fDescVi">${mpEsc(m.menu_description_vi || '')}</textarea></div>
+            <div class="mp-field"><label>Mô tả (EN)</label><textarea id="fDescEn">${mpEsc(m.menu_description || '')}</textarea></div>
+            <div class="mp-field"><label>Nguyên liệu (VI)</label><input id="fIngVi" value="${mpEsc(m.ingredients_vi || '')}"></div>
+            <div class="mp-field"><label>Nguyên liệu (EN)</label><input id="fIngEn" value="${mpEsc(m.ingredients_en || '')}"></div>
             <div class="mp-field"><label>Khẩu phần / Thời gian chế biến (phút)</label><input id="fPrepMin" type="number" value="${m.prep_time_minutes || 15}"></div>
-            <div class="mp-field"><label>Mã gõ tắt</label><input id="fShorthand" value="${m.shorthand_aliases || ''}"></div>
+            <div class="mp-field"><label>Mã gõ tắt</label><input id="fShorthand" value="${mpEsc(m.shorthand_aliases || '')}"></div>
         </details>
         <div style="font-size:12px;color:#6B7280;margin-top:8px;">Lưu ý: thay đổi trên website sẽ áp dụng ở lần cập nhật tiếp theo.</div>
     `;
@@ -270,30 +289,37 @@ async function mpSaveDish() {
         menu_name: document.getElementById('fMenuName').value,
         menu_price: document.getElementById('fMenuPrice').value,
         category_id: document.getElementById('fMenuCat').value,
-        print_station: document.getElementById('fMenuStation').value,
-        description_vi: document.getElementById('fDescVi').value,
+        printer_station: document.getElementById('fMenuStation').value,
+        menu_description_vi: document.getElementById('fDescVi').value,
         menu_description: document.getElementById('fDescEn').value,
         ingredients_vi: document.getElementById('fIngVi').value,
         ingredients_en: document.getElementById('fIngEn').value,
+        serving_size: m.serving_size || '',
         prep_time_minutes: document.getElementById('fPrepMin').value,
         shorthand_aliases: document.getElementById('fShorthand').value,
+        dietary_tags: m.dietary_tags || '',
+        is_sold_out: m.is_sold_out ?? 0,
         menu_status: m.menu_status ?? 1,
     };
-    await mpApi(payload);
-    mpCloseDishSheet();
-    await mpLoadAll();
+    const r = await mpApi(payload);
+    if (r && r.ok) {
+        mpCloseDishSheet();
+        window.location.reload();
+    }
 }
 
 function mpOpenQuickNotes() { document.getElementById('mpQuickNotesSheet').classList.remove('d-none'); }
 function mpCloseQuickNotes() { document.getElementById('mpQuickNotesSheet').classList.add('d-none'); }
 async function mpSaveQuickNotes() {
-    await mpApi({
-        action: 'save_pos_quick_modifiers_and_wait_config',
-        kitchen_modifiers: document.getElementById('mpQnKitchen').value,
-        bar_modifiers: document.getElementById('mpQnBar').value,
-        wait_alert_minutes: document.getElementById('mpQnWaitMin').value,
+    const r = await mpApi({
+        action: 'save_cms_settings',
+        settings: {
+            quick_modifiers_kitchen: document.getElementById('mpQnKitchen').value,
+            quick_modifiers_bar: document.getElementById('mpQnBar').value,
+            wait_warning_minutes: document.getElementById('mpQnWaitMin').value,
+        }
     });
-    mpCloseQuickNotes();
+    if (r && r.ok) mpCloseQuickNotes();
 }
 
 function mpRenderPrinters() {
@@ -324,16 +350,31 @@ function mpOpenPrinterEditor(id) {
 function mpClosePrinterSheet() { document.getElementById('mpPrinterSheet').classList.add('d-none'); }
 async function mpSavePrinter() {
     const p = MP_STATE.editingPrinter || {};
-    await mpApi({ action: 'save_printer', id: p.id || 0, name: document.getElementById('fPrName').value, ip_address: document.getElementById('fPrIp').value, port: document.getElementById('fPrPort').value, station: document.getElementById('fPrStation').value });
-    mpClosePrinterSheet();
-    await mpLoadAll();
+    const r = await mpApi({
+        action: 'save_printer',
+        printer_id: p.id || 0,
+        name: document.getElementById('fPrName').value,
+        ip_address: document.getElementById('fPrIp').value,
+        port: document.getElementById('fPrPort').value,
+        station: document.getElementById('fPrStation').value,
+        paper_width: p.paper_width || '80mm',
+        copies: p.copies || 1,
+        auto_print: p.auto_print ?? 1,
+        is_enabled: p.is_enabled ?? 1,
+    });
+    if (r && r.ok) {
+        mpClosePrinterSheet();
+        window.location.reload();
+    }
 }
 async function mpDeletePrinter() {
     const p = MP_STATE.editingPrinter;
     if (!p || !confirm('Bạn có chắc muốn xoá máy in này?')) return;
-    await mpApi({ action: 'delete_printer', id: p.id });
-    mpClosePrinterSheet();
-    await mpLoadAll();
+    const r = await mpApi({ action: 'delete_printer', printer_id: p.id });
+    if (r && r.ok) {
+        mpClosePrinterSheet();
+        window.location.reload();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
