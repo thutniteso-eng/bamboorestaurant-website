@@ -2,17 +2,16 @@
 
 @section('content')
 @php
-    $mpMenus = \Illuminate\Support\Facades\DB::table('menus')->orderBy('menu_id')->get();
-    $mpCategories = \Illuminate\Support\Facades\Schema::hasTable('categories')
-        ? \Illuminate\Support\Facades\DB::table('categories')->orderBy('category_id')->get()
-        : collect();
-    $mpPrinters = \Illuminate\Support\Facades\Schema::hasTable('bamboo_printers')
-        ? \Illuminate\Support\Facades\DB::table('bamboo_printers')->orderBy('id')->get()
-        : collect();
     $mpJobs = \Illuminate\Support\Facades\Schema::hasTable('bamboo_print_jobs')
-        ? \Illuminate\Support\Facades\DB::table('bamboo_print_jobs')->orderByDesc('id')->limit(30)->get()
+        ? \Illuminate\Support\Facades\DB::table('bamboo_print_jobs')->orderByDesc('id')->limit(30)->get(['id','order_id','station','status','created_at'])
         : collect();
     $mpRelayLastSeen = \Illuminate\Support\Facades\Cache::get('bamboo_print_relay_last_seen_at');
+    $mpQuickCms = [
+        'quick_modifiers_kitchen' => $cms['quick_modifiers_kitchen'] ?? '',
+        'quick_modifiers_bar' => $cms['quick_modifiers_bar'] ?? '',
+        'wait_warning_minutes' => $cms['wait_warning_minutes'] ?? '15',
+        'wait_overdue_minutes' => $cms['wait_overdue_minutes'] ?? '25',
+    ];
 @endphp
 <style>
 .mp-wrap { max-width: 1280px; margin: 0 auto; padding-bottom: 84px; font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
@@ -155,16 +154,16 @@
 <script>
 const MP_STATE = {
     tab: 'mon',
-    menus: @json($mpMenus),
-    categories: @json($mpCategories),
-    printers: @json($mpPrinters),
+    menus: @json($menus ?? []),
+    categories: @json($categories ?? []),
+    printers: @json($printers ?? []),
     jobs: @json($mpJobs),
     relayLastSeen: @json($mpRelayLastSeen),
     activeCat: 'all',
     onlySoldOut: false,
     editingDish: null,
     editingPrinter: null,
-    cms: @json($cms ?? [])
+    cms: @json($mpQuickCms)
 };
 
 function mpEsc(s) {

@@ -383,7 +383,7 @@ class BambooSystemController extends Controller
             'bank_short_name' => 'ICB',
             'bank_account' => '106877259008',
             'bank_holder' => 'TA NGOC THU',
-            'happy_hour_enabled' => '1',
+            'happy_hour_enabled' => '0',
             'happy_hour_discount_rate' => '15',
             'happy_hour_start' => '16:30',
             'happy_hour_end' => '18:00',
@@ -5643,30 +5643,6 @@ class BambooSystemController extends Controller
     /**
      * Check if current time falls within Sunset Happy Hour window (e.g. 16:30 - 18:00).
      */
-    public function checkHappyHourActive(?array $cms = null): array
-    {
-        $cms = $cms ?? $this->getCmsSettings();
-        $enabled = ($cms['happy_hour_enabled'] ?? '1') === '1';
-        $startTime = $cms['happy_hour_start'] ?? '16:30';
-        $endTime = $cms['happy_hour_end'] ?? '18:00';
-        $discountRate = (int) ($cms['happy_hour_discount_rate'] ?? 15);
-        $title = $cms['happy_hour_title'] ?? 'Giờ Vàng Hoàng Hôn Biển Ông Lang (Giảm 15% Đồ Uống)';
-
-        $nowStr = now()->timezone('Asia/Ho_Chi_Minh')->format('H:i');
-        $isActive = $enabled && ($nowStr >= $startTime && $nowStr <= $endTime);
-
-        return [
-            'enabled' => $enabled,
-            'is_active' => $isActive,
-            'current_time' => $nowStr,
-            'start_time' => $startTime,
-            'end_time' => $endTime,
-            'discount_rate' => $discountRate,
-            'title' => $title,
-            'target' => $cms['happy_hour_target'] ?? 'drinks',
-        ];
-    }
-
     /**
      * Compile Financial Z-Report Data for today.
      */
@@ -6039,7 +6015,7 @@ class BambooSystemController extends Controller
             'dailyRevenueStats' => $dailyRevenueStats,
             'customers' => Schema::hasTable('bamboo_customers') ? DB::table('bamboo_customers')->orderByDesc('total_spent')->get() : collect(),
             'wifiNetworks' => Schema::hasTable('bamboo_wifi_networks') ? DB::table('bamboo_wifi_networks')->orderBy('display_order')->orderBy('id')->get() : collect(),
-            'happyHour' => $this->checkHappyHourActive($cms),
+            'happyHour' => ['enabled' => false, 'is_active' => false],
             'zreports' => Schema::hasTable('bamboo_zreports') ? DB::table('bamboo_zreports')->orderByDesc('id')->limit(15)->get() : collect(),
         ]);
     }
@@ -6406,13 +6382,19 @@ class BambooSystemController extends Controller
             if ($shorthandAliases === '') {
                 $shorthandAliases = $this->generateDefaultShorthand($nameVi ?: $nameEn);
             }
+            $hasSoldOutParam = $request->has('is_sold_out');
+            $existingMenuRow = ($menuId > 0) ? DB::table('menus')->where('menu_id', $menuId)->first() : null;
+            $resolvedSoldOut = $hasSoldOutParam
+                ? (int) $request->input('is_sold_out', 0)
+                : ($existingMenuRow ? (int) ($existingMenuRow->is_sold_out ?? 0) : 0);
+
             $data = [
                 'menu_name_vi' => $nameVi,
                 'menu_name' => $nameEn,
                 'shorthand_aliases' => $shorthandAliases,
                 'menu_price' => max(0, (float) $request->input('menu_price', 0)),
                 'printer_station' => $request->input('printer_station', 'kitchen'),
-                'is_sold_out' => (int) $request->input('is_sold_out', 0),
+                'is_sold_out' => $resolvedSoldOut,
                 'menu_status' => (int) $request->input('menu_status', 1),
                 'menu_description_vi' => trim((string) $request->input('menu_description_vi')),
                 'menu_description' => trim((string) $request->input('menu_description')),
@@ -6425,6 +6407,13 @@ class BambooSystemController extends Controller
                 'highlight_tag_en' => trim((string) $request->input('highlight_tag_en')),
                 'updated_at' => now(),
             ];
+
+            if (Schema::hasColumn('menus', 'sold_out_at') && $hasSoldOutParam) {
+                $prevSoldOut = $existingMenuRow ? (int) ($existingMenuRow->is_sold_out ?? 0) : -1;
+                if ($resolvedSoldOut !== $prevSoldOut) {
+                    $data['sold_out_at'] = $resolvedSoldOut ? now() : null;
+                }
+            }
 
             if (!empty($request->input('image_url'))) {
                 $data['image_url'] = trim((string) $request->input('image_url'));
@@ -8437,7 +8426,7 @@ class BambooSystemController extends Controller
                     ->limit(10)
                     ->get()
                 : collect(),
-            'happy_hour' => $this->checkHappyHourActive($cms),
+            'happy_hour' => ['enabled' => false, 'is_active' => false],
             'active_waitlist' => $activeWaitlist,
             'sold_out_ids' => Schema::hasColumn('menus', 'is_sold_out')
                 ? DB::table('menus')->where('is_sold_out', 1)->pluck('menu_id')->all()
