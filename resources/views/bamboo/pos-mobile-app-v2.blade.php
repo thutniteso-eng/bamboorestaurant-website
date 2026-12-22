@@ -803,7 +803,7 @@
             <button type="button" class="v2-action-row" onclick="v2OpenTransferSheet()"><span>Chuyển bàn</span><span>›</span></button>
             <button type="button" class="v2-action-row" onclick="v2OpenMergeSheet()"><span>Gộp bàn</span><span>›</span></button>
             <button type="button" class="v2-action-row" onclick="v2OpenSplitSheet()"><span>Tách bill (theo món / chia đều)</span><span>›</span></button>
-            <button type="button" class="v2-action-row" onclick="v2OpenDiscountSheet()"><span>Giảm giá / Giờ vàng</span><span id="v2DiscountPermBadge" style="font-size:12px; color:var(--muted);">›</span></button>
+            <button type="button" class="v2-action-row" onclick="v2OpenDiscountSheet()"><span>Giảm giá</span><span id="v2DiscountPermBadge" style="font-size:12px; color:var(--muted);">›</span></button>
             <button type="button" class="v2-action-row" onclick="v2OpenGuestCountSheet()"><span>Đổi số khách</span><span>›</span></button>
             <button type="button" class="v2-action-row danger" onclick="v2OpenCancelTableSheet()"><span>Huỷ bàn</span><span>✕</span></button>
         </div>
@@ -864,11 +864,11 @@
         </div>
     </div>
 
-    <!-- 11. Discount & Happy Hour Sheet (Manager only or Manager PIN) -->
+    <!-- 11. Discount Sheet (Manager only or Manager PIN) -->
     <div id="discountSheet" class="v2-backdrop d-none" onclick="v2CloseSheetIfBg(event, 'discountSheet')">
         <div class="v2-sheet">
             <div class="v2-grabber"></div>
-            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">Giảm giá / Giờ vàng</h3>
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700;">Giảm giá</h3>
             <div class="v2-chips-row" style="padding: 0;">
                 <button type="button" class="v2-chip" onclick="v2QuickDisc('percent', 10)">10%</button>
                 <button type="button" class="v2-chip" onclick="v2QuickDisc('percent', 15)">15%</button>
@@ -880,11 +880,10 @@
                 <input type="number" inputmode="numeric" class="v2-input" id="v2DiscVal" placeholder="VD: 10">
             </div>
             <div id="v2ManagerPinWrap" class="d-none">
-                <div style="font-size: 12.5px; color: var(--amber-warn); margin-bottom: 4px;">Cần mã PIN Quản lý để xác nhận giảm giá / Giờ vàng:</div>
+                <div style="font-size: 12.5px; color: var(--amber-warn); margin-bottom: 4px;">Cần mã PIN Quản lý để xác nhận giảm giá:</div>
                 <input type="password" inputmode="numeric" maxlength="6" class="v2-input" id="v2ManagerPinInput" placeholder="Nhập PIN Quản lý...">
             </div>
             <button type="button" class="v2-btn-primary tall" onclick="v2ApplyDiscountSubmit()">Áp dụng giảm giá</button>
-            <button type="button" class="v2-btn-outline" onclick="v2ApplyHappyHourSubmit()" style="border-color: var(--amber); color: var(--amber-warn);">🌅 Áp dụng Giờ Vàng Hoàng Hôn</button>
         </div>
     </div>
 
@@ -2104,7 +2103,7 @@
             </div>
             <div class="v2-card" style="display:flex; flex-direction:column; gap:6px; font-size:14px;">
                 <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Tạm tính ${sentQty} món</span><b>${v2MoneyFull(sess.subtotal)}</b></div>
-                <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Giảm giá / Giờ vàng</span><span>${discAmt > 0 ? '-' + v2MoneyFull(discAmt) : '—'}</span></div>
+                <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted);">Giảm giá</span><span>${discAmt > 0 ? '-' + v2MoneyFull(discAmt) : '—'}</span></div>
                 ${discAmt > 0 ? `<div style="display:flex; justify-content:space-between; border-top:1px solid var(--divider); padding-top:6px;"><b>Tổng thanh toán</b><b style="color:var(--teal);">${v2MoneyFull(sess.total_amount)}</b></div>` : ''}
             </div>`;
             box.innerHTML = html;
@@ -2410,24 +2409,6 @@
             if (data.ok) {
                 v2CloseSheet('discountSheet');
                 v2Toast('Đã áp dụng giảm giá');
-                await v2SyncNow();
-            } else {
-                if (status === 403 && data.requires_manager_pin) {
-                    document.getElementById('v2ManagerPinWrap').classList.remove('d-none');
-                }
-                v2Toast(data.message || 'Cần quyền Quản lý');
-            }
-        }
-        async function v2ApplyHappyHourSubmit() {
-            if (!state.activeTable) return;
-            const { status, data } = await v2Api('/tables/action', 'POST', {
-                action: 'apply_happy_hour',
-                table_id: state.activeTable.id,
-                manager_pin: document.getElementById('v2ManagerPinInput').value.trim(),
-            });
-            if (data.ok) {
-                v2CloseSheet('discountSheet');
-                v2Toast(data.message || 'Đã áp dụng Giờ Vàng');
                 await v2SyncNow();
             } else {
                 if (status === 403 && data.requires_manager_pin) {

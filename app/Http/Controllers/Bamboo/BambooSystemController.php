@@ -7481,10 +7481,14 @@ class BambooSystemController extends Controller
             }
 
             $isSoldOut = (int) $request->input('is_sold_out', $menu->is_sold_out ? 0 : 1);
-            DB::table('menus')->where('menu_id', $menuId)->update([
+            $updSoldOut = [
                 'is_sold_out' => $isSoldOut,
                 'updated_at' => now(),
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'sold_out_at')) {
+                $updSoldOut['sold_out_at'] = $isSoldOut ? now() : null;
+            }
+            DB::table('menus')->where('menu_id', $menuId)->update($updSoldOut);
 
             $dishName = $menu->menu_name_vi ?: $menu->menu_name;
             $statusLabel = $isSoldOut ? 'Tạm Hết Món' : 'Còn Món (Đang Bán)';
@@ -8677,6 +8681,10 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'apply_happy_hour') {
+            return response()->json(['ok' => false, 'message' => 'Giờ vàng đã ngừng áp dụng.'], 422);
+        }
+
+        if (false && $action === 'apply_happy_hour_legacy') {
             $session = DB::table('bamboo_table_sessions')
                 ->where('dining_table_id', $tableId)
                 ->whereIn('status', ['open', 'billing'])
@@ -9929,10 +9937,14 @@ class BambooSystemController extends Controller
             }
 
             $isSoldOut = (int) $request->input('is_sold_out', $menu->is_sold_out ? 0 : 1);
-            DB::table('menus')->where('menu_id', $menuId)->update([
+            $updSoldOut = [
                 'is_sold_out' => $isSoldOut,
                 'updated_at' => now(),
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'sold_out_at')) {
+                $updSoldOut['sold_out_at'] = $isSoldOut ? now() : null;
+            }
+            DB::table('menus')->where('menu_id', $menuId)->update($updSoldOut);
 
             $dishName = $menu->menu_name_vi ?: $menu->menu_name;
             $statusLabel = $isSoldOut ? 'Tạm Hết Món' : 'Còn Món (Đang Bán)';

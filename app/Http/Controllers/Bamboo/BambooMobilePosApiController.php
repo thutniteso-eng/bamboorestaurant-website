@@ -1830,7 +1830,11 @@ class BambooMobilePosApiController extends Controller
             return $this->systemController->handlePosTableAction($request);
         }
 
-        if (in_array($action, ['apply_discount', 'apply_happy_hour'], true)) {
+        if ($action === 'apply_happy_hour') {
+            return response()->json(['ok' => false, 'message' => 'Giờ vàng đã ngừng áp dụng.'], 422);
+        }
+
+        if ($action === 'apply_discount') {
             $isManager = ($staff->pos_role === 'manager') || ((int) ($staff->super_user ?? 0) === 1);
             if (!$isManager) {
                 $mgrPin = trim((string) $request->input('manager_pin', ''));
@@ -1849,7 +1853,7 @@ class BambooMobilePosApiController extends Controller
                     return response()->json([
                         'ok' => false,
                         'requires_manager_pin' => true,
-                        'message' => 'Chỉ Quản lý mới được giảm giá / áp dụng Giờ vàng! Vui lòng nhập PIN Quản lý.',
+                        'message' => 'Chỉ Quản lý mới được giảm giá! Vui lòng nhập PIN Quản lý.',
                     ], 403);
                 }
             }
@@ -2571,10 +2575,14 @@ class BambooMobilePosApiController extends Controller
 
         if ($targetUserId > 0) {
             $existingUser = DB::table('admin_users')->where('user_id', $targetUserId)->first();
+            $isRelayTarget = $existingUser && $this->isRelayAccount($existingUser);
+            if ($isRelayTarget && (int) $status === 0) {
+                return response()->json(['ok' => false, 'message' => 'Tài khoản này dùng để in phiếu, không thể khoá.'], 422);
+            }
             $pinChanged = $existingUser && (string) ($existingUser->pin_code ?? '') !== (string) ($data['pin_code'] ?? '');
             $pwdChanged = !empty($password);
             $disabled = (int) $status === 0;
-            if ($pinChanged || $pwdChanged || $disabled) {
+            if (!$isRelayTarget && ($pinChanged || $pwdChanged || $disabled)) {
                 $data['api_token'] = null;
                 if (Schema::hasColumn('admin_users', 'api_token_expires_at')) {
                     $data['api_token_expires_at'] = null;
@@ -2625,6 +2633,9 @@ class BambooMobilePosApiController extends Controller
         $target = DB::table('admin_users')->where('user_id', $targetUserId)->first();
         if (!$target) {
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy nhân viên!'], 404);
+        }
+        if ($this->isRelayAccount($target)) {
+            return response()->json(['ok' => false, 'message' => 'Tài khoản này dùng để in phiếu, không thể khoá.'], 422);
         }
 
         $newStatus = ((int) $target->status === 1) ? 0 : 1;

@@ -520,17 +520,6 @@
                         <div id="posVipInfoBox" class="small mt-1 d-none"></div>
                     </div>
 
-                    <!-- Sunset Happy Hour 1-Click Banner -->
-                    <div id="posHappyHourBox" class="mb-2 p-2 rounded-3 border border-warning bg-warning bg-opacity-10 d-none d-flex justify-content-between align-items-center">
-                        <div>
-                            <small class="fw-bold text-dark d-block"><i class="fa-solid fa-sun text-warning me-1"></i>Giờ Vàng Hoàng Hôn</small>
-                            <small class="text-muted" style="font-size: 11px;">Khung 16:30 - 18:00 (Giảm 15%)</small>
-                        </div>
-                        <button type="button" class="btn btn-xs btn-warning text-dark fw-bold py-1 px-2" onclick="applyPosHappyHour()">
-                            Áp Dụng -15%
-                        </button>
-                    </div>
-
                     <!-- Totals & Discount Box -->
                     <div class="border rounded-3 p-3 bg-white shadow-sm mb-3">
                         <div class="d-flex justify-content-between small mb-1">
@@ -2573,11 +2562,6 @@
 
     function renderPosStats() {
         const s = posState.stats || {};
-        // Happy Hour display check
-        const hhBox = document.getElementById('posHappyHourBox');
-        if (hhBox && posState.happy_hour && posState.happy_hour.is_active) {
-            hhBox.classList.remove('d-none');
-        }
 
         renderPosKdsAlerts();
         document.getElementById('statOccupied').innerText = s.occupied_count || 0;
@@ -4494,29 +4478,6 @@
                 pollStateImmediately();
             } else {
                 alert(data.message || 'Lỗi áp dụng VIP');
-            }
-        } catch (e) {
-            alert('Lỗi kết nối');
-        }
-    }
-
-    async function applyPosHappyHour() {
-        if (!activeTableId) {
-            alert('Vui lòng chọn một bàn đang mở để áp dụng Giờ Vàng!');
-            return;
-        }
-
-        try {
-            const data = await callPosApi({
-                action: 'apply_happy_hour',
-                table_id: activeTableId
-            });
-
-            if (data.ok) {
-                showToast(data.message);
-                pollStateImmediately();
-            } else {
-                alert(data.message || 'Lỗi áp dụng Giờ Vàng');
             }
         } catch (e) {
             alert('Lỗi kết nối');
