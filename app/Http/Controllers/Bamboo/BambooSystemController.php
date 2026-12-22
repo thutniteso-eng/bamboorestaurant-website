@@ -1966,34 +1966,21 @@ class BambooSystemController extends Controller
      */
     protected function isFestiveReservationEmail(array $data, array $cms): bool
     {
-        if (!empty($data['is_festive'])) {
-            return true;
-        }
-        if (trim((string) ($data['guest_summary'] ?? '')) !== '') {
-            return true;
-        }
-        if (str_contains((string) ($data['special_request'] ?? ''), '[LỄ HỘI')) {
-            return true;
-        }
-
         $date = trim((string) ($data['reservation_date'] ?? ''));
-        $time = substr(trim((string) ($data['reservation_time'] ?? '18:00')), 0, 5);
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        $time = substr(trim((string) ($data['reservation_time'] ?? '')), 0, 5);
+        if ($date === '' || !preg_match('/^\d{2}:\d{2}$/', $time)) {
+            return false;
+        }
+        try {
+            $mmDd = \Carbon\Carbon::parse($date, 'Asia/Ho_Chi_Minh')->format('m-d');
+        } catch (\Throwable $e) {
+            return false;
+        }
+        if (!in_array($mmDd, ['12-24', '12-25', '12-31', '01-01'], true)) {
             return false;
         }
 
-        $rawJson = isset($cms['deposit_events_json']) && is_string($cms['deposit_events_json'])
-            ? $cms['deposit_events_json']
-            : null;
-        foreach (EventDepositService::parseEvents($rawJson) as $ev) {
-            if (in_array($date, $ev['dates'] ?? [], true)
-                && $time >= ($ev['time_start'] ?? '17:00')
-                && $time <= ($ev['time_end'] ?? '22:00')) {
-                return true;
-            }
-        }
-
-        return false;
+        return $time >= '17:00' && $time <= '22:00';
     }
 
     /**
@@ -3153,7 +3140,7 @@ class BambooSystemController extends Controller
                     ? $this->formatVndByLocale($totalNum, $effectiveLocale)
                     : ($guestHasMarketPrice ? $v['marketPrice'] : null);
             } else {
-                $guestRawLines = $summaryParsed['raw_fallback'];
+                $guestRawLines = [];
             }
         }
 
