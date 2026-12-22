@@ -2579,6 +2579,11 @@ class BambooMobilePosApiController extends Controller
             if ($isRelayTarget && (int) $status === 0) {
                 return response()->json(['ok' => false, 'message' => 'Tài khoản này dùng để in phiếu, không thể khoá.'], 422);
             }
+            if ($isRelayTarget) {
+                $data['username'] = $existingUser->username;
+                $data['pos_role'] = $existingUser->pos_role;
+                $data['user_role_id'] = $existingUser->user_role_id;
+            }
             $pinChanged = $existingUser && (string) ($existingUser->pin_code ?? '') !== (string) ($data['pin_code'] ?? '');
             $pwdChanged = !empty($password);
             $disabled = (int) $status === 0;
