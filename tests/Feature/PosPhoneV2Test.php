@@ -700,7 +700,7 @@ class PosPhoneV2Test extends TestCase
         $this->withHeader('X-Bamboo-Token', self::CASHIER_TOKEN)
             ->postJson('/bamboo/api/v1/mobile/tables/action', [
                 'action' => 'apply_happy_hour', 'table_id' => 1,
-            ])->assertStatus(403)->assertJson(['ok' => false, 'requires_manager_pin' => true]);
+            ])->assertStatus(422)->assertJson(['ok' => false, 'message' => 'Giờ vàng đã ngừng áp dụng.']);
 
         // Waiter WITH valid Manager PIN succeeds without logging waiter out
         $this->withHeader('X-Bamboo-Token', self::WAITER_TOKEN)
