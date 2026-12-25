@@ -338,6 +338,8 @@ class AdminMenuPrintersTest extends TestCase
     public function test_price_only_save_preserves_all_fields_and_sold_out_state(): void
     {
         DB::table('menus')->where('menu_id', 10)->update(['is_sold_out' => 1]);
+        $before = (array) DB::table('menus')->where('menu_id', 10)->first();
+        $beforeCat = DB::table('menu_categories')->where('menu_id', 10)->value('category_id');
 
         $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
             ->postJson('/admin/bamboo-cms/action', [
@@ -361,13 +363,16 @@ class AdminMenuPrintersTest extends TestCase
                 'menu_status' => 1,
             ])->assertStatus(200)->assertJson(['ok' => true]);
 
-        $row = DB::table('menus')->where('menu_id', 10)->first();
-        $this->assertEquals(180000, (float) $row->menu_price);
-        $this->assertSame('bar', $row->printer_station);
-        $this->assertSame('Mô tả VI', $row->menu_description_vi);
-        $this->assertSame('1 ly', $row->serving_size_vi);
-        $this->assertSame('Món mới', $row->highlight_tag_vi);
-        $this->assertSame(1, (int) $row->is_sold_out);
+        $after = (array) DB::table('menus')->where('menu_id', 10)->first();
+        $afterCat = DB::table('menu_categories')->where('menu_id', 10)->value('category_id');
+        $this->assertEquals(180000, (float) $after['menu_price']);
+        $this->assertSame($beforeCat, $afterCat);
+        foreach ($before as $col => $val) {
+            if (in_array($col, ['menu_price', 'updated_at'], true)) {
+                continue;
+            }
+            $this->assertSame($val, $after[$col], "Column {$col} changed unexpectedly");
+        }
     }
 
     public function test_relay_account_protected_in_save_and_toggle(): void

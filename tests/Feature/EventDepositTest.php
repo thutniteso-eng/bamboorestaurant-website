@@ -18,6 +18,7 @@ class EventDepositTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-19 10:00:00', 'Asia/Ho_Chi_Minh'));
 
         Config::set('database.default', 'sqlite');
         Config::set('database.connections.sqlite.database', ':memory:');
@@ -242,5 +243,11 @@ class EventDepositTest extends TestCase
 
         $res->assertStatus(422)
             ->assertJson(['ok' => false]);
+    }
+
+    protected function tearDown(): void
+    {
+        \Carbon\Carbon::setTestNow();
+        parent::tearDown();
     }
 }

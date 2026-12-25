@@ -5641,9 +5641,6 @@ class BambooSystemController extends Controller
     }
 
     /**
-     * Check if current time falls within Sunset Happy Hour window (e.g. 16:30 - 18:00).
-     */
-    /**
      * Compile Financial Z-Report Data for today.
      */
     public function buildZReportData(): array

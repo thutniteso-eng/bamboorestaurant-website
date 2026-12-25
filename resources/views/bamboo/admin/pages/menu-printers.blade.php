@@ -30,7 +30,7 @@
 
     $mpCategories = collect($categories ?? [])->map(fn ($c) => [
         'category_id' => (int) $c->category_id,
-        'name' => (string) ($c->name ?? ''),
+        'name' => (string) (trim((string) ($c->name_vi ?? '')) ?: ($c->name ?? '')),
     ])->values();
 
     $mpPrinters = collect($printers ?? [])->map(fn ($p) => [
@@ -621,7 +621,7 @@
     }
     function renderPrinters() {
         const card = (p) => `<section class="mp-card mp-prn"><div class="mp-prn-h"><div><b>${esc(p.name)}</b><small>${esc(prnSub(p))}</small></div><button type="button" class="mp-btn" data-act="prn-test" data-id="${p.id}">In thử</button><button type="button" class="mp-btn" data-act="prn" data-id="${p.id}">Sửa</button></div></section>`;
-        const name = (st) => esc(printerFor(st)?.name || 'Chưa có máy in');
+        const name = (st) => esc(printerFor(st)?.name || (S.printers.length ? 'Chưa bật máy in nào' : 'Chưa có máy in'));
         const routes = `<section class="mp-card">${[['Phiếu bếp', 'kitchen'], ['Phiếu bar', 'bar'], ['Hoá đơn khách', 'cashier']].map(([t, st]) => `<div class="mp-route"><b>${t}</b><span>${name(st)}</span></div>`).join('')}</section>`;
         $('mpPrinters').innerHTML = (S.printers.map(card).join('') || '<section class="mp-card mp-empty">Chưa có máy in. Bấm "+ Thêm máy".</section>') + routes;
         $('mpGlobalSum').textContent = `${textOf(FONTS, S.cms.printer_font_family)} · ${textOf(SIZES, S.cms.printer_font_size)} ›`;
