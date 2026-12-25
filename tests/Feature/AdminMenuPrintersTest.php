@@ -112,13 +112,14 @@ class AdminMenuPrintersTest extends TestCase
         Schema::create('categories', function (Blueprint $table): void {
             $table->increments('category_id');
             $table->string('name');
+            $table->string('name_vi')->nullable();
             $table->string('printer_station', 20)->default('kitchen');
             $table->integer('priority')->default(0);
             $table->tinyInteger('status')->default(1);
         });
         DB::table('categories')->insert([
-            ['category_id' => 1, 'name' => 'Hải sản', 'priority' => 1, 'status' => 1],
-            ['category_id' => 2, 'name' => 'Đồ uống', 'priority' => 2, 'status' => 1],
+            ['category_id' => 1, 'name' => 'Seafood', 'name_vi' => 'Hải sản', 'priority' => 1, 'status' => 1],
+            ['category_id' => 2, 'name' => 'Drinks', 'name_vi' => 'Đồ uống', 'priority' => 2, 'status' => 1],
         ]);
 
         Schema::create('menus', function (Blueprint $table): void {
@@ -188,6 +189,8 @@ class AdminMenuPrintersTest extends TestCase
             $table->string('categories_summary')->nullable();
             $table->tinyInteger('is_default')->default(0);
             $table->tinyInteger('is_enabled')->default(1);
+            $table->string('last_status')->nullable();
+            $table->timestamp('last_tested_at')->nullable();
             $table->timestamps();
         });
         DB::table('bamboo_printers')->insert([
@@ -200,7 +203,7 @@ class AdminMenuPrintersTest extends TestCase
             'paper_width' => '58mm',
             'copies' => 2,
             'auto_print' => 0,
-            'font_family' => 'b',
+            'font_family' => 'roboto',
             'font_size' => 'large',
             'default_language' => 'en',
             'footer_note' => 'Cheers',
@@ -214,6 +217,7 @@ class AdminMenuPrintersTest extends TestCase
             $table->increments('id');
             $table->unsignedInteger('order_id')->nullable();
             $table->string('station')->nullable();
+            $table->text('payload')->nullable();
             $table->string('status')->default('pending');
             $table->timestamps();
         });
@@ -261,7 +265,15 @@ class AdminMenuPrintersTest extends TestCase
             ->get('/admin/bamboo/menu-printers?tab=mon')
             ->assertStatus(200)
             ->assertDontSee('FAKE-SMTP-SECRET-999')
-            ->assertDontSee('FAKE-TG-TOKEN-888');
+            ->assertDontSee('FAKE-TG-TOKEN-888')
+            ->assertDontSee('serving_size:')
+            ->assertDontSee('dietary_tags');
+
+        DB::table('menus')->where('menu_id', 10)->update(['menu_name_vi' => 'Món </script><script>alert(1)</script>']);
+        $resXss = $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
+            ->get('/admin/bamboo/menu-printers?tab=mon')
+            ->assertStatus(200);
+        $this->assertStringNotContainsString('</script><script>alert(1)</script>', $resXss->getContent());
 
         $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
             ->get('/admin/bamboo/menu-printers?tab=mayin')
@@ -278,6 +290,49 @@ class AdminMenuPrintersTest extends TestCase
         $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
             ->get('/admin/bamboo/happy-hour')
             ->assertRedirect('/admin/bamboo/menu-printers?tab=mon');
+
+        $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
+            ->get('/admin/bamboo/menu?v=old')
+            ->assertStatus(200);
+
+        $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
+            ->get('/admin/bamboo/printers?v=old')
+            ->assertStatus(200);
+    }
+
+    public function test_printer_edit_name_preserves_all_other_fields_and_row_count(): void
+    {
+        $beforeCount = DB::table('bamboo_printers')->count();
+        $before = (array) DB::table('bamboo_printers')->where('id', 1)->first();
+
+        $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
+            ->postJson('/admin/bamboo-cms/action', [
+                'action' => 'save_printer',
+                'printer_id' => 1,
+                'name' => 'Bar Printer Renamed',
+                'connection_type' => 'lan',
+                'ip_address' => '192.168.1.201',
+                'port' => 9101,
+                'station' => 'bar',
+                'paper_width' => '58mm',
+                'copies' => 2,
+                'auto_print' => 0,
+                'font_family' => 'roboto',
+                'font_size' => 'large',
+                'default_language' => 'en',
+                'footer_note' => 'Cheers',
+                'location_note' => 'Quầy Bar',
+                'categories_summary' => 'Đồ uống',
+                'is_default' => 0,
+                'is_enabled' => 1,
+            ])->assertStatus(200)->assertJson(['ok' => true]);
+
+        $this->assertSame($beforeCount, DB::table('bamboo_printers')->count());
+        $after = (array) DB::table('bamboo_printers')->where('id', 1)->first();
+        $this->assertSame('Bar Printer Renamed', $after['name']);
+        foreach (['connection_type','ip_address','port','station','paper_width','copies','auto_print','font_family','font_size','default_language','footer_note','location_note','categories_summary','is_default','is_enabled'] as $col) {
+            $this->assertSame($before[$col], $after[$col], "Column {$col} changed unexpectedly");
+        }
     }
 
     public function test_price_only_save_preserves_all_fields_and_sold_out_state(): void
@@ -341,6 +396,12 @@ class AdminMenuPrintersTest extends TestCase
     {
         $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
             ->postJson('/bamboo/api/v1/mobile/tables/action', [
+                'action' => 'apply_happy_hour',
+                'table_id' => 1,
+            ])->assertStatus(422);
+
+        $this->withHeader('X-Bamboo-Token', 'mgr-token-agp052')
+            ->postJson('/bamboo/api/pos/action', [
                 'action' => 'apply_happy_hour',
                 'table_id' => 1,
             ])->assertStatus(422);

@@ -180,17 +180,15 @@
         'expenses-voice': '/admin/bamboo/expenses/voice',
         'expenses-reports': '/admin/bamboo/expenses/reports',
         'expenses-catalog': '/admin/bamboo/expenses/catalog',
-        'menu': '/admin/bamboo/menu',
+        'menu': '/admin/bamboo/menu-printers?tab=mon',
         'reservations': '/admin/bamboo/reservations',
         'qr': '/admin/bamboo/tables-qr',
         'tables-qr': '/admin/bamboo/tables-qr',
         'customers': '/admin/bamboo/customers',
         'cms': '/admin/bamboo/website-cms',
         'website-cms': '/admin/bamboo/website-cms',
-        'happyhour': '/admin/bamboo/happy-hour',
-        'happy-hour': '/admin/bamboo/happy-hour',
         'gallery': '/admin/bamboo/gallery',
-        'printers': '/admin/bamboo/printers',
+        'printers': '/admin/bamboo/menu-printers?tab=mayin',
         'wifi': '/admin/bamboo/wifi'
     };
 
@@ -1786,30 +1784,6 @@
         } catch (e) {
             alert('Lỗi kết nối máy chủ');
         }
-    }
-
-    // ==========================================
-    // SUNSET HAPPY HOUR & DEPOSIT CONTROLS
-    // ==========================================
-    function setHhRate(rate) {
-        const inp = document.getElementById('hhRateInput');
-        if (inp) {
-            inp.value = rate;
-            updateHhPreview();
-        }
-    }
-
-    function updateHhPreview() {
-        const rate = document.getElementById('hhRateInput')?.value || '15';
-        const start = document.getElementById('hhStartInput')?.value || '16:30';
-        const end = document.getElementById('hhEndInput')?.value || '18:00';
-        const title = document.getElementById('hhTitleViInput')?.value || 'Giờ Vàng Hoàng Hôn Biển Ông Lang';
-
-        if (document.getElementById('hhRateBadge')) document.getElementById('hhRateBadge').innerText = '-' + rate + '%';
-        if (document.getElementById('prevHhHours')) document.getElementById('prevHhHours').innerText = start + ' – ' + end + ' Hàng Ngày';
-        if (document.getElementById('prevHhRateSpan')) document.getElementById('prevHhRateSpan').innerText = rate + '%';
-        if (document.getElementById('prevHhRateSpan2')) document.getElementById('prevHhRateSpan2').innerText = rate + '%';
-        if (document.getElementById('prevHhTitle')) document.getElementById('prevHhTitle').innerHTML = title + ' — Giảm Ngay <span class="text-warning">' + rate + '%</span>';
     }
 
     async function toggleCmsDishSoldOut(menuId, isSoldOut, dishName) {

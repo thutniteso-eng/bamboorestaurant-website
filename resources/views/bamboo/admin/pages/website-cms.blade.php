@@ -356,38 +356,6 @@
                                 </div>
                             </div>
 
-                            <!-- 6. SUNSET HAPPY HOUR AUTOMATION -->
-                            <div class="mb-4 p-3 rounded-4 border bg-light-subtle">
-                                <h6 class="fw-bold text-dark mb-3">
-                                    <i class="fa-solid fa-sun text-warning me-2"></i> 6. Khuyến Mãi Giờ Vàng Hoàng Hôn (Sunset Happy Hour)
-                                </h6>
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold mb-1">Kích Hoạt Giờ Vàng</label>
-                                        <select class="form-select form-select-sm cms-setting-input" data-key="happy_hour_enabled">
-                                            <option value="1" {{ ($cms['happy_hour_enabled'] ?? '1') === '1' ? 'selected' : '' }}>Bật (Tự động theo giờ)</option>
-                                            <option value="0" {{ ($cms['happy_hour_enabled'] ?? '1') === '0' ? 'selected' : '' }}>Tắt</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold mb-1">Giờ Bắt Đầu (Khung Hoàng Hôn)</label>
-                                        <input type="text" class="form-control form-control-sm cms-setting-input" data-key="happy_hour_start" value="{{ $cms['happy_hour_start'] ?? '16:30' }}" placeholder="16:30">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold mb-1">Giờ Kết Thúc</label>
-                                        <input type="text" class="form-control form-control-sm cms-setting-input" data-key="happy_hour_end" value="{{ $cms['happy_hour_end'] ?? '18:00' }}" placeholder="18:00">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label small fw-bold mb-1">Mức Giảm Giá (%)</label>
-                                        <input type="number" class="form-control form-control-sm cms-setting-input" data-key="happy_hour_discount_rate" value="{{ $cms['happy_hour_discount_rate'] ?? 15 }}" min="1" max="50">
-                                    </div>
-                                    <div class="col-12">
-                                        <label class="form-label small fw-bold mb-1">Tiêu Đề Banner Giờ Vàng (Hiển thị trên Menu QR của khách)</label>
-                                        <input type="text" class="form-control form-control-sm cms-setting-input" data-key="happy_hour_title" value="{{ $cms['happy_hour_title'] ?? 'Giờ Vàng Hoàng Hôn Biển Ông Lang (Giảm 15% Đồ Uống)' }}">
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- 7. E-INVOICE VAT SETTINGS & TASTYIGNITER CORE LOCALIZATION -->
                             <div class="mb-4 p-3 rounded-4 border bg-light-subtle">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
