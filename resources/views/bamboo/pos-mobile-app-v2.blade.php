@@ -2191,7 +2191,9 @@
                 paper_width: state.paperWidth,
             });
             if (data.ok) {
-                v2Toast(`Đã gửi lệnh in lại phiếu ${station === 'bar' ? 'bar' : 'bếp'}`);
+                v2Toast(station === 'all_stations'
+                    ? 'Đã gửi lệnh in phiếu bếp / bar'
+                    : `Đã gửi lệnh in lại phiếu ${station === 'bar' ? 'bar' : 'bếp'}`);
                 await v2SyncNow();
             } else {
                 v2Toast(data.message || 'Lỗi in lại');

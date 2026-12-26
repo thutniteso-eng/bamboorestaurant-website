@@ -47,6 +47,33 @@ class BambooPrintService
         return 'kitchen';
     }
 
+    /**
+     * Orders that already have a kitchen / bar ticket. Void slips do not count: they are not order tickets.
+     *
+     * @param  array<int, int|string>  $orderIds
+     * @return array<int, true>
+     */
+    public static function ticketedOrderIds(array $orderIds): array
+    {
+        if ($orderIds === [] || !Schema::hasTable('bamboo_print_jobs')) {
+            return [];
+        }
+
+        $query = DB::table('bamboo_print_jobs')
+            ->whereIn('order_id', $orderIds)
+            ->whereIn('station', ['kitchen', 'bar']);
+
+        if (Schema::hasColumn('bamboo_print_jobs', 'job_type')) {
+            $query->where(function ($q): void {
+                $q->whereNull('job_type')->orWhere('job_type', '!=', 'void_station_ticket');
+            });
+        }
+
+        return $query->distinct()->pluck('order_id')
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
+            ->all();
+    }
+
     public const RASTER_ESC_POS_LANGS = ['ru', 'ja', 'ko', 'zh'];
 
     public static function isNonPrintableStation(?string $station): bool

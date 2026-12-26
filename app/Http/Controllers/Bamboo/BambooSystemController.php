@@ -4924,8 +4924,10 @@ class BambooSystemController extends Controller
                 'updated_at' => now(),
             ]);
 
+            // Column default is 'kitchen': without the real station, bar and service items look like kitchen items later.
+            $hasStationColumn = Schema::hasColumn('order_menus', 'printer_station');
             foreach ($preparedItems as $item) {
-                DB::table('order_menus')->insert([
+                $itemInsert = [
                     'order_id' => $orderId,
                     'menu_id' => $item['menu_id'],
                     'name' => $item['name_vi'] . ' / ' . $item['name_en'],
@@ -4934,7 +4936,11 @@ class BambooSystemController extends Controller
                     'subtotal' => $item['subtotal'],
                     'option_values' => null,
                     'comment' => $item['note'] ?: null,
-                ]);
+                ];
+                if ($hasStationColumn) {
+                    $itemInsert['printer_station'] = $item['printer_station'];
+                }
+                DB::table('order_menus')->insert($itemInsert);
             }
 
             DB::table('order_totals')->insert([
@@ -7949,6 +7955,7 @@ class BambooSystemController extends Controller
 
         $sessionIds = $openSessions->pluck('id')->all();
         $ordersBySession = collect();
+        $ticketedOrderIds = [];
 
         if (!empty($sessionIds)) {
             $orders = DB::table('orders')
@@ -7957,6 +7964,7 @@ class BambooSystemController extends Controller
                 ->get();
 
             $orderIds = $orders->pluck('order_id')->all();
+            $ticketedOrderIds = BambooPrintService::ticketedOrderIds($orderIds);
             $orderItems = !empty($orderIds)
                 ? DB::table('order_menus')->whereIn('order_id', $orderIds)->get()->groupBy('order_id')
                 : collect();
@@ -7972,7 +7980,7 @@ class BambooSystemController extends Controller
         $waitWarnMins = max(1, (int) ($cms['wait_warning_minutes'] ?? 15));
         $waitOverdueMins = max($waitWarnMins + 1, (int) ($cms['wait_overdue_minutes'] ?? 25));
 
-        $tablesPayload = $tables->map(function ($t) use ($openSessions, $ordersBySession, $cms, $waitWarnMins, $waitOverdueMins) {
+        $tablesPayload = $tables->map(function ($t) use ($openSessions, $ordersBySession, $ticketedOrderIds, $cms, $waitWarnMins, $waitOverdueMins) {
             $sess = $openSessions->get($t->id);
             $orders = $sess ? $ordersBySession->get($sess->id, collect())->values() : collect();
 
@@ -8003,7 +8011,7 @@ class BambooSystemController extends Controller
                     }
                 }
 
-                $orderHasPrintJob = DB::table('bamboo_print_jobs')->where('order_id', $o->order_id)->exists();
+                $orderHasPrintJob = isset($ticketedOrderIds[(int) $o->order_id]);
                 foreach ($o->items as $it) {
                     $mId = (int) $it->menu_id;
                     $cNote = trim((string) ($it->comment ?? ''));
@@ -8027,6 +8035,7 @@ class BambooSystemController extends Controller
                     $itStation = $it->printer_station ?? 'kitchen';
                     $isUnprintedRoundItem = ($o->order_source ?? 'pos') === 'pos'
                         && !BambooPrintService::isNonPrintableStation($itStation)
+                        && !BambooPrintService::isServiceKeywordMatch((string) $it->name)
                         && !$orderHasPrintJob;
 
                     // Key by menu_id if > 0, or by normalized name if custom item so duplicate calls to same dish merge into 1 line
@@ -9443,12 +9452,7 @@ class BambooSystemController extends Controller
             $activeRows = $dishQuery->orderByDesc('order_menu_id')->get();
             $totalActiveQty = (int) $activeRows->sum('quantity');
 
-            $printedOrderIds = DB::table('bamboo_print_jobs')
-                ->whereIn('order_id', $sessOrderIds)
-                ->distinct()
-                ->pluck('order_id')
-                ->flip()
-                ->all();
+            $printedOrderIds = BambooPrintService::ticketedOrderIds($sessOrderIds);
 
             $toCancel = ($cancelQty > 0) ? min($cancelQty, $totalActiveQty) : $totalActiveQty;
             $qtyCancelled = $toCancel;
@@ -9598,20 +9602,48 @@ class BambooSystemController extends Controller
             }
 
             $order = DB::table('orders')->where('table_session_id', $session->id)->orderByDesc('order_id')->first();
-            $orderId = $order ? $order->order_id : null;
+            $shouldCustomPrint = $request->has('print_ticket') ? $request->boolean('print_ticket') : true;
+
+            // A round is either printed or not. A kitchen / bar item that differs from the last round gets its own round,
+            // otherwise its ticket would hide the "Không in phiếu" label of dishes the kitchen never received.
+            $startNewRound = false;
+            if ($order && !BambooPrintService::isNonPrintableStation($station)) {
+                $roundHasPrintable = DB::table('order_menus')
+                    ->where('order_id', $order->order_id)
+                    ->where(function ($q): void {
+                        $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+                    })
+                    ->get()
+                    ->contains(fn ($row) => !BambooPrintService::isNonPrintableStation($row->printer_station ?? 'kitchen')
+                        && !BambooPrintService::isServiceKeywordMatch((string) $row->name));
+                $roundHasTicket = isset(BambooPrintService::ticketedOrderIds([(int) $order->order_id])[(int) $order->order_id]);
+                $startNewRound = ($roundHasPrintable || $roundHasTicket) && $roundHasTicket !== $shouldCustomPrint;
+            }
+
+            $customRound = (int) ($order?->round_number ?? 1);
+            if ($startNewRound) {
+                $customRound = 1 + (int) DB::table('orders')->where('table_session_id', $session->id)->max('round_number');
+                DB::table('bamboo_table_sessions')->where('id', $session->id)->update(['total_rounds' => $customRound]);
+            }
+
+            $orderId = ($order && !$startNewRound) ? $order->order_id : null;
             if (!$orderId) {
-                $orderId = DB::table('orders')->insertGetId([
+                $customOrder = [
                     'table_session_id' => $session->id,
                     'dining_table_id' => $tableId,
                     'order_date' => now()->toDateString(),
                     'order_time' => now()->toTimeString(),
-                    'round_number' => 1,
+                    'round_number' => $customRound,
                     'order_type' => 'dine_in',
                     'order_total' => 0,
                     'status_id' => 1,
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if (Schema::hasColumn('orders', 'order_source')) {
+                    $customOrder['order_source'] = 'pos';
+                }
+                $orderId = DB::table('orders')->insertGetId($customOrder);
             }
 
             $subtotal = $customPrice * $customQty;
@@ -9640,7 +9672,6 @@ class BambooSystemController extends Controller
                 'updated_at' => now(),
             ]);
 
-            $shouldCustomPrint = $request->has('print_ticket') ? $request->boolean('print_ticket') : true;
             if (BambooPrintService::isNonPrintableStation($station) || !$shouldCustomPrint) {
                 $customMsg = BambooPrintService::isNonPrintableStation($station)
                     ? "Đã thêm dịch vụ '{$customName}' vào {$table->name} (không in bếp/bar)!"
@@ -9671,7 +9702,7 @@ class BambooSystemController extends Controller
                 'table_id' => $tableId,
                 'table_name' => $table->name,
                 'zone_name' => $table->zone_name,
-                'round_number' => $order?->round_number ?? 1,
+                'round_number' => $customRound,
                 'order_note' => $note,
                 'items' => [
                     [

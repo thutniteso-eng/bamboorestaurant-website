@@ -117,6 +117,11 @@ class OrderWithoutTicketTest extends TestCase
             $table->increments('id');
             $table->string('name');
             $table->string('zone_name')->default('Bãi Cát');
+            $table->string('zone_code', 32)->nullable();
+            $table->string('table_code', 32)->nullable();
+            $table->integer('capacity')->default(4);
+            $table->boolean('is_enabled')->default(true);
+            $table->integer('priority')->default(0);
             $table->string('qr_token', 64)->nullable();
             $table->string('current_status', 30)->default('available');
             $table->integer('min_capacity')->default(2);
@@ -140,6 +145,8 @@ class OrderWithoutTicketTest extends TestCase
             $table->tinyInteger('is_test')->default(0);
             $table->text('notes')->nullable();
             $table->timestamp('opened_at')->nullable();
+            $table->timestamp('closed_at')->nullable();
+            $table->timestamp('cleaning_started_at')->nullable();
             $table->timestamps();
         });
 
@@ -187,7 +194,8 @@ class OrderWithoutTicketTest extends TestCase
             $table->text('option_values')->nullable();
             $table->string('comment')->nullable();
             $table->tinyInteger('is_custom')->default(0);
-            $table->string('printer_station', 20)->nullable();
+            $table->string('printer_station', 32)->default('kitchen'); // same default as production
+            $table->string('item_status', 32)->default('pending');
             $table->tinyInteger('is_cancelled')->default(0);
             $table->string('cancel_reason')->nullable();
             $table->string('cancelled_by')->nullable();
@@ -465,5 +473,104 @@ class OrderWithoutTicketTest extends TestCase
         $this->assertGreaterThan(0, $voidJobId);
         $voidPayload = json_decode((string) DB::table('bamboo_print_jobs')->where('id', $voidJobId)->value('payload'), true);
         $this->assertSame(2, (int) ($voidPayload['qty_cancelled'] ?? 0));
+    }
+
+    /** @param array<int, array<string, int>> $items */
+    private function placeDesktop(int $tableId, array $items, bool $print, string $note = ''): int
+    {
+        $res = $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])->postJson('/bamboo/api/order/place', [
+            'order_source' => 'pos', 'table_id' => $tableId, 'print_ticket' => $print, 'order_note' => $note, 'items' => $items,
+        ]);
+        $res->assertStatus(200)->assertJson(['ok' => true]);
+
+        return (int) $res->json('order_id');
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function polledItems(int $tableId): array
+    {
+        if (!Schema::hasTable('bamboo_service_calls')) {
+            Schema::create('bamboo_service_calls', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('dining_table_id');
+                $table->unsignedBigInteger('table_session_id')->nullable();
+                $table->string('call_type', 32)->default('waiter');
+                $table->string('message')->nullable();
+                $table->string('status', 32)->default('pending');
+                $table->timestamp('resolved_at')->nullable();
+                $table->timestamps();
+            });
+        }
+        $res = $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])->getJson('/bamboo/api/pos/poll');
+        $res->assertStatus(200);
+        $table = collect($res->json('tables'))->firstWhere('id', $tableId);
+
+        return collect($table['session']['items'] ?? [])->keyBy('name')->all();
+    }
+
+    public function test_desktop_round_keeps_real_station_when_printed_later(): void
+    {
+        DB::table('categories')->insert(['category_id' => 9, 'name' => 'Dịch vụ', 'printer_station' => 'none', 'status' => 1]);
+        DB::table('menus')->insert(['menu_id' => 90, 'menu_name' => 'Rental', 'menu_name_vi' => 'Thuê đồ', 'menu_price' => 100000, 'printer_station' => 'none']);
+        DB::table('menu_categories')->insert(['menu_id' => 90, 'category_id' => 9]);
+
+        $orderId = $this->placeDesktop(19, [['menu_id' => 25, 'qty' => 2], ['menu_id' => 90, 'qty' => 1]], false, 'ít đá');
+        $this->assertSame('bar', DB::table('order_menus')->where(['order_id' => $orderId, 'menu_id' => 25])->value('printer_station'));
+        $this->assertSame('none', DB::table('order_menus')->where(['order_id' => $orderId, 'menu_id' => 90])->value('printer_station'));
+
+        $items = $this->polledItems(19);
+        $this->assertTrue($items['Nước dừa / Coconut']['no_print_ticket']);
+        $this->assertFalse($items['Thuê đồ / Rental']['no_print_ticket']);
+
+        $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])
+            ->postJson('/bamboo/api/v1/mobile/print-jobs/reprint', ['type' => 'all_stations', 'order_id' => $orderId])
+            ->assertStatus(200);
+        $jobs = DB::table('bamboo_print_jobs')->where('order_id', $orderId)->get();
+        $this->assertSame(['bar'], $jobs->pluck('station')->all());
+        $payload = json_decode((string) $jobs[0]->payload, true);
+        $this->assertSame('ít đá', $payload['order_note'] ?? null);
+        $this->assertFalse($this->polledItems(19)['Nước dừa / Coconut']['no_print_ticket']);
+    }
+
+    public function test_printed_custom_item_does_not_hide_unprinted_round(): void
+    {
+        $orderId = $this->placeDesktop(19, [['menu_id' => 15, 'qty' => 1]], false);
+        $res = $this->withHeaders(['Authorization' => 'Bearer ' . self::MGR_TOKEN])
+            ->postJson('/bamboo/api/v1/mobile/tables/action', [
+                'action' => 'add_custom_item', 'table_id' => 19, 'name' => 'Cơm chiên riêng', 'price' => 60000, 'qty' => 1, 'station' => 'kitchen',
+            ]);
+        $res->assertStatus(200)->assertJson(['ok' => true]);
+
+        $custom = DB::table('order_menus')->where('order_menu_id', $res->json('order_menu_id'))->first();
+        $this->assertNotSame($orderId, (int) $custom->order_id);
+        $this->assertSame(2, (int) DB::table('orders')->where('order_id', $custom->order_id)->value('round_number'));
+        $this->assertSame(0, DB::table('bamboo_print_jobs')->where('order_id', $orderId)->count());
+        $this->assertEquals(130000, (float) DB::table('bamboo_table_sessions')->where('dining_table_id', 19)->value('total_amount'));
+
+        $items = $this->polledItems(19);
+        $this->assertTrue($items['Khoai tây chiên / Fried Fries']['no_print_ticket']);
+        $this->assertFalse($items['Cơm chiên riêng']['no_print_ticket']);
+
+        // A second printed custom item joins the printed round.
+        $again = $this->withHeaders(['Authorization' => 'Bearer ' . self::MGR_TOKEN])
+            ->postJson('/bamboo/api/v1/mobile/tables/action', [
+                'action' => 'add_custom_item', 'table_id' => 19, 'name' => 'Canh riêng', 'price' => 10000, 'qty' => 1, 'station' => 'kitchen',
+            ]);
+        $this->assertSame((int) $custom->order_id, (int) DB::table('order_menus')->where('order_menu_id', $again->json('order_menu_id'))->value('order_id'));
+    }
+
+    public function test_void_slip_does_not_mark_unprinted_round_as_printed(): void
+    {
+        $this->placeDesktop(20, [['menu_id' => 15, 'qty' => 2]], true);
+        $unprinted = $this->placeDesktop(20, [['menu_id' => 15, 'qty' => 1], ['menu_id' => 25, 'qty' => 1]], false);
+        $omId = (int) DB::table('order_menus')->where(['order_id' => $unprinted, 'menu_id' => 15])->value('order_menu_id');
+
+        $void = $this->withHeaders(['Authorization' => 'Bearer ' . self::MGR_TOKEN])
+            ->postJson('/bamboo/api/v1/mobile/tables/action', [
+                'action' => 'cancel_item', 'table_id' => 20, 'order_menu_id' => $omId, 'cancel_qty' => 3,
+            ]);
+        $this->assertGreaterThan(0, (int) $void->json('void_job_id'));
+
+        $this->assertTrue($this->polledItems(20)['Nước dừa / Coconut']['no_print_ticket']);
     }
 }

@@ -2430,7 +2430,9 @@ class BambooMobilePosApiController extends Controller
             })->all();
 
         $targetStation = in_array($type, ['kitchen', 'bar'], true) ? $type : 'all';
-        $hasEarlierJob = DB::table('bamboo_print_jobs')->where('order_id', $order->order_id)->exists();
+        $hasEarlierJob = BambooPrintService::ticketedOrderIds([(int) $order->order_id]) !== [];
+        // orders.comment starts with "[Bàn - khu | Lượt # | NV: tên]"; the ticket prints those facts elsewhere.
+        $firstTicketNote = trim((string) preg_replace('/^\[[^\]]*\]\s*/u', '', (string) ($order->comment ?? '')));
 
         $jobIds = $this->printService->routeOrderPrintJobs(
             orderId: (int) $order->order_id,
@@ -2440,7 +2442,7 @@ class BambooMobilePosApiController extends Controller
             roundNumber: (int) ($order->round_number ?? 1),
             items: $items,
             orderSource: $hasEarlierJob ? 'reprint' : 'pos',
-            orderNote: $hasEarlierJob ? ('PHIẾU IN LẠI THEO YÊU CẦU (' . $staff->name . ')') : trim((string) ($order->comment ?? '')),
+            orderNote: $hasEarlierJob ? ('PHIẾU IN LẠI THEO YÊU CẦU (' . $staff->name . ')') : $firstTicketNote,
             paperWidth: $paperWidth,
             targetPrinter: $targetStation
         );
@@ -3655,6 +3657,11 @@ class BambooMobilePosApiController extends Controller
         $jobs = DB::table('bamboo_print_jobs')
             ->whereIn('order_id', $orderIds)
             ->whereIn('station', ['kitchen', 'bar'])
+            ->when(Schema::hasColumn('bamboo_print_jobs', 'job_type'), function ($q): void {
+                $q->where(function ($w): void {
+                    $w->whereNull('job_type')->orWhere('job_type', '!=', 'void_station_ticket');
+                });
+            })
             ->orderBy('id')
             ->get(['id', 'order_id', 'station', 'status', 'created_at', 'printed_at']);
 
