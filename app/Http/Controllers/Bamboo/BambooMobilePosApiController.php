@@ -2118,90 +2118,91 @@ class BambooMobilePosApiController extends Controller
             $newQty = (int) $request->input('qty', 1);
             $newNote = $request->input('note');
 
-            $item = DB::table('order_menus')->where('order_menu_id', $orderMenuId)->first();
+            if ($newQty <= 0 && !$staff->permissions['can_delete_sent_item'] && $staff->pos_role !== 'manager' && $staff->pos_role !== 'cashier') {
+                return response()->json(['ok' => false, 'message' => 'Chỉ Thu ngân hoặc Quản lý mới được xóa món đã gửi bếp!'], 403);
+            }
+
+            // The change and its log row are saved together, so a quantity can never drop without a trace.
+            // The row is locked: a double tap logs once.
+            [$item, $order, $voidSlip] = DB::transaction(function () use ($orderMenuId, $newQty, $newNote, $tableId, $staff): array {
+                $item = DB::table('order_menus')->where('order_menu_id', $orderMenuId)->lockForUpdate()->first();
+                if (!$item || !empty($item->is_cancelled)) {
+                    return [null, null, null];
+                }
+                $order = DB::table('orders')->where('order_id', $item->order_id)->first();
+                $oldQty = (int) ($item->quantity ?? 0);
+                $keptQty = max(0, $newQty);
+                $voidSlip = null;
+
+                if ($keptQty < $oldQty) {
+                    $rowTableId = (int) ($order->dining_table_id ?? 0) ?: $tableId;
+                    $tableRow = DB::table('dining_tables')->where('id', $rowTableId)->first();
+                    $menuId = (int) ($item->menu_id ?? 0);
+                    $menuRow = $menuId > 0 ? DB::table('menus')->where('menu_id', $menuId)->first() : null;
+                    $catRow = $menuId > 0
+                        ? DB::table('menu_categories')
+                            ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+                            ->where('menu_categories.menu_id', $menuId)
+                            ->select('categories.printer_station')
+                            ->first()
+                        : null;
+                    $voidSlip = [
+                        'diningTableId' => $rowTableId,
+                        'tableName' => $tableRow?->name ?: ('Bàn #' . $rowTableId),
+                        'zoneName' => $tableRow?->zone_name ?: 'Sảnh',
+                        'itemName' => (string) ($item->name ?? ''),
+                        'qtyCancelled' => $oldQty - $keptQty,
+                        'unitPrice' => (float) ($item->price ?? 0),
+                        'station' => BambooPrintService::resolvePrinterStation($menuRow, $catRow, $item),
+                        'reason' => $keptQty === 0 ? "Xoá món ({$oldQty} → 0)" : "Giảm số lượng {$oldQty} → {$keptQty}",
+                        'cancelledBy' => (string) ($staff->name ?? 'Nhân viên phục vụ'),
+                        'orderId' => (int) $item->order_id,
+                    ];
+                    DB::table('bamboo_void_logs')->insert([
+                        'order_id' => $item->order_id,
+                        'table_session_id' => $order->table_session_id ?? null,
+                        'dining_table_id' => $rowTableId,
+                        'table_name' => $voidSlip['tableName'],
+                        'menu_id' => $item->menu_id ?? null,
+                        'item_name' => $voidSlip['itemName'],
+                        'qty_cancelled' => $voidSlip['qtyCancelled'],
+                        'unit_price' => $voidSlip['unitPrice'],
+                        'amount_cancelled' => $voidSlip['unitPrice'] * $voidSlip['qtyCancelled'],
+                        'printer_station' => $voidSlip['station'],
+                        'cancel_reason' => $voidSlip['reason'],
+                        'cancelled_by' => $voidSlip['cancelledBy'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                if ($newQty <= 0) {
+                    DB::table('order_menus')->where('order_menu_id', $orderMenuId)->delete();
+                } else {
+                    $upd = [
+                        'quantity' => $newQty,
+                        'subtotal' => ((float) $item->price) * $newQty,
+                    ];
+                    if ($newNote !== null) {
+                        $upd['comment'] = trim((string) $newNote) ?: null;
+                    }
+                    DB::table('order_menus')->where('order_menu_id', $orderMenuId)->update($upd);
+                }
+
+                return [$item, $order, $voidSlip];
+            });
             if (!$item) {
-                return response()->json(['ok' => false, 'message' => 'Không tìm thấy dòng món ăn!'], 404);
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy dòng món ăn, hoặc món đã huỷ!'], 404);
             }
 
-            $oldQty = (int) ($item->quantity ?? 0);
-            $order = DB::table('orders')->where('order_id', $item->order_id)->first();
-            if ($newQty <= 0) {
-                if (!$staff->permissions['can_delete_sent_item'] && $staff->pos_role !== 'manager' && $staff->pos_role !== 'cashier') {
-                    return response()->json(['ok' => false, 'message' => 'Chỉ Thu ngân hoặc Quản lý mới được xóa món đã gửi bếp!'], 403);
-                }
-                DB::table('order_menus')->where('order_menu_id', $orderMenuId)->delete();
-            } else {
-                $newSub = ((float) $item->price) * $newQty;
-                $upd = [
-                    'quantity' => $newQty,
-                    'subtotal' => $newSub,
-                ];
-                if ($newNote !== null) {
-                    $upd['comment'] = trim((string) $newNote) ?: null;
-                }
-                DB::table('order_menus')->where('order_menu_id', $orderMenuId)->update($upd);
-            }
-
-            $clampedNewQty = max(0, $newQty);
-            if ($clampedNewQty < $oldQty) {
-                $qtyReduced = $oldQty - $clampedNewQty;
-                $unitPrice = (float) ($item->price ?? 0);
-                $amountReduced = $unitPrice * $qtyReduced;
-                $tableRow = DB::table('dining_tables')->where('id', $tableId)->first();
-                $tableName = $tableRow?->name ?: ('Bàn #' . $tableId);
-                $zoneName = $tableRow?->zone_name ?: ($tableRow?->zone_code ?: 'Sảnh');
-                $staffName = $staff->name ?? 'Nhân viên phục vụ';
-                $reduceReason = "Giảm số lượng {$oldQty} → {$clampedNewQty}";
-
-                $menuRowForStation = ((int) ($item->menu_id ?? 0)) > 0
-                    ? DB::table('menus')->where('menu_id', $item->menu_id)->first()
-                    : null;
-                $catRowForStation = ((int) ($item->menu_id ?? 0)) > 0
-                    ? DB::table('menu_categories')
-                        ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
-                        ->where('menu_categories.menu_id', $item->menu_id)
-                        ->select('categories.printer_station')
-                        ->first()
-                    : null;
-                $station = BambooPrintService::resolvePrinterStation($menuRowForStation, $catRowForStation, $item);
-
-                if (Schema::hasTable('bamboo_void_logs')) {
-                    try {
-                        DB::table('bamboo_void_logs')->insert([
-                            'order_id' => $item->order_id,
-                            'table_session_id' => $order->table_session_id ?? null,
-                            'dining_table_id' => $tableRow?->id ?? $tableId,
-                            'table_name' => $tableName,
-                            'menu_id' => $item->menu_id ?? null,
-                            'item_name' => (string) ($item->name ?? ''),
-                            'qty_cancelled' => $qtyReduced,
-                            'unit_price' => $unitPrice,
-                            'amount_cancelled' => $amountReduced,
-                            'printer_station' => $station,
-                            'cancel_reason' => $reduceReason,
-                            'cancelled_by' => $staffName,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
-                    } catch (\Throwable $e) {}
-                }
-
-                $ticketedOrders = BambooPrintService::ticketedOrderIds([(int) $item->order_id]);
-                if (!BambooPrintService::isNonPrintableStation($station) && !empty($ticketedOrders[(int) $item->order_id])) {
-                    try {
-                        $this->printService->queueVoidStationTicketJob(
-                            diningTableId: (int) ($tableRow?->id ?? $tableId),
-                            tableName: $tableName,
-                            zoneName: $zoneName,
-                            itemName: (string) ($item->name ?? ''),
-                            qtyCancelled: $qtyReduced,
-                            unitPrice: $unitPrice,
-                            station: $station,
-                            reason: $reduceReason,
-                            cancelledBy: $staffName,
-                            orderId: (int) $item->order_id
-                        );
-                    } catch (\Throwable $e) {}
+            // Void slip only for kitchen / bar items whose round was printed. A printer problem must not undo the change.
+            if ($voidSlip
+                && !BambooPrintService::isNonPrintableStation($voidSlip['station'])
+                && isset(BambooPrintService::ticketedOrderIds([$voidSlip['orderId']])[$voidSlip['orderId']])) {
+                try {
+                    $this->printService->queueVoidStationTicketJob(...$voidSlip);
+                } catch (\Throwable $e) {
+                    report($e);
                 }
             }
 

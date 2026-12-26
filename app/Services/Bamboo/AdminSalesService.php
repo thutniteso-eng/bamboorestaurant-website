@@ -1069,6 +1069,8 @@ class AdminSalesService
             . '</table></body></html>';
     }
 
+    private const VOIDS_PER_PAGE = 100;
+
     /**
      * Normalize staff name from bamboo_void_logs.cancelled_by into person filter bucket.
      *
@@ -1082,18 +1084,16 @@ class AdminSalesService
             '',
             '-',
             'nhân viên phục vụ',
-            'nhan vien phuc vu',
             'nhân viên',
-            'nhan vien',
+            'nhân viên pos',
+            'bamboo restaurant',
             'staff',
             'pos',
             'hệ thống',
-            'he thong',
             'system',
             'admin',
             'unknown',
             'không rõ',
-            'khong ro',
         ];
         if ($clean === '' || in_array($lower, $genericValues, true)) {
             return ['key' => '__generic__', 'label' => 'Tên chung', 'is_generic' => true];
@@ -1103,7 +1103,7 @@ class AdminSalesService
     }
 
     /**
-     * Classify cancel_reason into one of the 6 standard reason groups.
+     * Classify cancel_reason into one of the 7 standard reason groups.
      *
      * @return array{key: string, label: string, display: string}
      */
@@ -1112,20 +1112,25 @@ class AdminSalesService
         $clean = trim((string) $raw);
         $lower = mb_strtolower($clean, 'UTF-8');
 
-        if ($clean === '' || $clean === '-' || $lower === 'không ghi' || $lower === 'không ghi lý do' || $lower === 'không có lý do') {
+        // First match wins, so the order below matters.
+        if (in_array($lower, ['', '-', 'nhân viên huỷ', 'nhân viên hủy', 'không ghi', 'không ghi lý do', 'không có lý do'], true)) {
             return ['key' => 'khong_ghi', 'label' => 'Không ghi lý do', 'display' => 'Không ghi lý do'];
         }
-        if (str_contains($lower, 'đổi ý') || str_contains($lower, 'doi y')) {
-            return ['key' => 'khach_doi_y', 'label' => 'Khách đổi ý', 'display' => $clean];
+        $has = fn (string ...$needles): bool => collect($needles)->contains(fn (string $n): bool => str_contains($lower, $n));
+        if (str_starts_with($lower, 'giảm số lượng') || str_starts_with($lower, 'xoá món') || str_starts_with($lower, 'xóa món')) {
+            return ['key' => 'giam_so_luong', 'label' => 'Giảm số lượng', 'display' => $clean];
         }
-        if (str_contains($lower, 'hết món') || str_contains($lower, 'het mon') || str_contains($lower, 'hết hàng') || str_contains($lower, 'het hang')) {
+        if ($has('nhầm', 'sai bàn', 'trùng phiên', 'tính sai')) {
+            return ['key' => 'bam_nham', 'label' => 'Bấm nhầm', 'display' => $clean];
+        }
+        if ($has('hết món', 'hết hàng') || ($has('hết') && $has('nguyên liệu'))) {
             return ['key' => 'het_mon', 'label' => 'Hết món', 'display' => $clean];
         }
-        if (str_contains($lower, 'nhầm') || str_contains($lower, 'nham') || str_contains($lower, 'sai bàn') || str_contains($lower, 'sai ban') || str_contains($lower, 'tính sai') || str_contains($lower, 'tinh sai')) {
-            return ['key' => 'bam_nham', 'label' => 'Bấm nhầm bàn', 'display' => $clean];
+        if ($has('đổi ý')) {
+            return ['key' => 'khach_doi_y', 'label' => 'Khách đổi ý', 'display' => $clean];
         }
-        if (str_contains($lower, 'giảm số lượng') || str_contains($lower, 'giam so luong') || str_contains($lower, 'giảm sl')) {
-            return ['key' => 'giam_so_luong', 'label' => 'Giảm số lượng', 'display' => $clean];
+        if ($has('bỏ về', 'khách về', 'rời đi')) {
+            return ['key' => 'khach_ve', 'label' => 'Khách về', 'display' => $clean];
         }
 
         return ['key' => 'ly_do_khac', 'label' => 'Lý do khác', 'display' => $clean];
@@ -1160,6 +1165,8 @@ class AdminSalesService
         $emptyResult = [
             'period' => $period,
             'type' => $type,
+            'page' => 1,
+            'has_more' => false,
             'counts' => ['items' => 0, 'tables' => 0],
             'summary' => [
                 'count' => 0,
@@ -1203,26 +1210,8 @@ class AdminSalesService
                 's.session_code',
             ]);
 
-        $tableSessionIds = [];
-        foreach ($rawRows as $r) {
-            $itemName = (string) ($r->item_name ?? '');
-            $isTableOrBill = str_starts_with($itemName, '[TOÀN BỘ BÀN]') || str_starts_with($itemName, '[HUỶ BILL]');
-            if ($isTableOrBill && !empty($r->table_session_id)) {
-                $tableSessionIds[] = (int) $r->table_session_id;
-            }
-        }
-        $dishCountsBySession = [];
-        if ($tableSessionIds !== [] && Schema::hasTable('orders') && Schema::hasTable('order_menus')) {
-            $dishRows = DB::table('order_menus as om')
-                ->join('orders as o', 'o.order_id', '=', 'om.order_id')
-                ->whereIn('o.table_session_id', array_values(array_unique($tableSessionIds)))
-                ->groupBy('o.table_session_id')
-                ->selectRaw('o.table_session_id, COUNT(om.order_menu_id) as cnt')
-                ->get();
-            foreach ($dishRows as $dr) {
-                $dishCountsBySession[(int) $dr->table_session_id] = (int) $dr->cnt;
-            }
-        }
+        $tableVoids = $rawRows->filter(fn ($r): bool => self::isTableVoid((string) ($r->item_name ?? '')));
+        $itemsBySession = $this->cancelledItemsBySession($tableVoids->pluck('table_session_id')->filter()->all());
 
         $weekdayNames = [
             0 => 'Chủ Nhật',
@@ -1241,8 +1230,7 @@ class AdminSalesService
         foreach ($rawRows as $r) {
             $itemName = trim((string) ($r->item_name ?? ''));
             $isClosedBill = str_starts_with($itemName, '[HUỶ BILL]');
-            $isWholeTable = str_starts_with($itemName, '[TOÀN BỘ BÀN]');
-            $rowType = ($isClosedBill || $isWholeTable) ? 'table' : 'item';
+            $rowType = self::isTableVoid($itemName) ? 'table' : 'item';
 
             $person = self::normalizeVoidPerson($r->cancelled_by ?? null);
             $reason = self::classifyVoidReason($r->cancel_reason ?? null);
@@ -1270,7 +1258,9 @@ class AdminSalesService
                 : '—';
 
             $sessId = $r->table_session_id ? (int) $r->table_session_id : null;
-            $dishesCount = $rowType === 'table' && $sessId ? ($dishCountsBySession[$sessId] ?? 0) : 0;
+            $dishesCount = $rowType === 'table' && $sessId
+                ? count($this->itemsCancelledWithTable($r, $itemsBySession[$sessId] ?? []))
+                : 0;
 
             $entry = [
                 'id' => (int) $r->id,
@@ -1373,9 +1363,17 @@ class AdminSalesService
             $filteredAmount += $fr['amount_cancelled'];
         }
 
+        // Totals above cover the whole period; only the list is paged. Excel asks for every row.
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $pageRows = !empty($filters['all_rows'])
+            ? $filteredRows
+            : array_slice($filteredRows, ($page - 1) * self::VOIDS_PER_PAGE, self::VOIDS_PER_PAGE);
+
         return [
             'period' => $period,
             'type' => $type,
+            'page' => $page,
+            'has_more' => empty($filters['all_rows']) && count($filteredRows) > $page * self::VOIDS_PER_PAGE,
             'counts' => [
                 'items' => count($itemRows),
                 'tables' => count($tableRows),
@@ -1389,8 +1387,53 @@ class AdminSalesService
             ],
             'by_person' => $byPerson,
             'by_reason' => $byReason,
-            'rows' => $filteredRows,
+            'rows' => $pageRows,
         ];
+    }
+
+    private static function isTableVoid(string $itemName): bool
+    {
+        return str_starts_with($itemName, '[TOÀN BỘ BÀN]') || str_starts_with($itemName, '[HUỶ BILL]');
+    }
+
+    /**
+     * @param  array<int, int|string>  $sessionIds
+     * @return array<int, array<int, object>>
+     */
+    private function cancelledItemsBySession(array $sessionIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $sessionIds))));
+        $bySession = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = DB::table('order_menus as om')
+                ->join('orders as o', 'o.order_id', '=', 'om.order_id')
+                ->whereIn('o.table_session_id', $chunk)
+                ->where('om.is_cancelled', 1)
+                ->orderBy('om.order_menu_id')
+                ->get(['o.table_session_id', 'om.name', 'om.quantity', 'om.price', 'om.cancelled_by', 'om.cancel_reason', 'om.cancelled_at']);
+            foreach ($rows as $row) {
+                $bySession[(int) $row->table_session_id][] = $row;
+            }
+        }
+
+        return $bySession;
+    }
+
+    /**
+     * Items cancelled together with the table: same person, same reason, within 5 seconds of the log row.
+     * Items cancelled one by one earlier have their own log rows and are not counted again.
+     *
+     * @param  array<int, object>  $items
+     * @return array<int, object>
+     */
+    private function itemsCancelledWithTable(object $void, array $items): array
+    {
+        $loggedAt = strtotime((string) ($void->created_at ?? ''));
+
+        return array_values(array_filter($items, fn (object $it): bool => (string) $it->cancelled_by === (string) $void->cancelled_by
+            && (string) $it->cancel_reason === (string) $void->cancel_reason
+            && $loggedAt !== false
+            && abs($loggedAt - (int) strtotime((string) $it->cancelled_at)) <= 5));
     }
 
     /**
@@ -1444,27 +1487,16 @@ class AdminSalesService
         }
 
         $items = [];
-        if (!empty($row->table_session_id) && Schema::hasTable('orders') && Schema::hasTable('order_menus')) {
-            $orderIds = DB::table('orders')->where('table_session_id', (int) $row->table_session_id)->pluck('order_id')->all();
-            if ($orderIds !== []) {
-                $menuRows = DB::table('order_menus')
-                    ->whereIn('order_id', $orderIds)
-                    ->orderBy('order_menu_id')
-                    ->get(['name', 'quantity', 'price', 'subtotal']);
-                foreach ($menuRows as $mr) {
-                    $qty = (int) ($mr->quantity ?? 1);
-                    $sub = (float) ($mr->subtotal ?? 0);
-                    if ($sub <= 0 && (float) ($mr->price ?? 0) > 0) {
-                        $sub = ((float) $mr->price) * $qty;
-                    }
-                    $items[] = [
-                        'name' => (string) ($mr->name ?? ''),
-                        'quantity' => $qty,
-                        'subtotal' => round($sub, 0),
-                    ];
-                }
-            }
+        $itemsTotal = 0.0;
+        $sessId = (int) ($row->table_session_id ?? 0);
+        foreach ($this->itemsCancelledWithTable($row, $this->cancelledItemsBySession([$sessId])[$sessId] ?? []) as $mr) {
+            $qty = (int) ($mr->quantity ?? 1);
+            $sub = (float) ($mr->price ?? 0) * $qty; // subtotal is set to 0 when a table is cancelled
+            $itemsTotal += $sub;
+            $items[] = ['name' => (string) ($mr->name ?? ''), 'quantity' => $qty, 'subtotal' => round($sub, 0)];
         }
+        $amount = round((float) ($row->amount_cancelled ?? 0), 0);
+        $discount = $items !== [] ? max(0, round($itemsTotal, 0) - $amount) : 0;
 
         $itemName = (string) ($row->item_name ?? '');
 
@@ -1479,8 +1511,12 @@ class AdminSalesService
                 'reason_display' => $reason['display'],
                 'cancelled_at_display' => $cancelledDisplay,
                 'opened_at_display' => $openedDisplay,
-                'amount_cancelled' => round((float) ($row->amount_cancelled ?? 0), 0),
+                'amount_cancelled' => $amount,
+                'discount' => $discount,
                 'items' => $items,
+                'items_note' => $items !== [] ? '' : ($amount > 0 || $sessId === 0
+                    ? 'Không còn chi tiết món'
+                    : 'Chưa có món trên bàn lúc huỷ'),
             ],
         ];
     }

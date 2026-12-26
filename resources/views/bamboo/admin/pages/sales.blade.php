@@ -1066,7 +1066,7 @@
                 </div>
             </div>
 
-            <div class="sls-chips-row d-lg-none mb-0" id="vdPersonChips"></div>
+            <div class="sls-chips-row d-lg-none mb-0" id="vdPersonChips" onclick="slsVoidChipClick(event)"></div>
 
             <div class="d-flex align-items-center justify-content-between gap-2 flex-grow-1">
                 <div class="d-flex align-items-center gap-2">
@@ -1077,7 +1077,8 @@
                         <option value="all">Mọi lý do</option>
                         <option value="khach_doi_y">Khách đổi ý</option>
                         <option value="het_mon">Hết món</option>
-                        <option value="bam_nham">Bấm nhầm bàn</option>
+                        <option value="bam_nham">Bấm nhầm</option>
+                        <option value="khach_ve">Khách về</option>
                         <option value="giam_so_luong">Giảm số lượng</option>
                         <option value="ly_do_khac">Lý do khác</option>
                         <option value="khong_ghi">Không ghi lý do</option>
@@ -1182,7 +1183,7 @@ let SLS_BILL_STATE = { preset: 'today', start_date: '', end_date: '' };
 let SLS_BS_STATE = { preset: 'this_month', start_date: '', end_date: '', group: 'food', sort: 'revenue' };
 let SLS_VD_STATE = { preset: '7d', start_date: '', end_date: '', type: 'item', person: 'all', reason: 'all' };
 let SLS_VD_DATA = null;
-let SLS_VD_LOADING = false;
+let SLS_VD_REQ = 0;
 
 let SLS_OV_DATA = @json($initialSalesOverview ?? []);
 let SLS_BILL_DATA = @json($initialSalesBills ?? []);
@@ -1419,7 +1420,7 @@ function slsRenderOverview() {
             <div class="sls-kpi-sub">chi ${slsFmtCompact(c.net_cashflow?.expense || 0)}</div>
         </div>
         <button type="button" class="sls-card sls-kpi-clickable" onclick="slsJumpToVoids()">
-            <div class="sls-kpi-label">Món bị huỷ</div>
+            <div class="sls-kpi-label">Đã huỷ</div>
             <div class="sls-kpi-val sls-red">${Number(c.voids?.count || 0)} lượt</div>
             <div class="sls-kpi-sub">${Number(c.voids?.mistake_pct || 0)}% bấm nhầm / sai bàn · chạm xem</div>
         </button>
@@ -2030,37 +2031,52 @@ function slsSetVoidPerson(personKey) {
     slsLoadVoids();
 }
 
+// Names are typed by hand, so they stay in data-person and never inside inline script.
+function slsVoidChipClick(ev) {
+    const chip = ev.target.closest('[data-person]');
+    if (chip) slsSetVoidPerson(chip.dataset.person);
+}
+
 function slsSetVoidReason(reasonKey) {
     SLS_VD_STATE.reason = reasonKey || 'all';
     slsLoadVoids();
 }
 
-async function slsLoadVoids() {
-    SLS_VD_LOADING = true;
-    slsRenderVoids();
+async function slsLoadVoids(more = false) {
+    const req = ++SLS_VD_REQ; // a slow older answer must not replace a newer one
+    const contentEl = document.getElementById('vdContent');
+    const page = more ? Number(SLS_VD_DATA?.page || 1) + 1 : 1;
+    document.getElementById('vdTypeItemBtn').classList.toggle('active', SLS_VD_STATE.type !== 'table');
+    document.getElementById('vdTypeTableBtn').classList.toggle('active', SLS_VD_STATE.type === 'table');
+    if (SLS_VD_DATA) contentEl.style.opacity = '.5';
+    else contentEl.innerHTML = '<div class="sls-card text-center py-4 text-muted">Đang tải dữ liệu đã huỷ...</div>';
+
     const p = new URLSearchParams({
         preset: SLS_VD_STATE.preset || '7d',
         start_date: SLS_VD_STATE.start_date || '',
         end_date: SLS_VD_STATE.end_date || '',
         type: SLS_VD_STATE.type || 'item',
         person: SLS_VD_STATE.person || 'all',
-        reason: SLS_VD_STATE.reason || 'all'
+        reason: SLS_VD_STATE.reason || 'all',
+        page: String(page)
     });
+    let data = null;
+    let error = 'Lỗi kết nối khi tải dữ liệu đã huỷ.';
     try {
         const res = await fetch('/bamboo/api/sales/voids?' + p.toString(), { headers: slsApiHeaders(false) });
-        if (!res.ok) {
-            SLS_VD_LOADING = false;
-            document.getElementById('vdContent').innerHTML = `<div class="sls-card text-danger py-3">Không tải được dữ liệu đã huỷ (HTTP ${res.status}).</div>`;
-            return;
-        }
-        const json = await res.json();
-        SLS_VD_DATA = json.data || {};
-    } catch (e) {
-        SLS_VD_LOADING = false;
-        document.getElementById('vdContent').innerHTML = '<div class="sls-card text-danger py-3">Lỗi kết nối khi tải dữ liệu đã huỷ.</div>';
+        if (res.ok) data = (await res.json()).data || {};
+        else error = `Không tải được dữ liệu đã huỷ (HTTP ${res.status}).`;
+    } catch (e) {}
+    if (req !== SLS_VD_REQ) return;
+
+    contentEl.style.opacity = '';
+    if (!data) {
+        SLS_VD_DATA = null;
+        contentEl.innerHTML = `<div class="sls-card text-danger py-3">${slsEsc(error)}</div>`;
         return;
     }
-    SLS_VD_LOADING = false;
+    if (more && SLS_VD_DATA) data.rows = [...(SLS_VD_DATA.rows || []), ...(data.rows || [])];
+    SLS_VD_DATA = data;
     slsRenderVoids();
 }
 
@@ -2077,11 +2093,6 @@ function slsRenderVoids() {
     if (itemBtn) itemBtn.classList.toggle('active', SLS_VD_STATE.type !== 'table');
     if (tableBtn) tableBtn.classList.toggle('active', SLS_VD_STATE.type === 'table');
 
-    if (SLS_VD_LOADING && !SLS_VD_DATA) {
-        contentEl.innerHTML = '<div class="sls-card text-center py-4 text-muted">Đang tải dữ liệu đã huỷ...</div>';
-        return;
-    }
-
     const d = SLS_VD_DATA || {};
     const counts = d.counts || { items: 0, tables: 0 };
     if (itemBtn) itemBtn.textContent = `Món · ${Number(counts.items || 0)}`;
@@ -2093,8 +2104,8 @@ function slsRenderVoids() {
     const chipsEl = document.getElementById('vdPersonChips');
     if (chipsEl) {
         const chipsHtml = [
-            `<button type="button" class="sls-chip ${SLS_VD_STATE.person === 'all' ? 'teal-active' : ''}" onclick="slsSetVoidPerson('all')">Mọi người · ${totalTypeCount}</button>`,
-            ...byPerson.map(p => `<button type="button" class="sls-chip ${SLS_VD_STATE.person === p.key ? 'teal-active' : ''}" onclick="slsSetVoidPerson('${slsEsc(p.key)}')">${slsEsc(p.label)} · ${Number(p.count || 0)}</button>`)
+            `<button type="button" class="sls-chip ${SLS_VD_STATE.person === 'all' ? 'teal-active' : ''}" data-person="all">Mọi người · ${totalTypeCount}</button>`,
+            ...byPerson.map(p => `<button type="button" class="sls-chip ${SLS_VD_STATE.person === p.key ? 'teal-active' : ''}" data-person="${slsEsc(p.key)}">${slsEsc(p.label)} · ${Number(p.count || 0)}</button>`)
         ].join('');
         chipsEl.innerHTML = chipsHtml;
     }
@@ -2127,7 +2138,7 @@ function slsRenderVoids() {
 
     const rows = Array.isArray(d.rows) ? d.rows : [];
     if (rows.length === 0) {
-        contentEl.innerHTML = `<div class="sls-card text-center py-4" style="color:#5B6B70;font-weight:600;">Không có lượt huỷ nào trong khoảng thời gian này</div>`;
+        contentEl.innerHTML = `<div class="sls-card text-center py-4" style="color:#5B6B70;font-weight:600;">Không có lượt huỷ nào trong khoảng này.</div>`;
         return;
     }
 
@@ -2172,7 +2183,7 @@ function slsRenderVoids() {
     // Desktop 2-column layout
     const isTableType = SLS_VD_STATE.type === 'table';
     const tableHead = isTableType
-        ? `<tr><th>Lúc</th><th>Bàn</th><th>Người huỷ</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>`
+        ? `<tr><th>Lúc</th><th>Bàn</th><th>Số món</th><th>Người huỷ</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>`
         : `<tr><th>Lúc</th><th>Món</th><th>Bàn</th><th>Người huỷ</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>`;
 
     const tableRowsHtml = rows.map(r => {
@@ -2181,7 +2192,8 @@ function slsRenderVoids() {
             const dishTxt = Number(r.dishes_count || 0) > 0 ? `${Number(r.dishes_count)} món` : 'chưa có món';
             return `<tr class="is-clickable" onclick="slsOpenVoidDetail(${Number(r.id)})">
                 <td><b>${slsEsc(r.time_display)}</b> <span style="color:#5B6B70;">${slsEsc(r.date_short)}</span></td>
-                <td><b>${slsEsc(r.table_name)}</b>${badge}<div style="font-size:12px;color:#5B6B70;">${slsEsc(dishTxt)}</div></td>
+                <td><b>${slsEsc(r.table_name)}</b>${badge}</td>
+                <td>${slsEsc(dishTxt)}</td>
                 <td>${slsEsc(r.person_label)}</td>
                 <td>${slsEsc(r.reason_display)}</td>
                 <td class="text-end"><b>${slsFmtVoidAmt(r.amount_cancelled)}</b> ›</td>
@@ -2238,7 +2250,10 @@ function slsRenderVoids() {
         </div>
     </div>`;
 
-    contentEl.innerHTML = mobileHtml + desktopHtml;
+    const moreHtml = d.has_more
+        ? `<button type="button" class="btn btn-light w-100 fw-bold mt-3" style="min-height:48px;border-radius:12px;border:1px solid #DCD6CB;background:#fff;" onclick="slsLoadVoids(true)">Xem thêm</button>`
+        : '';
+    contentEl.innerHTML = mobileHtml + desktopHtml + moreHtml;
 }
 
 async function slsOpenVoidDetail(voidId) {
@@ -2264,7 +2279,10 @@ async function slsOpenVoidDetail(voidId) {
     const items = Array.isArray(v.items) ? v.items : [];
     const itemsHtml = items.length > 0
         ? items.map(it => `<div class="d-flex justify-content-between py-1" style="font-size:14px;"><span>${slsEsc(it.name)} ×${Number(it.quantity || 1)}</span><span>${slsFmtVoidAmt(it.subtotal)}</span></div>`).join('')
-        : `<div class="py-2" style="font-size:13.5px;color:#5B6B70;">Chưa có món trên bàn lúc huỷ</div>`;
+        : `<div class="py-2" style="font-size:13.5px;color:#5B6B70;">${slsEsc(v.items_note || '')}</div>`;
+    const discountHtml = Number(v.discount || 0) > 0
+        ? `<div class="d-flex justify-content-between py-1" style="font-size:14px;"><span style="color:#5B6B70;">Giảm giá</span><span>−${slsFmtVoidAmt(v.discount)}</span></div>`
+        : '';
 
     document.getElementById('voidSheetBody').innerHTML = `
         <div class="sls-card mb-3" style="padding:6px 14px;">
@@ -2276,6 +2294,7 @@ async function slsOpenVoidDetail(voidId) {
         <div class="sls-void-day-title" style="margin-top:0;">Món trên bàn lúc huỷ</div>
         <div class="sls-card mb-3" style="padding:8px 14px;">
             ${itemsHtml}
+            ${discountHtml}
             <div class="d-flex justify-content-between" style="font-size:14px;border-top:1px solid #EFEAE1;padding:10px 0 4px;margin-top:6px;">
                 <b>Tổng đã huỷ</b>
                 <b>${slsFmtVoidAmt(v.amount_cancelled)} ₫</b>

@@ -356,6 +356,15 @@ class AdminCancelledReviewTest extends TestCase
             ['order_menu_id' => 4, 'order_id' => 510, 'menu_id' => 103, 'name' => 'Khăn lạnh', 'quantity' => 4, 'price' => 5000, 'subtotal' => 20000],
         ]);
 
+        // Same state as cancel_table leaves behind: items flagged, subtotal 0
+        DB::table('order_menus')->where('order_menu_id', 1)->update([
+            'is_cancelled' => 1, 'subtotal' => 0, 'cancelled_by' => 'Lan', 'cancel_reason' => 'Khách bỏ về', 'cancelled_at' => '2026-12-26 19:10:00',
+        ]);
+        DB::table('order_menus')->insert([
+            'order_menu_id' => 5, 'order_id' => 500, 'menu_id' => 102, 'name' => 'Bia Sài Gòn', 'quantity' => 3, 'price' => 30000, 'subtotal' => 0,
+            'is_cancelled' => 1, 'cancelled_by' => 'Lan', 'cancel_reason' => 'Khách đổi ý', 'cancelled_at' => '2026-12-26 18:50:00',
+        ]);
+
         // Order 510 has a kitchen ticket; Order 511 was saved without a ticket (AG-P055)
         DB::table('bamboo_print_jobs')->insert([
             [
@@ -467,7 +476,10 @@ class AdminCancelledReviewTest extends TestCase
                 'person_label' => 'Lan',
             ],
         ]);
-        $this->assertCount(1, $detail->json('void.items'));
+        // Only what was cancelled with the table; the beer cancelled 20 minutes earlier has its own row.
+        $this->assertSame(['Cá hồng nướng'], array_column($detail->json('void.items'), 'name'));
+        $this->assertEquals(640000, $detail->json('void.items.0.subtotal'));
+        $this->assertEquals(0, $detail->json('void.discount'));
 
         $missing = $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])
             ->getJson('/bamboo/api/sales/voids/99999');
@@ -599,5 +611,77 @@ class AdminCancelledReviewTest extends TestCase
         $page->assertStatus(200);
         $page->assertSee('data-tab="dahuy"', false);
         $page->assertSee('slsEsc(', false);
+    }
+
+    public function test_person_and_reason_groups_follow_the_ticket(): void
+    {
+        foreach (['Nhân viên phục vụ', 'Nhân viên', 'Nhân viên POS', 'Bamboo Restaurant', '', null] as $name) {
+            $this->assertSame('Tên chung', AdminSalesService::normalizeVoidPerson($name)['label'], (string) $name);
+        }
+        $this->assertSame('Lan', AdminSalesService::normalizeVoidPerson('Lan')['label']);
+
+        foreach ([
+            'Giảm số lượng 6 → 4' => 'giam_so_luong',
+            'Xoá món (2 → 0)' => 'giam_so_luong',
+            'Khách giảm 1 ly vì say' => 'ly_do_khac',
+            'Trùng phiên' => 'bam_nham',
+            'Bấm nhầm bàn' => 'bam_nham',
+            'Hết nguyên liệu' => 'het_mon',
+            'Khách đổi ý / Đổi món khác' => 'khach_doi_y',
+            'Khách bỏ về' => 'khach_ve',
+            'Nhân viên huỷ' => 'khong_ghi',
+            '' => 'khong_ghi',
+            'Bếp làm lâu' => 'ly_do_khac',
+        ] as $reason => $key) {
+            $this->assertSame($key, AdminSalesService::classifyVoidReason($reason)['key'], $reason);
+        }
+    }
+
+    public function test_table_detail_shows_discount_and_missing_items(): void
+    {
+        DB::table('bamboo_void_logs')->where('id', 3)->update(['amount_cancelled' => 600000]);
+        $svc = app(AdminSalesService::class);
+        $this->assertEquals(40000, $svc->getVoidDetail(3)['void']['discount']);
+        $this->assertSame(1, $svc->getVoids(['preset' => '7d', 'type' => 'table'])['rows'][0]['dishes_count']);
+
+        DB::table('bamboo_void_logs')->where('id', 3)->update(['table_session_id' => null]);
+        $old = $svc->getVoidDetail(3)['void'];
+        $this->assertSame([], $old['items']);
+        $this->assertSame('Không còn chi tiết món', $old['items_note']);
+    }
+
+    public function test_long_list_is_paged_but_totals_and_excel_cover_everything(): void
+    {
+        for ($i = 0; $i < 105; $i++) {
+            DB::table('bamboo_void_logs')->insert([
+                'table_session_id' => 51, 'dining_table_id' => 7, 'table_name' => 'B7', 'item_name' => 'Nước dừa', 'qty_cancelled' => 1,
+                'unit_price' => 1000, 'amount_cancelled' => 1000, 'cancel_reason' => 'Hết món', 'cancelled_by' => 'Lan', 'created_at' => '2026-12-26 12:00:00',
+            ]);
+        }
+        $svc = app(AdminSalesService::class);
+        $p1 = $svc->getVoids(['preset' => 'today', 'type' => 'item', 'reason' => 'het_mon']);
+        $p2 = $svc->getVoids(['preset' => 'today', 'type' => 'item', 'reason' => 'het_mon', 'page' => 2]);
+        $this->assertSame([100, true, 105], [count($p1['rows']), $p1['has_more'], $p1['summary']['count']]);
+        $this->assertSame([5, false, 105], [count($p2['rows']), $p2['has_more'], $p2['summary']['count']]);
+        $this->assertEquals(105000, $p1['summary']['amount']);
+        $xls = $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])->get('/bamboo/api/sales/export?tab=dahuy&preset=today&type=item&reason=het_mon');
+        $this->assertSame(105, substr_count($xls->getContent(), 'Nước dừa'));
+    }
+
+    public function test_deleting_an_item_is_logged_and_nothing_changes_when_the_log_fails(): void
+    {
+        $send = fn (array $body) => $this->withHeaders(['X-Bamboo-Token' => self::MGR_TOKEN])
+            ->postJson('/bamboo/api/v1/mobile/tables/action', $body + ['table_id' => 7, 'action' => 'update_item_qty', 'cancelled_by' => 'Người khác']);
+
+        $send(['order_menu_id' => 2, 'qty' => 0])->assertStatus(200);
+        $log = DB::table('bamboo_void_logs')->orderByDesc('id')->first();
+        $this->assertSame(['Xoá món (4 → 0)', 4, 'Quản lý Lan'], [$log->cancel_reason, (int) $log->qty_cancelled, $log->cancelled_by]);
+        $this->assertFalse(DB::table('order_menus')->where('order_menu_id', 2)->exists());
+
+        $send(['order_menu_id' => 1, 'qty' => 1])->assertStatus(404); // already cancelled with its table
+
+        Schema::drop('bamboo_void_logs');
+        $send(['order_menu_id' => 3, 'qty' => 1])->assertStatus(500);
+        $this->assertSame(6, (int) DB::table('order_menus')->where('order_menu_id', 3)->value('quantity'));
     }
 }

@@ -903,6 +903,7 @@ class BambooManagementModulesController extends Controller
                 'type' => (string) $request->query('type', 'item'),
                 'person' => (string) $request->query('person', 'all'),
                 'reason' => (string) $request->query('reason', 'all'),
+                'all_rows' => true,
             ]);
             $html = $salesService->buildVoidsExcelHtml($voids);
             $fname = 'bamboo_da_huy_' . date('Ymd_His') . '.xls';
@@ -935,6 +936,7 @@ class BambooManagementModulesController extends Controller
             'type' => (string) $request->query('type', 'item'),
             'person' => (string) $request->query('person', 'all'),
             'reason' => (string) $request->query('reason', 'all'),
+            'page' => (int) $request->query('page', 1),
         ]);
 
         return response()->json(['ok' => true, 'data' => $data]);
