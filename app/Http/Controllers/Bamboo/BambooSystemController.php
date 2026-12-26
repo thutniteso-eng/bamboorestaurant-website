@@ -8057,14 +8057,10 @@ class BambooSystemController extends Controller
      */
     public function pollPosState(Request $request): JsonResponse
     {
-        $requestedIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('tables', '')))));
-        $tablesQuery = DB::table('dining_tables');
-        if (!empty($requestedIds)) {
-            $tablesQuery->whereIn('id', $requestedIds);
-        } else {
-            $tablesQuery->where('is_enabled', 1);
-        }
-        $tables = $tablesQuery->orderBy('priority')->get();
+        $tables = DB::table('dining_tables')
+            ->where('is_enabled', 1)
+            ->orderBy('priority')
+            ->get();
 
         $openSessions = DB::table('bamboo_table_sessions')
             ->whereIn('status', ['open', 'billing'])
