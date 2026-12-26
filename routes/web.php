@@ -27,9 +27,6 @@ Route::get('/', [BambooSystemController::class, 'publicHome'])->name('bamboo.hom
 Route::get('/t/{tableCode}', [BambooSystemController::class, 'enterTableQr'])->name('bamboo.qr.short');
 Route::get('/qr/{tableCode}', [BambooSystemController::class, 'enterTableQr'])->name('bamboo.qr.table');
 
-// Wi-Fi QR Code Standee & Tent Card Studio (Public printable view for table standees)
-Route::get('/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQrPrint'])->name('bamboo.wifi.print');
-
 // 3. Staff & Admin Protected Routes (Requires TastyIgniter Admin Login)
 Route::middleware([BambooStaffAuth::class])->group(function () {
     // 15 Dedicated Admin Screens (Separated 1 Screen per Section with Left Sidebar)
@@ -64,6 +61,7 @@ Route::get('/admin/bamboo/menu', fn(\Illuminate\Http\Request $r) => app(BambooAd
     Route::get('/admin/qr-tables', [BambooSystemController::class, 'qrTableStudio'])->name('bamboo.admin.qr.studio');
 
     // Wi-Fi QR Code Standee & Tent Card Studio (Admin portal)
+    Route::get('/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQrPrint'])->name('bamboo.wifi.print');
     Route::get('/admin/wifi-qr-print/{id?}', [BambooSystemController::class, 'renderWifiQrPrint'])->name('bamboo.admin.wifi.print');
 
     // ITESO POS & Table Map (Supports Laptop, iPhone, Android, Sunmi POS)
