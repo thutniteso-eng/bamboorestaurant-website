@@ -27,6 +27,9 @@ class PublicApiController extends Controller
         'phone' => '+84 989 259 626',
         'whatsapp' => '+84 989 259 626',
         'zalo' => '0989 259 626',
+        'zalo_link' => 'https://zalo.me/0989259626',
+        'email' => 'bamboorestaurant.vn@gmail.com',
+        'google_maps_url' => 'https://www.google.com/maps/search/?api=1&query=Bamboo+Restaurant+Ong+Lang&query_place_id=ChIJ_yUR8vKLpzERn2LSNdYecLs',
         'hours' => [
             'open' => '09:00',
             'close' => '23:00',
@@ -113,6 +116,8 @@ class PublicApiController extends Controller
             $cms = [];
         }
 
+        $sitePhotos = app(BambooSystemController::class)->getSitePhotos($cms)['active'];
+
         $data = [
             'name' => $this->fallbackFacts['name'],
             'address' => $this->cmsValue($cms, 'restaurant_address_en', $this->fallbackFacts['address']),
@@ -120,11 +125,15 @@ class PublicApiController extends Controller
             'phone' => $this->cmsValue($cms, 'restaurant_phone', $this->fallbackFacts['phone']),
             'whatsapp' => $this->cmsValue($cms, 'restaurant_whatsapp', $this->fallbackFacts['whatsapp']),
             'zalo' => $this->cmsValue($cms, 'restaurant_zalo', $this->fallbackFacts['zalo']),
+            'zalo_link' => $this->cmsValue($cms, 'zalo_link', $this->fallbackFacts['zalo_link']),
+            'email' => $this->cmsValue($cms, 'restaurant_email', $this->fallbackFacts['email']),
+            'google_maps_url' => $this->cmsValue($cms, 'google_maps_directions_url', $this->fallbackFacts['google_maps_url']),
             'hours' => $this->fallbackFacts['hours'],
             'seasonal_closure' => $this->fallbackFacts['seasonal_closure'],
             'sunbeds' => $this->fallbackFacts['sunbeds'],
             'massage' => $this->fallbackFacts['massage'],
             'languages' => $this->fallbackFacts['languages'],
+            'photos' => empty($sitePhotos) ? (object) [] : $sitePhotos,
             'updated_at' => $cmsUpdatedAt ?? '2026-11-19T20:40:00+07:00',
         ];
 

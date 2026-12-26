@@ -59,6 +59,8 @@
     ];
 
     $wqLockedPins = !empty($isOwnerSuperUser) ? collect($lockedPinUsers ?? [])->values()->all() : [];
+    $wqSitePlaces = \App\Http\Controllers\Bamboo\BambooSystemController::sitePhotoPlaces();
+    $wqSitePhotos = app(\App\Http\Controllers\Bamboo\BambooSystemController::class)->getSitePhotos($cms)['active'];
     $wqInitialTab = in_array(($initialTab ?? 'ban'), ['ban', 'wifi', 'anh', 'quan'], true) ? $initialTab : 'ban';
     $wqJsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 @endphp
@@ -146,6 +148,9 @@
 .wq-gal-body { padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
 .wq-gal-title { font-size:14px; font-weight:700; line-height:1.3; }
 .wq-gal-foot { display:flex; justify-content:space-between; align-items:center; margin-top:4px; }
+.wq-crop-wrap { position:relative; width:100%; overflow:hidden; border-radius:14px; background:#1C2B2F; touch-action:none; cursor:grab; user-select:none; }
+.wq-crop-wrap:active { cursor:grabbing; }
+.wq-crop-wrap img { position:absolute; left:50%; top:50%; max-width:none; pointer-events:none; transform-origin:center center; }
 
 /* Settings rows */
 .wq-row { width:100%; min-height:52px; padding:8px 0; border:0; border-bottom:1px solid var(--line); background:transparent; font-size:14px; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:12px; }
@@ -217,6 +222,7 @@
 
     const state = {
         tab: INITIAL_TAB,
+        anhSubTab: 'website',
         zoneFilter: 'all',
         selectedTableId: null,
         sortGalleryMode: false,
@@ -225,6 +231,8 @@
         tables: @json($wqTables, $wqJsonFlags),
         wifis: @json($wqWifis, $wqJsonFlags),
         gallery: @json($wqGallery, $wqJsonFlags),
+        sitePlaces: @json($wqSitePlaces, $wqJsonFlags),
+        sitePhotos: @json($wqSitePhotos, $wqJsonFlags),
         shop: @json($wqShop, $wqJsonFlags),
         lockedPins: @json($wqLockedPins, $wqJsonFlags),
     };
@@ -319,7 +327,9 @@
         } else if (state.tab === 'wifi') {
             box.innerHTML = `<button type="button" class="wq-btn wq-btn-teal" onclick="wqOpenWifiSheet(0)">+ Mạng</button>`;
         } else if (state.tab === 'anh') {
-            box.innerHTML = `<button type="button" class="wq-btn wq-btn-teal" onclick="wqOpenGallerySheet(-1)">+ Ảnh</button>`;
+            box.innerHTML = state.anhSubTab === 'qr'
+                ? `<button type="button" class="wq-btn wq-btn-teal" onclick="wqOpenGallerySheet(-1)">+ Ảnh</button>`
+                : '';
         } else {
             box.innerHTML = '';
         }
@@ -810,8 +820,49 @@
     };
 
     // ========================= TAB 3: ẢNH =========================
+    window.wqSwitchAnhSubTab = function (sub) {
+        state.anhSubTab = sub === 'qr' ? 'qr' : 'website';
+        renderHeaderActions();
+        renderAnhTab();
+    };
+
     function renderAnhTab() {
         const panel = document.getElementById('wqPanelAnh');
+        const segHtml = `
+            <div class="wq-seg" role="tablist" aria-label="Bộ ảnh">
+                <button type="button" aria-pressed="${state.anhSubTab === 'website' ? 'true' : 'false'}" onclick="wqSwitchAnhSubTab('website')">Website chính</button>
+                <button type="button" aria-pressed="${state.anhSubTab === 'qr' ? 'true' : 'false'}" onclick="wqSwitchAnhSubTab('qr')">Trang QR tại bàn</button>
+            </div>
+        `;
+
+        if (state.anhSubTab === 'website') {
+            const siteCards = state.sitePlaces.map((p) => {
+                const active = state.sitePhotos && state.sitePhotos[p.key] ? state.sitePhotos[p.key] : null;
+                const thumbUrl = active ? active.w640 : p.default_url;
+                const isChanged = !!active;
+                return `
+                    <div class="wq-gal-card" data-site-place="${esc(p.key)}">
+                        <img src="${esc(thumbUrl)}" alt="${esc(p.title_vi)}" class="wq-gal-img" onerror="this.src='${esc(p.default_url)}'">
+                        <div class="wq-gal-body">
+                            <div class="wq-gal-title">${esc(p.title_vi)}</div>
+                            <div style="font-size:12px;color:var(--mut);">${esc(p.pages_vi)}</div>
+                            <div class="wq-gal-foot">
+                                <span style="font-size:12px;font-weight:600;color:${isChanged ? 'var(--teal)' : 'var(--mut)'};">${isChanged ? 'Đã đổi' : 'Ảnh gốc'}</span>
+                                <button type="button" class="wq-link-btn" style="min-height:36px;" onclick="wqOpenSitePhotoSheet('${esc(p.key)}')">Đổi ảnh</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            panel.innerHTML = `
+                ${segHtml}
+                <div class="wq-note">Đổi ảnh xong, website cập nhật trong khoảng 5 phút.</div>
+                <div class="wq-gal-grid">${siteCards}</div>
+            `;
+            return;
+        }
+
         const cards = state.gallery.map((g, idx) => `
             <div class="wq-gal-card">
                 <img src="${esc(g.image_url)}" alt="${esc(g.title_vi || g.title_en)}" class="wq-gal-img" onerror="this.src='/images/bamboo/hero-bg.jpg'">
@@ -831,6 +882,7 @@
         `).join('');
 
         panel.innerHTML = `
+            ${segHtml}
             <div class="wq-note">Ảnh ở đây hiện cho khách quét QR tại bàn. Website chính dùng bộ ảnh riêng.</div>
             <div class="d-flex justify-content-between align-items-center">
                 <span style="font-size:14px;color:var(--mut);">${state.gallery.length} ảnh</span>
@@ -839,6 +891,201 @@
             <div class="wq-gal-grid">${cards}</div>
         `;
     }
+
+    let cropState = null;
+
+    function applyCropTransform() {
+        if (!cropState) return;
+        const imgEl = document.getElementById('wqCropImg');
+        const box = document.getElementById('wqCropBox');
+        if (!imgEl || !box || !imgEl.naturalWidth) return;
+        const bw = box.clientWidth;
+        const bh = box.clientHeight;
+        const baseScale = Math.max(bw / imgEl.naturalWidth, bh / imgEl.naturalHeight);
+        const scale = baseScale * cropState.zoom;
+        const dispW = imgEl.naturalWidth * scale;
+        const dispH = imgEl.naturalHeight * scale;
+        const maxPanX = Math.max(0, (dispW - bw) / 2);
+        const maxPanY = Math.max(0, (dispH - bh) / 2);
+        cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
+        cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
+        imgEl.style.width = dispW + 'px';
+        imgEl.style.height = dispH + 'px';
+        imgEl.style.transform = `translate(calc(-50% + ${cropState.panX}px), calc(-50% + ${cropState.panY}px))`;
+    }
+
+    function encodeSitePhotoSizes(imgEl, place) {
+        const box = document.getElementById('wqCropBox');
+        const bw = box ? Math.max(1, box.clientWidth) : 320;
+        const bh = box ? Math.max(1, box.clientHeight) : Math.round(bw * place.aspect_h / place.aspect_w);
+        const baseScale = Math.max(bw / imgEl.naturalWidth, bh / imgEl.naturalHeight);
+        const scale = baseScale * (cropState ? cropState.zoom : 1);
+        const panX = cropState ? cropState.panX : 0;
+        const panY = cropState ? cropState.panY : 0;
+        const dispW = imgEl.naturalWidth * scale;
+        const dispH = imgEl.naturalHeight * scale;
+        const leftPx = (bw - dispW) / 2 + panX;
+        const topPx = (bh - dispH) / 2 + panY;
+        const sx = Math.max(0, -leftPx / scale);
+        const sy = Math.max(0, -topPx / scale);
+        const sw = Math.min(imgEl.naturalWidth - sx, bw / scale);
+        const sh = Math.min(imgEl.naturalHeight - sy, bh / scale);
+
+        const out = {};
+        for (const w of [640, 1280, 1920]) {
+            const h = Math.round(w * place.aspect_h / place.aspect_w);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(imgEl, sx, sy, sw, sh, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/webp', 0.85);
+            if (!dataUrl.startsWith('data:image/webp')) {
+                dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            }
+            out[String(w)] = dataUrl;
+        }
+        return out;
+    }
+
+    window.wqOpenSitePhotoSheet = function (key) {
+        const place = state.sitePlaces.find(p => p.key === key);
+        if (!place) return;
+        const active = state.sitePhotos && state.sitePhotos[key] ? state.sitePhotos[key] : null;
+        const currentUrl = active ? active.w1280 : place.default_url;
+        const currentAlt = active && active.alt_en ? active.alt_en : place.default_alt_en;
+        cropState = { key, panX: 0, panY: 0, zoom: 1, hasNewFile: false, dragging: false, startX: 0, startY: 0, origPanX: 0, origPanY: 0 };
+
+        openSheet(`
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 style="margin:0;font-size:18px;font-weight:700;">${esc(place.title_vi)}</h2>
+                    <div style="font-size:12px;color:var(--mut);">${esc(place.pages_vi)} · ${esc(place.aspect_label)}</div>
+                </div>
+                <button type="button" class="wq-btn" style="min-height:36px;padding:0 10px;" onclick="wqCloseSheet()">Đóng</button>
+            </div>
+            <div id="wqCropBox" class="wq-crop-wrap" style="aspect-ratio:${place.aspect_w} / ${place.aspect_h};max-height:260px;margin:0 auto;">
+                <img id="wqCropImg" src="${esc(currentUrl)}" alt="${esc(place.title_vi)}" onload="wqCropImgReady()">
+            </div>
+            <div style="font-size:12px;color:var(--mut);text-align:center;">Kéo ảnh để chọn phần hiện trên website.</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <label class="wq-btn" style="margin:0;">
+                    Chọn ảnh khác
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="wqPickSitePhotoFile(this)">
+                </label>
+                <button type="button" class="wq-btn" onclick="wqResetSitePhoto('${esc(place.key)}')">Dùng lại ảnh gốc</button>
+            </div>
+            <div class="wq-field">
+                <label>Thu phóng khung cắt</label>
+                <input type="range" min="1" max="2.4" step="0.05" value="1" style="width:100%;" oninput="wqSetCropZoom(this.value)">
+            </div>
+            <div class="wq-field">
+                <label>Mô tả ảnh bằng tiếng Anh (cho Google)</label>
+                <input type="text" class="wq-input" id="wqSiteAltEn" value="${esc(currentAlt)}">
+            </div>
+            <button type="button" class="wq-pri" id="wqSiteSaveBtn" onclick="wqSaveSitePhoto('${esc(place.key)}')">Đưa lên website</button>
+        `);
+
+        const box = document.getElementById('wqCropBox');
+        if (box) {
+            box.addEventListener('pointerdown', (e) => {
+                if (!cropState) return;
+                cropState.dragging = true;
+                cropState.startX = e.clientX;
+                cropState.startY = e.clientY;
+                cropState.origPanX = cropState.panX;
+                cropState.origPanY = cropState.panY;
+                box.setPointerCapture(e.pointerId);
+            });
+            box.addEventListener('pointermove', (e) => {
+                if (!cropState || !cropState.dragging) return;
+                cropState.panX = cropState.origPanX + (e.clientX - cropState.startX);
+                cropState.panY = cropState.origPanY + (e.clientY - cropState.startY);
+                applyCropTransform();
+            });
+            const endDrag = () => { if (cropState) cropState.dragging = false; };
+            box.addEventListener('pointerup', endDrag);
+            box.addEventListener('pointercancel', endDrag);
+        }
+    };
+
+    window.wqCropImgReady = function () {
+        applyCropTransform();
+    };
+
+    window.wqSetCropZoom = function (val) {
+        if (!cropState) return;
+        cropState.zoom = Math.max(1, Math.min(2.5, parseFloat(val) || 1));
+        applyCropTransform();
+    };
+
+    window.wqPickSitePhotoFile = function (input) {
+        if (!input.files || !input.files[0]) return;
+        const f = input.files[0];
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
+            toast('Chỉ chọn ảnh JPG, PNG hoặc WebP');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => toast('Không đọc được tệp ảnh');
+        reader.onload = () => {
+            const imgEl = document.getElementById('wqCropImg');
+            if (!imgEl || !cropState) return;
+            cropState.panX = 0;
+            cropState.panY = 0;
+            cropState.hasNewFile = true;
+            imgEl.src = reader.result;
+        };
+        reader.readAsDataURL(f);
+    };
+
+    window.wqSaveSitePhoto = async function (key) {
+        const place = state.sitePlaces.find(p => p.key === key);
+        const imgEl = document.getElementById('wqCropImg');
+        if (!place || !imgEl || !imgEl.naturalWidth) {
+            toast('Ảnh chưa sẵn sàng');
+            return;
+        }
+        const btn = document.getElementById('wqSiteSaveBtn');
+        const snapshot = JSON.parse(JSON.stringify(state.sitePhotos || {}));
+        if (btn) btn.disabled = true;
+        try {
+            toast('Đang tạo 3 kích thước WebP & tải lên...');
+            const images = encodeSitePhotoSizes(imgEl, place);
+            const alt_en = (document.getElementById('wqSiteAltEn')?.value || '').trim() || place.default_alt_en;
+            const res = await api({
+                action: 'save_site_photo',
+                place_key: key,
+                alt_en,
+                images,
+            });
+            state.sitePhotos = state.sitePhotos || {};
+            state.sitePhotos[key] = res.entry;
+            wqCloseSheet();
+            renderAnhTab();
+            toast(res.message || 'Đã đưa ảnh mới lên website!');
+        } catch (e) {
+            state.sitePhotos = snapshot;
+            renderAnhTab();
+            toast(e.message);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.wqResetSitePhoto = async function (key) {
+        const snapshot = JSON.parse(JSON.stringify(state.sitePhotos || {}));
+        try {
+            const res = await api({ action: 'reset_site_photo', place_key: key });
+            if (state.sitePhotos) delete state.sitePhotos[key];
+            wqCloseSheet();
+            renderAnhTab();
+            toast(res.message || 'Đã khôi phục ảnh gốc!');
+        } catch (e) {
+            state.sitePhotos = snapshot;
+            renderAnhTab();
+            toast(e.message);
+        }
+    };
 
     window.wqToggleSortGallery = function () {
         state.sortGalleryMode = !state.sortGalleryMode;

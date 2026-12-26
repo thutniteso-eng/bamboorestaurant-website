@@ -438,6 +438,246 @@ class BambooSystemController extends Controller
     }
 
     /**
+     * 14 fixed photo places on the public Astro website (AG-WQ04).
+     */
+    public static function sitePhotoPlaces(): array
+    {
+        return [
+            [
+                'key' => 'hero_mobile',
+                'title_vi' => 'Đầu trang, điện thoại',
+                'pages_vi' => 'Trang chủ',
+                'aspect_label' => 'khung dọc 3:4',
+                'aspect_w' => 3,
+                'aspect_h' => 4,
+                'default_url' => '/images/bamboo/site-defaults/hero_m.jpg',
+                'default_alt_en' => 'Bamboo Restaurant Ong Lang Beach sunset view on mobile',
+            ],
+            [
+                'key' => 'hero_desktop',
+                'title_vi' => 'Đầu trang, máy tính',
+                'pages_vi' => 'Trang chủ, Bãi biển',
+                'aspect_label' => 'khung ngang 16:9',
+                'aspect_w' => 16,
+                'aspect_h' => 9,
+                'default_url' => '/images/bamboo/site-defaults/sunset-string-lights-swing.jpg',
+                'default_alt_en' => 'Sunset over Ong Lang Beach seen from Bamboo Restaurant with string lights in the trees and a swing',
+            ],
+            [
+                'key' => 'hall_sea_view',
+                'title_vi' => 'Nhà tre nhìn ra biển',
+                'pages_vi' => 'Trang chủ',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/hall-sea-view.jpg',
+                'default_alt_en' => 'Open-air bamboo dining hall looking out to Ong Lang Beach',
+            ],
+            [
+                'key' => 'beach_tables',
+                'title_vi' => 'Bàn trên cát',
+                'pages_vi' => 'Trang chủ',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/beach-tables.jpg',
+                'default_alt_en' => 'Wooden dining tables set directly on the sand under the trees by the sea',
+            ],
+            [
+                'key' => 'sunbeds',
+                'title_vi' => 'Ghế nằm',
+                'pages_vi' => 'Trang chủ',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/sunbeds.jpg',
+                'default_alt_en' => 'Cushioned wooden sunbeds under a parasol and trees on Ong Lang Beach',
+            ],
+            [
+                'key' => 'path_to_beach',
+                'title_vi' => 'Đường xuống biển',
+                'pages_vi' => 'Trang chủ, Chỉ đường',
+                'aspect_label' => 'khung dọc 3:4',
+                'aspect_w' => 3,
+                'aspect_h' => 4,
+                'default_url' => '/images/bamboo/site-defaults/path-to-beach.jpg',
+                'default_alt_en' => 'Stone steps and shaded path leading down to Ong Lang Beach',
+            ],
+            [
+                'key' => 'tuna_sunset',
+                'title_vi' => 'Cá ngừ tươi mỗi ngày',
+                'pages_vi' => 'Trang chủ, Gia đình',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/tuna-sunset.jpg',
+                'default_alt_en' => 'Fresh tuna caught in Phu Quoc served by the sea at sunset',
+            ],
+            [
+                'key' => 'beach_panorama_1',
+                'title_vi' => 'Toàn cảnh bãi biển 1',
+                'pages_vi' => 'Bãi biển',
+                'aspect_label' => 'khung ngang 16:9',
+                'aspect_w' => 16,
+                'aspect_h' => 9,
+                'default_url' => '/images/bamboo/site-defaults/beach-panorama-1.jpg',
+                'default_alt_en' => 'Wide view of Ong Lang Beach and clear turquoise water in front of Bamboo Restaurant',
+            ],
+            [
+                'key' => 'beach_panorama_2',
+                'title_vi' => 'Toàn cảnh bãi biển 2',
+                'pages_vi' => 'Bãi biển',
+                'aspect_label' => 'khung ngang 16:9',
+                'aspect_w' => 16,
+                'aspect_h' => 9,
+                'default_url' => '/images/bamboo/site-defaults/beach-panorama-2.jpg',
+                'default_alt_en' => 'Panoramic shoreline view of Ong Lang Beach with gentle waves',
+            ],
+            [
+                'key' => 'sea_clear_water',
+                'title_vi' => 'Nước biển trong xanh',
+                'pages_vi' => 'Bãi biển',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/sea-clear-water.jpg',
+                'default_alt_en' => 'Clear shallow sea water at Ong Lang Beach steps from the restaurant',
+            ],
+            [
+                'key' => 'sea_calm',
+                'title_vi' => 'Biển êm buổi sáng',
+                'pages_vi' => 'Bãi biển',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/sea-calm.jpg',
+                'default_alt_en' => 'Calm morning sea at Ong Lang Beach, Phu Quoc',
+            ],
+            [
+                'key' => 'swing_sea',
+                'title_vi' => 'Xích đu sát biển',
+                'pages_vi' => 'Bãi biển',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/swing-sea.jpg',
+                'default_alt_en' => 'Wooden swing hanging over the water at Ong Lang Beach',
+            ],
+            [
+                'key' => 'hall_sign',
+                'title_vi' => 'Biển hiệu nhà tre',
+                'pages_vi' => 'Gia đình',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/hall-sign.jpg',
+                'default_alt_en' => 'Bamboo Restaurant sign and thatched dining hall entrance',
+            ],
+            [
+                'key' => 'sign_night',
+                'title_vi' => 'Biển hiệu buổi tối',
+                'pages_vi' => 'Chỉ đường',
+                'aspect_label' => 'khung ngang 4:3',
+                'aspect_w' => 4,
+                'aspect_h' => 3,
+                'default_url' => '/images/bamboo/site-defaults/sign-night.jpg',
+                'default_alt_en' => 'Illuminated Bamboo Restaurant sign at night guiding guests to the beach',
+            ],
+        ];
+    }
+
+    /**
+     * Load active & previous website photo overrides (allow-listed to the 14 places).
+     */
+    public function getSitePhotos(?array $cms = null): array
+    {
+        $cms = $cms ?? $this->getCmsSettings();
+        $allowedKeys = array_column(self::sitePhotoPlaces(), 'key');
+        $activeRaw = !empty($cms['site_photos_json']) ? json_decode((string) $cms['site_photos_json'], true) : [];
+        $historyRaw = !empty($cms['site_photos_history_json']) ? json_decode((string) $cms['site_photos_history_json'], true) : [];
+
+        $active = [];
+        if (is_array($activeRaw)) {
+            foreach ($allowedKeys as $key) {
+                if (isset($activeRaw[$key]) && is_array($activeRaw[$key])) {
+                    $entry = $activeRaw[$key];
+                    if (!empty($entry['w640']) && !empty($entry['w1280']) && !empty($entry['w1920'])) {
+                        $active[$key] = [
+                            'alt_en' => trim((string) ($entry['alt_en'] ?? '')),
+                            'w640' => (string) $entry['w640'],
+                            'w1280' => (string) $entry['w1280'],
+                            'w1920' => (string) $entry['w1920'],
+                            'updated_at' => (string) ($entry['updated_at'] ?? ''),
+                        ];
+                    }
+                }
+            }
+        }
+
+        $history = [];
+        if (is_array($historyRaw)) {
+            foreach ($allowedKeys as $key) {
+                if (isset($historyRaw[$key]) && is_array($historyRaw[$key])) {
+                    $history[$key] = array_values(array_filter($historyRaw[$key], 'is_string'));
+                }
+            }
+        }
+
+        return ['active' => $active, 'history' => $history];
+    }
+
+    /**
+     * Decode and validate a base64 image data URL (JPG/PNG/WebP, <= 3 MB) using real image header.
+     */
+    private function decodeValidatedImageBase64(string $dataUrl): array
+    {
+        if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/i', $dataUrl)) {
+            return ['ok' => false, 'message' => 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP!'];
+        }
+        $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
+        $binary = base64_decode($rawBase64, true);
+        if ($binary === false || strlen($binary) < 64) {
+            return ['ok' => false, 'message' => 'Dữ liệu ảnh không hợp lệ!'];
+        }
+        if (strlen($binary) > 3 * 1024 * 1024) {
+            return ['ok' => false, 'message' => 'Dung lượng ảnh vượt quá 3 MB!'];
+        }
+        $imgInfo = @getimagesizefromstring($binary);
+        $extMap = [
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_WEBP => 'webp',
+        ];
+        $detectedType = is_array($imgInfo) ? ($imgInfo[2] ?? 0) : 0;
+        if (!isset($extMap[$detectedType])) {
+            return ['ok' => false, 'message' => 'Tệp tải lên không phải ảnh hợp lệ (JPG/PNG/WebP)!'];
+        }
+
+        return ['ok' => true, 'binary' => $binary, 'ext' => $extMap[$detectedType]];
+    }
+
+    /**
+     * Delete public/images/bamboo/site/* files outside the kept URL list for a place.
+     */
+    private function pruneSitePhotoFiles(array $urlsToDelete): void
+    {
+        $siteDir = public_path('images/bamboo/site');
+        foreach ($urlsToDelete as $url) {
+            if (!is_string($url) || !str_starts_with($url, '/images/bamboo/site/')) {
+                continue;
+            }
+            $fileName = basename($url);
+            if ($fileName === '' || $fileName === '.' || $fileName === '..') {
+                continue;
+            }
+            $fullPath = $siteDir . '/' . $fileName;
+            if (is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+    }
+
+    /**
      * Load Restaurant Space & Atmosphere Gallery items (customizable in Admin CMS).
      */
     public function getGalleryItems(?array $cms = null): array
@@ -6282,44 +6522,164 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'upload_gallery_image') {
-            $dataUrl = (string) $request->input('image_base64', '');
-            if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/i', $dataUrl)) {
-                $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
-                $binary = base64_decode($rawBase64, true);
-                if ($binary === false || strlen($binary) < 64) {
-                    return response()->json(['ok' => false, 'message' => 'Dữ liệu ảnh không hợp lệ!'], 422);
-                }
-                if (strlen($binary) > 3 * 1024 * 1024) {
-                    return response()->json(['ok' => false, 'message' => 'Dung lượng ảnh vượt quá 3 MB!'], 422);
-                }
-                $imgInfo = @getimagesizefromstring($binary);
-                $extMap = [
-                    IMAGETYPE_JPEG => 'jpg',
-                    IMAGETYPE_PNG => 'png',
-                    IMAGETYPE_WEBP => 'webp',
-                ];
-                $detectedType = is_array($imgInfo) ? ($imgInfo[2] ?? 0) : 0;
-                if (!isset($extMap[$detectedType])) {
-                    return response()->json(['ok' => false, 'message' => 'Tệp tải lên không phải ảnh hợp lệ (JPG/PNG/WebP)!'], 422);
-                }
-                $ext = $extMap[$detectedType];
-
-                $galleryDir = public_path('images/bamboo/gallery');
-                if (!is_dir($galleryDir)) {
-                    @mkdir($galleryDir, 0755, true);
-                }
-
-                $newFileName = 'bamboo-space-' . date('Ymd-His') . '-' . strtolower(Str::random(4)) . '.' . $ext;
-                file_put_contents($galleryDir . '/' . $newFileName, $binary);
-
-                return response()->json([
-                    'ok' => true,
-                    'image_url' => '/images/bamboo/gallery/' . $newFileName,
-                    'message' => 'Đã tải ảnh lên thư viện nhà hàng thành công!',
-                ]);
+            $decoded = $this->decodeValidatedImageBase64((string) $request->input('image_base64', ''));
+            if (!$decoded['ok']) {
+                return response()->json(['ok' => false, 'message' => $decoded['message']], 422);
             }
 
-            return response()->json(['ok' => false, 'message' => 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP!'], 422);
+            $galleryDir = public_path('images/bamboo/gallery');
+            if (!is_dir($galleryDir)) {
+                @mkdir($galleryDir, 0755, true);
+            }
+
+            $newFileName = 'bamboo-space-' . date('Ymd-His') . '-' . strtolower(Str::random(4)) . '.' . $decoded['ext'];
+            file_put_contents($galleryDir . '/' . $newFileName, $decoded['binary']);
+
+            return response()->json([
+                'ok' => true,
+                'image_url' => '/images/bamboo/gallery/' . $newFileName,
+                'message' => 'Đã tải ảnh lên thư viện nhà hàng thành công!',
+            ]);
+        }
+
+        if ($action === 'save_site_photo') {
+            $placeKey = trim((string) $request->input('place_key', ''));
+            $placesByKey = collect(self::sitePhotoPlaces())->keyBy('key');
+            if (!$placesByKey->has($placeKey)) {
+                return response()->json(['ok' => false, 'message' => 'Vị trí ảnh website không hợp lệ!'], 422);
+            }
+            $place = $placesByKey->get($placeKey);
+            $images = $request->input('images', []);
+            if (!is_array($images)) {
+                return response()->json(['ok' => false, 'message' => 'Thiếu dữ liệu ảnh 3 kích thước!'], 422);
+            }
+
+            $decodedSizes = [];
+            foreach (['640', '1280', '1920'] as $wKey) {
+                $d = $this->decodeValidatedImageBase64((string) ($images[$wKey] ?? ''));
+                if (!$d['ok']) {
+                    return response()->json(['ok' => false, 'message' => $d['message']], 422);
+                }
+                $decodedSizes[$wKey] = $d;
+            }
+
+            $siteDir = public_path('images/bamboo/site');
+            if (!is_dir($siteDir)) {
+                @mkdir($siteDir, 0755, true);
+            }
+
+            $stamp = date('Ymd-His') . '-' . strtolower(Str::random(4));
+            $newUrls = [];
+            foreach ($decodedSizes as $wKey => $d) {
+                $fileName = $placeKey . '-' . $stamp . '-' . $wKey . '.' . $d['ext'];
+                file_put_contents($siteDir . '/' . $fileName, $d['binary']);
+                $newUrls['w' . $wKey] = '/images/bamboo/site/' . $fileName;
+            }
+
+            $altEn = trim((string) $request->input('alt_en', ''));
+            if ($altEn === '') {
+                $altEn = (string) ($place['default_alt_en'] ?? '');
+            }
+
+            $cms = $this->getCmsSettings();
+            $sitePhotos = $this->getSitePhotos($cms);
+            $active = $sitePhotos['active'];
+            $history = $sitePhotos['history'];
+
+            $staleUrls = $history[$placeKey] ?? [];
+            $prevUrls = [];
+            if (isset($active[$placeKey])) {
+                foreach (['w640', 'w1280', 'w1920'] as $wk) {
+                    if (!empty($active[$placeKey][$wk])) {
+                        $prevUrls[] = $active[$placeKey][$wk];
+                    }
+                }
+            }
+            $history[$placeKey] = $prevUrls;
+
+            $entry = [
+                'alt_en' => $altEn,
+                'w640' => $newUrls['w640'],
+                'w1280' => $newUrls['w1280'],
+                'w1920' => $newUrls['w1920'],
+                'updated_at' => now()->toIso8601String(),
+            ];
+            $active[$placeKey] = $entry;
+
+            DB::table('bamboo_cms_settings')->updateOrInsert(
+                ['key' => 'site_photos_json'],
+                [
+                    'value' => json_encode($active, JSON_UNESCAPED_UNICODE),
+                    'group' => 'site_photos',
+                    'updated_at' => now(),
+                ]
+            );
+            DB::table('bamboo_cms_settings')->updateOrInsert(
+                ['key' => 'site_photos_history_json'],
+                [
+                    'value' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                    'group' => 'site_photos',
+                    'updated_at' => now(),
+                ]
+            );
+
+            $this->pruneSitePhotoFiles($staleUrls);
+
+            return response()->json([
+                'ok' => true,
+                'place_key' => $placeKey,
+                'entry' => $entry,
+                'message' => 'Đã đưa ảnh mới lên website!',
+            ]);
+        }
+
+        if ($action === 'reset_site_photo') {
+            $placeKey = trim((string) $request->input('place_key', ''));
+            $placesByKey = collect(self::sitePhotoPlaces())->keyBy('key');
+            if (!$placesByKey->has($placeKey)) {
+                return response()->json(['ok' => false, 'message' => 'Vị trí ảnh website không hợp lệ!'], 422);
+            }
+
+            $cms = $this->getCmsSettings();
+            $sitePhotos = $this->getSitePhotos($cms);
+            $active = $sitePhotos['active'];
+            $history = $sitePhotos['history'];
+
+            $staleUrls = $history[$placeKey] ?? [];
+            $prevUrls = [];
+            if (isset($active[$placeKey])) {
+                foreach (['w640', 'w1280', 'w1920'] as $wk) {
+                    if (!empty($active[$placeKey][$wk])) {
+                        $prevUrls[] = $active[$placeKey][$wk];
+                    }
+                }
+                unset($active[$placeKey]);
+                $history[$placeKey] = $prevUrls;
+
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => 'site_photos_json'],
+                    [
+                        'value' => json_encode($active, JSON_UNESCAPED_UNICODE),
+                        'group' => 'site_photos',
+                        'updated_at' => now(),
+                    ]
+                );
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => 'site_photos_history_json'],
+                    [
+                        'value' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                        'group' => 'site_photos',
+                        'updated_at' => now(),
+                    ]
+                );
+                $this->pruneSitePhotoFiles($staleUrls);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'place_key' => $placeKey,
+                'message' => 'Đã khôi phục ảnh gốc!',
+            ]);
         }
 
         if ($action === 'upload_dish_image') {
