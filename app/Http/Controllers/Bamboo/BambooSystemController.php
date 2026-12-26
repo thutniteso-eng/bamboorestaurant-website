@@ -5077,9 +5077,13 @@ class BambooSystemController extends Controller
             ->orderBy('priority')
             ->get();
 
-        $activeWifi = Schema::hasTable('bamboo_wifi_networks')
-            ? DB::table('bamboo_wifi_networks')->where('is_active', 1)->orderBy('display_order')->first()
+        $activeWifiQuery = Schema::hasTable('bamboo_wifi_networks')
+            ? DB::table('bamboo_wifi_networks')->where('is_active', 1)
             : null;
+        if ($activeWifiQuery && Schema::hasColumn('bamboo_wifi_networks', 'is_staff')) {
+            $activeWifiQuery->where('is_staff', 0);
+        }
+        $activeWifi = $activeWifiQuery ? $activeWifiQuery->orderBy('display_order')->orderBy('id')->first() : null;
         $wifiSsid = trim((string) ($activeWifi->ssid ?? ($cms['wifi_ssid'] ?? '')));
         $wifiPassword = trim((string) ($activeWifi->password ?? ($cms['wifi_password'] ?? ($cms['wifi_pass'] ?? ''))));
 
@@ -5568,6 +5572,7 @@ class BambooSystemController extends Controller
                     $table->string('location', 100)->nullable();
                     $table->tinyInteger('is_hidden')->default(0);
                     $table->tinyInteger('is_active')->default(1);
+                    $table->boolean('is_staff')->default(false);
                     $table->integer('display_order')->default(1);
                     $table->text('notes')->nullable();
                     $table->timestamps();
@@ -6036,6 +6041,57 @@ class BambooSystemController extends Controller
     /**
      * Save CMS Website Settings, Menu Item Details, or Reservation Status from Admin CMS.
      */
+    protected function syncFirstActiveGuestWifiToCms(): void
+    {
+        if (!Schema::hasTable('bamboo_wifi_networks') || !Schema::hasTable('bamboo_cms_settings')) {
+            return;
+        }
+        $q = DB::table('bamboo_wifi_networks')->where('is_active', 1);
+        if (Schema::hasColumn('bamboo_wifi_networks', 'is_staff')) {
+            $q->where('is_staff', 0);
+        }
+        $first = $q->orderBy('display_order')->orderBy('id')->first();
+        if (!$first) {
+            return;
+        }
+        foreach (['wifi_ssid' => (string) $first->ssid, 'wifi_password' => (string) ($first->password ?? '')] as $k => $v) {
+            DB::table('bamboo_cms_settings')->updateOrInsert(
+                ['key' => $k],
+                ['value' => $v, 'group' => 'website', 'updated_at' => now()]
+            );
+        }
+    }
+
+    protected function tableHasActiveSession(int $tableId): bool
+    {
+        if (!Schema::hasTable('bamboo_table_sessions')) {
+            return false;
+        }
+        return DB::table('bamboo_table_sessions')
+            ->where('dining_table_id', $tableId)
+            ->whereIn('status', ['open', 'billing'])
+            ->exists();
+    }
+
+    protected function tableHasHistoryOrUpcomingBooking(int $tableId): bool
+    {
+        if (Schema::hasTable('bamboo_table_sessions') && DB::table('bamboo_table_sessions')->where('dining_table_id', $tableId)->exists()) {
+            return true;
+        }
+        if (Schema::hasTable('bamboo_reservations')) {
+            $today = now()->timezone('Asia/Ho_Chi_Minh')->toDateString();
+            $hasBooking = DB::table('bamboo_reservations')
+                ->where('assigned_table_id', $tableId)
+                ->where('reservation_date', '>=', $today)
+                ->whereNotIn('status', ['cancelled', 'no_show'])
+                ->exists();
+            if ($hasBooking) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function saveAdminCmsAction(Request $request): JsonResponse
     {
         $rawJson = json_decode($request->getContent(), true) ?: [];
@@ -6056,6 +6112,7 @@ class BambooSystemController extends Controller
                 $location = trim((string) $request->input('location', ''));
                 $isHidden = (int) $request->input('is_hidden', 0);
                 $isActive = (int) $request->input('is_active', 1);
+                $isStaff = (int) $request->input('is_staff', 0) ? 1 : 0;
                 $displayOrder = (int) $request->input('display_order', 1);
                 $notes = trim((string) $request->input('notes', ''));
 
@@ -6075,8 +6132,14 @@ class BambooSystemController extends Controller
                     'notes' => $notes,
                     'updated_at' => now(),
                 ];
+                if (Schema::hasColumn('bamboo_wifi_networks', 'is_staff')) {
+                    $data['is_staff'] = $isStaff;
+                }
 
                 if ($id > 0) {
+                    if ($password === '' && $request->has('keep_password') && $request->boolean('keep_password')) {
+                        unset($data['password']);
+                    }
                     DB::table('bamboo_wifi_networks')->where('id', $id)->update($data);
                     $msg = "Đã cập nhật thông tin mạng Wi-Fi '{$ssid}' thành công!";
                 } else {
@@ -6084,6 +6147,8 @@ class BambooSystemController extends Controller
                     $id = DB::table('bamboo_wifi_networks')->insertGetId($data);
                     $msg = "Đã thêm mới mạng Wi-Fi '{$ssid}' thành công!";
                 }
+
+                $this->syncFirstActiveGuestWifiToCms();
 
                 return response()->json([
                     'ok' => true,
@@ -6098,12 +6163,23 @@ class BambooSystemController extends Controller
             }
         }
 
+        if ($action === 'reveal_wifi_password') {
+            $this->ensureAdvancedModulesSchema();
+            $id = (int) $request->input('id', 0);
+            $net = DB::table('bamboo_wifi_networks')->where('id', $id)->first();
+            if (!$net) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy mạng Wi-Fi!'], 404);
+            }
+            return response()->json(['ok' => true, 'password' => (string) ($net->password ?? '')]);
+        }
+
         if ($action === 'delete_wifi_network') {
             $this->ensureAdvancedModulesSchema();
             $id = (int) $request->input('id');
             $net = DB::table('bamboo_wifi_networks')->where('id', $id)->first();
             if ($net) {
                 DB::table('bamboo_wifi_networks')->where('id', $id)->delete();
+                $this->syncFirstActiveGuestWifiToCms();
                 return response()->json(['ok' => true, 'message' => "Đã xóa mạng Wi-Fi '{$net->ssid}' thành công!"]);
             }
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy mạng Wi-Fi cần xóa!'], 404);
@@ -6117,6 +6193,7 @@ class BambooSystemController extends Controller
                 'is_active' => $isActive,
                 'updated_at' => now(),
             ]);
+            $this->syncFirstActiveGuestWifiToCms();
             return response()->json(['ok' => true, 'is_active' => $isActive, 'message' => "Đã cập nhật trạng thái hoạt động của Wi-Fi!"]);
         }
 
@@ -6145,17 +6222,28 @@ class BambooSystemController extends Controller
 
         if ($action === 'upload_gallery_image') {
             $dataUrl = (string) $request->input('image_base64', '');
-            $fileNameOrig = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $request->input('filename', 'bamboo-space.jpg')) ?: 'bamboo-space.jpg';
+            $fileNameOrig = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $request->input('filename', 'bamboo-space.webp')) ?: 'bamboo-space.webp';
             $ext = strtolower(pathinfo($fileNameOrig, PATHINFO_EXTENSION));
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            if ($ext === 'jpeg') {
                 $ext = 'jpg';
             }
+            if (!in_array($ext, ['jpg', 'png', 'webp'], true)) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP!'], 422);
+            }
 
-            if (preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $matches)) {
+            if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/i', $dataUrl)) {
                 $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
-                $binary = base64_decode($rawBase64);
+                $binary = base64_decode($rawBase64, true);
                 if ($binary === false || strlen($binary) < 64) {
                     return response()->json(['ok' => false, 'message' => 'Dữ liệu ảnh không hợp lệ!'], 422);
+                }
+                if (strlen($binary) > 3 * 1024 * 1024) {
+                    return response()->json(['ok' => false, 'message' => 'Dung lượng ảnh vượt quá 3 MB!'], 422);
+                }
+                $imgInfo = @getimagesizefromstring($binary);
+                $allowedTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+                if (!is_array($imgInfo) || !in_array($imgInfo[2] ?? 0, $allowedTypes, true)) {
+                    return response()->json(['ok' => false, 'message' => 'Tệp tải lên không phải ảnh hợp lệ (JPG/PNG/WebP)!'], 422);
                 }
 
                 $galleryDir = public_path('images/bamboo/gallery');
@@ -6173,7 +6261,7 @@ class BambooSystemController extends Controller
                 ]);
             }
 
-            return response()->json(['ok' => false, 'message' => 'Không đọc được file ảnh tải lên!'], 422);
+            return response()->json(['ok' => false, 'message' => 'Chỉ chấp nhận ảnh JPG, PNG hoặc WebP!'], 422);
         }
 
         if ($action === 'upload_dish_image') {
@@ -6627,164 +6715,45 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'setup_thirty_tables') {
-            $appKey = config('app.key', 'bamboo-phu-quoc-secret');
-
-            // 1. Update Area & Sections for 30 tables
-            DB::table('dining_areas')->updateOrInsert(
-                ['id' => 1],
-                [
-                    'location_id' => 1,
-                    'name' => 'Không gian Bamboo Restaurant (30 Bàn)',
-                    'description' => 'Gồm 2 khu vực: Trong Nhà (10 Bàn: 01 - 10) và Bãi Cát (20 Bàn: 11 - 30)',
-                    'updated_at' => now(),
-                ]
-            );
-
-            DB::table('dining_sections')->updateOrInsert(
-                ['id' => 1],
-                [
-                    'location_id' => 1,
-                    'name' => 'Trong Nhà (Indoor)',
-                    'description' => 'Khu vực bàn trong nhà ấm cúng, đèn lồng tre (10 Bàn: Bàn 01 – Bàn 10)',
-                    'color' => '#2D5A27',
-                    'priority' => 1,
-                    'is_enabled' => 1,
-                    'updated_at' => now(),
-                ]
-            );
-
-            DB::table('dining_sections')->updateOrInsert(
-                ['id' => 2],
-                [
-                    'location_id' => 1,
-                    'name' => 'Bãi Cát (Beachside)',
-                    'description' => 'Khu vực bàn ngoài bãi cát biển Ông Lang (20 Bàn: Bàn 11 – Bàn 30)',
-                    'color' => '#D4A359',
-                    'priority' => 2,
-                    'is_enabled' => 1,
-                    'updated_at' => now(),
-                ]
-            );
-
-            // 2. 10 Indoor Tables: Bàn 01 to Bàn 10
-            for ($i = 1; $i <= 10; $i++) {
-                $numPadded = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
-                $tableCode = 'ban-' . $numPadded;
-                $qrToken = substr(hash_hmac('sha256', 'bamboo-qr-table-' . $tableCode, $appKey), 0, 12);
-
-                DB::table('dining_tables')->updateOrInsert(
-                    ['id' => $i],
-                    [
-                        'dining_area_id' => 1,
-                        'dining_section_id' => 1,
-                        'name' => 'Bàn ' . $numPadded,
-                        'table_code' => $tableCode,
-                        'qr_token' => $qrToken,
-                        'zone_code' => 'indoor',
-                        'zone_name' => 'Trong Nhà',
-                        'current_status' => 'available',
-                        'shape' => 'rectangle',
-                        'min_capacity' => 2,
-                        'max_capacity' => 6,
-                        'extra_capacity' => 2,
-                        'is_combo' => 0,
-                        'is_enabled' => 1,
-                        'priority' => $i,
-                        'updated_at' => now(),
-                    ]
-                );
-            }
-
-            // 3. 20 Beach Tables: Bàn 11 to Bàn 30
-            for ($i = 11; $i <= 30; $i++) {
-                $numPadded = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
-                $tableCode = 'ban-' . $numPadded;
-                $qrToken = substr(hash_hmac('sha256', 'bamboo-qr-table-' . $tableCode, $appKey), 0, 12);
-
-                DB::table('dining_tables')->updateOrInsert(
-                    ['id' => $i],
-                    [
-                        'dining_area_id' => 1,
-                        'dining_section_id' => 2,
-                        'name' => 'Bàn ' . $numPadded,
-                        'table_code' => $tableCode,
-                        'qr_token' => $qrToken,
-                        'zone_code' => 'beach',
-                        'zone_name' => 'Bãi Cát',
-                        'current_status' => 'available',
-                        'shape' => 'round',
-                        'min_capacity' => 2,
-                        'max_capacity' => 8,
-                        'extra_capacity' => 2,
-                        'is_combo' => 0,
-                        'is_enabled' => 1,
-                        'priority' => $i,
-                        'updated_at' => now(),
-                    ]
-                );
-            }
-
-            // 4. Disable any tables above 30
-            DB::table('dining_tables')->where('id', '>', 30)->update([
-                'is_enabled' => 0,
-                'updated_at' => now(),
-            ]);
-
-            // 5. Update CMS settings for 30 tables and Zalo
-            $cmsUpdates = [
-                'indoor_title_vi' => 'Khu Vực Trong Nhà — Không Gian Nhà Tre & Đèn Lồng (10 Bàn)',
-                'indoor_title_en' => 'Indoor Hall — Warm Bamboo & Lantern Dining (10 Tables)',
-                'beach_title_vi' => 'Khu Vực Bãi Cát — Bàn Ăn Ngoài Trời Bên Biển Ông Lang (20 Bàn)',
-                'beach_title_en' => 'Beach Sand Area — Open-Air Seaside Dining (20 Tables)',
-                'zalo' => '+84 989 259 626',
-                'restaurant_zalo' => '+84 989 259 626',
-                'zalo_link' => 'https://zalo.me/0989259626',
-            ];
-            foreach ($cmsUpdates as $k => $v) {
-                DB::table('bamboo_cms_settings')->updateOrInsert(
-                    ['key' => $k],
-                    ['value' => $v, 'group' => 'website', 'updated_at' => now()]
-                );
-            }
-
-            $activeCount = DB::table('dining_tables')->where('is_enabled', 1)->count();
-            $indoorCount = DB::table('dining_tables')->where('is_enabled', 1)->where('zone_code', 'indoor')->count();
-            $beachCount = DB::table('dining_tables')->where('is_enabled', 1)->where('zone_code', 'beach')->count();
-
             return response()->json([
-                'ok' => true,
-                'total_active' => $activeCount,
-                'indoor' => $indoorCount,
-                'beach' => $beachCount,
-                'message' => "Đã thiết lập chính xác {$activeCount} bàn phục vụ: {$indoorCount} bàn trong nhà & {$beachCount} bàn ngoài bãi cát!",
-            ]);
+                'ok' => false,
+                'message' => 'Chức năng Setup 30 bàn đã ngừng sử dụng.',
+            ], 410);
         }
 
         if ($action === 'update_table_qr_info') {
             $tableId = (int) $request->input('table_id');
+            $existing = DB::table('dining_tables')->where('id', $tableId)->first();
+            if (!$existing) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn cần cập nhật!'], 404);
+            }
+
             $name = trim((string) $request->input('name'));
-            $tableCode = strtolower(trim((string) $request->input('table_code')));
-            $zoneCode = trim((string) $request->input('zone_code', 'beach'));
+            $zoneCode = trim((string) $request->input('zone_code', $existing->zone_code ?? 'beach'));
+            if (!in_array($zoneCode, ['indoor', 'beach'], true)) {
+                $zoneCode = 'beach';
+            }
             $zoneName = trim((string) $request->input('zone_name', $zoneCode === 'indoor' ? 'Trong Nhà' : 'Bãi Cát'));
-            $qrToken = trim((string) $request->input('qr_token'));
-            $minCapacity = max(1, (int) $request->input('min_capacity', 2));
-            $maxCapacity = max($minCapacity, (int) $request->input('max_capacity', 6));
-            $isEnabled = (int) $request->input('is_enabled', 1);
+            $minCapacity = max(1, (int) $request->input('min_capacity', $existing->min_capacity ?? 2));
+            $maxCapacity = max($minCapacity, (int) $request->input('max_capacity', $existing->max_capacity ?? 6));
+            $isEnabled = (int) $request->input('is_enabled', (int) ($existing->is_enabled ?? 1));
 
-            if (empty($name) || empty($tableCode)) {
-                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên bàn và Mã bàn (table_code)!'], 422);
+            if (empty($name)) {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên bàn!'], 422);
             }
 
-            if (empty($qrToken)) {
-                $qrToken = substr(hash_hmac('sha256', $tableCode . '-' . microtime(), config('app.key')), 0, 12);
+            if ($isEnabled === 0 && $this->tableHasActiveSession($tableId)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Bàn {$existing->name} đang có khách, không thể tắt lúc này!",
+                ], 422);
             }
 
+            // table_code and qr_token are NEVER changed here so renaming never breaks a printed QR.
             DB::table('dining_tables')->where('id', $tableId)->update([
                 'name' => $name,
-                'table_code' => $tableCode,
                 'zone_code' => $zoneCode,
                 'zone_name' => $zoneName,
-                'qr_token' => $qrToken,
                 'min_capacity' => $minCapacity,
                 'max_capacity' => $maxCapacity,
                 'is_enabled' => $isEnabled,
@@ -6793,8 +6762,82 @@ class BambooSystemController extends Controller
 
             return response()->json([
                 'ok' => true,
-                'message' => "Đã cập nhật thông tin bàn {$name} ({$tableCode}) thành công!",
-                'qr_url' => url('/t/' . $tableCode . '?token=' . $qrToken),
+                'message' => "Đã cập nhật thông tin bàn {$name} thành công!",
+                'qr_url' => url('/t/' . $existing->table_code . '?token=' . $existing->qr_token),
+            ]);
+        }
+
+        if ($action === 'add_tables_batch') {
+            $zoneCode = trim((string) $request->input('zone_code', 'beach'));
+            if (!in_array($zoneCode, ['indoor', 'beach'], true)) {
+                $zoneCode = 'beach';
+            }
+            $zoneName = $zoneCode === 'indoor' ? 'Trong Nhà' : 'Bãi Cát';
+            $prefix = $zoneCode === 'indoor' ? 'A' : 'B';
+            $maxCapacity = max(1, min(50, (int) $request->input('max_capacity', 4)));
+            $minCapacity = min(2, $maxCapacity);
+            $count = max(1, min(10, (int) $request->input('count', 1)));
+
+            $existingNames = DB::table('dining_tables')->pluck('name')->map(fn ($n) => trim((string) $n))->all();
+            $existingCodes = DB::table('dining_tables')->pluck('table_code')->map(fn ($c) => strtolower(trim((string) $c)))->all();
+            $maxNum = 0;
+            foreach ($existingNames as $en) {
+                if (preg_match('/^' . $prefix . '(\d+)$/i', $en, $m)) {
+                    $maxNum = max($maxNum, (int) $m[1]);
+                } elseif (preg_match('/^Bàn\s+' . $prefix . '(\d+)$/iu', $en, $m)) {
+                    $maxNum = max($maxNum, (int) $m[1]);
+                }
+            }
+            $maxPriority = (int) DB::table('dining_tables')->max('priority');
+            $created = [];
+
+            for ($i = 0; $i < $count; $i++) {
+                $maxNum++;
+                $name = 'Bàn ' . $prefix . $maxNum;
+                while (in_array($name, $existingNames, true) || in_array($prefix . $maxNum, $existingNames, true)) {
+                    $maxNum++;
+                    $name = 'Bàn ' . $prefix . $maxNum;
+                }
+                $existingNames[] = $name;
+
+                $baseCode = 'ban-' . strtolower($prefix) . $maxNum;
+                $tableCode = $baseCode;
+                $suffix = 1;
+                while (in_array($tableCode, $existingCodes, true)) {
+                    $suffix++;
+                    $tableCode = $baseCode . '-' . $suffix;
+                }
+                $existingCodes[] = $tableCode;
+
+                $qrToken = substr(hash_hmac('sha256', $tableCode . '-' . microtime() . '-' . $i, config('app.key')), 0, 12);
+                $maxPriority++;
+
+                $newId = DB::table('dining_tables')->insertGetId([
+                    'dining_area_id' => 1,
+                    'dining_section_id' => $zoneCode === 'indoor' ? 1 : 2,
+                    'name' => $name,
+                    'table_code' => $tableCode,
+                    'qr_token' => $qrToken,
+                    'zone_code' => $zoneCode,
+                    'zone_name' => $zoneName,
+                    'current_status' => 'available',
+                    'shape' => $zoneCode === 'indoor' ? 'rectangle' : 'round',
+                    'min_capacity' => $minCapacity,
+                    'max_capacity' => $maxCapacity,
+                    'extra_capacity' => 2,
+                    'is_combo' => 0,
+                    'is_enabled' => 1,
+                    'priority' => $maxPriority,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $created[] = ['id' => $newId, 'name' => $name, 'table_code' => $tableCode];
+            }
+
+            return response()->json([
+                'ok' => true,
+                'created' => $created,
+                'message' => 'Đã thêm ' . count($created) . ' bàn mới!',
             ]);
         }
 
@@ -6855,12 +6898,11 @@ class BambooSystemController extends Controller
             $tableId = (int) $request->input('table_id');
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
             if ($table) {
-                $activeSession = DB::table('bamboo_table_sessions')
-                    ->where('dining_table_id', $tableId)
-                    ->whereIn('status', ['open', 'billing'])
-                    ->first();
-                if ($activeSession) {
+                if ($this->tableHasActiveSession($tableId)) {
                     return response()->json(['ok' => false, 'message' => "Bàn {$table->name} đang có khách ngồi dùng bữa, không thể xóa lúc này!"], 422);
+                }
+                if ($this->tableHasHistoryOrUpcomingBooking($tableId)) {
+                    return response()->json(['ok' => false, 'message' => 'Bàn đã có lịch sử, hãy tắt bàn thay vì xoá.'], 422);
                 }
 
                 DB::table('dining_tables')->where('id', $tableId)->delete();
@@ -6872,6 +6914,16 @@ class BambooSystemController extends Controller
         if ($action === 'toggle_table_enabled') {
             $tableId = (int) $request->input('table_id');
             $isEnabled = (int) $request->input('is_enabled', 1);
+            $table = DB::table('dining_tables')->where('id', $tableId)->first();
+            if (!$table) {
+                return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn!'], 404);
+            }
+            if ($isEnabled === 0 && $this->tableHasActiveSession($tableId)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "Bàn {$table->name} đang có khách, không thể tắt lúc này!",
+                ], 422);
+            }
             DB::table('dining_tables')->where('id', $tableId)->update([
                 'is_enabled' => $isEnabled,
                 'updated_at' => now(),
@@ -10718,13 +10770,19 @@ class BambooSystemController extends Controller
         $cms = $this->getCmsSettings();
 
         $query = Schema::hasTable('bamboo_wifi_networks')
-            ? DB::table('bamboo_wifi_networks')->where('is_active', 1)->orderBy('display_order')
-            : collect();
+            ? DB::table('bamboo_wifi_networks')->where('is_active', 1)
+            : null;
+        if ($query && Schema::hasColumn('bamboo_wifi_networks', 'is_staff')) {
+            $query->where('is_staff', 0);
+        }
 
         if ($id) {
-            $networks = $query->where('id', (int) $id)->get();
+            $networks = $query ? $query->where('id', (int) $id)->get() : collect();
+            if ($networks->isEmpty()) {
+                abort(404);
+            }
         } else {
-            $networks = $query->get();
+            $networks = $query ? $query->orderBy('display_order')->orderBy('id')->get() : collect();
         }
 
         if ($networks->isEmpty()) {

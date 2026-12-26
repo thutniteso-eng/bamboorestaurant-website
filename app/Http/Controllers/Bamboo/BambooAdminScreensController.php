@@ -101,18 +101,6 @@ class BambooAdminScreensController extends Controller
                 'view' => 'bamboo.admin.pages.reservations',
                 'type' => 'cms',
             ],
-            'tables-qr' => [
-                'group' => 'group_3',
-                'group_title' => '3. Vận Hành & Thực Đơn',
-                'title' => 'Sơ Đồ Bàn & Bảo Mật Mã QR Đặt Món',
-                'short_title' => '9. Sơ Đồ Bàn & Mã QR Bàn',
-                'subtitle' => 'Quản lý bàn Khu Trong Nhà & Khu Bãi Cát, cấp mới mã bảo mật QR chống đặt đơn giả & in thẻ QR từng bàn',
-                'icon' => 'fa-qrcode',
-                'color' => '#F97316',
-                'url' => '/admin/bamboo/tables-qr',
-                'view' => 'bamboo.admin.pages.tables-qr',
-                'type' => 'cms',
-            ],
             'customers' => [
                 'group' => 'group_3',
                 'group_title' => '3. Vận Hành & Thực Đơn',
@@ -125,40 +113,16 @@ class BambooAdminScreensController extends Controller
                 'view' => 'bamboo.admin.pages.customers',
                 'type' => 'cms',
             ],
-            'website-cms' => [
+            'website-qr' => [
                 'group' => 'group_4',
                 'group_title' => '4. Cấu Hình Website & Thiết Bị',
-                'title' => 'Quản Trị Nội Dung Website Đa Ngôn Ngữ (7 Thứ Tiếng)',
-                'short_title' => '11. Nội Dung Website (CMS)',
-                'subtitle' => 'Chỉnh sửa tiêu đề, câu chuyện thương hiệu, bản đồ, giờ mở cửa, VietQR, SMTP & Telegram cho 7 ngôn ngữ',
-                'icon' => 'fa-globe',
-                'color' => '#3B82F6',
-                'url' => '/admin/bamboo/website-cms',
-                'view' => 'bamboo.admin.pages.website-cms',
-                'type' => 'cms',
-            ],
-            'gallery' => [
-                'group' => 'group_4',
-                'group_title' => '4. Cấu Hình Website & Thiết Bị',
-                'title' => 'Thư Viện Hình Ảnh Không Gian Nhà Hàng',
-                'short_title' => '13. Thư Viện Hình Ảnh',
-                'subtitle' => 'Tải ảnh mới, sắp xếp thứ tự hiển thị và chỉnh sửa tiêu đề ảnh song ngữ Việt - Anh trên trang chủ',
-                'icon' => 'fa-images',
-                'color' => '#6366F1',
-                'url' => '/admin/bamboo/gallery',
-                'view' => 'bamboo.admin.pages.gallery',
-                'type' => 'cms',
-            ],
-            'wifi' => [
-                'group' => 'group_4',
-                'group_title' => '4. Cấu Hình Website & Thiết Bị',
-                'title' => 'Quản Lý Hệ Thống Wi-Fi & In Mã QR Wi-Fi',
-                'short_title' => '15. Quản Lý Wi-Fi & QR',
-                'subtitle' => 'Cấu hình danh sách Modem Wi-Fi, mật khẩu truy cập cho khách và in bảng Standee QR quét tự động kết nối',
-                'icon' => 'fa-wifi',
-                'color' => '#14B8A6',
-                'url' => '/admin/bamboo/wifi',
-                'view' => 'bamboo.admin.pages.wifi',
+                'title' => 'Website & QR',
+                'short_title' => 'Website & QR',
+                'subtitle' => 'Quản lý bàn & mã QR, Wi-Fi, ảnh trang QR tại bàn và thông tin quán',
+                'icon' => 'fa-qrcode',
+                'color' => '#0E7C86',
+                'url' => '/admin/bamboo/website-qr',
+                'view' => 'bamboo.admin.pages.website-qr',
                 'type' => 'cms',
             ],
         ];
@@ -172,20 +136,20 @@ class BambooAdminScreensController extends Controller
         $map = [
             'overview' => 'dashboard',
             'dashboard' => 'dashboard',
-            'cms' => 'website-cms',
-            'website-cms' => 'website-cms',
+            'cms' => 'website-qr',
+            'website-cms' => 'website-qr',
             'happyhour' => 'menu-printers',
             'happy-hour' => 'menu-printers',
-            'gallery' => 'gallery',
+            'gallery' => 'website-qr',
             'menu' => 'menu-printers',
             'menu-printers' => 'menu-printers',
             'reservations' => 'reservations',
             'printers' => 'menu-printers',
-            'qr' => 'tables-qr',
-            'tables-qr' => 'tables-qr',
+            'qr' => 'website-qr',
+            'tables-qr' => 'website-qr',
             'revenue' => 'revenue',
             'customers' => 'customers',
-            'wifi' => 'wifi',
+            'wifi' => 'website-qr',
             'expenses' => 'expenses',
             'voice-expense' => 'expenses-voice',
             'expenses-voice' => 'expenses-voice',
@@ -206,7 +170,18 @@ class BambooAdminScreensController extends Controller
      */
     public function handleLegacyCmsRoute(Request $request)
     {
-        $tab = (string) $request->query('tab', '');
+        $tab = strtolower(trim((string) $request->query('tab', '')));
+        $wqTabMap = [
+            'qr' => 'ban',
+            'tables-qr' => 'ban',
+            'wifi' => 'wifi',
+            'gallery' => 'anh',
+            'cms' => 'quan',
+            'website-cms' => 'quan',
+        ];
+        if (isset($wqTabMap[$tab]) && (string) $request->query('v', '') !== 'old') {
+            return redirect()->to('/admin/bamboo/website-qr?tab=' . $wqTabMap[$tab]);
+        }
         $screen = $tab !== '' ? self::mapLegacyTabToScreen($tab) : 'dashboard';
         return $this->renderScreen($request, $screen);
     }
@@ -250,6 +225,10 @@ class BambooAdminScreensController extends Controller
             'menu' => '/admin/bamboo/menu-printers?tab=mon',
             'printers' => '/admin/bamboo/menu-printers?tab=mayin',
             'happy-hour' => '/admin/bamboo/menu-printers?tab=mon',
+            'tables-qr' => '/admin/bamboo/website-qr?tab=ban',
+            'wifi' => '/admin/bamboo/website-qr?tab=wifi',
+            'gallery' => '/admin/bamboo/website-qr?tab=anh',
+            'website-cms' => '/admin/bamboo/website-qr?tab=quan',
         ];
         if (isset($legacyTabMap[$screenKey]) && ($screenKey === 'happy-hour' || (string) $request->query('v', '') !== 'old')) {
             $baseUrlParts = parse_url($legacyTabMap[$screenKey]);
@@ -348,6 +327,54 @@ class BambooAdminScreensController extends Controller
                 'url' => '/admin/bamboo/expenses/catalog?v=old',
                 'view' => 'bamboo.admin.pages.expenses-catalog',
                 'type' => 'portal',
+            ],
+            'tables-qr' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Sơ Đồ Bàn & Bảo Mật Mã QR Đặt Món',
+                'short_title' => 'Website & QR',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-qrcode',
+                'color' => '#F97316',
+                'url' => '/admin/bamboo/tables-qr?v=old',
+                'view' => 'bamboo.admin.pages.tables-qr',
+                'type' => 'cms',
+            ],
+            'website-cms' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Trị Nội Dung Website Đa Ngôn Ngữ (7 Thứ Tiếng)',
+                'short_title' => 'Website & QR',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-globe',
+                'color' => '#3B82F6',
+                'url' => '/admin/bamboo/website-cms?v=old',
+                'view' => 'bamboo.admin.pages.website-cms',
+                'type' => 'cms',
+            ],
+            'gallery' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Thư Viện Hình Ảnh Không Gian Nhà Hàng',
+                'short_title' => 'Website & QR',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-images',
+                'color' => '#6366F1',
+                'url' => '/admin/bamboo/gallery?v=old',
+                'view' => 'bamboo.admin.pages.gallery',
+                'type' => 'cms',
+            ],
+            'wifi' => [
+                'group' => 'group_4',
+                'group_title' => '4. Cấu Hình Website & Thiết Bị',
+                'title' => 'Quản Lý Hệ Thống Wi-Fi & In Mã QR Wi-Fi',
+                'short_title' => 'Website & QR',
+                'subtitle' => 'Phiên bản cũ (?v=old)',
+                'icon' => 'fa-wifi',
+                'color' => '#14B8A6',
+                'url' => '/admin/bamboo/wifi?v=old',
+                'view' => 'bamboo.admin.pages.wifi',
+                'type' => 'cms',
             ],
         ];
         if (!isset($screens[$screenKey]) && !isset($legacyMeta[$screenKey])) {
@@ -527,6 +554,17 @@ class BambooAdminScreensController extends Controller
                 );
                 $viewData['initialView'] = (string) $request->query('view', 'list');
                 $viewData['initialCode'] = (string) $request->query('code', '');
+            } elseif ($screenKey === 'website-qr') {
+                $viewData['activeTableSessionIds'] = Schema::hasTable('bamboo_table_sessions')
+                    ? DB::table('bamboo_table_sessions')
+                        ->whereIn('status', ['open', 'billing'])
+                        ->pluck('dining_table_id')
+                        ->map(fn ($id) => (int) $id)
+                        ->unique()
+                        ->values()
+                        ->all()
+                    : [];
+                $viewData['initialTab'] = (string) $request->query('tab', 'ban');
             }
         }
 
