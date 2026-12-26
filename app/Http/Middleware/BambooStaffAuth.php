@@ -34,6 +34,7 @@ class BambooStaffAuth
                 ->where('status', 1)
                 ->first();
             if ($staff && BambooMobilePosApiController::hasValidStaffTokenExpiry($staff)) {
+                $request->attributes->set('bamboo_staff_user', $staff);
                 return $next($request);
             }
         }

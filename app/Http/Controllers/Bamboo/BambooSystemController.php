@@ -8466,6 +8466,27 @@ class BambooSystemController extends Controller
     /**
      * Execute POS Table Management & Checkout Actions (Protected by BambooStaffAuth).
      */
+    protected function resolveActingStaffName(Request $request, string $fallback): string
+    {
+        $staffAttr = $request->attributes->get('bamboo_staff_user');
+        if (is_object($staffAttr)) {
+            $name = trim((string) ($staffAttr->name ?? $staffAttr->username ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        }
+        if (AdminAuth::check()) {
+            $admin = AdminAuth::user();
+            if ($admin) {
+                $name = trim((string) ($admin->name ?? $admin->username ?? ''));
+                if ($name !== '') {
+                    return $name;
+                }
+            }
+        }
+        return $fallback;
+    }
+
     public function handlePosTableAction(Request $request): JsonResponse
     {
         $this->ensureAdvancedModulesSchema();
@@ -9344,7 +9365,7 @@ class BambooSystemController extends Controller
         if (in_array($action, ['cancel_item', 'remove_item'], true)) {
             $orderMenuId = (int) $request->input('order_menu_id');
             $cancelReason = trim((string) ($request->input('cancel_reason') ?: $request->input('reason', 'Khách đổi ý')));
-            $cancelledBy = trim((string) ($request->input('cancelled_by') ?: 'Nhân viên phục vụ'));
+            $cancelledBy = $this->resolveActingStaffName($request, 'Nhân viên phục vụ');
             $cancelQty = max(0, (int) ($request->input('cancel_qty') ?: $request->input('qty', 0)));
 
             $item = DB::table('order_menus')->where('order_menu_id', $orderMenuId)->first();
@@ -9503,7 +9524,7 @@ class BambooSystemController extends Controller
             $customName = trim((string) $request->input('name', 'Món theo yêu cầu'));
             $customPrice = max(0, (float) $request->input('price', 0));
             $customQty = max(1, (int) $request->input('qty', 1));
-            $rawStation = strtolower(trim((string) $request->input('station', '')));
+            $rawStation = strtolower(trim((string) ($request->input('station') ?: $request->input('printer_station', ''))));
             $stationManual = $request->boolean('station_manual');
             if ($rawStation !== '' && BambooPrintService::isNonPrintableStation($rawStation)) {
                 $station = 'none';
@@ -9725,7 +9746,10 @@ class BambooSystemController extends Controller
                     ]);
             }
 
-            $receiptJobId = $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang);
+            $printReceipt = $request->has('print_receipt') ? $request->boolean('print_receipt') : true;
+            $receiptJobId = $printReceipt
+                ? $this->printService->queueCustomerReceiptJob((int) $session->id, $paperWidth, $receiptLang)
+                : null;
 
             return response()->json([
                 'ok' => true,
@@ -9754,7 +9778,7 @@ class BambooSystemController extends Controller
             }
 
             $reason = trim((string) ($request->input('reason') ?: 'Nhân viên nhập sai / khách hủy bàn'));
-            $staffName = trim((string) ($request->input('staff_name') ?: 'Nhân viên'));
+            $staffName = $this->resolveActingStaffName($request, 'Nhân viên');
 
             return DB::transaction(function () use ($table, $tableId, $session, $reason, $staffName) {
                 $orderIds = DB::table('orders')->where('table_session_id', $session->id)->pluck('order_id')->all();

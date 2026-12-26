@@ -809,10 +809,6 @@
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 12px;" onclick="bootstrap.Modal.getInstance(document.getElementById('posCheckoutModal'))?.hide(); openSplitBillModal();">✂️ Tách Bill</button>
-                            <select class="form-select form-select-sm w-auto fw-bold border-secondary py-0" id="posCheckoutReceiptLang" onchange="syncReceiptLang(this.value)" style="font-size: 12px;">
-                                <option value="vi">VI</option><option value="en">EN</option><option value="ru">RU</option><option value="de">DE</option>
-                                <option value="fr">FR</option><option value="ja">JA</option><option value="ko">KO</option><option value="zh">ZH</option>
-                            </select>
                         </div>
                     </div>
                     <div id="posEInvoiceFields" class="d-none p-2 bg-white rounded border">
@@ -825,8 +821,18 @@
                     </div>
                 </div>
 
-                <button type="button" class="ag-desk-cta is-disabled" id="btnConfirmDesktopCheckout" disabled onclick="confirmPosCheckout(true)">Đã thu tiền · Đóng bàn</button>
-                <div style="font-size: 12px; color: #5B6B70; text-align: center;">Bàn chưa in bill: phải chọn cách trả ở đây, không có ô chọn sẵn</div>
+                <button type="button" class="ag-desk-cta is-disabled" id="btnConfirmDesktopCheckout" disabled onclick="confirmPosCheckout(false)" style="height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.2;">
+                    <span>Đã thu tiền · Đóng bàn</span>
+                    <span style="font-size: 12px; font-weight: 400; opacity: 0.9;">không in bill</span>
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary flex-grow-1 fw-bold" id="btnConfirmDesktopCheckoutPrint" disabled onclick="confirmPosCheckout(true)" style="height: 48px; border-radius: 14px; border: 1.5px solid #0E7C86; color: #0E7C86; background: #FFFFFF;">Đóng bàn &amp; in bill</button>
+                    <select class="form-select form-select-sm w-auto fw-bold" id="posCheckoutReceiptLang" onchange="syncReceiptLang(this.value)" style="height: 48px; min-width: 78px; border-radius: 14px; border: 1.5px solid #DCD6CB; font-size: 14px;">
+                        <option value="vi">VI</option><option value="en">EN</option><option value="ru">RU</option><option value="de">DE</option>
+                        <option value="fr">FR</option><option value="ja">JA</option><option value="ko">KO</option><option value="zh">ZH</option>
+                    </select>
+                </div>
+                <div style="font-size: 12px; color: #5B6B70; text-align: center;">Bàn chưa in tạm tính: phải chọn cách trả ở đây, không có ô chọn sẵn</div>
             </div>
         </div>
     </div>
@@ -4282,10 +4288,15 @@
         document.getElementById('deskCardBox').classList.toggle('d-none', deskCheckoutMethod !== 'card');
 
         const cta = document.getElementById('btnConfirmDesktopCheckout');
+        const ctaPrint = document.getElementById('btnConfirmDesktopCheckoutPrint');
+        const ok = deskCheckoutMethod !== null && !window._posCheckoutBusy;
         if (cta) {
-            const ok = deskCheckoutMethod !== null;
             cta.disabled = !ok;
             cta.classList.toggle('is-disabled', !ok);
+        }
+        if (ctaPrint) {
+            ctaPrint.disabled = !ok;
+            ctaPrint.style.opacity = ok ? '1' : '0.45';
         }
     }
 
@@ -4310,47 +4321,57 @@
     }
 
     async function confirmPosCheckout(andPrint) {
-        if (!deskCheckoutMethod) return;
+        if (!deskCheckoutMethod || window._posCheckoutBusy) return;
         const t = (posState.tables || []).find(x => x.id === selectedTableId);
         const sess = t?.session;
         const cashReceived = parseFloat(document.getElementById('cashReceivedInput').value) || Number(sess?.total_amount || 0);
         const paper = document.getElementById('posPaperWidth')?.value || '80mm';
-        const lang = sess?.resolved_bill_lang || sess?.bill_lang || document.getElementById('posCheckoutReceiptLang')?.value || 'vi';
+        const lang = document.getElementById('posCheckoutReceiptLang')?.value || sess?.resolved_bill_lang || sess?.bill_lang || 'vi';
 
-        const isEinvoice = document.getElementById('chkPosEInvoice')?.checked || false;
-        const posCsrfToken = typeof getPosCsrfToken === 'function' ? getPosCsrfToken() : (typeof POS_CSRF !== 'undefined' ? POS_CSRF : '');
-        const token = getPosStaffToken();
-        const res = await fetch('/bamboo/api/pos/action', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                ...(token ? { 'X-Bamboo-Token': token } : {}),
-                'X-CSRF-TOKEN': posCsrfToken,
-            },
-            body: JSON.stringify({
-                action: 'checkout',
-                table_id: selectedTableId,
-                payment_method: deskCheckoutMethod,
-                cash_received: cashReceived,
-                paper_width: paper,
-                lang: lang,
-                einvoice_required: isEinvoice,
-                tax_company_name: isEinvoice ? (document.getElementById('posEinvoiceCompany')?.value || '') : '',
-                tax_id_number: isEinvoice ? (document.getElementById('posEinvoiceTaxId')?.value || '') : '',
-                tax_company_email: isEinvoice ? (document.getElementById('posEinvoiceEmail')?.value || '') : '',
-                tax_company_address: isEinvoice ? (document.getElementById('posEinvoiceAddress')?.value || '') : ''
-            })
-        });
-        const data = await res.json();
-        if (data.ok) {
-            bootstrap.Modal.getInstance(document.getElementById('posCheckoutModal'))?.hide();
-            const curLang = lang || 'vi';
-            const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}`;
-            executeBambooPrint(printUrl, 'Hóa Đơn Thanh Toán');
-            fetchPosState(true);
-        } else {
-            alert(data.message || 'Lỗi thanh toán');
+        window._posCheckoutBusy = true;
+        selectDeskCheckoutMethod(deskCheckoutMethod);
+        try {
+            const isEinvoice = document.getElementById('chkPosEInvoice')?.checked || false;
+            const posCsrfToken = typeof getPosCsrfToken === 'function' ? getPosCsrfToken() : (typeof POS_CSRF !== 'undefined' ? POS_CSRF : '');
+            const token = getPosStaffToken();
+            const res = await fetch('/bamboo/api/pos/action', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(token ? { 'X-Bamboo-Token': token } : {}),
+                    'X-CSRF-TOKEN': posCsrfToken,
+                },
+                body: JSON.stringify({
+                    action: 'checkout',
+                    table_id: selectedTableId,
+                    payment_method: deskCheckoutMethod,
+                    cash_received: cashReceived,
+                    paper_width: paper,
+                    lang: lang,
+                    print_receipt: !!andPrint,
+                    einvoice_required: isEinvoice,
+                    tax_company_name: isEinvoice ? (document.getElementById('posEinvoiceCompany')?.value || '') : '',
+                    tax_id_number: isEinvoice ? (document.getElementById('posEinvoiceTaxId')?.value || '') : '',
+                    tax_company_email: isEinvoice ? (document.getElementById('posEinvoiceEmail')?.value || '') : '',
+                    tax_company_address: isEinvoice ? (document.getElementById('posEinvoiceAddress')?.value || '') : ''
+                })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('posCheckoutModal'))?.hide();
+                if (andPrint) {
+                    const curLang = lang || 'vi';
+                    const printUrl = data.receipt_url || `/pos/print/receipt/${data.session_id || selectedTableId}?paper=${paper}&lang=${curLang}`;
+                    executeBambooPrint(printUrl, 'Hóa Đơn Thanh Toán');
+                }
+                fetchPosState(true);
+            } else {
+                alert(data.message || 'Lỗi thanh toán');
+            }
+        } finally {
+            window._posCheckoutBusy = false;
+            selectDeskCheckoutMethod(deskCheckoutMethod);
         }
     }
 

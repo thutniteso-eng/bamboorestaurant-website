@@ -344,6 +344,36 @@
             font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
         }
         .v2-btn-disabled { background: #DCD6CB !important; color: #8C8579 !important; cursor: not-allowed; }
+        .ag-btn-noprint {
+            width: 100%; height: 58px; border-radius: 14px; background: #0E7C86; color: #FFFFFF;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            font-size: 16px; font-weight: 700; line-height: 1.2; flex: none;
+        }
+        .ag-btn-noprint .sub { font-size: 12px; font-weight: 400; opacity: 0.9; }
+        .ag-btn-print-row { display: flex; gap: 8px; align-items: center; flex: none; }
+        .ag-btn-print-outline {
+            flex: 1 1 auto; height: 48px; border-radius: 14px; background: #FFFFFF;
+            border: 1.5px solid #0E7C86; color: #0E7C86; font-size: 15px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .ag-btn-print-outline.is-disabled { border-color: #DCD6CB; color: #8C8579; opacity: 0.55; cursor: not-allowed; }
+        .ag-lang-select {
+            height: 48px; min-width: 78px; padding: 0 10px; border-radius: 14px;
+            border: 1.5px solid #DCD6CB; background: #FFFFFF; color: var(--ink);
+            font-size: 14px; font-weight: 700; text-align: center; outline: none; flex: none;
+        }
+        .ag-closed-bar {
+            position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 940;
+            max-width: 456px; margin: 0 auto; background: #1C2B2F; color: #FFFFFF;
+            border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .ag-closed-bar-btn {
+            flex: none; height: 44px; padding: 0 14px; border-radius: 10px;
+            border: 1.5px solid #F3D29B; background: transparent; color: #F3D29B;
+            font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .ag-closed-bar-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         /* Bottom Sheet Modal System */
         .v2-backdrop {
@@ -489,7 +519,7 @@
                 <div class="v2-table-grid" id="v2TableGrid"></div>
                 <div class="v2-legend">
                     <span><span style="color:#0E7C86">■</span> có khách</span>
-                    <span><span style="color:#E08A1E">■</span> đã in bill</span>
+                    <span><span style="color:#E08A1E">■</span> đã in tạm tính</span>
                     <span>┅ đặt trước</span>
                     <span><span style="color:#B39200">▢</span> mở lâu</span>
                     <span><span style="color:#B42318">●</span> đang gọi</span>
@@ -591,7 +621,7 @@
                     <div class="v2-header-title" id="v2OrdTitle">Bàn -- · --</div>
                     <div class="v2-header-sub" id="v2OrdSub">-- khách ✎ · --:-- · 0 đ</div>
                 </div>
-                <button type="button" class="v2-pill-header-btn" id="v2OrdInBillBtn" onclick="v2OpenPrintBillSheet()">In bill</button>
+                <button type="button" class="v2-pill-header-btn" id="v2OrdInBillBtn" onclick="v2OpenPrintBillSheet()">In tạm tính</button>
                 <button type="button" class="v2-icon-btn" id="v2OrdMoreBtn" onclick="v2OpenSheet('moreActionsSheet')" aria-label="Thao tác bàn" style="font-size: 22px; font-weight: 700;">⋯</button>
             </header>
 
@@ -631,7 +661,7 @@
                 <div class="v2-scroll" style="padding-top: 10px;" id="v2OrderedContainer"></div>
                 <div class="v2-cart-bar" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 14px;">
                     <button type="button" class="v2-btn-outline" style="height: 52px; border-radius: 14px; font-size: 15px; font-weight: 700;" onclick="v2SwitchOrderTab('menu')">+ Gọi thêm</button>
-                    <button type="button" class="v2-btn-green" onclick="v2OpenBillOrCheckout()">In bill / Thu tiền</button>
+                    <button type="button" class="v2-btn-green" onclick="v2OpenCheckoutSheet()">Thu tiền</button>
                 </div>
             </div>
         </div>
@@ -930,7 +960,7 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
                 <div>
                     <div id="v2PrintBillMeta" style="font-size: 13px; color: var(--muted);">Bàn --</div>
-                    <h3 style="margin: 2px 0 0; font-size: 20px; font-weight: 700;">In bill</h3>
+                    <h3 style="margin: 2px 0 0; font-size: 20px; font-weight: 700;">In tạm tính</h3>
                 </div>
                 <div style="text-align: right;">
                     <div style="font-size: 12px; color: var(--muted);">Tổng thanh toán</div>
@@ -960,9 +990,9 @@
                     <button type="button" class="ag-pay-btn" data-method="card" onclick="v2PickPrintPay('card')"><span>💳</span><span>Thẻ</span></button>
                     <button type="button" class="ag-pay-btn" data-method="bank_qr" onclick="v2PickPrintPay('bank_qr')"><span>📱</span><span>Chuyển khoản</span></button>
                 </div>
-                <div style="font-size: 12px; color: var(--amber-warn); margin-top: 6px;">Chọn 1 cách trả để in bill. Chuyển khoản: bill in kèm mã VietQR đúng số tiền.</div>
+                <div style="font-size: 12px; color: var(--amber-warn); margin-top: 6px;">Chọn 1 cách trả để in tạm tính. Chuyển khoản: phiếu tạm tính in kèm mã VietQR đúng số tiền.</div>
             </div>
-            <button type="button" class="v2-btn-primary tall v2-btn-disabled" id="v2BtnConfirmPrintBill" disabled onclick="v2ConfirmPrintBill()">In bill</button>
+            <button type="button" class="v2-btn-primary tall v2-btn-disabled" id="v2BtnConfirmPrintBill" disabled onclick="v2ConfirmPrintBill()">In tạm tính</button>
         </div>
     </div>
 
@@ -1011,8 +1041,32 @@
                 <div style="font-size: 14px; font-weight: 600;">Đã quẹt thẻ thành công trên máy POS?</div>
                 <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">Xác nhận giao dịch thành công trước khi đóng bàn.</div>
             </div>
-            <button type="button" class="v2-btn-primary tall v2-btn-disabled" id="v2BtnConfirmChk" disabled onclick="v2ConfirmCheckout()">Đã thu tiền · Đóng bàn</button>
+            <button type="button" class="ag-btn-noprint v2-btn-disabled" id="v2BtnConfirmChk" disabled onclick="v2ConfirmCheckout(false)">
+                <span>Đã thu tiền · Đóng bàn</span>
+                <span class="sub">không in bill</span>
+            </button>
+            <div class="ag-btn-print-row">
+                <button type="button" class="ag-btn-print-outline is-disabled" id="v2BtnConfirmChkPrint" disabled onclick="v2ConfirmCheckout(true)">Đóng bàn &amp; in bill</button>
+                <select class="ag-lang-select" id="v2ChkLangSelect" aria-label="Ngôn ngữ bill">
+                    <option value="vi">VI</option>
+                    <option value="en">EN</option>
+                    <option value="ru">RU</option>
+                    <option value="de">DE</option>
+                    <option value="fr">FR</option>
+                    <option value="ja">JA</option>
+                    <option value="ko">KO</option>
+                    <option value="zh">ZH</option>
+                </select>
+            </div>
         </div>
+    </div>
+
+    <div id="v2ClosedNoPrintBar" class="ag-closed-bar d-none" role="status" aria-live="polite">
+        <div style="min-width: 0; flex: 1 1 auto;">
+            <div id="v2ClosedBarTitle" style="font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Đã đóng bàn</div>
+            <div id="v2ClosedBarSub" style="font-size: 12px; color: #C5D1D4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+        </div>
+        <button type="button" class="ag-closed-bar-btn" id="v2ClosedBarPrintBtn" onclick="v2ReprintClosedBill()">In bill</button>
     </div>
 
     <!-- 16. Notifications List Sheet -->
@@ -1584,7 +1638,7 @@
                     if (!billed && sess.is_overdue_150) cls += ' is-overdue';
                     const amt = v2MoneyShort(sess.total_amount);
                     sub = billed
-                        ? `Đã in bill<br><b>${amt}</b>`
+                        ? `Đã in tạm tính<br><b>${amt}</b>`
                         : `${sess.guest_count || 2} khách · ${v2FormatDur(sess.minutes_seated || t.minutes_seated || 1)}<br><b>${amt}</b>`;
                 } else if (t.matched_reservation) {
                     cls += ' is-reserved';
@@ -2490,7 +2544,8 @@
                 name,
                 price,
                 qty,
-                printer_station: state.customStation,
+                station: state.customStation,
+                station_manual: true,
                 note,
             });
             if (data.ok) {
@@ -2586,11 +2641,11 @@
             });
             if (data.ok) {
                 v2CloseSheet('printBillSheet');
-                v2Toast('Đã gửi lệnh in bill');
+                v2Toast('Đã gửi lệnh in tạm tính');
                 await v2SyncNow();
-                if (data.job?.id) v2MonitorPrintJobs([Number(data.job.id)], data.job, `In bill ${state.activeTable.name}`);
+                if (data.job?.id) v2MonitorPrintJobs([Number(data.job.id)], data.job, `In tạm tính ${state.activeTable.name}`);
             } else {
-                v2Toast(data.message || 'Không in được bill');
+                v2Toast(data.message || 'Không in được tạm tính');
             }
         }
 
@@ -2601,10 +2656,12 @@
             const lang = sess.resolved_bill_lang || sess.bill_lang || 'vi';
             const printedMethod = (sess.bill_printed && sess.payment_method) ? sess.payment_method : null;
             document.getElementById('v2ChkMeta').textContent = printedMethod
-                ? `${tbl.name} · bill đã in ${sess.bill_printed_at_hm || ''} (${lang.toUpperCase()})`
-                : `${tbl.name} · chưa in bill`;
+                ? `${tbl.name} · đã in tạm tính ${sess.bill_printed_at_hm || ''} (${lang.toUpperCase()})`
+                : `${tbl.name} · chưa in tạm tính`;
             document.getElementById('v2ChkTotal').textContent = v2MoneyFull(sess.total_amount);
-            document.getElementById('v2ChkSubnote').textContent = printedMethod ? 'đã chọn khi in bill · đổi được' : 'chọn cách trả để đóng bàn';
+            document.getElementById('v2ChkSubnote').textContent = printedMethod ? 'đã chọn khi in tạm tính · đổi được' : 'chọn cách trả để đóng bàn';
+            const langSel = document.getElementById('v2ChkLangSelect');
+            if (langSel) langSel.value = lang;
             document.getElementById('v2ChkQrMemo').textContent = `Nội dung CK: ${sess.vietqr_memo || ''}`;
             document.getElementById('v2ChkQrImg').src = sess.vietqr_url || '';
 
@@ -2624,8 +2681,14 @@
             document.getElementById('v2ChkQrBox').classList.toggle('d-none', state.chkPayMethod !== 'bank_qr');
             document.getElementById('v2ChkCardBox').classList.toggle('d-none', state.chkPayMethod !== 'card');
             const cta = document.getElementById('v2BtnConfirmChk');
-            cta.disabled = state.chkPayMethod === null;
-            cta.classList.toggle('v2-btn-disabled', state.chkPayMethod === null);
+            const ctaPrint = document.getElementById('v2BtnConfirmChkPrint');
+            const disabled = state.chkPayMethod === null || !!state.chkSubmitting;
+            cta.disabled = disabled;
+            cta.classList.toggle('v2-btn-disabled', disabled);
+            if (ctaPrint) {
+                ctaPrint.disabled = disabled;
+                ctaPrint.classList.toggle('is-disabled', disabled);
+            }
         }
         function v2SetChkCash(v) {
             document.getElementById('v2ChkCashInput').value = v;
@@ -2636,24 +2699,95 @@
             const got = Number(document.getElementById('v2ChkCashInput').value || 0);
             document.getElementById('v2ChkChange').textContent = v2MoneyFull(Math.max(0, got - tot));
         }
-        async function v2ConfirmCheckout() {
-            if (!state.activeTable || !state.chkPayMethod) return;
+        let v2ClosedBarTimer = null;
+        let v2LastClosedBar = null;
+        function v2ShowClosedNoPrintBar(info) {
+            v2LastClosedBar = info;
+            if (v2ClosedBarTimer) { clearTimeout(v2ClosedBarTimer); v2ClosedBarTimer = null; }
+            const bar = document.getElementById('v2ClosedNoPrintBar');
+            const btn = document.getElementById('v2ClosedBarPrintBtn');
+            if (!bar || !btn) return;
+            const methodLabelMap = { cod: 'tiền mặt', card: 'thẻ', bank_qr: 'chuyển khoản' };
+            const methodLabel = methodLabelMap[info.payment_method] || info.payment_method;
+            document.getElementById('v2ClosedBarTitle').textContent = `Đã đóng bàn ${info.table_name}`;
+            document.getElementById('v2ClosedBarSub').textContent = `${v2MoneyFull(info.amount)} · ${methodLabel} · không in`;
+            btn.disabled = false;
+            btn.textContent = 'In bill';
+            bar.classList.remove('d-none');
+            v2ClosedBarTimer = setTimeout(() => {
+                bar.classList.add('d-none');
+            }, 10000);
+        }
+        async function v2ReprintClosedBill() {
+            const info = v2LastClosedBar;
+            const btn = document.getElementById('v2ClosedBarPrintBtn');
+            if (!info || !info.session_id || btn?.disabled) return;
+            btn.disabled = true;
+            btn.textContent = 'Đang in...';
+            try {
+                const { data } = await v2Api('/print-jobs/reprint', 'POST', {
+                    type: 'receipt',
+                    session_id: info.session_id,
+                    paper_width: state.paperWidth,
+                    lang: info.lang || 'vi',
+                });
+                if (data.ok) {
+                    btn.textContent = 'Đã gửi in';
+                    v2Toast(`Đã gửi lệnh in bill bàn ${info.table_name}`);
+                    if (v2ClosedBarTimer) { clearTimeout(v2ClosedBarTimer); }
+                    v2ClosedBarTimer = setTimeout(() => {
+                        document.getElementById('v2ClosedNoPrintBar')?.classList.add('d-none');
+                    }, 3500);
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = 'In bill';
+                    v2Toast(data.message || 'Không in được bill');
+                }
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = 'In bill';
+                v2Toast('Lỗi gửi lệnh in bill');
+            }
+        }
+        async function v2ConfirmCheckout(andPrint = false) {
+            if (!state.activeTable || !state.chkPayMethod || state.chkSubmitting) return;
+            const tblName = state.activeTable.name;
             const sess = state.activeTable.session;
-            const { data } = await v2Api('/tables/action', 'POST', {
-                action: 'checkout',
-                table_id: state.activeTable.id,
-                payment_method: state.chkPayMethod,
-                cash_received: Number(document.getElementById('v2ChkCashInput').value || sess?.total_amount || 0),
-                paper_width: state.paperWidth,
-                lang: sess?.resolved_bill_lang || sess?.bill_lang || 'vi',
-            });
-            if (data.ok) {
-                v2CloseSheet('checkoutSheet');
-                v2CloseOrderScreen();
-                v2Toast('Đã thu tiền & đóng bàn');
-                await v2SyncNow();
-            } else {
-                v2Toast(data.message || 'Lỗi thu tiền');
+            const chosenMethod = state.chkPayMethod;
+            const chosenLang = document.getElementById('v2ChkLangSelect')?.value || sess?.resolved_bill_lang || sess?.bill_lang || 'vi';
+            state.chkSubmitting = true;
+            v2PickChkPay(state.chkPayMethod);
+            try {
+                const { data } = await v2Api('/tables/action', 'POST', {
+                    action: 'checkout',
+                    table_id: state.activeTable.id,
+                    payment_method: chosenMethod,
+                    cash_received: Number(document.getElementById('v2ChkCashInput').value || sess?.total_amount || 0),
+                    paper_width: state.paperWidth,
+                    lang: chosenLang,
+                    print_receipt: !!andPrint,
+                });
+                if (data.ok) {
+                    v2CloseSheet('checkoutSheet');
+                    v2CloseOrderScreen();
+                    if (andPrint) {
+                        v2Toast('Đã thu tiền & gửi lệnh in bill');
+                    } else {
+                        v2ShowClosedNoPrintBar({
+                            table_name: tblName,
+                            session_id: data.session_id || sess?.id,
+                            amount: Number(sess?.total_amount || 0),
+                            payment_method: chosenMethod,
+                            lang: chosenLang,
+                        });
+                    }
+                    await v2SyncNow();
+                } else {
+                    v2Toast(data.message || 'Lỗi thu tiền');
+                }
+            } finally {
+                state.chkSubmitting = false;
+                v2PickChkPay(state.chkPayMethod);
             }
         }
 

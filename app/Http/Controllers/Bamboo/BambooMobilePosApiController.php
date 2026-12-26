@@ -931,6 +931,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
         $data = $this->getBootstrapData($staff);
         return response()->json($data);
     }
@@ -945,6 +946,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
         $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $cms = $this->systemController->getCmsSettings();
@@ -1677,6 +1679,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $orderId = (int) $request->input('order_id', 0);
         $posStatus = trim((string) $request->input('pos_status', 'cooking'));
@@ -1756,6 +1759,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $action = $request->input('action');
         $tableId = (int) $request->input('table_id', 0);
@@ -2208,6 +2212,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
         $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $jobId = (int) $request->input('job_id', 0);
@@ -2242,6 +2247,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
         $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $jobIds = (array) $request->input('job_ids', []);
@@ -2279,6 +2285,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
         $this->recordRelayHeartbeatIfApplicable($request, $staff);
 
         $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))), fn($v) => $v > 0));
@@ -2317,6 +2324,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $type = $request->input('type', 'receipt'); // 'receipt', 'kitchen', 'bar', 'all_stations'
         $sessionId = (int) $request->input('session_id', 0);
@@ -2706,6 +2714,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $action = $request->input('action', 'check_in'); // 'check_in' or 'check_out'
         $targetUserId = (int) ($request->input('user_id') ?: $staff->user_id);
@@ -2955,6 +2964,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $resId = (int) $request->input('reservation_id', 0);
         $action = $request->input('action', 'confirm');
@@ -3197,6 +3207,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $this->ensureDefaultPrintersSeeded();
         $printers = Schema::hasTable('bamboo_printers')
@@ -3303,6 +3314,7 @@ class BambooMobilePosApiController extends Controller
         if (!$staff) {
             return response()->json(['ok' => false, 'message' => 'Unauthorized'], 401);
         }
+        $request->attributes->set('bamboo_staff_user', $staff);
 
         $printerId = (int) $request->input('printer_id', 0);
         $res = $this->printService->createTestPrintJob($printerId);
