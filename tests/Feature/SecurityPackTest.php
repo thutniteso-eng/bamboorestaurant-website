@@ -724,7 +724,7 @@ class SecurityPackTest extends TestCase
             ->assertOk()
             ->assertSee('Mở PIN #3', false);
 
-        $this->get('/admin/bamboo/website-cms')
+        $this->get('/admin/bamboo/website-cms?v=old')
             ->assertOk()
             ->assertSee('pinLockoutAdminBox', false)
             ->assertSee('Mở khóa PIN', false);
@@ -746,8 +746,8 @@ class SecurityPackTest extends TestCase
         $adminUser = User::where('user_id', 1)->first();
         AdminAuth::login($adminUser);
 
-        // Admin CMS does not leak hardcoded bamboophuquoc or staff ?token= links
-        $cmsHtml = $this->get('/admin/bamboo/website-cms')->assertOk()->getContent();
+        // Admin CMS (?v=old) does not leak hardcoded bamboophuquoc or staff ?token= links
+        $cmsHtml = $this->get('/admin/bamboo/website-cms?v=old')->assertOk()->getContent();
         $this->assertStringContainsString('CmsWifi999', $cmsHtml);
         $this->assertStringNotContainsString('bamboophuquoc', $cmsHtml);
         $this->assertStringNotContainsString('bamboo6868', $cmsHtml);
@@ -756,9 +756,9 @@ class SecurityPackTest extends TestCase
         $this->assertStringNotContainsString('SERVER_STAFF_TOKEN', $cmsHtml);
         $this->assertSame(0, preg_match('/href=["\'][^"\']*\?token=/i', $cmsHtml), 'Admin CMS href links must not carry ?token=');
 
-        // Table QR Studio uses DB wifi password instead of bamboophuquoc
+        // Table QR Studio never puts plain-text wifi password or hardcoded bamboophuquoc in HTML (AG-WQ02 S7)
         $qrHtml = $this->get('/qr-tables')->assertOk()->getContent();
-        $this->assertStringContainsString('CmsWifi999', $qrHtml);
+        $this->assertStringNotContainsString('CmsWifi999', $qrHtml);
         $this->assertStringNotContainsString('bamboophuquoc', $qrHtml);
 
         // Admin dashboard renders zero staff ?token= links
