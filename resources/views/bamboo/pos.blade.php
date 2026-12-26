@@ -727,7 +727,7 @@
             <div class="ag-desk-sheet">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
                     <div>
-                        <div id="checkoutModalTableName" style="font-size: 13px; color: #5B6B70;">Bàn -- · chưa in bill</div>
+                        <div id="checkoutModalTableName" style="font-size: 13px; color: #5B6B70;">Bàn -- · chưa in tạm tính</div>
                         <h5 style="margin: 2px 0 0; font-size: 20px; font-weight: 700;">Thu tiền &amp; đóng bàn</h5>
                     </div>
                     <div class="d-flex align-items-start gap-2">
@@ -832,7 +832,6 @@
                         <option value="fr">FR</option><option value="ja">JA</option><option value="ko">KO</option><option value="zh">ZH</option>
                     </select>
                 </div>
-                <div style="font-size: 12px; color: #5B6B70; text-align: center;">Bàn chưa in tạm tính: phải chọn cách trả ở đây, không có ô chọn sẵn</div>
             </div>
         </div>
     </div>
@@ -4235,11 +4234,11 @@
         const printedMethod = (sess.bill_printed_at_hm && sess.payment_method) ? sess.payment_method : null;
 
         document.getElementById('checkoutModalTableName').innerText = printedMethod
-            ? `${t.name} · bill đã in ${sess.bill_printed_at_hm} (${billLang.toUpperCase()})`
-            : `${t.name} · chưa in bill`;
+            ? `${t.name} · đã in tạm tính ${sess.bill_printed_at_hm} (${billLang.toUpperCase()})`
+            : `${t.name} · chưa in tạm tính`;
         document.getElementById('checkoutModalTotal').innerText = formatVnd(sess.total_amount);
         document.getElementById('deskCheckoutPaySubnote').innerText = printedMethod
-            ? 'đã chọn khi in bill · đổi được'
+            ? 'đã chọn khi in tạm tính · đổi được'
             : 'chọn cách trả để đóng bàn';
 
         const memo = sess.vietqr_memo || ('BAMBOO ' + (t.table_code || 'BAN').toUpperCase().replace(/-/g, ' '));

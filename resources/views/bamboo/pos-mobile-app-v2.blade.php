@@ -359,7 +359,7 @@
         .ag-btn-print-outline.is-disabled { border-color: #DCD6CB; color: #8C8579; opacity: 0.55; cursor: not-allowed; }
         .ag-lang-select {
             height: 48px; min-width: 78px; padding: 0 10px; border-radius: 14px;
-            border: 1.5px solid #DCD6CB; background: #FFFFFF; color: var(--ink);
+            border: 1.5px solid #DCD6CB; background: #FFFFFF; color: #1C2B2F;
             font-size: 14px; font-weight: 700; text-align: center; outline: none; flex: none;
         }
         .ag-closed-bar {
@@ -2774,7 +2774,7 @@
                         v2Toast('Đã thu tiền & gửi lệnh in bill');
                     } else {
                         v2ShowClosedNoPrintBar({
-                            table_name: tblName,
+                            table_name: String(tblName || '').replace(/^Bàn\s+/i, ''),
                             session_id: data.session_id || sess?.id,
                             amount: Number(sess?.total_amount || 0),
                             payment_method: chosenMethod,
