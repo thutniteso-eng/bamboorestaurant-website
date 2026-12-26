@@ -2123,6 +2123,7 @@ class BambooMobilePosApiController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy dòng món ăn!'], 404);
             }
 
+            $oldQty = (int) ($item->quantity ?? 0);
             $order = DB::table('orders')->where('order_id', $item->order_id)->first();
             if ($newQty <= 0) {
                 if (!$staff->permissions['can_delete_sent_item'] && $staff->pos_role !== 'manager' && $staff->pos_role !== 'cashier') {
@@ -2139,6 +2140,69 @@ class BambooMobilePosApiController extends Controller
                     $upd['comment'] = trim((string) $newNote) ?: null;
                 }
                 DB::table('order_menus')->where('order_menu_id', $orderMenuId)->update($upd);
+            }
+
+            $clampedNewQty = max(0, $newQty);
+            if ($clampedNewQty < $oldQty) {
+                $qtyReduced = $oldQty - $clampedNewQty;
+                $unitPrice = (float) ($item->price ?? 0);
+                $amountReduced = $unitPrice * $qtyReduced;
+                $tableRow = DB::table('dining_tables')->where('id', $tableId)->first();
+                $tableName = $tableRow?->name ?: ('Bàn #' . $tableId);
+                $zoneName = $tableRow?->zone_name ?: ($tableRow?->zone_code ?: 'Sảnh');
+                $staffName = $staff->name ?? 'Nhân viên phục vụ';
+                $reduceReason = "Giảm số lượng {$oldQty} → {$clampedNewQty}";
+
+                $menuRowForStation = ((int) ($item->menu_id ?? 0)) > 0
+                    ? DB::table('menus')->where('menu_id', $item->menu_id)->first()
+                    : null;
+                $catRowForStation = ((int) ($item->menu_id ?? 0)) > 0
+                    ? DB::table('menu_categories')
+                        ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+                        ->where('menu_categories.menu_id', $item->menu_id)
+                        ->select('categories.printer_station')
+                        ->first()
+                    : null;
+                $station = BambooPrintService::resolvePrinterStation($menuRowForStation, $catRowForStation, $item);
+
+                if (Schema::hasTable('bamboo_void_logs')) {
+                    try {
+                        DB::table('bamboo_void_logs')->insert([
+                            'order_id' => $item->order_id,
+                            'table_session_id' => $order->table_session_id ?? null,
+                            'dining_table_id' => $tableRow?->id ?? $tableId,
+                            'table_name' => $tableName,
+                            'menu_id' => $item->menu_id ?? null,
+                            'item_name' => (string) ($item->name ?? ''),
+                            'qty_cancelled' => $qtyReduced,
+                            'unit_price' => $unitPrice,
+                            'amount_cancelled' => $amountReduced,
+                            'printer_station' => $station,
+                            'cancel_reason' => $reduceReason,
+                            'cancelled_by' => $staffName,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    } catch (\Throwable $e) {}
+                }
+
+                $ticketedOrders = BambooPrintService::ticketedOrderIds([(int) $item->order_id]);
+                if (!BambooPrintService::isNonPrintableStation($station) && !empty($ticketedOrders[(int) $item->order_id])) {
+                    try {
+                        $this->printService->queueVoidStationTicketJob(
+                            diningTableId: (int) ($tableRow?->id ?? $tableId),
+                            tableName: $tableName,
+                            zoneName: $zoneName,
+                            itemName: (string) ($item->name ?? ''),
+                            qtyCancelled: $qtyReduced,
+                            unitPrice: $unitPrice,
+                            station: $station,
+                            reason: $reduceReason,
+                            cancelledBy: $staffName,
+                            orderId: (int) $item->order_id
+                        );
+                    } catch (\Throwable $e) {}
+                }
             }
 
             if ($order && $order->table_session_id) {

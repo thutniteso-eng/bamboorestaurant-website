@@ -708,6 +708,193 @@
         border-color: var(--sls-teal);
         color: #FFFFFF;
     }
+
+    /* Đã huỷ tab */
+    .sls-kpi-clickable {
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        transition: border-color .15s ease, transform .12s ease;
+    }
+    .sls-kpi-clickable:hover {
+        border-color: var(--sls-teal);
+    }
+    .sls-void-seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: #EDE8DD;
+        border-radius: 14px;
+        padding: 4px;
+        gap: 4px;
+    }
+    .sls-void-seg-btn {
+        min-height: 44px;
+        border-radius: 11px;
+        border: 0;
+        background: transparent;
+        font-size: 14px;
+        font-weight: 600;
+        color: #5B6B70;
+        cursor: pointer;
+        padding: 0 10px;
+    }
+    .sls-void-seg-btn.active {
+        background: #FFFFFF;
+        color: #1C2B2F;
+        font-weight: 700;
+        box-shadow: 0 1px 3px rgba(28, 43, 47, 0.08);
+    }
+    .sls-chip.teal-active {
+        background: #E3F2F3;
+        border: 2px solid #0E7C86;
+        color: #095A61;
+    }
+    .sls-void-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    @media (min-width: 992px) {
+        .sls-void-controls {
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+        }
+        .sls-void-seg-wrap {
+            width: 340px;
+            flex: none;
+        }
+        #vdPersonChips {
+            display: none !important;
+        }
+    }
+    #vdSummary, #vdSummary b {
+        white-space: nowrap;
+    }
+    .sls-void-layout {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 16px;
+        align-items: start;
+    }
+    .sls-void-day-title {
+        font-size: 13px;
+        font-weight: 700;
+        margin: 12px 0 6px;
+        color: #1C2B2F;
+    }
+    .sls-void-list-card {
+        background: #FFFFFF;
+        border: 1px solid var(--sls-border);
+        border-radius: 16px;
+        padding: 2px 14px;
+    }
+    .sls-void-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 62px;
+        border: 0;
+        border-bottom: 1px solid #EFEAE1;
+        background: transparent;
+        width: 100%;
+        text-align: left;
+        padding: 8px 0;
+    }
+    .sls-void-row:last-child {
+        border-bottom: 0;
+    }
+    .sls-void-row.is-clickable {
+        cursor: pointer;
+    }
+    .sls-void-tm {
+        width: 44px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1C2B2F;
+        flex: none;
+    }
+    .sls-void-mid {
+        flex: 1;
+        min-width: 0;
+    }
+    .sls-void-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1C2B2F;
+    }
+    .sls-void-meta {
+        font-size: 12px;
+        color: #5B6B70;
+        margin-top: 2px;
+    }
+    .sls-void-amt {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1C2B2F;
+        white-space: nowrap;
+    }
+    .sls-void-badge {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 9px;
+        background: #FFF4E0;
+        color: #8A4B00;
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 6px;
+        vertical-align: middle;
+    }
+    .sls-void-note {
+        font-size: 12px;
+        line-height: 1.45;
+        color: #78350F;
+        background: #FEF3C7;
+        border-radius: 10px;
+        padding: 9px 11px;
+        margin-top: 12px;
+    }
+    .sls-void-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    .sls-void-table th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: #5B6B70;
+        padding: 12px 10px;
+        border-bottom: 1px solid #E6E1D8;
+    }
+    .sls-void-table td {
+        padding: 14px 10px;
+        border-bottom: 1px solid #EFEAE1;
+        color: #1C2B2F;
+        vertical-align: middle;
+    }
+    .sls-void-table tr:last-child td {
+        border-bottom: 0;
+    }
+    .sls-void-table tr.is-clickable {
+        cursor: pointer;
+    }
+    .sls-void-table tr.is-clickable:hover td {
+        background: #FAF8F4;
+    }
+    .sls-void-bar-track {
+        height: 8px;
+        border-radius: 4px;
+        background: #EDE8DD;
+        overflow: hidden;
+    }
+    .sls-void-bar-fill {
+        display: block;
+        height: 8px;
+        background: #0E7C86;
+        border-radius: 4px;
+    }
 </style>
 
 <div class="sls-page" id="slsRoot">
@@ -730,6 +917,7 @@
         <button type="button" class="sls-tab-btn {{ $activeSalesTab === 'tongquan' ? 'active' : '' }}" data-tab="tongquan" onclick="slsSwitchTab('tongquan')">Tổng quan</button>
         <button type="button" class="sls-tab-btn {{ $activeSalesTab === 'hoadon' ? 'active' : '' }}" data-tab="hoadon" onclick="slsSwitchTab('hoadon')">Hoá đơn</button>
         <button type="button" class="sls-tab-btn {{ $activeSalesTab === 'monban' ? 'active' : '' }}" data-tab="monban" onclick="slsSwitchTab('monban')">Món bán chạy</button>
+        <button type="button" class="sls-tab-btn {{ $activeSalesTab === 'dahuy' ? 'active' : '' }}" data-tab="dahuy" onclick="slsSwitchTab('dahuy')">Đã huỷ</button>
     </div>
 
     <!-- ==================== TAB 1: TỔNG QUAN ==================== -->
@@ -857,6 +1045,53 @@
             Chạm một món để xem <strong style="color:var(--sls-ink);">lịch sử bán theo ngày</strong> và <strong style="color:var(--sls-ink);">giờ bán nhiều</strong>. Không tính món huỷ và đơn thử.
         </div>
     </section>
+
+    <!-- ==================== TAB 4: ĐÃ HUỶ ==================== -->
+    <section id="paneDahuy" class="{{ $activeSalesTab === 'dahuy' ? '' : 'd-none' }}">
+        <div class="sls-chips-row" id="vdChipsRow">
+            <button type="button" class="sls-chip" data-preset="today" onclick="slsSetVoidPeriod('today')">Hôm nay</button>
+            <button type="button" class="sls-chip" data-preset="yesterday" onclick="slsSetVoidPeriod('yesterday')">Hôm qua</button>
+            <button type="button" class="sls-chip active" data-preset="7d" onclick="slsSetVoidPeriod('7d')">7 ngày</button>
+            <button type="button" class="sls-chip" data-preset="this_month" onclick="slsSetVoidPeriod('this_month')">Tháng này</button>
+            <button type="button" class="sls-chip" data-preset="last_month" onclick="slsSetVoidPeriod('last_month')">Tháng trước</button>
+            <button type="button" class="sls-chip sls-chip-dashed" data-preset="custom" onclick="slsToggleDateBox('vd')">Chọn ngày</button>
+        </div>
+        <div id="vdDateBox" class="sls-date-picker-box d-none"></div>
+
+        <div class="sls-void-controls">
+            <div class="sls-void-seg-wrap">
+                <div class="sls-void-seg">
+                    <button type="button" class="sls-void-seg-btn active" id="vdTypeItemBtn" onclick="slsSetVoidType('item')">Món · 0</button>
+                    <button type="button" class="sls-void-seg-btn" id="vdTypeTableBtn" onclick="slsSetVoidType('table')">Bàn &amp; bill · 0</button>
+                </div>
+            </div>
+
+            <div class="sls-chips-row d-lg-none mb-0" id="vdPersonChips"></div>
+
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                    <select class="sls-select d-none d-lg-inline-flex" id="vdPersonSelect" onchange="slsSetVoidPerson(this.value)" aria-label="Người huỷ">
+                        <option value="all">Mọi người huỷ</option>
+                    </select>
+                    <select class="sls-select" id="vdReasonSelect" onchange="slsSetVoidReason(this.value)" aria-label="Lý do huỷ">
+                        <option value="all">Mọi lý do</option>
+                        <option value="khach_doi_y">Khách đổi ý</option>
+                        <option value="het_mon">Hết món</option>
+                        <option value="bam_nham">Bấm nhầm bàn</option>
+                        <option value="giam_so_luong">Giảm số lượng</option>
+                        <option value="ly_do_khac">Lý do khác</option>
+                        <option value="khong_ghi">Không ghi lý do</option>
+                    </select>
+                </div>
+                <div id="vdSummary" class="text-end" style="font-size:13px;color:#5B6B70;line-height:1.25;"></div>
+            </div>
+        </div>
+
+        <div id="vdContent"></div>
+        <div id="vdPreCutoffNote" class="sls-void-note d-none">
+            Trước 26/12, máy chỉ ghi tên chung như “Nhân viên phục vụ” nên không biết đúng ai đã huỷ.
+        </div>
+    </section>
 </div>
 @endsection
 
@@ -920,6 +1155,21 @@
         <div class="sls-sheet-body" id="daysSheetBody"></div>
     </div>
 </div>
+
+<!-- Bottom Sheet 5: Chi tiết bàn / bill đã huỷ -->
+<div class="sls-sheet-backdrop" id="salesVoidSheet" onclick="if(event.target===this)slsCloseSheet('salesVoidSheet')">
+    <div class="sls-sheet">
+        <div class="sls-sheet-handle"></div>
+        <div class="sls-sheet-head">
+            <div style="min-width:0;">
+                <div class="fw-bold" style="font-size:19px;" id="voidSheetTitle">Bàn đã huỷ</div>
+                <div style="font-size:12px;color:#5B6B70;font-weight:600;" id="voidSheetSub">#--</div>
+            </div>
+            <button type="button" class="sls-close-x" onclick="slsCloseSheet('salesVoidSheet')" aria-label="Đóng">×</button>
+        </div>
+        <div class="sls-sheet-body" id="voidSheetBody"></div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -930,6 +1180,9 @@ let SLS_TAB = @json($activeSalesTab ?? 'tongquan');
 let SLS_OV_STATE = { preset: 'this_month', start_date: '', end_date: '' };
 let SLS_BILL_STATE = { preset: 'today', start_date: '', end_date: '' };
 let SLS_BS_STATE = { preset: 'this_month', start_date: '', end_date: '', group: 'food', sort: 'revenue' };
+let SLS_VD_STATE = { preset: '7d', start_date: '', end_date: '', type: 'item', person: 'all', reason: 'all' };
+let SLS_VD_DATA = null;
+let SLS_VD_LOADING = false;
 
 let SLS_OV_DATA = @json($initialSalesOverview ?? []);
 let SLS_BILL_DATA = @json($initialSalesBills ?? []);
@@ -983,6 +1236,7 @@ function slsSwitchTab(tabId) {
     document.getElementById('paneTongquan').classList.toggle('d-none', tabId !== 'tongquan');
     document.getElementById('paneHoadon').classList.toggle('d-none', tabId !== 'hoadon');
     document.getElementById('paneMonban').classList.toggle('d-none', tabId !== 'monban');
+    document.getElementById('paneDahuy').classList.toggle('d-none', tabId !== 'dahuy');
 
     const url = new URL(window.location.href);
     url.searchParams.set('tab', tabId);
@@ -991,15 +1245,22 @@ function slsSwitchTab(tabId) {
     if (tabId === 'tongquan') slsRenderOverview();
     if (tabId === 'hoadon') slsRenderBills();
     if (tabId === 'monban') slsRenderBestSelling();
+    if (tabId === 'dahuy') slsEnsureVoidsLoaded();
 }
 
 function slsExportExcel() {
-    const st = SLS_TAB === 'hoadon' ? SLS_BILL_STATE : (SLS_TAB === 'monban' ? SLS_BS_STATE : SLS_OV_STATE);
+    const st = SLS_TAB === 'hoadon' ? SLS_BILL_STATE : (SLS_TAB === 'monban' ? SLS_BS_STATE : (SLS_TAB === 'dahuy' ? SLS_VD_STATE : SLS_OV_STATE));
     const p = new URLSearchParams({
-        preset: st.preset || 'this_month',
+        preset: st.preset || (SLS_TAB === 'dahuy' ? '7d' : 'this_month'),
         start_date: st.start_date || '',
         end_date: st.end_date || ''
     });
+    if (SLS_TAB === 'dahuy') {
+        p.set('tab', 'dahuy');
+        p.set('type', SLS_VD_STATE.type || 'item');
+        p.set('person', SLS_VD_STATE.person || 'all');
+        p.set('reason', SLS_VD_STATE.reason || 'all');
+    }
     window.open('/bamboo/api/sales/export?' + p.toString(), '_blank');
 }
 
@@ -1034,7 +1295,7 @@ function slsReadVnDateSelect(prefix) {
 }
 
 function slsToggleDateBox(scope) {
-    const boxId = scope === 'ov' ? 'ovDateBox' : (scope === 'bill' ? 'billDateBox' : 'bsDateBox');
+    const boxId = scope === 'ov' ? 'ovDateBox' : (scope === 'bill' ? 'billDateBox' : (scope === 'vd' ? 'vdDateBox' : 'bsDateBox'));
     const box = document.getElementById(boxId);
     if (!box) return;
     const isHidden = box.classList.contains('d-none');
@@ -1042,7 +1303,7 @@ function slsToggleDateBox(scope) {
         box.classList.add('d-none');
         return;
     }
-    const st = scope === 'ov' ? SLS_OV_STATE : (scope === 'bill' ? SLS_BILL_STATE : SLS_BS_STATE);
+    const st = scope === 'ov' ? SLS_OV_STATE : (scope === 'bill' ? SLS_BILL_STATE : (scope === 'vd' ? SLS_VD_STATE : SLS_BS_STATE));
     const sVal = st.start_date || SLS_TODAY;
     const eVal = st.end_date || SLS_TODAY;
     box.innerHTML = `
@@ -1072,6 +1333,14 @@ function slsApplyCustomDates(scope) {
         document.getElementById('billDateBox').classList.add('d-none');
         slsMarkActiveChip('billChipsRow', 'custom');
         slsLoadBills();
+    } else if (scope === 'vd') {
+        SLS_VD_STATE.preset = 'custom';
+        SLS_VD_STATE.start_date = s;
+        SLS_VD_STATE.end_date = e;
+        SLS_VD_STATE.person = 'all';
+        document.getElementById('vdDateBox').classList.add('d-none');
+        slsMarkActiveChip('vdChipsRow', 'custom');
+        slsLoadVoids();
     } else {
         SLS_BS_STATE.preset = 'custom';
         SLS_BS_STATE.start_date = s;
@@ -1149,11 +1418,11 @@ function slsRenderOverview() {
             <div class="sls-kpi-val ${netCls}">${netSign}${slsFmtCompact(netVal)}</div>
             <div class="sls-kpi-sub">chi ${slsFmtCompact(c.net_cashflow?.expense || 0)}</div>
         </div>
-        <div class="sls-card">
+        <button type="button" class="sls-card sls-kpi-clickable" onclick="slsJumpToVoids()">
             <div class="sls-kpi-label">Món bị huỷ</div>
             <div class="sls-kpi-val sls-red">${Number(c.voids?.count || 0)} lượt</div>
-            <div class="sls-kpi-sub">${Number(c.voids?.mistake_pct || 0)}% bấm nhầm / sai bàn</div>
-        </div>
+            <div class="sls-kpi-sub">${Number(c.voids?.mistake_pct || 0)}% bấm nhầm / sai bàn · chạm xem</div>
+        </button>
     `;
 
     // R2: Single-day period ("Hôm nay" / "Hôm qua") shows hourly revenue 09..23 instead of 1 giant daily bar
@@ -1719,5 +1988,301 @@ function slsCloseSheet(id) {
 document.addEventListener('DOMContentLoaded', () => {
     slsSwitchTab(SLS_TAB);
 });
+
+/* ==================== TAB 4: ĐÃ HUỶ ==================== */
+function slsJumpToVoids() {
+    SLS_VD_STATE.preset = SLS_OV_STATE.preset || 'this_month';
+    SLS_VD_STATE.start_date = SLS_OV_STATE.start_date || '';
+    SLS_VD_STATE.end_date = SLS_OV_STATE.end_date || '';
+    SLS_VD_STATE.person = 'all';
+    SLS_VD_STATE.reason = 'all';
+    SLS_VD_DATA = null;
+    slsMarkActiveChip('vdChipsRow', SLS_VD_STATE.preset);
+    slsSwitchTab('dahuy');
+}
+
+function slsEnsureVoidsLoaded() {
+    if (SLS_VD_DATA !== null) {
+        slsRenderVoids();
+        return;
+    }
+    slsLoadVoids();
+}
+
+function slsSetVoidPeriod(preset) {
+    SLS_VD_STATE.preset = preset;
+    SLS_VD_STATE.start_date = '';
+    SLS_VD_STATE.end_date = '';
+    SLS_VD_STATE.person = 'all';
+    document.getElementById('vdDateBox')?.classList.add('d-none');
+    slsMarkActiveChip('vdChipsRow', preset);
+    slsLoadVoids();
+}
+
+function slsSetVoidType(type) {
+    SLS_VD_STATE.type = type === 'table' ? 'table' : 'item';
+    SLS_VD_STATE.person = 'all';
+    slsLoadVoids();
+}
+
+function slsSetVoidPerson(personKey) {
+    SLS_VD_STATE.person = personKey || 'all';
+    slsLoadVoids();
+}
+
+function slsSetVoidReason(reasonKey) {
+    SLS_VD_STATE.reason = reasonKey || 'all';
+    slsLoadVoids();
+}
+
+async function slsLoadVoids() {
+    SLS_VD_LOADING = true;
+    slsRenderVoids();
+    const p = new URLSearchParams({
+        preset: SLS_VD_STATE.preset || '7d',
+        start_date: SLS_VD_STATE.start_date || '',
+        end_date: SLS_VD_STATE.end_date || '',
+        type: SLS_VD_STATE.type || 'item',
+        person: SLS_VD_STATE.person || 'all',
+        reason: SLS_VD_STATE.reason || 'all'
+    });
+    try {
+        const res = await fetch('/bamboo/api/sales/voids?' + p.toString(), { headers: slsApiHeaders(false) });
+        if (!res.ok) {
+            SLS_VD_LOADING = false;
+            document.getElementById('vdContent').innerHTML = `<div class="sls-card text-danger py-3">Không tải được dữ liệu đã huỷ (HTTP ${res.status}).</div>`;
+            return;
+        }
+        const json = await res.json();
+        SLS_VD_DATA = json.data || {};
+    } catch (e) {
+        SLS_VD_LOADING = false;
+        document.getElementById('vdContent').innerHTML = '<div class="sls-card text-danger py-3">Lỗi kết nối khi tải dữ liệu đã huỷ.</div>';
+        return;
+    }
+    SLS_VD_LOADING = false;
+    slsRenderVoids();
+}
+
+function slsFmtVoidAmt(n) {
+    return Math.round(Number(n || 0)).toLocaleString('vi-VN');
+}
+
+function slsRenderVoids() {
+    const contentEl = document.getElementById('vdContent');
+    if (!contentEl) return;
+
+    const itemBtn = document.getElementById('vdTypeItemBtn');
+    const tableBtn = document.getElementById('vdTypeTableBtn');
+    if (itemBtn) itemBtn.classList.toggle('active', SLS_VD_STATE.type !== 'table');
+    if (tableBtn) tableBtn.classList.toggle('active', SLS_VD_STATE.type === 'table');
+
+    if (SLS_VD_LOADING && !SLS_VD_DATA) {
+        contentEl.innerHTML = '<div class="sls-card text-center py-4 text-muted">Đang tải dữ liệu đã huỷ...</div>';
+        return;
+    }
+
+    const d = SLS_VD_DATA || {};
+    const counts = d.counts || { items: 0, tables: 0 };
+    if (itemBtn) itemBtn.textContent = `Món · ${Number(counts.items || 0)}`;
+    if (tableBtn) tableBtn.textContent = `Bàn & bill · ${Number(counts.tables || 0)}`;
+
+    const byPerson = Array.isArray(d.by_person) ? d.by_person : [];
+    const totalTypeCount = SLS_VD_STATE.type === 'table' ? Number(counts.tables || 0) : Number(counts.items || 0);
+
+    const chipsEl = document.getElementById('vdPersonChips');
+    if (chipsEl) {
+        const chipsHtml = [
+            `<button type="button" class="sls-chip ${SLS_VD_STATE.person === 'all' ? 'teal-active' : ''}" onclick="slsSetVoidPerson('all')">Mọi người · ${totalTypeCount}</button>`,
+            ...byPerson.map(p => `<button type="button" class="sls-chip ${SLS_VD_STATE.person === p.key ? 'teal-active' : ''}" onclick="slsSetVoidPerson('${slsEsc(p.key)}')">${slsEsc(p.label)} · ${Number(p.count || 0)}</button>`)
+        ].join('');
+        chipsEl.innerHTML = chipsHtml;
+    }
+
+    const personSelect = document.getElementById('vdPersonSelect');
+    if (personSelect) {
+        const opts = [
+            `<option value="all">Mọi người huỷ</option>`,
+            ...byPerson.map(p => `<option value="${slsEsc(p.key)}" ${SLS_VD_STATE.person === p.key ? 'selected' : ''}>${slsEsc(p.label)} (${Number(p.count || 0)})</option>`)
+        ].join('');
+        personSelect.innerHTML = opts;
+    }
+
+    const reasonSelect = document.getElementById('vdReasonSelect');
+    if (reasonSelect && reasonSelect.value !== (SLS_VD_STATE.reason || 'all')) {
+        reasonSelect.value = SLS_VD_STATE.reason || 'all';
+    }
+
+    const summary = d.summary || { count: 0, amount: 0, has_pre_cutoff: false };
+    const periodLabel = d.period?.label || '7 ngày';
+    const summaryEl = document.getElementById('vdSummary');
+    if (summaryEl) {
+        summaryEl.innerHTML = `${slsEsc(periodLabel)} · ${Number(summary.count || 0)} lượt<br><b style="font-size:17px;color:#1C2B2F;">${slsFmtVoidAmt(summary.amount)} ₫</b>`;
+    }
+
+    const noteEl = document.getElementById('vdPreCutoffNote');
+    if (noteEl) {
+        noteEl.classList.toggle('d-none', !summary.has_pre_cutoff);
+    }
+
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+    if (rows.length === 0) {
+        contentEl.innerHTML = `<div class="sls-card text-center py-4" style="color:#5B6B70;font-weight:600;">Không có lượt huỷ nào trong khoảng thời gian này</div>`;
+        return;
+    }
+
+    // Mobile grouped by day
+    const groups = [];
+    const groupMap = {};
+    rows.forEach(r => {
+        const key = r.day_heading || r.date_short || '';
+        if (!groupMap[key]) {
+            groupMap[key] = { heading: key, items: [] };
+            groups.push(groupMap[key]);
+        }
+        groupMap[key].items.push(r);
+    });
+
+    const mobileHtml = `<div class="d-lg-none">` + groups.map(g => {
+        const itemsHtml = g.items.map(r => {
+            if (r.type === 'table') {
+                const badge = r.is_closed_bill ? `<span class="sls-void-badge">Bill đã thu</span>` : '';
+                const dishTxt = Number(r.dishes_count || 0) > 0 ? `${Number(r.dishes_count)} món` : 'chưa có món';
+                return `<button type="button" class="sls-void-row is-clickable" onclick="slsOpenVoidDetail(${Number(r.id)})">
+                    <span class="sls-void-tm">${slsEsc(r.time_display)}</span>
+                    <div class="sls-void-mid">
+                        <div class="sls-void-name">${slsEsc(r.table_name)}${badge}</div>
+                        <div class="sls-void-meta">${slsEsc(r.person_label)} · ${slsEsc(r.reason_display)} · ${slsEsc(dishTxt)}</div>
+                    </div>
+                    <span class="sls-void-amt">${slsFmtVoidAmt(r.amount_cancelled)} ›</span>
+                </button>`;
+            }
+            return `<div class="sls-void-row">
+                <span class="sls-void-tm">${slsEsc(r.time_display)}</span>
+                <div class="sls-void-mid">
+                    <div class="sls-void-name">${slsEsc(r.item_name)} ×${Number(r.qty_cancelled || 1)}</div>
+                    <div class="sls-void-meta">${slsEsc(r.table_name)} · ${slsEsc(r.person_label)} · ${slsEsc(r.reason_display)}</div>
+                </div>
+                <span class="sls-void-amt">${slsFmtVoidAmt(r.amount_cancelled)}</span>
+            </div>`;
+        }).join('');
+        return `<div><div class="sls-void-day-title">${slsEsc(g.heading)}</div><div class="sls-void-list-card">${itemsHtml}</div></div>`;
+    }).join('') + `</div>`;
+
+    // Desktop 2-column layout
+    const isTableType = SLS_VD_STATE.type === 'table';
+    const tableHead = isTableType
+        ? `<tr><th>Lúc</th><th>Bàn</th><th>Người huỷ</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>`
+        : `<tr><th>Lúc</th><th>Món</th><th>Bàn</th><th>Người huỷ</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>`;
+
+    const tableRowsHtml = rows.map(r => {
+        if (isTableType) {
+            const badge = r.is_closed_bill ? `<span class="sls-void-badge">Bill đã thu</span>` : '';
+            const dishTxt = Number(r.dishes_count || 0) > 0 ? `${Number(r.dishes_count)} món` : 'chưa có món';
+            return `<tr class="is-clickable" onclick="slsOpenVoidDetail(${Number(r.id)})">
+                <td><b>${slsEsc(r.time_display)}</b> <span style="color:#5B6B70;">${slsEsc(r.date_short)}</span></td>
+                <td><b>${slsEsc(r.table_name)}</b>${badge}<div style="font-size:12px;color:#5B6B70;">${slsEsc(dishTxt)}</div></td>
+                <td>${slsEsc(r.person_label)}</td>
+                <td>${slsEsc(r.reason_display)}</td>
+                <td class="text-end"><b>${slsFmtVoidAmt(r.amount_cancelled)}</b> ›</td>
+            </tr>`;
+        }
+        return `<tr>
+            <td><b>${slsEsc(r.time_display)}</b> <span style="color:#5B6B70;">${slsEsc(r.date_short)}</span></td>
+            <td><b>${slsEsc(r.item_name)} ×${Number(r.qty_cancelled || 1)}</b></td>
+            <td>${slsEsc(r.table_name)}</td>
+            <td>${slsEsc(r.person_label)}</td>
+            <td>${slsEsc(r.reason_display)}</td>
+            <td class="text-end"><b>${slsFmtVoidAmt(r.amount_cancelled)}</b></td>
+        </tr>`;
+    }).join('');
+
+    const maxPersonCnt = Math.max(1, ...byPerson.map(p => Number(p.count || 0)));
+    const byPersonHtml = byPerson.map(p => {
+        const pct = Math.max(8, Math.round((Number(p.count || 0) / maxPersonCnt) * 100));
+        return `<div style="margin-top:12px;">
+            <div class="d-flex justify-content-between" style="font-size:14px;margin-bottom:5px;">
+                <span>${slsEsc(p.label)}</span>
+                <span><b>${Number(p.count || 0)}</b> <span style="color:#5B6B70;">· ${slsFmtVoidAmt(p.amount)} ₫</span></span>
+            </div>
+            <div class="sls-void-bar-track"><i class="sls-void-bar-fill" style="width:${pct}%;"></i></div>
+        </div>`;
+    }).join('') || '<div class="text-muted small mt-2">Chưa có dữ liệu</div>';
+
+    const byReason = Array.isArray(d.by_reason) ? d.by_reason : [];
+    const maxReasonCnt = Math.max(1, ...byReason.map(r => Number(r.count || 0)));
+    const byReasonHtml = byReason.map(r => {
+        const pct = Math.max(8, Math.round((Number(r.count || 0) / maxReasonCnt) * 100));
+        return `<div style="margin-top:12px;">
+            <div class="d-flex justify-content-between" style="font-size:14px;margin-bottom:5px;">
+                <span>${slsEsc(r.label)}</span>
+                <span><b>${Number(r.count || 0)}</b> <span style="color:#5B6B70;">· ${slsFmtVoidAmt(r.amount)} ₫</span></span>
+            </div>
+            <div class="sls-void-bar-track"><i class="sls-void-bar-fill" style="width:${pct}%;"></i></div>
+        </div>`;
+    }).join('') || '<div class="text-muted small mt-2">Chưa có dữ liệu</div>';
+
+    const desktopHtml = `<div class="d-none d-lg-grid sls-void-layout">
+        <div class="sls-card" style="padding:4px 10px;overflow-x:auto;">
+            <table class="sls-void-table">${tableHead}${tableRowsHtml}</table>
+        </div>
+        <div class="d-flex flex-column gap-3">
+            <div class="sls-card" style="padding:14px 16px 18px;">
+                <b style="font-size:14px;">Theo người huỷ</b>
+                ${byPersonHtml}
+            </div>
+            <div class="sls-card" style="padding:14px 16px 18px;">
+                <b style="font-size:14px;">Theo lý do</b>
+                ${byReasonHtml}
+            </div>
+        </div>
+    </div>`;
+
+    contentEl.innerHTML = mobileHtml + desktopHtml;
+}
+
+async function slsOpenVoidDetail(voidId) {
+    document.getElementById('voidSheetTitle').innerText = 'Đang tải...';
+    document.getElementById('voidSheetSub').innerText = '';
+    document.getElementById('voidSheetBody').innerHTML = '<div class="text-center py-4 text-muted">Đang tải chi tiết...</div>';
+    slsOpenSheet('salesVoidSheet');
+
+    const res = await fetch(`/bamboo/api/sales/voids/${voidId}`, { headers: slsApiHeaders(false) });
+    if (!res.ok) {
+        document.getElementById('voidSheetBody').innerHTML = `<div class="text-danger py-3">Không tải được chi tiết (HTTP ${res.status}).</div>`;
+        return;
+    }
+    const json = await res.json();
+    const v = json.void || {};
+    document.getElementById('voidSheetTitle').innerText = `${v.table_name || 'Bàn'} đã huỷ`;
+    document.getElementById('voidSheetSub').innerText = v.session_code ? `#${v.session_code}` : '';
+
+    const openedRow = v.opened_at_display
+        ? `<div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Mở bàn</span><b>${slsEsc(v.opened_at_display)}</b></div>`
+        : '';
+
+    const items = Array.isArray(v.items) ? v.items : [];
+    const itemsHtml = items.length > 0
+        ? items.map(it => `<div class="d-flex justify-content-between py-1" style="font-size:14px;"><span>${slsEsc(it.name)} ×${Number(it.quantity || 1)}</span><span>${slsFmtVoidAmt(it.subtotal)}</span></div>`).join('')
+        : `<div class="py-2" style="font-size:13.5px;color:#5B6B70;">Chưa có món trên bàn lúc huỷ</div>`;
+
+    document.getElementById('voidSheetBody').innerHTML = `
+        <div class="sls-card mb-3" style="padding:6px 14px;">
+            <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Người huỷ</span><b>${slsEsc(v.person_label || '')}</b></div>
+            <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Lý do</span><b>${slsEsc(v.reason_display || '')}</b></div>
+            <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Huỷ lúc</span><b>${slsEsc(v.cancelled_at_display || '')}</b></div>
+            ${openedRow}
+        </div>
+        <div class="sls-void-day-title" style="margin-top:0;">Món trên bàn lúc huỷ</div>
+        <div class="sls-card mb-3" style="padding:8px 14px;">
+            ${itemsHtml}
+            <div class="d-flex justify-content-between" style="font-size:14px;border-top:1px solid #EFEAE1;padding:10px 0 4px;margin-top:6px;">
+                <b>Tổng đã huỷ</b>
+                <b>${slsFmtVoidAmt(v.amount_cancelled)} ₫</b>
+            </div>
+        </div>
+        <button type="button" class="btn btn-light w-100 fw-bold" style="min-height:48px;border-radius:12px;border:1px solid #DCD6CB;background:#fff;" onclick="slsCloseSheet('salesVoidSheet')">Đóng</button>
+    `;
+}
 </script>
 @endsection

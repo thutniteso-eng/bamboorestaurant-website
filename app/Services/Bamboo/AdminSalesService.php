@@ -1068,4 +1068,454 @@ class AdminSalesService
             . '<tbody>' . $rowsHtml . '</tbody>'
             . '</table></body></html>';
     }
+
+    /**
+     * Normalize staff name from bamboo_void_logs.cancelled_by into person filter bucket.
+     *
+     * @return array{key: string, label: string, is_generic: bool}
+     */
+    public static function normalizeVoidPerson(?string $raw): array
+    {
+        $clean = trim((string) $raw);
+        $lower = mb_strtolower($clean, 'UTF-8');
+        $genericValues = [
+            '',
+            '-',
+            'nhân viên phục vụ',
+            'nhan vien phuc vu',
+            'nhân viên',
+            'nhan vien',
+            'staff',
+            'pos',
+            'hệ thống',
+            'he thong',
+            'system',
+            'admin',
+            'unknown',
+            'không rõ',
+            'khong ro',
+        ];
+        if ($clean === '' || in_array($lower, $genericValues, true)) {
+            return ['key' => '__generic__', 'label' => 'Tên chung', 'is_generic' => true];
+        }
+
+        return ['key' => $lower, 'label' => $clean, 'is_generic' => false];
+    }
+
+    /**
+     * Classify cancel_reason into one of the 6 standard reason groups.
+     *
+     * @return array{key: string, label: string, display: string}
+     */
+    public static function classifyVoidReason(?string $raw): array
+    {
+        $clean = trim((string) $raw);
+        $lower = mb_strtolower($clean, 'UTF-8');
+
+        if ($clean === '' || $clean === '-' || $lower === 'không ghi' || $lower === 'không ghi lý do' || $lower === 'không có lý do') {
+            return ['key' => 'khong_ghi', 'label' => 'Không ghi lý do', 'display' => 'Không ghi lý do'];
+        }
+        if (str_contains($lower, 'đổi ý') || str_contains($lower, 'doi y')) {
+            return ['key' => 'khach_doi_y', 'label' => 'Khách đổi ý', 'display' => $clean];
+        }
+        if (str_contains($lower, 'hết món') || str_contains($lower, 'het mon') || str_contains($lower, 'hết hàng') || str_contains($lower, 'het hang')) {
+            return ['key' => 'het_mon', 'label' => 'Hết món', 'display' => $clean];
+        }
+        if (str_contains($lower, 'nhầm') || str_contains($lower, 'nham') || str_contains($lower, 'sai bàn') || str_contains($lower, 'sai ban') || str_contains($lower, 'tính sai') || str_contains($lower, 'tinh sai')) {
+            return ['key' => 'bam_nham', 'label' => 'Bấm nhầm bàn', 'display' => $clean];
+        }
+        if (str_contains($lower, 'giảm số lượng') || str_contains($lower, 'giam so luong') || str_contains($lower, 'giảm sl')) {
+            return ['key' => 'giam_so_luong', 'label' => 'Giảm số lượng', 'display' => $clean];
+        }
+
+        return ['key' => 'ly_do_khac', 'label' => 'Lý do khác', 'display' => $clean];
+    }
+
+    /**
+     * Query cancelled items & cancelled tables/bills for the "Đã huỷ" tab.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function getVoids(array $filters = [], ?CarbonInterface $now = null): array
+    {
+        $preset = (string) ($filters['preset'] ?? '7d');
+        $startDate = !empty($filters['start_date']) ? (string) $filters['start_date'] : null;
+        $endDate = !empty($filters['end_date']) ? (string) $filters['end_date'] : null;
+        $type = ($filters['type'] ?? 'item') === 'table' ? 'table' : 'item';
+        $personFilter = trim((string) ($filters['person'] ?? 'all'));
+        if ($personFilter === '') {
+            $personFilter = 'all';
+        }
+        $reasonFilter = trim((string) ($filters['reason'] ?? 'all'));
+        if ($reasonFilter === '') {
+            $reasonFilter = 'all';
+        }
+
+        $period = $this->resolvePeriod($preset, $startDate, $endDate, $now);
+        $nowVn = OwnerDashboardService::nowVn($now);
+        $todayIso = $nowVn->toDateString();
+        $yesterdayIso = $nowVn->copy()->subDay()->toDateString();
+
+        $emptyResult = [
+            'period' => $period,
+            'type' => $type,
+            'counts' => ['items' => 0, 'tables' => 0],
+            'summary' => [
+                'count' => 0,
+                'amount' => 0.0,
+                'all_count' => 0,
+                'all_amount' => 0.0,
+                'has_pre_cutoff' => $period['start_date'] < '2026-12-26',
+            ],
+            'by_person' => [],
+            'by_reason' => [],
+            'rows' => [],
+        ];
+
+        if (!Schema::hasTable('bamboo_void_logs')) {
+            return $emptyResult;
+        }
+
+        $rawRows = DB::table('bamboo_void_logs as v')
+            ->leftJoin('bamboo_table_sessions as s', 's.id', '=', 'v.table_session_id')
+            ->whereBetween('v.created_at', [$period['start_dt'], $period['end_dt']])
+            ->where(function ($q): void {
+                $q->where('s.is_test', 0)->orWhereNull('s.is_test');
+            })
+            ->orderByDesc('v.created_at')
+            ->orderByDesc('v.id')
+            ->get([
+                'v.id',
+                'v.order_id',
+                'v.table_session_id',
+                'v.dining_table_id',
+                'v.table_name',
+                'v.menu_id',
+                'v.item_name',
+                'v.qty_cancelled',
+                'v.unit_price',
+                'v.amount_cancelled',
+                'v.printer_station',
+                'v.cancel_reason',
+                'v.cancelled_by',
+                'v.created_at',
+                's.session_code',
+            ]);
+
+        $tableSessionIds = [];
+        foreach ($rawRows as $r) {
+            $itemName = (string) ($r->item_name ?? '');
+            $isTableOrBill = str_starts_with($itemName, '[TOÀN BỘ BÀN]') || str_starts_with($itemName, '[HUỶ BILL]');
+            if ($isTableOrBill && !empty($r->table_session_id)) {
+                $tableSessionIds[] = (int) $r->table_session_id;
+            }
+        }
+        $dishCountsBySession = [];
+        if ($tableSessionIds !== [] && Schema::hasTable('orders') && Schema::hasTable('order_menus')) {
+            $dishRows = DB::table('order_menus as om')
+                ->join('orders as o', 'o.order_id', '=', 'om.order_id')
+                ->whereIn('o.table_session_id', array_values(array_unique($tableSessionIds)))
+                ->groupBy('o.table_session_id')
+                ->selectRaw('o.table_session_id, COUNT(om.order_menu_id) as cnt')
+                ->get();
+            foreach ($dishRows as $dr) {
+                $dishCountsBySession[(int) $dr->table_session_id] = (int) $dr->cnt;
+            }
+        }
+
+        $weekdayNames = [
+            0 => 'Chủ Nhật',
+            1 => 'Thứ Hai',
+            2 => 'Thứ Ba',
+            3 => 'Thứ Tư',
+            4 => 'Thứ Năm',
+            5 => 'Thứ Sáu',
+            6 => 'Thứ Bảy',
+        ];
+
+        $itemRows = [];
+        $tableRows = [];
+        $allAmount = 0.0;
+
+        foreach ($rawRows as $r) {
+            $itemName = trim((string) ($r->item_name ?? ''));
+            $isClosedBill = str_starts_with($itemName, '[HUỶ BILL]');
+            $isWholeTable = str_starts_with($itemName, '[TOÀN BỘ BÀN]');
+            $rowType = ($isClosedBill || $isWholeTable) ? 'table' : 'item';
+
+            $person = self::normalizeVoidPerson($r->cancelled_by ?? null);
+            $reason = self::classifyVoidReason($r->cancel_reason ?? null);
+            $amount = (float) ($r->amount_cancelled ?? 0);
+            $allAmount += $amount;
+
+            $createdAtStr = (string) ($r->created_at ?? '');
+            try {
+                $dt = Carbon::parse($createdAtStr, 'Asia/Ho_Chi_Minh');
+            } catch (\Throwable $e) {
+                $dt = $nowVn->copy();
+            }
+            $dateIso = $dt->toDateString();
+            if ($dateIso === $todayIso) {
+                $dayHeading = 'Hôm nay · ' . $dt->format('d/m');
+            } elseif ($dateIso === $yesterdayIso) {
+                $dayHeading = 'Hôm qua · ' . $dt->format('d/m');
+            } else {
+                $dayHeading = ($weekdayNames[(int) $dt->dayOfWeek] ?? $dt->format('d/m')) . ' · ' . $dt->format('d/m');
+            }
+
+            $rawTableName = trim((string) ($r->table_name ?? ''));
+            $displayTable = $rawTableName !== ''
+                ? (str_starts_with(mb_strtolower($rawTableName, 'UTF-8'), 'bàn ') ? $rawTableName : 'Bàn ' . $rawTableName)
+                : '—';
+
+            $sessId = $r->table_session_id ? (int) $r->table_session_id : null;
+            $dishesCount = $rowType === 'table' && $sessId ? ($dishCountsBySession[$sessId] ?? 0) : 0;
+
+            $entry = [
+                'id' => (int) $r->id,
+                'type' => $rowType,
+                'is_closed_bill' => $isClosedBill,
+                'table_session_id' => $sessId,
+                'session_code' => (string) ($r->session_code ?? ''),
+                'table_name' => $displayTable,
+                'item_name' => $itemName,
+                'qty_cancelled' => (int) ($r->qty_cancelled ?? 1),
+                'amount_cancelled' => round($amount, 0),
+                'dishes_count' => $dishesCount,
+                'person_key' => $person['key'],
+                'person_label' => $person['label'],
+                'person_is_generic' => $person['is_generic'],
+                'reason_key' => $reason['key'],
+                'reason_label' => $reason['label'],
+                'reason_display' => $reason['display'],
+                'time_display' => $dt->format('H:i'),
+                'date_short' => $dt->format('d/m'),
+                'date_iso' => $dateIso,
+                'day_heading' => $dayHeading,
+            ];
+
+            if ($rowType === 'table') {
+                $tableRows[] = $entry;
+            } else {
+                $itemRows[] = $entry;
+            }
+        }
+
+        $activeRows = $type === 'table' ? $tableRows : $itemRows;
+
+        $personAgg = [];
+        $reasonAgg = [];
+        foreach ($activeRows as $row) {
+            $pk = $row['person_key'];
+            if (!isset($personAgg[$pk])) {
+                $personAgg[$pk] = [
+                    'key' => $pk,
+                    'label' => $row['person_label'],
+                    'is_generic' => $row['person_is_generic'],
+                    'count' => 0,
+                    'amount' => 0.0,
+                ];
+            }
+            $personAgg[$pk]['count']++;
+            $personAgg[$pk]['amount'] += $row['amount_cancelled'];
+
+            $rk = $row['reason_key'];
+            if (!isset($reasonAgg[$rk])) {
+                $reasonAgg[$rk] = [
+                    'key' => $rk,
+                    'label' => $row['reason_label'],
+                    'count' => 0,
+                    'amount' => 0.0,
+                ];
+            }
+            $reasonAgg[$rk]['count']++;
+            $reasonAgg[$rk]['amount'] += $row['amount_cancelled'];
+        }
+
+        $byPerson = array_values($personAgg);
+        usort($byPerson, function (array $a, array $b): int {
+            if ($a['is_generic'] !== $b['is_generic']) {
+                return $a['is_generic'] ? 1 : -1;
+            }
+            if ($b['count'] !== $a['count']) {
+                return $b['count'] <=> $a['count'];
+            }
+            return $b['amount'] <=> $a['amount'];
+        });
+
+        $byReason = array_values($reasonAgg);
+        usort($byReason, function (array $a, array $b): int {
+            if ($b['count'] !== $a['count']) {
+                return $b['count'] <=> $a['count'];
+            }
+            return $b['amount'] <=> $a['amount'];
+        });
+
+        $filteredRows = array_values(array_filter($activeRows, function (array $row) use ($personFilter, $reasonFilter): bool {
+            if ($personFilter !== 'all') {
+                $pfLower = mb_strtolower($personFilter, 'UTF-8');
+                if ($row['person_key'] !== $personFilter && $row['person_key'] !== $pfLower && mb_strtolower($row['person_label'], 'UTF-8') !== $pfLower) {
+                    return false;
+                }
+            }
+            if ($reasonFilter !== 'all') {
+                $rfLower = mb_strtolower($reasonFilter, 'UTF-8');
+                if ($row['reason_key'] !== $reasonFilter && mb_strtolower($row['reason_label'], 'UTF-8') !== $rfLower) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        $filteredAmount = 0.0;
+        foreach ($filteredRows as $fr) {
+            $filteredAmount += $fr['amount_cancelled'];
+        }
+
+        return [
+            'period' => $period,
+            'type' => $type,
+            'counts' => [
+                'items' => count($itemRows),
+                'tables' => count($tableRows),
+            ],
+            'summary' => [
+                'count' => count($filteredRows),
+                'amount' => round($filteredAmount, 0),
+                'all_count' => $rawRows->count(),
+                'all_amount' => round($allAmount, 0),
+                'has_pre_cutoff' => $period['start_date'] < '2026-12-26',
+            ],
+            'by_person' => $byPerson,
+            'by_reason' => $byReason,
+            'rows' => $filteredRows,
+        ];
+    }
+
+    /**
+     * Get detail of a cancelled table/bill row for the bottom sheet.
+     *
+     * @return array<string, mixed>
+     */
+    public function getVoidDetail(int $voidId): array
+    {
+        if (!Schema::hasTable('bamboo_void_logs')) {
+            return ['ok' => false, 'message' => 'Không tìm thấy bản ghi huỷ!'];
+        }
+
+        $row = DB::table('bamboo_void_logs as v')
+            ->leftJoin('bamboo_table_sessions as s', 's.id', '=', 'v.table_session_id')
+            ->where('v.id', $voidId)
+            ->first([
+                'v.*',
+                's.session_code',
+                's.opened_at as session_opened_at',
+                's.guest_count as session_guest_count',
+            ]);
+
+        if (!$row) {
+            return ['ok' => false, 'message' => 'Không tìm thấy bản ghi huỷ!'];
+        }
+
+        $person = self::normalizeVoidPerson($row->cancelled_by ?? null);
+        $reason = self::classifyVoidReason($row->cancel_reason ?? null);
+        $rawTableName = trim((string) ($row->table_name ?? ''));
+        $displayTable = $rawTableName !== ''
+            ? (str_starts_with(mb_strtolower($rawTableName, 'UTF-8'), 'bàn ') ? $rawTableName : 'Bàn ' . $rawTableName)
+            : '—';
+
+        try {
+            $cancelledDt = Carbon::parse((string) $row->created_at, 'Asia/Ho_Chi_Minh');
+            $cancelledDisplay = $cancelledDt->format('H:i · d/m');
+        } catch (\Throwable $e) {
+            $cancelledDisplay = '';
+        }
+
+        $openedDisplay = null;
+        if (!empty($row->session_opened_at)) {
+            try {
+                $openedDt = Carbon::parse((string) $row->session_opened_at, 'Asia/Ho_Chi_Minh');
+                $guests = (int) ($row->session_guest_count ?? 0);
+                $openedDisplay = $openedDt->format('H:i') . ($guests > 0 ? ' · ' . $guests . ' khách' : '');
+            } catch (\Throwable $e) {
+                $openedDisplay = null;
+            }
+        }
+
+        $items = [];
+        if (!empty($row->table_session_id) && Schema::hasTable('orders') && Schema::hasTable('order_menus')) {
+            $orderIds = DB::table('orders')->where('table_session_id', (int) $row->table_session_id)->pluck('order_id')->all();
+            if ($orderIds !== []) {
+                $menuRows = DB::table('order_menus')
+                    ->whereIn('order_id', $orderIds)
+                    ->orderBy('order_menu_id')
+                    ->get(['name', 'quantity', 'price', 'subtotal']);
+                foreach ($menuRows as $mr) {
+                    $qty = (int) ($mr->quantity ?? 1);
+                    $sub = (float) ($mr->subtotal ?? 0);
+                    if ($sub <= 0 && (float) ($mr->price ?? 0) > 0) {
+                        $sub = ((float) $mr->price) * $qty;
+                    }
+                    $items[] = [
+                        'name' => (string) ($mr->name ?? ''),
+                        'quantity' => $qty,
+                        'subtotal' => round($sub, 0),
+                    ];
+                }
+            }
+        }
+
+        $itemName = (string) ($row->item_name ?? '');
+
+        return [
+            'ok' => true,
+            'void' => [
+                'id' => (int) $row->id,
+                'table_name' => $displayTable,
+                'session_code' => (string) ($row->session_code ?? ''),
+                'is_closed_bill' => str_starts_with($itemName, '[HUỶ BILL]'),
+                'person_label' => $person['label'],
+                'reason_display' => $reason['display'],
+                'cancelled_at_display' => $cancelledDisplay,
+                'opened_at_display' => $openedDisplay,
+                'amount_cancelled' => round((float) ($row->amount_cancelled ?? 0), 0),
+                'items' => $items,
+            ],
+        ];
+    }
+
+    public function buildVoidsExcelHtml(array $voids): string
+    {
+        $period = $voids['period'] ?? [];
+        $summary = $voids['summary'] ?? [];
+        $typeLabel = ($voids['type'] ?? 'item') === 'table' ? 'Bàn & bill' : 'Món';
+        $totalAmt = number_format((float) ($summary['amount'] ?? 0), 0, ',', '.');
+
+        $rowsHtml = '';
+        foreach ($voids['rows'] ?? [] as $r) {
+            $desc = $r['type'] === 'table'
+                ? ($r['table_name'] . ($r['is_closed_bill'] ? ' (Bill đã thu)' : ''))
+                : $r['item_name'];
+            $rowsHtml .= '<tr>'
+                . '<td>' . htmlspecialchars((string) ($r['time_display'] . ' ' . $r['date_short'])) . '</td>'
+                . '<td>' . htmlspecialchars($typeLabel) . '</td>'
+                . '<td>' . htmlspecialchars((string) $desc) . '</td>'
+                . '<td style="text-align:center;">' . (int) ($r['qty_cancelled'] ?? 1) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['table_name'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['person_label'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['reason_display'] ?? '')) . '</td>'
+                . '<td style="text-align:right;font-weight:bold;">' . number_format((float) ($r['amount_cancelled'] ?? 0), 0, ',', '.') . '</td>'
+                . '</tr>';
+        }
+
+        return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+            . '<head><meta charset="utf-8"></head><body>'
+            . '<h2>BAMBOO RESTAURANT — BÁO CÁO ĐÃ HUỶ (' . htmlspecialchars((string) ($period['short_range'] ?? '')) . ')</h2>'
+            . '<p>Loại: <b>' . htmlspecialchars($typeLabel) . '</b> | Số lượt: <b>' . (int) ($summary['count'] ?? 0) . '</b> | Tổng đã huỷ: <b>' . $totalAmt . ' đ</b></p>'
+            . '<table border="1" cellspacing="0" cellpadding="6">'
+            . '<thead><tr style="background:#0F2A1D;color:#fff;"><th>Thời gian</th><th>Loại</th><th>Món / Bàn</th><th>SL</th><th>Bàn</th><th>Người huỷ</th><th>Lý do</th><th>Số tiền (đ)</th></tr></thead>'
+            . '<tbody>' . $rowsHtml . '</tbody>'
+            . '</table></body></html>';
+    }
 }

@@ -146,6 +146,8 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/sales/bills/{id}/void', [BambooManagementModulesController::class, 'voidSalesBill'])->name('bamboo.api.sales.bill.void');
         Route::post('/sales/zreport/close', [BambooManagementModulesController::class, 'closeSalesZReport'])->name('bamboo.api.sales.zreport.close');
         Route::get('/sales/export', [BambooManagementModulesController::class, 'exportSalesReport'])->name('bamboo.api.sales.export');
+        Route::get('/sales/voids', [BambooManagementModulesController::class, 'getSalesVoids'])->name('bamboo.api.sales.voids');
+        Route::get('/sales/voids/{id}', [BambooManagementModulesController::class, 'getSalesVoidDetail'])->name('bamboo.api.sales.void.detail');
         Route::post('/staff/{id}/unlock-pin', [BambooManagementModulesController::class, 'unlockStaffPin'])->name('bamboo.api.staff.unlock.pin');
     });
 
