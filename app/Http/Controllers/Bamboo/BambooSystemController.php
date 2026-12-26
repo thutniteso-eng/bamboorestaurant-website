@@ -4828,6 +4828,7 @@ class BambooSystemController extends Controller
         return DB::transaction(function () use (
             $table,
             $orderSource,
+            $isStaff,
             $orderNote,
             $paymentCode,
             $preparedItems,
@@ -4956,18 +4957,27 @@ class BambooSystemController extends Controller
             ]);
 
             $targetPrinter = $request->input('target_printer', 'all');
-            $printJobIds = $this->printService->routeOrderPrintJobs(
-                orderId: $orderId,
-                diningTableId: $table->id,
-                tableLabel: $table->name,
-                zoneName: $table->zone_name,
-                roundNumber: $roundNumber,
-                items: $preparedItems,
-                orderSource: $orderSource,
-                orderNote: $orderNote,
-                paperWidth: $paperWidth,
-                targetPrinter: $targetPrinter
-            );
+            $wantPrint = $request->has('print_ticket') ? $request->boolean('print_ticket') : true;
+            $shouldPrint = $wantPrint || !($isStaff && $orderSource === 'pos');
+
+            $printJobIds = $shouldPrint
+                ? $this->printService->routeOrderPrintJobs(
+                    orderId: $orderId,
+                    diningTableId: $table->id,
+                    tableLabel: $table->name,
+                    zoneName: $table->zone_name,
+                    roundNumber: $roundNumber,
+                    items: $preparedItems,
+                    orderSource: $orderSource,
+                    orderNote: $orderNote,
+                    paperWidth: $paperWidth,
+                    targetPrinter: $targetPrinter
+                )
+                : [];
+
+            $msg = $shouldPrint
+                ? "Đã in phiếu gọi món (Lượt #{$roundNumber}) cho {$table->name} và chuyển lệnh tới Bếp & Quầy Bar thành công!"
+                : "Đã ghi món vào {$table->name}, không in phiếu";
 
             return response()->json([
                 'ok' => true,
@@ -4979,7 +4989,7 @@ class BambooSystemController extends Controller
                 'table_name' => $table->name,
                 'zone_name' => $table->zone_name,
                 'print_job_ids' => $printJobIds,
-                'message' => "Đã in phiếu gọi món (Lượt #{$roundNumber}) cho {$table->name} và chuyển lệnh tới Bếp & Quầy Bar thành công!",
+                'message' => $msg,
             ]);
         });
     }
@@ -7993,6 +8003,7 @@ class BambooSystemController extends Controller
                     }
                 }
 
+                $orderHasPrintJob = DB::table('bamboo_print_jobs')->where('order_id', $o->order_id)->exists();
                 foreach ($o->items as $it) {
                     $mId = (int) $it->menu_id;
                     $cNote = trim((string) ($it->comment ?? ''));
@@ -8013,6 +8024,11 @@ class BambooSystemController extends Controller
                         continue;
                     }
 
+                    $itStation = $it->printer_station ?? 'kitchen';
+                    $isUnprintedRoundItem = ($o->order_source ?? 'pos') === 'pos'
+                        && !BambooPrintService::isNonPrintableStation($itStation)
+                        && !$orderHasPrintJob;
+
                     // Key by menu_id if > 0, or by normalized name if custom item so duplicate calls to same dish merge into 1 line
                     $groupKey = $mId > 0 ? ('m_' . $mId) : ('custom_' . md5(mb_strtolower(trim($it->name), 'UTF-8')));
 
@@ -8029,8 +8045,10 @@ class BambooSystemController extends Controller
                             'price' => (float) $it->price,
                             'subtotal' => (float) $it->subtotal,
                             'note' => $cNote,
-                            'printer_station' => $it->printer_station ?? 'kitchen',
+                            'printer_station' => $itStation,
                             'rounds' => [(int) ($o->round_number ?? 1)],
+                            'no_print_ticket' => $isUnprintedRoundItem,
+                            'no_print_order_id' => $isUnprintedRoundItem ? (int) $o->order_id : null,
                         ];
                     } else {
                         // Increase quantity and subtotal when same dish is ordered across rounds
@@ -8038,6 +8056,12 @@ class BambooSystemController extends Controller
                         $mergedItems[$groupKey]['subtotal'] += (float) $it->subtotal;
                         if ($itemConfirmedTime) {
                             $mergedItems[$groupKey]['confirmed_at_time'] = $itemConfirmedTime;
+                        }
+                        if ($isUnprintedRoundItem) {
+                            $mergedItems[$groupKey]['no_print_ticket'] = true;
+                            $mergedItems[$groupKey]['no_print_order_id'] = (int) $o->order_id;
+                        } elseif (!$mergedItems[$groupKey]['no_print_ticket']) {
+                            $mergedItems[$groupKey]['no_print_ticket'] = false;
                         }
                         $rNum = (int) ($o->round_number ?? 1);
                         if (!in_array($rNum, $mergedItems[$groupKey]['rounds'], true)) {
@@ -9419,14 +9443,26 @@ class BambooSystemController extends Controller
             $activeRows = $dishQuery->orderByDesc('order_menu_id')->get();
             $totalActiveQty = (int) $activeRows->sum('quantity');
 
+            $printedOrderIds = DB::table('bamboo_print_jobs')
+                ->whereIn('order_id', $sessOrderIds)
+                ->distinct()
+                ->pluck('order_id')
+                ->flip()
+                ->all();
+
             $toCancel = ($cancelQty > 0) ? min($cancelQty, $totalActiveQty) : $totalActiveQty;
             $qtyCancelled = $toCancel;
             $remainingToCancel = $toCancel;
+            $printedQtyCancelled = 0;
             $amountCancelled = $qtyCancelled * $unitPrice;
 
             foreach ($activeRows as $row) {
                 if ($remainingToCancel <= 0) break;
                 $rowQty = (int) $row->quantity;
+                $take = min($remainingToCancel, $rowQty);
+                if (isset($printedOrderIds[(int) $row->order_id])) {
+                    $printedQtyCancelled += $take;
+                }
                 if ($remainingToCancel >= $rowQty) {
                     // Fully cancel this row (no updated_at column in order_menus)
                     DB::table('order_menus')->where('order_menu_id', $row->order_menu_id)->update([
@@ -9485,8 +9521,8 @@ class BambooSystemController extends Controller
                 ]);
             }
 
-            // PHÁT LỆNH IN PHIẾU BÁO HỦY MÓN TỨC THÌ TỚI MÁY IN BẾP / BAR (Dịch vụ 'none' không in phiếu)
-            if (BambooPrintService::isNonPrintableStation($station)) {
+            // PHÁT LỆNH IN PHIẾU BÁO HỦY MÓN TỨC THÌ TỚI MÁY IN BẾP / BAR (Dịch vụ 'none' hoặc lượt không in phiếu thì không in)
+            if (BambooPrintService::isNonPrintableStation($station) || $printedQtyCancelled <= 0) {
                 $voidJobId = null;
             } else {
                 $voidJobId = $this->printService->queueVoidStationTicketJob(
@@ -9494,7 +9530,7 @@ class BambooSystemController extends Controller
                     tableName: $tableName,
                     zoneName: $zoneName,
                     itemName: $item->name,
-                    qtyCancelled: $qtyCancelled,
+                    qtyCancelled: $printedQtyCancelled,
                     unitPrice: $unitPrice,
                     station: $station,
                     reason: $cancelReason,
@@ -9515,7 +9551,7 @@ class BambooSystemController extends Controller
                 'station' => $station,
                 'message' => $voidJobId
                     ? "Đã hủy {$qtyCancelled}x '{$item->name}' và bắn phiếu báo hủy về " . ($station === 'bar' ? 'Quầy Bar' : 'Bếp Nóng') . "!"
-                    : "Đã hủy {$qtyCancelled}x dịch vụ '{$item->name}' (không in phiếu bếp/bar)!",
+                    : "Đã hủy {$qtyCancelled}x '{$item->name}' (không in phiếu báo hủy)!",
             ]);
         }
 
@@ -9604,13 +9640,17 @@ class BambooSystemController extends Controller
                 'updated_at' => now(),
             ]);
 
-            if (BambooPrintService::isNonPrintableStation($station)) {
+            $shouldCustomPrint = $request->has('print_ticket') ? $request->boolean('print_ticket') : true;
+            if (BambooPrintService::isNonPrintableStation($station) || !$shouldCustomPrint) {
+                $customMsg = BambooPrintService::isNonPrintableStation($station)
+                    ? "Đã thêm dịch vụ '{$customName}' vào {$table->name} (không in bếp/bar)!"
+                    : "Đã thêm '{$customName}' vào {$table->name}, không in phiếu";
                 return response()->json([
                     'ok' => true,
                     'order_menu_id' => $orderMenuId,
                     'print_job_id' => null,
-                    'station' => 'none',
-                    'message' => "Đã thêm dịch vụ '{$customName}' vào {$table->name} (không in bếp/bar)!",
+                    'station' => $station,
+                    'message' => $customMsg,
                 ]);
             }
 

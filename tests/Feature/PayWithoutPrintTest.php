@@ -350,6 +350,15 @@ class PayWithoutPrintTest extends TestCase
         $this->seedOpenTable(19, 101, 201, 301);
         $this->seedOpenTable(20, 102, 202, 302);
         $this->seedOpenTable(21, 103, 203, 303);
+        DB::table('bamboo_print_jobs')->insert([
+            'order_id' => 201,
+            'dining_table_id' => 19,
+            'station' => 'kitchen',
+            'job_type' => 'kitchen_ticket',
+            'status' => 'printed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         // 1) Missing print_receipt => 1 job (backward compat)
         $r1 = $this->withHeaders(['Authorization' => 'Bearer ' . self::MGR_TOKEN])
@@ -483,6 +492,15 @@ class PayWithoutPrintTest extends TestCase
         $this->seedOpenTable(19, 101, 201, 301);
         $this->seedOpenTable(20, 102, 202, 302);
         $this->seedOpenTable(21, 103, 203, 303);
+        DB::table('bamboo_print_jobs')->insert([
+            'order_id' => 201,
+            'dining_table_id' => 19,
+            'station' => 'kitchen',
+            'job_type' => 'kitchen_ticket',
+            'status' => 'printed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         // Mobile cancel_item: waiter token => 'Phục Vụ Minh', ignoring spoofed cancelled_by
         $mCancel = $this->withHeaders(['Authorization' => 'Bearer ' . self::WAITER_TOKEN])

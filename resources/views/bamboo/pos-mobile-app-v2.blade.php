@@ -731,7 +731,8 @@
             </div>
             <div id="v2CartItemsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
             <input type="text" class="v2-input" id="v2CartRoundNote" placeholder="Ghi chú chung cả lượt (VD: làm gấp, ra cùng lúc...)">
-            <button type="button" class="v2-btn-primary tall" id="v2CartSheetSendBtn" onclick="v2SubmitCartOrder()">Gửi bếp / bar</button>
+            <button type="button" class="v2-btn-primary tall" id="v2CartSheetSendBtn" onclick="v2SubmitCartOrder(true)">Gửi bếp / bar</button>
+            <button type="button" class="v2-btn-outline" id="v2CartSheetNoPrintBtn" onclick="v2SubmitCartOrder(false)" style="height: 48px; border-radius: 14px; border: 1.5px solid var(--teal); color: var(--teal); font-size: 15px; font-weight: 700;">Ghi vào bàn, không in phiếu</button>
         </div>
     </div>
 
@@ -2036,8 +2037,8 @@
             v2RenderCartBar();
         }
 
-        async function v2SubmitCartOrder() {
-            if (!state.activeTable || state.cart.length === 0) return;
+        async function v2SubmitCartOrder(printTicket = true) {
+            if (!state.activeTable || state.cart.length === 0 || state.cartSubmitting) return;
             const count = state.cart.reduce((s, c) => s + c.qty, 0);
             const tName = state.activeTable.name;
             const uuid = 'v2-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -2047,6 +2048,7 @@
                 client_order_uuid: uuid,
                 note: document.getElementById('v2CartRoundNote')?.value.trim() || '',
                 paper_width: state.paperWidth,
+                print_ticket: !!printTicket,
                 items: state.cart.map(c => ({
                     menu_id: c.menu_id,
                     qty: c.qty,
@@ -2054,19 +2056,33 @@
                     custom_price: c.is_market ? c.price : undefined,
                 })),
             };
-            const { data } = await v2Api('/orders/place', 'POST', payload);
-            if (!data.ok) {
-                v2Toast(data.message || 'Lỗi gửi món');
-                return;
-            }
-            state.cart = [];
-            if (document.getElementById('v2CartRoundNote')) document.getElementById('v2CartRoundNote').value = '';
-            v2CloseSheet('cartSheet');
-            v2Toast(`Đã gửi ${tName} · ${count} món`);
-            await v2SyncNow();
-            v2SwitchOrderTab('ordered');
-            if (Array.isArray(data.jobs) && data.jobs.length > 0) {
-                v2MonitorPrintJobs(data.jobs.map(j => Number(j.id)), data.jobs[0], `Phiếu chế biến (${tName})`);
+            state.cartSubmitting = true;
+            const b1 = document.getElementById('v2CartSheetSendBtn');
+            const b2 = document.getElementById('v2CartSheetNoPrintBtn');
+            const b3 = document.getElementById('v2CartSendBtn');
+            if (b1) b1.disabled = true;
+            if (b2) b2.disabled = true;
+            if (b3) b3.disabled = true;
+            try {
+                const { data } = await v2Api('/orders/place', 'POST', payload);
+                if (!data.ok) {
+                    v2Toast(data.message || 'Lỗi gửi món');
+                    return;
+                }
+                state.cart = [];
+                if (document.getElementById('v2CartRoundNote')) document.getElementById('v2CartRoundNote').value = '';
+                v2CloseSheet('cartSheet');
+                v2Toast(printTicket ? `Đã gửi ${tName} · ${count} món` : (data.message || `Đã ghi món vào ${tName}, không in phiếu`));
+                await v2SyncNow();
+                v2SwitchOrderTab('ordered');
+                if (printTicket && Array.isArray(data.jobs) && data.jobs.length > 0) {
+                    v2MonitorPrintJobs(data.jobs.map(j => Number(j.id)), data.jobs[0], `Phiếu chế biến (${tName})`);
+                }
+            } finally {
+                state.cartSubmitting = false;
+                if (b1) b1.disabled = false;
+                if (b2) b2.disabled = false;
+                if (b3) b3.disabled = false;
             }
         }
 
@@ -2104,6 +2120,9 @@
                 const isDelayed = Boolean(kDelayed || bDelayed);
 
                 const statusParts = [];
+                if (r.no_print_ticket) {
+                    statusParts.push('<span style="color:var(--muted); font-weight:600;">Không in phiếu</span>');
+                }
                 if (kSt) {
                     statusParts.push(kSt.status === 'printed'
                         ? `<span style="color:var(--green-ink); font-weight:600;">✓ Bếp đã in ${v2Esc(kSt.time_hm)}</span>`
@@ -2129,7 +2148,9 @@
                 }).join('');
 
                 let reprintBtns = '';
-                if (kDelayed) {
+                if (r.no_print_ticket) {
+                    reprintBtns = `<button type="button" class="v2-btn-outline" onclick="v2ReprintOrderStation(${r.order_id}, 'all_stations')">In phiếu bếp / bar</button>`;
+                } else if (kDelayed) {
                     reprintBtns = `<button type="button" class="v2-btn-primary" onclick="v2ReprintOrderStation(${r.order_id}, 'kitchen')">In lại phiếu bếp ngay</button>`;
                 } else if (bDelayed) {
                     reprintBtns = `<button type="button" class="v2-btn-primary" onclick="v2ReprintOrderStation(${r.order_id}, 'bar')">In lại phiếu bar ngay</button>`;

@@ -649,8 +649,11 @@
                         </select>
                     </div>
 
-                    <button type="button" class="btn btn-success w-100 fw-bold py-2 shadow-sm" id="btnPosPrintDraftOrder" onclick="submitPosDraftOrder()">
-                        <i class="fa-solid fa-print me-1"></i> IN PHIẾU (GỬI BẾP & BAR)
+                    <button type="button" class="btn btn-success w-100 fw-bold py-2 shadow-sm" id="btnPosPrintDraftOrder" onclick="submitPosDraftOrder(true)">
+                        <i class="fa-solid fa-print me-1"></i> IN PHIẾU (GỬI BẾP &amp; BAR)
+                    </button>
+                    <button type="button" class="btn btn-outline-success w-100 fw-bold py-2 mt-2" id="btnPosNoPrintDraftOrder" onclick="submitPosDraftOrder(false)" style="border-radius: 10px; border-color: #198754; color: #198754; background: #FFFFFF;">
+                        Ghi vào bàn, không in phiếu
                     </button>
                 </div>
             </div>
@@ -3011,7 +3014,10 @@
                         ${it.note ? `<div class="text-danger fw-semibold" style="font-size:0.74rem;">* Ghi chú: ${it.note}</div>` : ''}
                         <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                             <span class="badge bg-light text-secondary border" style="font-size:0.65rem;">Lượt #${it.round_number || 1}</span>
-                            ${itemConfirmedTime ? `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" style="font-size:0.65rem;">✅ Xác nhận: ${itemConfirmedTime}</span>` : ''}
+                            ${it.no_print_ticket
+                                ? `<span class="badge bg-secondary-subtle text-secondary border" style="font-size:0.65rem;">Không in phiếu</span>
+                                   <button type="button" class="btn btn-outline-secondary py-0 px-2 fw-semibold" style="font-size:0.68rem;" onclick="reprintDesktopOrderTickets(${it.no_print_order_id || it.order_id})">In phiếu bếp / bar</button>`
+                                : (itemConfirmedTime ? `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" style="font-size:0.65rem;">✅ Xác nhận: ${itemConfirmedTime}</span>` : '')}
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -3233,7 +3239,36 @@
         }
     }
 
-    async function submitPosDraftOrder() {
+    async function reprintDesktopOrderTickets(orderId) {
+        if (!orderId) return;
+        const paper = document.getElementById('posPaperWidth')?.value || '80mm';
+        const posCsrfToken = typeof getPosCsrfToken === 'function' ? getPosCsrfToken() : (typeof POS_CSRF !== 'undefined' ? POS_CSRF : '');
+        const token = getPosStaffToken();
+        const res = await fetch('/bamboo/api/v1/mobile/print-jobs/reprint', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                ...(token ? { 'X-Bamboo-Token': token } : {}),
+                'X-CSRF-TOKEN': posCsrfToken,
+            },
+            body: JSON.stringify({
+                type: 'all_stations',
+                order_id: orderId,
+                paper_width: paper,
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.ok) {
+            showToast(data.message || 'Đã phát lệnh in phiếu Bếp / Quầy Bar!');
+            await fetchPosState(true);
+        } else {
+            alert(data.message || 'Không in được phiếu bếp / bar');
+        }
+    }
+
+    async function submitPosDraftOrder(printTicket = true) {
+        if (window._posDraftBusy) return;
         if (!selectedTableId || posDraftItems.length === 0) {
             alert('Vui lòng chọn món cần gọi thêm cho bàn!');
             return;
@@ -3248,9 +3283,16 @@
             order_note: document.getElementById('posDraftNote')?.value || '',
             paper_width: paper,
             target_printer: targetPrinter,
+            print_ticket: !!printTicket,
             items: posDraftItems
         };
         if (token) payload.token = token;
+
+        window._posDraftBusy = true;
+        const btnPrint = document.getElementById('btnPosPrintDraftOrder');
+        const btnNoPrint = document.getElementById('btnPosNoPrintDraftOrder');
+        if (btnPrint) btnPrint.disabled = true;
+        if (btnNoPrint) btnNoPrint.disabled = true;
 
         try {
             const headers = {
@@ -3259,7 +3301,6 @@
             };
             if (token) {
                 headers['X-Bamboo-Token'] = token;
-                headers['Authorization'] = 'Bearer ' + token;
             }
             const res = await fetch('/bamboo/api/order/place', {
                 method: 'POST',
@@ -3277,7 +3318,7 @@
                 if (data.print_job_ids && data.print_job_ids.length > 0) {
                     showToast(`🖨️ Đã gửi ${data.print_job_ids.length} phiếu tới máy in Bếp & Quầy Bar (#${data.print_job_ids.join(', #')})`);
                 } else {
-                    showToast('🖨️ Đã phát lệnh in phiếu thành công tới máy in Bếp & Quầy Bar!');
+                    showToast(data.message || 'Đã ghi món vào bàn!');
                 }
                 await fetchPosState(true);
             } else {
@@ -3291,6 +3332,10 @@
             posDraftItems = [];
             renderPosDraftItems();
             alert('Đang mất mạng: Đã lưu đơn vào hàng đợi Offline của máy POS!');
+        } finally {
+            window._posDraftBusy = false;
+            if (btnPrint) btnPrint.disabled = false;
+            if (btnNoPrint) btnNoPrint.disabled = false;
         }
     }
 

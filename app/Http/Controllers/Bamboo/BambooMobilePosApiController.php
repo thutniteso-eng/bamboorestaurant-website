@@ -1620,39 +1620,49 @@ class BambooMobilePosApiController extends Controller
 
             $currentGuestCount = (int) ($request->input('guest_count') ?: ($activeSession ? $activeSession->guest_count : 2));
 
+            $shouldPrint = $request->has('print_ticket') ? $request->boolean('print_ticket') : true;
+
             // Route Kitchen & Bar Auto-Print Jobs (Respecting Selected Target Printer)
-            $printJobIds = $this->printService->routeOrderPrintJobs(
-                orderId: $orderId,
-                diningTableId: (int) $table->id,
-                tableLabel: $table->name,
-                zoneName: $table->zone_name,
-                roundNumber: $roundNumber,
-                items: $preparedItems,
-                orderSource: 'pos',
-                orderNote: $orderNote,
-                paperWidth: $paperWidth,
-                targetPrinter: $targetPrinter,
-                guestCount: $currentGuestCount
-            );
+            $printJobIds = $shouldPrint
+                ? $this->printService->routeOrderPrintJobs(
+                    orderId: $orderId,
+                    diningTableId: (int) $table->id,
+                    tableLabel: $table->name,
+                    zoneName: $table->zone_name,
+                    roundNumber: $roundNumber,
+                    items: $preparedItems,
+                    orderSource: 'pos',
+                    orderNote: $orderNote,
+                    paperWidth: $paperWidth,
+                    targetPrinter: $targetPrinter,
+                    guestCount: $currentGuestCount
+                )
+                : [];
 
-            $createdJobs = DB::table('bamboo_print_jobs')->whereIn('id', $printJobIds)->get()->map(function ($job) use ($paperWidth) {
-                $payload = json_decode((string) $job->payload, true) ?: [];
-                $jobPaper = $job->paper_width ?: $paperWidth;
-                $escPosBinary = $this->printService->buildEscPosBinary($payload, $jobPaper);
+            $createdJobs = !empty($printJobIds)
+                ? DB::table('bamboo_print_jobs')->whereIn('id', $printJobIds)->get()->map(function ($job) use ($paperWidth) {
+                    $payload = json_decode((string) $job->payload, true) ?: [];
+                    $jobPaper = $job->paper_width ?: $paperWidth;
+                    $escPosBinary = $this->printService->buildEscPosBinary($payload, $jobPaper);
 
-                return [
-                    'id' => (int) $job->id,
-                    'station' => $job->station,
-                    'job_type' => $job->job_type ?? ($job->station === 'bar' ? 'bar_ticket' : 'kitchen_ticket'),
-                    'printer_name' => $job->printer_name ?? '',
-                    'printer_target' => $job->printer_target ?? '',
-                    'paper_width' => $jobPaper,
-                    'payload' => $payload,
-                    'escpos_base64' => base64_encode($escPosBinary),
-                    'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
-                    'print_url' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
-                ];
-            });
+                    return [
+                        'id' => (int) $job->id,
+                        'station' => $job->station,
+                        'job_type' => $job->job_type ?? ($job->station === 'bar' ? 'bar_ticket' : 'kitchen_ticket'),
+                        'printer_name' => $job->printer_name ?? '',
+                        'printer_target' => $job->printer_target ?? '',
+                        'paper_width' => $jobPaper,
+                        'payload' => $payload,
+                        'escpos_base64' => base64_encode($escPosBinary),
+                        'rawbt_url' => 'rawbt:base64,' . base64_encode($escPosBinary),
+                        'print_url' => BambooPrintService::buildSignedPrintUrl('job', (int) $job->id, ['paper' => $jobPaper]),
+                    ];
+                })
+                : collect();
+
+            $msg = $shouldPrint
+                ? "Đã in phiếu Lượt #{$roundNumber} ({$table->name}) và chuyển lệnh tới Bếp & Quầy Bar thành công!"
+                : "Đã ghi món vào {$table->name}, không in phiếu";
 
             return response()->json([
                 'ok' => true,
@@ -1663,7 +1673,7 @@ class BambooMobilePosApiController extends Controller
                 'zone_name' => $table->zone_name,
                 'order_total' => $orderTotal,
                 'print_jobs' => $createdJobs,
-                'message' => "Đã in phiếu Lượt #{$roundNumber} ({$table->name}) và chuyển lệnh tới Bếp & Quầy Bar thành công!",
+                'message' => $msg,
             ]);
         });
     }
@@ -2390,40 +2400,47 @@ class BambooMobilePosApiController extends Controller
         }
 
         $table = DB::table('dining_tables')->where('id', $order->dining_table_id)->first();
-        $items = DB::table('order_menus')->where('order_id', $order->order_id)->get()->map(function ($it) {
-            $mId = (int) $it->menu_id;
-            $cleanVi = $this->printService->translateDishName($mId, (string) $it->name, 'vi');
-            $menuRow = $mId > 0 ? DB::table('menus')->where('menu_id', $mId)->first() : null;
-            $catRow = $mId > 0
-                ? DB::table('menu_categories')
-                    ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
-                    ->where('menu_categories.menu_id', $mId)
-                    ->select('categories.printer_station')
-                    ->first()
-                : null;
-            return [
-                'menu_id' => $mId,
-                'name_vi' => $cleanVi,
-                'name' => $cleanVi,
-                'qty' => (int) $it->quantity,
-                'price' => (float) $it->price,
-                'subtotal' => (float) $it->subtotal,
-                'note' => $it->comment ?? '',
-                'printer_station' => BambooPrintService::resolvePrinterStation($menuRow, $catRow, $it),
-            ];
-        })->all();
+        $items = DB::table('order_menus')
+            ->where('order_id', $order->order_id)
+            ->where(function ($q) {
+                $q->whereNull('is_cancelled')->orWhere('is_cancelled', 0);
+            })
+            ->get()
+            ->map(function ($it) {
+                $mId = (int) $it->menu_id;
+                $cleanVi = $this->printService->translateDishName($mId, (string) $it->name, 'vi');
+                $menuRow = $mId > 0 ? DB::table('menus')->where('menu_id', $mId)->first() : null;
+                $catRow = $mId > 0
+                    ? DB::table('menu_categories')
+                        ->join('categories', 'menu_categories.category_id', '=', 'categories.category_id')
+                        ->where('menu_categories.menu_id', $mId)
+                        ->select('categories.printer_station')
+                        ->first()
+                    : null;
+                return [
+                    'menu_id' => $mId,
+                    'name_vi' => $cleanVi,
+                    'name' => $cleanVi,
+                    'qty' => (int) $it->quantity,
+                    'price' => (float) $it->price,
+                    'subtotal' => (float) $it->subtotal,
+                    'note' => $it->comment ?? '',
+                    'printer_station' => BambooPrintService::resolvePrinterStation($menuRow, $catRow, $it),
+                ];
+            })->all();
 
         $targetStation = in_array($type, ['kitchen', 'bar'], true) ? $type : 'all';
+        $hasEarlierJob = DB::table('bamboo_print_jobs')->where('order_id', $order->order_id)->exists();
 
         $jobIds = $this->printService->routeOrderPrintJobs(
             orderId: (int) $order->order_id,
             diningTableId: $order->dining_table_id ? (int) $order->dining_table_id : null,
-            tableLabel: ($table?->name ?? $order->first_name) . ' (IN LẠI)',
+            tableLabel: ($table?->name ?? $order->first_name) . ($hasEarlierJob ? ' (IN LẠI)' : ''),
             zoneName: $table?->zone_name ?? '',
             roundNumber: (int) ($order->round_number ?? 1),
             items: $items,
-            orderSource: 'reprint',
-            orderNote: 'PHIẾU IN LẠI THEO YÊU CẦU (' . $staff->name . ')',
+            orderSource: $hasEarlierJob ? 'reprint' : 'pos',
+            orderNote: $hasEarlierJob ? ('PHIẾU IN LẠI THEO YÊU CẦU (' . $staff->name . ')') : trim((string) ($order->comment ?? '')),
             paperWidth: $paperWidth,
             targetPrinter: $targetStation
         );
@@ -3757,6 +3774,10 @@ class BambooMobilePosApiController extends Controller
                 ? $ordDt->copy()->timezone('Asia/Ho_Chi_Minh')->format('H:i')
                 : (!empty($o->order_time) ? substr((string) $o->order_time, 0, 5) : '');
 
+            $noPrintTicket = ($hasKitchen || $hasBar)
+                && ($o->order_source ?? 'pos') === 'pos'
+                && empty($printJobsByOrderStation[(int) $o->order_id]);
+
             $ordersRounds[] = [
                 'order_id' => (int) $o->order_id,
                 'round_number' => (int) ($o->round_number ?? 1),
@@ -3764,6 +3785,7 @@ class BambooMobilePosApiController extends Controller
                 'order_source' => $o->order_source ?? 'pos',
                 'has_kitchen' => $hasKitchen,
                 'has_bar' => $hasBar,
+                'no_print_ticket' => $noPrintTicket,
                 'print_status' => $printStatus,
                 'items' => $roundItems,
             ];
