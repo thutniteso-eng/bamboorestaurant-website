@@ -457,5 +457,80 @@ class AdminWebsiteQrTest extends TestCase
             'filename' => 'anim.gif',
             'image_base64' => 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
         ])->assertStatus(422);
+
+        // R4: PNG bytes with a .webp name must be stored as .png (from real image type)
+        $pngBinary = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC', true);
+        $r4 = $this->withHeaders($h)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'upload_gallery_image',
+            'filename' => 'safari-photo.webp',
+            'image_base64' => 'data:image/png;base64,' . base64_encode($pngBinary),
+        ])->assertStatus(200);
+        $r4Url = (string) $r4->json('image_url');
+        $this->assertStringEndsWith('.png', $r4Url);
+        @unlink(public_path(ltrim($r4Url, '/')));
+    }
+
+    public function test_review1_r1_r2_r3_r6_protections(): void
+    {
+        $h = ['X-Bamboo-Token' => 'mgr-token-wq02'];
+
+        // R1: empty bank_account / bank_short_name / bank_holder -> 422, nothing saved
+        $this->withHeaders($h)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_cms_settings',
+            'settings' => [
+                'bank_short_name' => 'VCB',
+                'bank_account' => '',
+                'bank_holder' => 'TEST',
+            ],
+        ])->assertStatus(422);
+        $this->assertSame('ICB', DB::table('bamboo_cms_settings')->where('key', 'bank_short_name')->value('value'));
+        $this->assertSame('998877665544', DB::table('bamboo_cms_settings')->where('key', 'bank_account')->value('value'));
+
+        // R2: Wi-Fi edit without location, notes, display_order, is_hidden keeps existing values
+        DB::table('bamboo_wifi_networks')->where('id', 1)->update([
+            'location' => 'Khu Bãi Cát VIP',
+            'notes' => 'Ghi chú quan trọng',
+            'display_order' => 5,
+            'is_hidden' => 1,
+        ]);
+        $this->withHeaders($h)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_wifi_network',
+            'id' => 1,
+            'name' => 'Guest Beach Renamed',
+            'ssid' => 'Bamboo_Guest_5G',
+            'password' => '',
+            'keep_password' => true,
+            'security_type' => 'WPA',
+            'is_staff' => 0,
+            'is_active' => 1,
+        ])->assertStatus(200);
+        $w1 = DB::table('bamboo_wifi_networks')->where('id', 1)->first();
+        $this->assertSame('Khu Bãi Cát VIP', $w1->location);
+        $this->assertSame('Ghi chú quan trọng', $w1->notes);
+        $this->assertSame(5, (int) $w1->display_order);
+        $this->assertSame(1, (int) $w1->is_hidden);
+
+        // R3: Telegram saving only one field keeps the other; disconnect clears both
+        $this->withHeaders($h)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_cms_settings',
+            'settings' => [
+                'telegram_bot_token' => 'NEW-TG-TOKEN-123',
+                'telegram_chat_id' => '',
+            ],
+        ])->assertStatus(200);
+        $this->assertSame('NEW-TG-TOKEN-123', DB::table('bamboo_cms_settings')->where('key', 'telegram_bot_token')->value('value'));
+        $this->assertSame('-100999888777', DB::table('bamboo_cms_settings')->where('key', 'telegram_chat_id')->value('value'));
+
+        $this->withHeaders($h)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'disconnect_telegram',
+        ])->assertStatus(200);
+        $this->assertSame('', DB::table('bamboo_cms_settings')->where('key', 'telegram_bot_token')->value('value'));
+        $this->assertSame('', DB::table('bamboo_cms_settings')->where('key', 'telegram_chat_id')->value('value'));
+
+        // R6: turned-off table prints when requested by id (?tables=3)
+        DB::table('dining_tables')->where('id', 3)->update(['is_enabled' => 0]);
+        $this->withHeaders($h)->get('/qr-tables?tables=3')
+            ->assertStatus(200)
+            ->assertSee('B2');
     }
 }

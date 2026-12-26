@@ -127,7 +127,7 @@
     .wq-tile-name { font-size:15px; font-weight:700; }
     .wq-tile-sub { font-size:12px; color:var(--mut); margin-top:4px; }
     .wq-tile-busy { font-size:11.5px; font-weight:600; color:#92400E; margin-top:4px; }
-    .wq-desk-panel { display:block; background:#EFEAE1; border-radius:18px; padding:16px; position:sticky; top:12px; }
+    .wq-desk-panel { display:flex; flex-direction:column; gap:12px; background:#EFEAE1; border-radius:18px; padding:16px; position:sticky; top:12px; }
 }
 
 /* Wi-Fi cards */
@@ -136,7 +136,7 @@
 .wq-wifi-pass-row { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; }
 .wq-wifi-actions { display:flex; gap:8px; }
 .wq-wifi-actions .wq-btn { flex:1 1 0; }
-.wq-link-btn { border:0; background:transparent; color:var(--teal); font-weight:700; font-size:14px; min-height:44px; padding:0 8px; }
+.wq .wq-link-btn { border:0; background:transparent; color:var(--teal); font-weight:700; font-size:14px; min-height:44px; padding:0 8px; }
 
 /* Gallery grid */
 .wq-gal-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
@@ -172,7 +172,7 @@
 
 <div class="wq wq-page" id="wqRoot">
     <div class="wq-head">
-        <button type="button" class="wq-btn wq-menu-btn d-lg-none" onclick="document.querySelector('.mobile-sidebar-toggle, [data-bs-target=\'#mobileSidebarDrawer\']')?.click()" aria-label="Mở menu">
+        <button type="button" class="wq-btn wq-menu-btn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar" aria-label="Mở menu">
             <i class="fa-solid fa-bars"></i>
         </button>
         <div class="wq-head-t">
@@ -231,6 +231,11 @@
 
     if (state.tables.length > 0) {
         state.selectedTableId = state.tables[0].id;
+    }
+
+    function tableLabel(name) {
+        const s = String(name ?? '').trim();
+        return /^bàn\b/i.test(s) ? s : ('Bàn ' + s);
     }
 
     function esc(s) {
@@ -538,7 +543,7 @@
     window.wqDeleteTable = async function (id) {
         const t = state.tables.find(x => x.id === id);
         if (!t) return;
-        if (!confirm(`Xoá ${t.name}?`)) return;
+        if (!confirm(`Xoá ${tableLabel(t.name)}?`)) return;
         try {
             const res = await api({ action: 'delete_table', table_id: id });
             state.tables = state.tables.filter(x => x.id !== id);
@@ -604,8 +609,8 @@
     window.wqOpenMultiPrintSheet = function () {
         const checks = state.tables.map(t => `
             <label class="d-flex align-items-center gap-2 py-1" style="cursor:pointer;">
-                <input type="checkbox" class="wq-mp-chk" value="${t.id}" checked>
-                <span>${esc(t.name)} <small class="text-muted">(${esc(t.zone_name)})</small></span>
+                <input type="checkbox" class="wq-mp-chk" value="${t.id}" ${t.is_enabled ? 'checked' : ''}>
+                <span>${esc(t.name)} <small class="text-muted">(${esc(t.zone_name)}${t.is_enabled ? '' : ' · đang tắt'})</small></span>
             </label>
         `).join('');
         openSheet(`
@@ -847,6 +852,7 @@
     window.wqMoveGallery = async function (idx, delta) {
         const target = idx + delta;
         if (target < 0 || target >= state.gallery.length) return;
+        const snapshot = state.gallery.map(x => ({ ...x }));
         const tmp = state.gallery[idx];
         state.gallery[idx] = state.gallery[target];
         state.gallery[target] = tmp;
@@ -855,11 +861,13 @@
             await persistGallery();
             toast('Đã lưu thứ tự ảnh');
         } catch (e) {
+            state.gallery = snapshot;
+            renderAnhTab();
             toast(e.message);
         }
     };
 
-    function shrinkImageToWebpDataUrl(file) {
+    function shrinkImageDataUrl(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onerror = () => reject(new Error('Không đọc được tệp ảnh'));
@@ -879,7 +887,13 @@
                     canvas.width = w;
                     canvas.height = h;
                     canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL('image/webp', 0.85));
+                    let dataUrl = canvas.toDataURL('image/webp', 0.85);
+                    let ext = 'webp';
+                    if (!dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        ext = 'jpg';
+                    }
+                    resolve({ dataUrl, ext });
                 };
                 img.src = reader.result;
             };
@@ -889,9 +903,10 @@
 
     window.wqOpenGallerySheet = function (idx) {
         const isNew = idx < 0;
+        const uniqueId = 'gal-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
         const g = isNew ? {
-            id: 'gal-' + (state.gallery.length + 1),
-            image_url: '/images/bamboo/hero-bg.jpg',
+            id: uniqueId,
+            image_url: '',
             tag_en: 'Bamboo Space',
             tag_vi: 'Không gian Bamboo',
             title_en: '',
@@ -905,12 +920,13 @@
                 <h2 style="margin:0;font-size:18px;font-weight:700;">${isNew ? 'Thêm ảnh' : 'Sửa ảnh'}</h2>
                 <button type="button" class="wq-btn" style="min-height:36px;padding:0 10px;" onclick="wqCloseSheet()">Đóng</button>
             </div>
-            <img id="wqGalPreview" src="${esc(g.image_url)}" style="width:100%;height:170px;object-fit:cover;border-radius:14px;background:var(--line);">
+            <img id="wqGalPreview" src="${esc(g.image_url || '/images/bamboo/hero-bg.jpg')}" style="width:100%;height:170px;object-fit:cover;border-radius:14px;background:var(--line);${g.image_url ? '' : 'opacity:0.35;'}">
             <label class="wq-btn" style="width:100%;">
                 Chọn ảnh (JPG/PNG/WebP, tự thu nhỏ ≤ 1600px)
                 <input type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="wqUploadGalleryFile(this)">
             </label>
             <input type="hidden" id="wqGalUrl" value="${esc(g.image_url)}">
+            <input type="hidden" id="wqGalId" value="${esc(g.id)}">
             <div class="wq-field"><label>Tiêu đề (Tiếng Việt)</label><input type="text" class="wq-input" id="wqGalTitleVi" value="${esc(g.title_vi)}"></div>
             <div class="wq-field"><label>Tiêu đề (Tiếng Anh)</label><input type="text" class="wq-input" id="wqGalTitleEn" value="${esc(g.title_en)}"></div>
             <div class="wq-field"><label>Mô tả (Tiếng Việt)</label><textarea class="wq-input" rows="2" id="wqGalDescVi">${esc(g.desc_vi)}</textarea></div>
@@ -929,14 +945,16 @@
         }
         try {
             toast('Đang xử lý & tải ảnh...');
-            const webpDataUrl = await shrinkImageToWebpDataUrl(f);
+            const { dataUrl, ext } = await shrinkImageDataUrl(f);
             const res = await api({
                 action: 'upload_gallery_image',
-                filename: (f.name.replace(/\.[^.]+$/, '') || 'bamboo') + '.webp',
-                image_base64: webpDataUrl,
+                filename: (f.name.replace(/\.[^.]+$/, '') || 'bamboo') + '.' + ext,
+                image_base64: dataUrl,
             });
             document.getElementById('wqGalUrl').value = res.image_url;
-            document.getElementById('wqGalPreview').src = res.image_url;
+            const prev = document.getElementById('wqGalPreview');
+            prev.src = res.image_url;
+            prev.style.opacity = '1';
             toast('Đã tải ảnh lên');
         } catch (e) {
             toast(e.message);
@@ -944,9 +962,15 @@
     };
 
     window.wqSaveGalleryItem = async function (idx) {
+        const url = document.getElementById('wqGalUrl').value.trim();
+        if (!url) {
+            toast('Vui lòng chọn ảnh trước khi lưu');
+            return;
+        }
+        const snapshot = state.gallery.map(x => ({ ...x }));
         const item = {
-            id: idx >= 0 ? state.gallery[idx].id : ('gal-' + (state.gallery.length + 1)),
-            image_url: document.getElementById('wqGalUrl').value.trim() || '/images/bamboo/hero-bg.jpg',
+            id: document.getElementById('wqGalId').value || ('gal-' + Date.now().toString(36)),
+            image_url: url,
             tag_en: idx >= 0 ? state.gallery[idx].tag_en : 'Bamboo Space',
             tag_vi: idx >= 0 ? state.gallery[idx].tag_vi : 'Không gian Bamboo',
             title_vi: document.getElementById('wqGalTitleVi').value.trim(),
@@ -962,12 +986,15 @@
             renderAnhTab();
             toast('Đã lưu ảnh');
         } catch (e) {
+            state.gallery = snapshot;
+            renderAnhTab();
             toast(e.message);
         }
     };
 
     window.wqDeleteGalleryItem = async function (idx) {
         if (!confirm('Xoá ảnh này khỏi thư viện?')) return;
+        const snapshot = state.gallery.map(x => ({ ...x }));
         state.gallery.splice(idx, 1);
         try {
             await persistGallery();
@@ -975,6 +1002,8 @@
             renderAnhTab();
             toast('Đã xoá ảnh');
         } catch (e) {
+            state.gallery = snapshot;
+            renderAnhTab();
             toast(e.message);
         }
     };
@@ -1082,19 +1111,32 @@
         }
     };
 
+    let pendingBankPreview = null;
+
+    window.wqResetBankPreview = function () {
+        pendingBankPreview = null;
+        const box = document.getElementById('wqBankConfirmBox');
+        const nextBtn = document.getElementById('wqBankNextBtn');
+        if (box) box.hidden = true;
+        if (nextBtn) nextBtn.hidden = false;
+    };
+
     window.wqOpenBankSheet = function () {
+        pendingBankPreview = null;
         openSheet(`
             <div class="d-flex justify-content-between align-items-center">
                 <h2 style="margin:0;font-size:18px;font-weight:700;">Tài khoản nhận tiền</h2>
                 <button type="button" class="wq-btn" style="min-height:36px;padding:0 10px;" onclick="wqCloseSheet()">Đóng</button>
             </div>
-            <div class="wq-field"><label>Mã ngân hàng (VD: ICB, VCB, MB...)</label><input type="text" class="wq-input" id="wqBkShort" value="${esc(state.shop.bank_short_name)}"></div>
-            <div class="wq-field"><label>Số tài khoản mới (hiện tại: ${esc(state.shop.bank_account_masked)})</label><input type="text" class="wq-input" id="wqBkAcc" value="" placeholder="Nhập số tài khoản đầy đủ"></div>
-            <div class="wq-field"><label>Chủ tài khoản (in hoa không dấu)</label><input type="text" class="wq-input" id="wqBkHolder" value="${esc(state.shop.bank_holder)}"></div>
-            <div id="wqBankConfirmBox" hidden class="wq-note d-flex flex-column gap-2">
-                <div id="wqBankConfirmText"></div>
-                <img id="wqBankPreviewImg" alt="VietQR thử" style="width:120px;height:120px;object-fit:contain;border-radius:10px;background:#fff;align-self:center;">
-                <button type="button" class="wq-pri" onclick="wqConfirmSaveBank()">Xác nhận lưu tài khoản mới</button>
+            <div class="wq-field"><label>Mã ngân hàng (VD: ICB, VCB, MB...)</label><input type="text" class="wq-input" id="wqBkShort" value="${esc(state.shop.bank_short_name)}" oninput="wqResetBankPreview()"></div>
+            <div class="wq-field"><label>Số tài khoản mới (hiện tại: ${esc(state.shop.bank_account_masked)})</label><input type="text" class="wq-input" id="wqBkAcc" value="" placeholder="Nhập số tài khoản đầy đủ" oninput="wqResetBankPreview()"></div>
+            <div class="wq-field"><label>Chủ tài khoản (in hoa không dấu)</label><input type="text" class="wq-input" id="wqBkHolder" value="${esc(state.shop.bank_holder)}" oninput="wqResetBankPreview()"></div>
+            <div id="wqBankConfirmBox" hidden class="wq-note">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div id="wqBankConfirmText"></div>
+                    <img id="wqBankPreviewImg" alt="VietQR thử" style="width:120px;height:120px;object-fit:contain;border-radius:10px;background:#fff;align-self:center;">
+                    <button type="button" class="wq-pri" onclick="wqConfirmSaveBank()">Xác nhận lưu tài khoản mới</button>
+                </div>
             </div>
             <button type="button" class="wq-pri" id="wqBankNextBtn" onclick="wqPreviewBank()">Kiểm tra mã QR trước khi lưu</button>
         `);
@@ -1108,6 +1150,7 @@
             toast('Nhập đầy đủ ngân hàng, số tài khoản và chủ tài khoản');
             return;
         }
+        pendingBankPreview = { bank, acc, holder };
         document.getElementById('wqBankConfirmText').innerHTML = `Xác nhận đổi sang: <b>${esc(bank)}</b> · STK: <b>${esc(acc)}</b> · Chủ TK: <b>${esc(holder)}</b>`;
         document.getElementById('wqBankPreviewImg').src = `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(acc)}-compact2.png?amount=10000&addInfo=TEST&accountName=${encodeURIComponent(holder)}`;
         document.getElementById('wqBankConfirmBox').hidden = false;
@@ -1115,9 +1158,11 @@
     };
 
     window.wqConfirmSaveBank = async function () {
-        const bank = document.getElementById('wqBkShort').value.trim().toUpperCase();
-        const acc = document.getElementById('wqBkAcc').value.replace(/[^a-zA-Z0-9]/g, '');
-        const holder = document.getElementById('wqBkHolder').value.trim().toUpperCase();
+        if (!pendingBankPreview || !pendingBankPreview.bank || !pendingBankPreview.acc || !pendingBankPreview.holder) {
+            toast('Vui lòng kiểm tra mã QR trước khi lưu');
+            return;
+        }
+        const { bank, acc, holder } = pendingBankPreview;
         try {
             await api({
                 action: 'save_cms_settings',
@@ -1130,6 +1175,7 @@
             state.shop.bank_short_name = bank;
             state.shop.bank_holder = holder;
             state.shop.bank_account_masked = acc.length >= 4 ? ('•••• ' + acc.slice(-4)) : '••••';
+            pendingBankPreview = null;
             wqCloseSheet();
             renderQuanTab();
             toast('Đã lưu tài khoản nhận tiền');
@@ -1144,28 +1190,48 @@
                 <h2 style="margin:0;font-size:18px;font-weight:700;">Báo cáo Telegram</h2>
                 <button type="button" class="wq-btn" style="min-height:36px;padding:0 10px;" onclick="wqCloseSheet()">Đóng</button>
             </div>
-            <div class="wq-note">Trạng thái: <b>${state.shop.telegram_connected ? 'Đã kết nối' : 'Chưa dùng'}</b>. Giá trị cũ không hiển thị lại; nhập mới để thay thế.</div>
-            <div class="wq-field"><label>Bot Token mới</label><input type="password" class="wq-input" id="wqTgToken" value="" placeholder="Nhập Bot Token"></div>
-            <div class="wq-field"><label>Chat ID mới</label><input type="text" class="wq-input" id="wqTgChat" value="" placeholder="Nhập Chat ID"></div>
+            <div class="wq-note">Trạng thái: <b>${state.shop.telegram_connected ? 'Đã kết nối' : 'Chưa dùng'}</b>. Giá trị cũ không hiển thị lại; để trống trường nào sẽ giữ nguyên trường đó.</div>
+            <div class="wq-field"><label>Bot Token mới</label><input type="password" class="wq-input" id="wqTgToken" value="" placeholder="Nhập Bot Token mới (nếu đổi)"></div>
+            <div class="wq-field"><label>Chat ID mới</label><input type="text" class="wq-input" id="wqTgChat" value="" placeholder="Nhập Chat ID mới (nếu đổi)"></div>
             <button type="button" class="wq-pri" onclick="wqSaveTelegram()">Lưu cấu hình Telegram</button>
+            ${state.shop.telegram_connected ? '<button type="button" class="wq-btn wq-btn-red" onclick="wqDisconnectTelegram()">Ngắt kết nối</button>' : ''}
         `);
     };
 
     window.wqSaveTelegram = async function () {
         const token = document.getElementById('wqTgToken').value.trim();
         const chat = document.getElementById('wqTgChat').value.trim();
+        if (token === '' && chat === '') {
+            toast('Nhập ít nhất Bot Token hoặc Chat ID mới');
+            return;
+        }
+        const settings = {};
+        if (token !== '') settings.telegram_bot_token = token;
+        if (chat !== '') settings.telegram_chat_id = chat;
         try {
             await api({
                 action: 'save_cms_settings',
-                settings: {
-                    telegram_bot_token: token,
-                    telegram_chat_id: chat,
-                },
+                settings,
             });
-            state.shop.telegram_connected = token !== '' && chat !== '';
+            if (token !== '' && chat !== '') {
+                state.shop.telegram_connected = true;
+            }
             wqCloseSheet();
             renderQuanTab();
             toast('Đã cập nhật Telegram');
+        } catch (e) {
+            toast(e.message);
+        }
+    };
+
+    window.wqDisconnectTelegram = async function () {
+        if (!confirm('Ngắt kết nối báo cáo Telegram?')) return;
+        try {
+            await api({ action: 'disconnect_telegram' });
+            state.shop.telegram_connected = false;
+            wqCloseSheet();
+            renderQuanTab();
+            toast('Đã ngắt kết nối Telegram');
         } catch (e) {
             toast(e.message);
         }

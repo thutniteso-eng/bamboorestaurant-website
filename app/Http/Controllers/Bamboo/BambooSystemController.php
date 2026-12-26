@@ -5072,10 +5072,14 @@ class BambooSystemController extends Controller
     {
         $this->ensureAdvancedModulesSchema();
         $cms = $this->getCmsSettings();
-        $tables = DB::table('dining_tables')
-            ->where('is_enabled', 1)
-            ->orderBy('priority')
-            ->get();
+        $requestedIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('tables', '')))));
+        $tablesQuery = DB::table('dining_tables');
+        if (!empty($requestedIds)) {
+            $tablesQuery->whereIn('id', $requestedIds);
+        } else {
+            $tablesQuery->where('is_enabled', 1);
+        }
+        $tables = $tablesQuery->orderBy('priority')->get();
 
         $activeWifiQuery = Schema::hasTable('bamboo_wifi_networks')
             ? DB::table('bamboo_wifi_networks')->where('is_active', 1)
@@ -6092,6 +6096,12 @@ class BambooSystemController extends Controller
         return false;
     }
 
+    protected function formatTableLabel(string $name): string
+    {
+        $trimmed = trim($name);
+        return preg_match('/^bàn\b/iu', $trimmed) ? $trimmed : ('Bàn ' . $trimmed);
+    }
+
     public function saveAdminCmsAction(Request $request): JsonResponse
     {
         $rawJson = json_decode($request->getContent(), true) ?: [];
@@ -6105,16 +6115,35 @@ class BambooSystemController extends Controller
             try {
                 $this->ensureAdvancedModulesSchema();
                 $id = (int) $request->input('id', 0);
+                $existing = $id > 0 ? DB::table('bamboo_wifi_networks')->where('id', $id)->first() : null;
+                if ($id > 0 && !$existing) {
+                    return response()->json(['ok' => false, 'message' => 'Không tìm thấy mạng Wi-Fi cần cập nhật!'], 404);
+                }
+
                 $name = trim((string) $request->input('name'));
                 $ssid = trim((string) $request->input('ssid'));
                 $password = (string) $request->input('password', '');
-                $securityType = trim((string) $request->input('security_type', 'WPA'));
-                $location = trim((string) $request->input('location', ''));
-                $isHidden = (int) $request->input('is_hidden', 0);
-                $isActive = (int) $request->input('is_active', 1);
-                $isStaff = (int) $request->input('is_staff', 0) ? 1 : 0;
-                $displayOrder = (int) $request->input('display_order', 1);
-                $notes = trim((string) $request->input('notes', ''));
+                $securityType = $request->has('security_type')
+                    ? trim((string) $request->input('security_type', 'WPA'))
+                    : (string) ($existing->security_type ?? 'WPA');
+                $location = $request->has('location')
+                    ? trim((string) $request->input('location', ''))
+                    : (string) ($existing->location ?? '');
+                $isHidden = $request->has('is_hidden')
+                    ? (int) $request->input('is_hidden', 0)
+                    : (int) ($existing->is_hidden ?? 0);
+                $isActive = $request->has('is_active')
+                    ? (int) $request->input('is_active', 1)
+                    : (int) ($existing->is_active ?? 1);
+                $isStaff = $request->has('is_staff')
+                    ? ((int) $request->input('is_staff', 0) ? 1 : 0)
+                    : (int) ($existing->is_staff ?? 0);
+                $displayOrder = $request->has('display_order')
+                    ? (int) $request->input('display_order', 1)
+                    : ($existing ? (int) ($existing->display_order ?? 1) : (((int) DB::table('bamboo_wifi_networks')->max('display_order')) + 1));
+                $notes = $request->has('notes')
+                    ? trim((string) $request->input('notes', ''))
+                    : (string) ($existing->notes ?? '');
 
                 if (empty($name) || empty($ssid)) {
                     return response()->json(['ok' => false, 'message' => 'Vui lòng nhập Tên vị trí và Tên Wi-Fi (SSID)!'], 422);
@@ -6137,7 +6166,7 @@ class BambooSystemController extends Controller
                 }
 
                 if ($id > 0) {
-                    if ($password === '' && $request->has('keep_password') && $request->boolean('keep_password')) {
+                    if ($password === '' && (!$request->has('password') || $request->boolean('keep_password'))) {
                         unset($data['password']);
                     }
                     DB::table('bamboo_wifi_networks')->where('id', $id)->update($data);
@@ -6197,10 +6226,42 @@ class BambooSystemController extends Controller
             return response()->json(['ok' => true, 'is_active' => $isActive, 'message' => "Đã cập nhật trạng thái hoạt động của Wi-Fi!"]);
         }
 
+        if ($action === 'disconnect_telegram') {
+            foreach (['telegram_bot_token', 'telegram_chat_id'] as $tgKey) {
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => $tgKey],
+                    ['value' => '', 'group' => 'website', 'updated_at' => now()]
+                );
+            }
+            return response()->json(['ok' => true, 'message' => 'Đã ngắt kết nối Telegram!']);
+        }
+
         if ($action === 'save_cms_settings') {
             $settings = $request->input('settings', []);
+            if (!is_array($settings)) {
+                return response()->json(['ok' => false, 'message' => 'Dữ liệu cấu hình không hợp lệ!'], 422);
+            }
+
+            // R1: validate bank fields before saving anything
+            foreach (['bank_short_name', 'bank_account', 'bank_holder'] as $bkKey) {
+                if (array_key_exists($bkKey, $settings)) {
+                    $v = (string) $settings[$bkKey];
+                    if ($bkKey === 'bank_account') {
+                        $v = preg_replace('/[^a-zA-Z0-9]/', '', $v);
+                    } else {
+                        $v = trim($v);
+                    }
+                    if ($v === '') {
+                        return response()->json([
+                            'ok' => false,
+                            'message' => 'Vui lòng nhập đầy đủ mã ngân hàng, số tài khoản và chủ tài khoản!',
+                        ], 422);
+                    }
+                }
+            }
+
             foreach ($settings as $key => $val) {
-                if ($key === 'smtp_password' && trim((string) $val) === '') {
+                if (in_array($key, ['smtp_password', 'telegram_bot_token', 'telegram_chat_id'], true) && trim((string) $val) === '') {
                     continue;
                 }
                 $valStr = (string) $val;
@@ -6222,15 +6283,6 @@ class BambooSystemController extends Controller
 
         if ($action === 'upload_gallery_image') {
             $dataUrl = (string) $request->input('image_base64', '');
-            $fileNameOrig = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $request->input('filename', 'bamboo-space.webp')) ?: 'bamboo-space.webp';
-            $ext = strtolower(pathinfo($fileNameOrig, PATHINFO_EXTENSION));
-            if ($ext === 'jpeg') {
-                $ext = 'jpg';
-            }
-            if (!in_array($ext, ['jpg', 'png', 'webp'], true)) {
-                return response()->json(['ok' => false, 'message' => 'Chỉ chấp nhận ảnh định dạng JPG, PNG hoặc WebP!'], 422);
-            }
-
             if (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/i', $dataUrl)) {
                 $rawBase64 = substr($dataUrl, strpos($dataUrl, ',') + 1);
                 $binary = base64_decode($rawBase64, true);
@@ -6241,10 +6293,16 @@ class BambooSystemController extends Controller
                     return response()->json(['ok' => false, 'message' => 'Dung lượng ảnh vượt quá 3 MB!'], 422);
                 }
                 $imgInfo = @getimagesizefromstring($binary);
-                $allowedTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
-                if (!is_array($imgInfo) || !in_array($imgInfo[2] ?? 0, $allowedTypes, true)) {
+                $extMap = [
+                    IMAGETYPE_JPEG => 'jpg',
+                    IMAGETYPE_PNG => 'png',
+                    IMAGETYPE_WEBP => 'webp',
+                ];
+                $detectedType = is_array($imgInfo) ? ($imgInfo[2] ?? 0) : 0;
+                if (!isset($extMap[$detectedType])) {
                     return response()->json(['ok' => false, 'message' => 'Tệp tải lên không phải ảnh hợp lệ (JPG/PNG/WebP)!'], 422);
                 }
+                $ext = $extMap[$detectedType];
 
                 $galleryDir = public_path('images/bamboo/gallery');
                 if (!is_dir($galleryDir)) {
@@ -6743,9 +6801,10 @@ class BambooSystemController extends Controller
             }
 
             if ($isEnabled === 0 && $this->tableHasActiveSession($tableId)) {
+                $lbl = $this->formatTableLabel((string) $existing->name);
                 return response()->json([
                     'ok' => false,
-                    'message' => "Bàn {$existing->name} đang có khách, không thể tắt lúc này!",
+                    'message' => "{$lbl} đang có khách, không thể tắt lúc này!",
                 ], 422);
             }
 
@@ -6899,14 +6958,16 @@ class BambooSystemController extends Controller
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
             if ($table) {
                 if ($this->tableHasActiveSession($tableId)) {
-                    return response()->json(['ok' => false, 'message' => "Bàn {$table->name} đang có khách ngồi dùng bữa, không thể xóa lúc này!"], 422);
+                    $lbl = $this->formatTableLabel((string) $table->name);
+                    return response()->json(['ok' => false, 'message' => "{$lbl} đang có khách ngồi dùng bữa, không thể xóa lúc này!"], 422);
                 }
                 if ($this->tableHasHistoryOrUpcomingBooking($tableId)) {
                     return response()->json(['ok' => false, 'message' => 'Bàn đã có lịch sử, hãy tắt bàn thay vì xoá.'], 422);
                 }
 
                 DB::table('dining_tables')->where('id', $tableId)->delete();
-                return response()->json(['ok' => true, 'message' => "Đã xóa bàn {$table->name} khỏi hệ thống!"]);
+                $lbl = $this->formatTableLabel((string) $table->name);
+                return response()->json(['ok' => true, 'message' => "Đã xóa {$lbl} khỏi hệ thống!"]);
             }
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn cần xóa!'], 404);
         }
@@ -6919,9 +6980,10 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn!'], 404);
             }
             if ($isEnabled === 0 && $this->tableHasActiveSession($tableId)) {
+                $lbl = $this->formatTableLabel((string) $table->name);
                 return response()->json([
                     'ok' => false,
-                    'message' => "Bàn {$table->name} đang có khách, không thể tắt lúc này!",
+                    'message' => "{$lbl} đang có khách, không thể tắt lúc này!",
                 ], 422);
             }
             DB::table('dining_tables')->where('id', $tableId)->update([
@@ -7995,10 +8057,14 @@ class BambooSystemController extends Controller
      */
     public function pollPosState(Request $request): JsonResponse
     {
-        $tables = DB::table('dining_tables')
-            ->where('is_enabled', 1)
-            ->orderBy('priority')
-            ->get();
+        $requestedIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('tables', '')))));
+        $tablesQuery = DB::table('dining_tables');
+        if (!empty($requestedIds)) {
+            $tablesQuery->whereIn('id', $requestedIds);
+        } else {
+            $tablesQuery->where('is_enabled', 1);
+        }
+        $tables = $tablesQuery->orderBy('priority')->get();
 
         $openSessions = DB::table('bamboo_table_sessions')
             ->whereIn('status', ['open', 'billing'])
