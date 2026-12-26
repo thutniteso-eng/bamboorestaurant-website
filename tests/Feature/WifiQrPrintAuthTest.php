@@ -111,7 +111,10 @@ class WifiQrPrintAuthTest extends TestCase
         foreach (['/wifi-qr-print', '/wifi-qr-print/1', '/admin/wifi-qr-print'] as $path) {
             $res = $this->withHeader('X-Bamboo-Token', 'mgr-token-wq03')->get($path);
             $res->assertStatus(200);
-            $this->assertStringContainsString('WIFI:', rawurldecode((string) $res->getContent()));
+            $html = (string) $res->getContent();
+            $hasPayload = str_contains(rawurldecode($html), 'WIFI:')
+                || (preg_match('/data-wifi-payload="([^"]+)"/', $html, $m) === 1 && str_contains((string) base64_decode($m[1], true), 'WIFI:'));
+            $this->assertTrue($hasPayload, "Expected {$path} to include Wi-Fi QR payload when signed in");
         }
     }
 }
