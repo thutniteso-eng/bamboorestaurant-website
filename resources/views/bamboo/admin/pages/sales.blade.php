@@ -981,29 +981,49 @@
         </div>
         <div id="billDateBox" class="sls-date-picker-box d-none"></div>
 
-        <div class="sls-filter-bar">
-            <input type="text" class="sls-search-input" id="billSearchInput" placeholder="Tìm bàn, mã bill, số tiền" oninput="slsDebounceBills()">
-            <select class="sls-select" id="billPaymentSelect" onchange="slsLoadBills()">
-                <option value="all">Tất cả cách trả</option>
-                <option value="cash">Tiền mặt</option>
-                <option value="card">Thẻ</option>
-                <option value="bank_qr">CK / QR</option>
-            </select>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center mb-2" style="gap:8px;flex-wrap:nowrap;">
-            <div class="sls-summary-line flex-grow-1 mb-0 pb-0">
-                <span id="billCountLabel">Hôm nay · 0 bill</span>
-                <strong id="billTotalLabel" style="color:#14221B;">0 đ</strong>
+        <div class="mb-2" style="max-width:340px;">
+            <div class="sls-void-seg">
+                <button type="button" class="sls-void-seg-btn active" id="billSubActiveBtn" onclick="slsSetBillSub('active')">Đang có · 0</button>
+                <button type="button" class="sls-void-seg-btn" id="billSubDeletedBtn" onclick="slsSetBillSub('deleted')">Đã xoá · 0</button>
             </div>
-            <select class="sls-select" id="billTestFilterSelect" onchange="slsLoadBills()" style="min-height:44px;height:44px;font-size:12.5px;">
-                <option value="real">Đơn thật</option>
-                <option value="test">Đơn test</option>
-                <option value="all">Tất cả</option>
-            </select>
         </div>
 
-        <div class="sls-card" id="billsListCard" style="padding:4px 14px;"></div>
+        <div id="billActivePane">
+            <div class="sls-filter-bar">
+                <input type="text" class="sls-search-input" id="billSearchInput" placeholder="Tìm bàn, mã bill, số tiền" oninput="slsDebounceBills()">
+                <select class="sls-select" id="billPaymentSelect" onchange="slsLoadBills()">
+                    <option value="all">Tất cả cách trả</option>
+                    <option value="cash">Tiền mặt</option>
+                    <option value="card">Thẻ</option>
+                    <option value="bank_qr">CK / QR</option>
+                </select>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2" style="gap:8px;flex-wrap:nowrap;">
+                <div class="sls-summary-line flex-grow-1 mb-0 pb-0">
+                    <span id="billCountLabel">Hôm nay · 0 bill</span>
+                    <strong id="billTotalLabel" style="color:#14221B;">0 đ</strong>
+                </div>
+                <select class="sls-select" id="billTestFilterSelect" onchange="slsLoadBills()" style="min-height:44px;height:44px;font-size:12.5px;">
+                    <option value="real">Đơn thật</option>
+                    <option value="test">Đơn test</option>
+                    <option value="all">Tất cả</option>
+                </select>
+            </div>
+
+            <div class="sls-card" id="billsListCard" style="padding:4px 14px;"></div>
+        </div>
+
+        <div id="billDeletedPane" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span id="billDelSummaryLabel" style="font-size:13px;color:#5B6B70;">Tháng này · 0 hoá đơn đã xoá</span>
+                <strong id="billDelTotalLabel" style="font-size:16px;color:#1C2B2F;">0 ₫</strong>
+            </div>
+            <div id="billsDeletedList"></div>
+            <div class="sls-void-note">
+                Hoá đơn đã xoá không tính vào doanh thu và không xoá được khỏi danh sách này.
+            </div>
+        </div>
     </section>
 
     <!-- ==================== TAB 3: MÓN BÁN CHẠY ==================== -->
@@ -1180,6 +1200,10 @@ const SLS_TODAY = @json($today ?? date('Y-m-d'));
 let SLS_TAB = @json($activeSalesTab ?? 'tongquan');
 let SLS_OV_STATE = { preset: 'this_month', start_date: '', end_date: '' };
 let SLS_BILL_STATE = { preset: 'today', start_date: '', end_date: '' };
+let SLS_BILL_SUB = 'active';
+let SLS_DEL_BILLS_DATA = null;
+let SLS_DEL_BILLS_PAGE = 1;
+let SLS_DEL_BILLS_SEQ = 0;
 let SLS_BS_STATE = { preset: 'this_month', start_date: '', end_date: '', group: 'food', sort: 'revenue' };
 let SLS_VD_STATE = { preset: '7d', start_date: '', end_date: '', type: 'item', person: 'all', reason: 'all' };
 let SLS_VD_DATA = null;
@@ -1256,7 +1280,10 @@ function slsExportExcel() {
         start_date: st.start_date || '',
         end_date: st.end_date || ''
     });
-    if (SLS_TAB === 'dahuy') {
+    if (SLS_TAB === 'hoadon' && SLS_BILL_SUB === 'deleted') {
+        p.set('tab', 'hoadon');
+        p.set('sub', 'daxoa');
+    } else if (SLS_TAB === 'dahuy') {
         p.set('tab', 'dahuy');
         p.set('type', SLS_VD_STATE.type || 'item');
         p.set('person', SLS_VD_STATE.person || 'all');
@@ -1582,7 +1609,26 @@ function slsDebounceBills() {
     SLS_BILL_SEARCH_TIMER = setTimeout(() => slsLoadBills(), 250);
 }
 
+async function slsSetBillSub(sub) {
+    SLS_BILL_SUB = sub === 'deleted' ? 'deleted' : 'active';
+    document.getElementById('billSubActiveBtn')?.classList.toggle('active', SLS_BILL_SUB === 'active');
+    document.getElementById('billSubDeletedBtn')?.classList.toggle('active', SLS_BILL_SUB === 'deleted');
+    document.getElementById('billActivePane')?.classList.toggle('d-none', SLS_BILL_SUB !== 'active');
+    document.getElementById('billDeletedPane')?.classList.toggle('d-none', SLS_BILL_SUB !== 'deleted');
+    if (SLS_BILL_SUB === 'deleted') {
+        SLS_DEL_BILLS_PAGE = 1;
+        await slsLoadDeletedBills(false);
+    } else {
+        slsRenderBills();
+    }
+}
+
 async function slsLoadBills() {
+    if (SLS_BILL_SUB === 'deleted') {
+        SLS_DEL_BILLS_PAGE = 1;
+        await slsLoadDeletedBills(false);
+        return;
+    }
     const p = new URLSearchParams({
         preset: SLS_BILL_STATE.preset,
         start_date: SLS_BILL_STATE.start_date || '',
@@ -1603,6 +1649,11 @@ function slsRenderBills() {
     const period = d.period || {};
     const sum = d.summary || {};
     const bills = d.bills || [];
+
+    const activeBtn = document.getElementById('billSubActiveBtn');
+    const delBtn = document.getElementById('billSubDeletedBtn');
+    if (activeBtn) activeBtn.textContent = `Đang có · ${Number(sum.count || 0)}`;
+    if (delBtn && sum.deleted_count !== undefined) delBtn.textContent = `Đã xoá · ${Number(sum.deleted_count || 0)}`;
 
     const periodTitle = period.preset === 'custom' && period.start_date === period.end_date
         ? (bills[0]?.date_display ? ('Ngày ' + bills[0].date_display) : period.chip_label)
@@ -1627,6 +1678,110 @@ function slsRenderBills() {
             <span class="sls-bill-amt">${slsFmtDot(b.total_amount)} <span style="color:#94A3B8;">›</span></span>
         </button>
     `).join('');
+}
+
+async function slsLoadDeletedBills(append = false) {
+    const seq = ++SLS_DEL_BILLS_SEQ;
+    const listEl = document.getElementById('billsDeletedList');
+    if (!append && listEl) {
+        listEl.innerHTML = '<div class="sls-card text-center py-4 text-muted">Đang tải hoá đơn đã xoá...</div>';
+    }
+    const p = new URLSearchParams({
+        preset: SLS_BILL_STATE.preset || 'this_month',
+        start_date: SLS_BILL_STATE.start_date || '',
+        end_date: SLS_BILL_STATE.end_date || '',
+        page: String(SLS_DEL_BILLS_PAGE)
+    });
+    try {
+        const res = await fetch('/bamboo/api/sales/deleted-bills?' + p.toString(), { headers: slsApiHeaders(false) });
+        if (seq !== SLS_DEL_BILLS_SEQ) return;
+        if (!res.ok) {
+            if (listEl) listEl.innerHTML = `<div class="sls-card text-danger py-3">Không tải được hoá đơn đã xoá (HTTP ${res.status}).</div>`;
+            return;
+        }
+        const json = await res.json();
+        if (seq !== SLS_DEL_BILLS_SEQ) return;
+        if (append && SLS_DEL_BILLS_DATA && Array.isArray(SLS_DEL_BILLS_DATA.rows)) {
+            json.rows = SLS_DEL_BILLS_DATA.rows.concat(json.rows || []);
+        }
+        SLS_DEL_BILLS_DATA = json;
+        slsRenderDeletedBills();
+    } catch (e) {
+        if (seq === SLS_DEL_BILLS_SEQ && listEl) {
+            listEl.innerHTML = '<div class="sls-card text-danger py-3">Lỗi kết nối khi tải hoá đơn đã xoá.</div>';
+        }
+    }
+}
+
+function slsRenderDeletedBills() {
+    const d = SLS_DEL_BILLS_DATA || {};
+    const counts = d.counts || { active: 0, deleted: 0 };
+    const sum = d.summary || { count: 0, total_amount: 0 };
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+    const activeBtn = document.getElementById('billSubActiveBtn');
+    const delBtn = document.getElementById('billSubDeletedBtn');
+    if (activeBtn) activeBtn.textContent = `Đang có · ${Number(counts.active || 0)}`;
+    if (delBtn) delBtn.textContent = `Đã xoá · ${Number(counts.deleted || 0)}`;
+
+    const periodLbl = d.period?.chip_label || d.period?.label || 'Tháng này';
+    const sumEl = document.getElementById('billDelSummaryLabel');
+    const totEl = document.getElementById('billDelTotalLabel');
+    if (sumEl) sumEl.textContent = `${periodLbl} · ${Number(sum.count || 0)} hoá đơn đã xoá`;
+    if (totEl) totEl.textContent = `${slsFmtVoidAmt(sum.total_amount)} ₫`;
+
+    const listEl = document.getElementById('billsDeletedList');
+    if (!listEl) return;
+    if (rows.length === 0) {
+        listEl.innerHTML = '<div class="sls-card text-center py-4" style="color:#5B6B70;font-weight:600;">Không có hoá đơn đã xoá nào trong khoảng thời gian này</div>';
+        return;
+    }
+
+    const groups = [];
+    const gmap = {};
+    rows.forEach(r => {
+        const k = r.day_heading || r.date_short || '';
+        if (!gmap[k]) { gmap[k] = { heading: k, items: [] }; groups.push(gmap[k]); }
+        gmap[k].items.push(r);
+    });
+
+    const mobileHtml = `<div class="d-lg-none">` + groups.map(g => {
+        const itemsHtml = g.items.map(r => {
+            const tag = r.is_test ? `<span class="sls-void-badge">Đơn thử</span>` : '';
+            return `<button type="button" class="sls-void-row is-clickable" data-void-id="${Number(r.id)}" onclick="slsOpenVoidDetail(${Number(r.id)})">
+                <span class="sls-void-tm">${slsEsc(r.time_display)}</span>
+                <div class="sls-void-mid">
+                    <div class="sls-void-name">${slsEsc(r.table_name)} · ${Number(r.guest_count || 1)} khách${tag}</div>
+                    <div class="sls-void-meta">${slsEsc(r.person_label)} · ${slsEsc(r.reason_display)}</div>
+                </div>
+                <span class="sls-void-amt">${slsFmtVoidAmt(r.amount_cancelled)} ›</span>
+            </button>`;
+        }).join('');
+        return `<div><div class="sls-void-day-title">${slsEsc(g.heading)}</div><div class="sls-void-list-card">${itemsHtml}</div></div>`;
+    }).join('') + `</div>`;
+
+    const tableRows = rows.map(r => {
+        const tag = r.is_test ? `<span class="sls-void-badge">Đơn thử</span>` : '';
+        return `<tr class="is-clickable" data-void-id="${Number(r.id)}" onclick="slsOpenVoidDetail(${Number(r.id)})">
+            <td><b>${slsEsc(r.time_display)}</b> <span style="color:#5B6B70;">${slsEsc(r.date_short)}</span></td>
+            <td><b>${slsEsc(r.table_name)} · ${Number(r.guest_count || 1)} khách</b>${tag}</td>
+            <td>${slsEsc(r.person_label)}</td>
+            <td>${slsEsc(r.reason_display)}</td>
+            <td class="text-end"><b>${slsFmtVoidAmt(r.amount_cancelled)}</b> ›</td>
+        </tr>`;
+    }).join('');
+
+    const desktopHtml = `<div class="d-none d-lg-block sls-card" style="padding:4px 10px;overflow-x:auto;">
+        <table class="sls-void-table">
+            <tr><th>Xoá lúc</th><th>Hoá đơn</th><th>Người xoá</th><th>Lý do</th><th class="text-end">Số tiền</th></tr>
+            ${tableRows}
+        </table>
+    </div>`;
+
+    const moreHtml = d.has_more
+        ? `<div class="mt-2"><button type="button" class="btn btn-light w-100 fw-bold" style="min-height:44px;border-radius:12px;border:1px solid #DCD6CB;background:#fff;" onclick="SLS_DEL_BILLS_PAGE++; slsLoadDeletedBills(true);">Xem thêm</button></div>`
+        : '';
+
+    listEl.innerHTML = mobileHtml + desktopHtml + moreHtml;
 }
 
 async function slsOpenBillDetail(sessionId) {
@@ -1755,9 +1910,9 @@ function slsRenderBillSheet() {
                 </div>
                 ${SLS_IS_OWNER ? `
                 <div class="p-2 rounded-3 bg-white border border-danger">
-                    <div class="fw-bold text-danger mb-1" style="font-size:12.5px;">Huỷ bill (chỉ Chủ quán — bắt buộc nhập lý do)</div>
-                    <input type="text" class="sls-search-input mb-2" id="slsVoidReasonInput" placeholder="Nhập lý do huỷ bill...">
-                    <button type="button" class="btn btn-danger w-100 fw-bold" style="min-height:44px;border-radius:10px;" onclick="slsDoVoidBill()">Xác nhận huỷ bill</button>
+                    <div class="fw-bold text-danger mb-1" style="font-size:12.5px;">Xoá hoá đơn (vẫn lưu lại · chỉ Chủ quán)</div>
+                    <input type="text" class="sls-search-input mb-2" id="slsVoidReasonInput" placeholder="Nhập lý do xoá hoá đơn...">
+                    <button type="button" class="btn btn-danger w-100 fw-bold" style="min-height:44px;border-radius:10px;" onclick="slsDoVoidBill()">Xoá hoá đơn (vẫn lưu lại)</button>
                 </div>` : ''}
             </div>
         </div>
@@ -2269,7 +2424,7 @@ async function slsOpenVoidDetail(voidId) {
     }
     const json = await res.json();
     const v = json.void || {};
-    document.getElementById('voidSheetTitle').innerText = `${v.table_name || 'Bàn'} đã huỷ`;
+    document.getElementById('voidSheetTitle').innerText = v.is_closed_bill ? `${v.table_name || 'Bàn'} · đã xoá` : `${v.table_name || 'Bàn'} đã huỷ`;
     document.getElementById('voidSheetSub').innerText = v.session_code ? `#${v.session_code}` : '';
 
     const openedRow = v.opened_at_display
@@ -2283,6 +2438,32 @@ async function slsOpenVoidDetail(voidId) {
     const discountHtml = Number(v.discount || 0) > 0
         ? `<div class="d-flex justify-content-between py-1" style="font-size:14px;"><span style="color:#5B6B70;">Giảm giá</span><span>−${slsFmtVoidAmt(v.discount)}</span></div>`
         : '';
+
+    if (v.is_closed_bill) {
+        document.getElementById('voidSheetBody').innerHTML = `
+            <div class="sls-card mb-3" style="padding:6px 14px;background:#FDECEC;border-color:#FECACA;color:#991B1B;">
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span>Người xoá</span><b>${slsEsc(v.person_label || '')}</b></div>
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span>Xoá lúc</span><b>${slsEsc(v.cancelled_at_display || '')}</b></div>
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span>Lý do</span><b>${slsEsc(v.reason_display || '')}</b></div>
+            </div>
+            <div class="sls-card mb-3" style="padding:6px 14px;">
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Thanh toán lúc</span><b>${slsEsc(v.paid_at_display || '')}</b></div>
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Cách trả</span><b>${slsEsc(v.payment_label || '')}</b></div>
+                <div class="d-flex justify-content-between py-2" style="font-size:14px;"><span style="color:#5B6B70;">Khách</span><b>${Number(v.guest_count || 1)}</b></div>
+            </div>
+            <div class="sls-void-day-title" style="margin-top:0;">Món trong hoá đơn</div>
+            <div class="sls-card mb-3" style="padding:8px 14px;">
+                ${itemsHtml}
+                ${discountHtml}
+                <div class="d-flex justify-content-between" style="font-size:14px;border-top:1px solid #EFEAE1;padding:10px 0 4px;margin-top:6px;">
+                    <b>Thực thu trước khi xoá</b>
+                    <b>${slsFmtVoidAmt(v.amount_cancelled)} ₫</b>
+                </div>
+            </div>
+            <button type="button" class="btn btn-light w-100 fw-bold" style="min-height:48px;border-radius:12px;border:1px solid #DCD6CB;background:#fff;" onclick="slsCloseSheet('salesVoidSheet')">Đóng</button>
+        `;
+        return;
+    }
 
     document.getElementById('voidSheetBody').innerHTML = `
         <div class="sls-card mb-3" style="padding:6px 14px;">

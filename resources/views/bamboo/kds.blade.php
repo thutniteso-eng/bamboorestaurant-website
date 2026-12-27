@@ -565,7 +565,7 @@
 
     // Single Ticket Deletion
     async function deletePrintTicket(jobId, label) {
-        if (!confirm(`Bạn có chắc chắn muốn XÓA VĨNH VIỄN phiếu order "${label}" khỏi màn hình Bếp / Quầy Bar không?`)) {
+        if (!confirm('Xoá phiếu khỏi màn hình bếp? Món vẫn còn trên hoá đơn.')) {
             return;
         }
 
@@ -576,8 +576,7 @@
         try {
             const res = await callPosApi({
                 action: 'delete_print_job',
-                job_id: jobId,
-                delete_order: true
+                job_id: jobId
             });
 
             if (res.ok) {
@@ -638,8 +637,7 @@
             const res = await callPosApi({
                 action: 'clear_print_jobs',
                 mode: mode,
-                station: stationParam,
-                delete_order: mode === 'test'
+                station: stationParam
             });
 
             if (res.ok) {

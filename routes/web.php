@@ -125,6 +125,7 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/expenses/upload-receipt', [BambooManagementModulesController::class, 'uploadReceiptImage'])->name('bamboo.api.expenses.upload.receipt');
         Route::post('/expenses/{id}/update', [BambooManagementModulesController::class, 'updateExpense'])->name('bamboo.api.expenses.update');
         Route::post('/expenses/{id}/delete', [BambooManagementModulesController::class, 'deleteExpense'])->name('bamboo.api.expenses.delete');
+        Route::get('/expenses/deleted', [BambooManagementModulesController::class, 'getDeletedExpenses'])->name('bamboo.api.expenses.deleted');
         Route::get('/expenses/daily-report', [BambooManagementModulesController::class, 'getDailyExpenseReport'])->name('bamboo.api.expenses.daily.report');
         Route::get('/expenses/monthly-report', [BambooManagementModulesController::class, 'getMonthlyExpenseReport'])->name('bamboo.api.expenses.monthly.report');
         Route::get('/expenses/logs', [BambooManagementModulesController::class, 'getExpenseAuditLogs'])->name('bamboo.api.expenses.logs');
@@ -148,6 +149,7 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/sales/zreport/close', [BambooManagementModulesController::class, 'closeSalesZReport'])->name('bamboo.api.sales.zreport.close');
         Route::get('/sales/export', [BambooManagementModulesController::class, 'exportSalesReport'])->name('bamboo.api.sales.export');
         Route::get('/sales/voids', [BambooManagementModulesController::class, 'getSalesVoids'])->name('bamboo.api.sales.voids');
+        Route::get('/sales/deleted-bills', [BambooManagementModulesController::class, 'getSalesDeletedBills'])->name('bamboo.api.sales.deleted_bills');
         Route::get('/sales/voids/{id}', [BambooManagementModulesController::class, 'getSalesVoidDetail'])->name('bamboo.api.sales.void.detail');
         Route::post('/staff/{id}/unlock-pin', [BambooManagementModulesController::class, 'unlockStaffPin'])->name('bamboo.api.staff.unlock.pin');
     });

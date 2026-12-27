@@ -6682,25 +6682,10 @@ class BambooSystemController extends Controller
             $jobId = (int) $request->input('job_id');
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             if ($job) {
-                if ($job->order_id) {
-                    $order = DB::table('orders')->where('order_id', $job->order_id)->first();
-                    $isTest = $order && (
-                        stripos((string)$order->first_name, 'test') !== false ||
-                        stripos((string)$order->comment, 'test') !== false ||
-                        stripos((string)$job->payload, 'test') !== false ||
-                        stripos((string)$job->payload, 'Alexander') !== false ||
-                        stripos((string)$job->payload, 'Dmitry') !== false
-                    );
-                    if ($isTest || (bool)$request->input('delete_order', false)) {
-                        DB::table('order_menus')->where('order_id', $job->order_id)->delete();
-                        DB::table('order_totals')->where('order_id', $job->order_id)->delete();
-                        DB::table('orders')->where('order_id', $job->order_id)->delete();
-                    }
-                }
                 DB::table('bamboo_print_jobs')->where('id', $jobId)->delete();
                 return response()->json([
                     'ok' => true,
-                    'message' => "Đã xóa vĩnh viễn phiếu order #{$jobId} khỏi hệ thống KDS!",
+                    'message' => "Đã xóa phiếu in #{$jobId} khỏi màn hình KDS!",
                 ]);
             }
             return response()->json(['ok' => false, 'message' => 'Phiếu order không tồn tại hoặc đã bị xóa.'], 404);
@@ -6731,11 +6716,6 @@ class BambooSystemController extends Controller
             $jobsToDel = $query->get();
             $deletedCount = 0;
             foreach ($jobsToDel as $j) {
-                if ($j->order_id && ($mode === 'test' || (bool)$request->input('delete_order', false))) {
-                    DB::table('order_menus')->where('order_id', $j->order_id)->delete();
-                    DB::table('order_totals')->where('order_id', $j->order_id)->delete();
-                    DB::table('orders')->where('order_id', $j->order_id)->delete();
-                }
                 DB::table('bamboo_print_jobs')->where('id', $j->id)->delete();
                 $deletedCount++;
             }
@@ -7187,33 +7167,37 @@ class BambooSystemController extends Controller
             if (!$session) {
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn!'], 404);
             }
-            $updateData = [];
+            if ($request->has('total_amount') || $request->has('discount_amount')) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Không sửa được số tiền của hoá đơn đã thu. Hãy huỷ bill và ghi lý do.',
+                ], 422);
+            }
+
+            $salesService = app(\App\Services\Bamboo\AdminSalesService::class);
+            $staffUser = $request->attributes->get('bamboo_staff') ?: AdminAuth::getUser();
             if ($request->has('payment_method')) {
-                $updateData['payment_method'] = (string) $request->input('payment_method');
+                $toMethod = (string) $request->input('payment_method');
+                $reason = trim((string) $request->input('reason', '')) ?: 'Đổi cách trả từ trang quản lý';
+                $payRes = $salesService->correctPaymentMethod($sessionId, $toMethod, (int) ($staffUser->user_id ?? 1), $reason);
+                if (!($payRes['ok'] ?? false)) {
+                    return response()->json($payRes, 422);
+                }
             }
-            if ($request->has('total_amount')) {
-                $updateData['total_amount'] = max(0, (float) $request->input('total_amount'));
-            }
-            if ($request->has('discount_amount')) {
-                $updateData['discount_amount'] = max(0, (float) $request->input('discount_amount'));
-            }
+
+            $updateData = [];
             if ($request->has('notes')) {
                 $updateData['notes'] = (string) $request->input('notes');
             }
             if ($request->has('is_test')) {
                 $updateData['is_test'] = (int) $request->input('is_test');
             }
-            $updateData['updated_at'] = now();
-
-            DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($updateData);
-
-            $orderUpdate = [];
-            if (isset($updateData['payment_method'])) $orderUpdate['payment'] = $updateData['payment_method'];
-            if (isset($updateData['is_test']) && Schema::hasColumn('orders', 'is_test')) {
-                $orderUpdate['is_test'] = $updateData['is_test'];
-            }
-            if (!empty($orderUpdate)) {
-                DB::table('orders')->where('table_session_id', $sessionId)->update($orderUpdate);
+            if (!empty($updateData)) {
+                $updateData['updated_at'] = now();
+                DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($updateData);
+                if (isset($updateData['is_test']) && Schema::hasColumn('orders', 'is_test')) {
+                    DB::table('orders')->where('table_session_id', $sessionId)->update(['is_test' => $updateData['is_test']]);
+                }
             }
 
             return response()->json([
@@ -7223,45 +7207,52 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'delete_session') {
+            $staffUser = $request->attributes->get('bamboo_staff') ?: AdminAuth::getUser();
+            $isOwner = $staffUser && (
+                (int) ($staffUser->super_user ?? 0) === 1
+                || (method_exists($staffUser, 'isSuperUser') && $staffUser->isSuperUser())
+            );
+            if (!$isOwner) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ chủ quán mới được xoá hoá đơn!'], 403);
+            }
             $sessionId = (int) $request->input('session_id');
-            $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
-            if (!$session) {
-                return response()->json(['ok' => false, 'message' => 'Không tìm thấy hóa đơn cần xóa!'], 404);
+            $reason = trim((string) $request->input('reason', ''));
+            if ($reason === '') {
+                return response()->json(['ok' => false, 'message' => 'Vui lòng nhập lý do xoá hoá đơn!'], 422);
             }
-            $orderIds = DB::table('orders')->where('table_session_id', $sessionId)->pluck('order_id');
-            if ($orderIds->isNotEmpty()) {
-                DB::table('order_menus')->whereIn('order_id', $orderIds)->delete();
-                DB::table('order_totals')->whereIn('order_id', $orderIds)->delete();
-                DB::table('orders')->whereIn('order_id', $orderIds)->delete();
-            }
-            DB::table('bamboo_print_jobs')->where('dining_table_id', $session->dining_table_id)->where('status', 'pending')->delete();
-            DB::table('bamboo_table_sessions')->where('id', $sessionId)->delete();
-
-            return response()->json([
-                'ok' => true,
-                'message' => "Đã xóa vĩnh viễn hóa đơn #{$session->session_code} và làm sạch dữ liệu doanh thu liên quan!",
-            ]);
+            $res = app(\App\Services\Bamboo\AdminSalesService::class)->voidClosedBill($sessionId, $reason, $staffUser);
+            return response()->json($res, (int) ($res['status'] ?? (($res['ok'] ?? false) ? 200 : 422)));
         }
 
         if ($action === 'bulk_delete_test_sessions') {
-            $testSessions = DB::table('bamboo_table_sessions')->where('is_test', 1)->get();
-            $count = $testSessions->count();
-            if ($count === 0) {
-                return response()->json(['ok' => true, 'message' => 'Không có hóa đơn test nào cần xóa!']);
+            $staffUser = $request->attributes->get('bamboo_staff') ?: AdminAuth::getUser();
+            $isOwner = $staffUser && (
+                (int) ($staffUser->super_user ?? 0) === 1
+                || (method_exists($staffUser, 'isSuperUser') && $staffUser->isSuperUser())
+            );
+            if (!$isOwner) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ chủ quán mới được dọn đơn thử!'], 403);
             }
-            $sessionIds = $testSessions->pluck('id');
-            $orderIds = DB::table('orders')->whereIn('table_session_id', $sessionIds)->pluck('order_id');
-            if ($orderIds->isNotEmpty()) {
-                DB::table('order_menus')->whereIn('order_id', $orderIds)->delete();
-                DB::table('order_totals')->whereIn('order_id', $orderIds)->delete();
-                DB::table('orders')->whereIn('order_id', $orderIds)->delete();
+            $testSessions = DB::table('bamboo_table_sessions')
+                ->where('is_test', 1)
+                ->where('status', 'closed')
+                ->get();
+            if ($testSessions->isEmpty()) {
+                return response()->json(['ok' => true, 'deleted_count' => 0, 'message' => 'Không có hóa đơn test đã thu nào cần dọn!']);
             }
-            DB::table('bamboo_table_sessions')->whereIn('id', $sessionIds)->delete();
+            $salesService = app(\App\Services\Bamboo\AdminSalesService::class);
+            $count = 0;
+            foreach ($testSessions as $ts) {
+                $res = $salesService->voidClosedBill((int) $ts->id, 'Dọn đơn thử', $staffUser);
+                if (!empty($res['ok'])) {
+                    $count++;
+                }
+            }
 
             return response()->json([
                 'ok' => true,
                 'deleted_count' => $count,
-                'message' => "Đã xóa sạch {$count} hóa đơn test và dọn dẹp toàn bộ dữ liệu doanh thu thành công!",
+                'message' => "Đã chuyển {$count} hóa đơn test sang mục Đã xoá và giữ nguyên dữ liệu kiểm toán!",
             ]);
         }
 
@@ -8929,26 +8920,10 @@ class BambooSystemController extends Controller
             $jobId = (int) $request->input('job_id');
             $job = DB::table('bamboo_print_jobs')->where('id', $jobId)->first();
             if ($job) {
-                // If this job is linked to a test order or delete_order requested, clean up order
-                if ($job->order_id) {
-                    $order = DB::table('orders')->where('order_id', $job->order_id)->first();
-                    $isTest = $order && (
-                        stripos((string)$order->first_name, 'test') !== false ||
-                        stripos((string)$order->comment, 'test') !== false ||
-                        stripos((string)$job->payload, 'test') !== false ||
-                        stripos((string)$job->payload, 'Alexander') !== false ||
-                        stripos((string)$job->payload, 'Dmitry') !== false
-                    );
-                    if ($isTest || (bool)$request->input('delete_order', false)) {
-                        DB::table('order_menus')->where('order_id', $job->order_id)->delete();
-                        DB::table('order_totals')->where('order_id', $job->order_id)->delete();
-                        DB::table('orders')->where('order_id', $job->order_id)->delete();
-                    }
-                }
                 DB::table('bamboo_print_jobs')->where('id', $jobId)->delete();
                 return response()->json([
                     'ok' => true,
-                    'message' => "Đã xóa vĩnh viễn phiếu order #{$jobId} khỏi hệ thống KDS!",
+                    'message' => "Đã xóa phiếu in #{$jobId} khỏi màn hình KDS!",
                 ]);
             }
             return response()->json(['ok' => false, 'message' => 'Phiếu order không tồn tại hoặc đã bị xóa.'], 404);
@@ -8975,16 +8950,10 @@ class BambooSystemController extends Controller
             } elseif ($mode === 'printed') {
                 $query->whereIn('status', ['printed', 'completed']);
             }
-            // mode === 'all' clears all matching station
 
             $jobsToDel = $query->get();
             $deletedCount = 0;
             foreach ($jobsToDel as $j) {
-                if ($j->order_id && ($mode === 'test' || (bool)$request->input('delete_order', false))) {
-                    DB::table('order_menus')->where('order_id', $j->order_id)->delete();
-                    DB::table('order_totals')->where('order_id', $j->order_id)->delete();
-                    DB::table('orders')->where('order_id', $j->order_id)->delete();
-                }
                 DB::table('bamboo_print_jobs')->where('id', $j->id)->delete();
                 $deletedCount++;
             }

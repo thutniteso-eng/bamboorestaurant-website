@@ -626,11 +626,12 @@
             </button>
         </header>
 
-        <!-- 3-Tab Strip -->
+        <!-- 4-Tab Strip -->
         <nav class="exp-tabs" aria-label="Mục chi phí">
             <button type="button" class="exp-tab-btn {{ ($activeExpenseTab ?? 'nhap') === 'nhap' ? 'active' : '' }}" data-exp-tab="nhap" onclick="expSwitchTab('nhap')">Nhập</button>
             <button type="button" class="exp-tab-btn {{ ($activeExpenseTab ?? 'nhap') === 'baocao' ? 'active' : '' }}" data-exp-tab="baocao" onclick="expSwitchTab('baocao')">Báo cáo</button>
             <button type="button" class="exp-tab-btn {{ ($activeExpenseTab ?? 'nhap') === 'mathang' ? 'active' : '' }}" data-exp-tab="mathang" onclick="expSwitchTab('mathang')">Mặt hàng</button>
+            <button type="button" class="exp-tab-btn {{ ($activeExpenseTab ?? 'nhap') === 'daxoa' ? 'active' : '' }}" data-exp-tab="daxoa" onclick="expSwitchTab('daxoa')">Đã xoá</button>
         </nav>
 
         <!-- TAB 1: NHẬP -->
@@ -784,6 +785,33 @@
                         <div id="expAuditLogsList"></div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: ĐÃ XOÁ -->
+        <section id="expTabDaxoa" class="exp-px {{ ($activeExpenseTab ?? 'nhap') === 'daxoa' ? '' : 'd-none' }}" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="exp-chips-row" id="expDelChipsRow">
+                <button type="button" class="exp-chip" data-preset="today" onclick="expSetDeletedPeriod('today')">Hôm nay</button>
+                <button type="button" class="exp-chip" data-preset="yesterday" onclick="expSetDeletedPeriod('yesterday')">Hôm qua</button>
+                <button type="button" class="exp-chip" data-preset="7d" onclick="expSetDeletedPeriod('7d')">7 ngày</button>
+                <button type="button" class="exp-chip active" data-preset="this_month" onclick="expSetDeletedPeriod('this_month')">Tháng này</button>
+                <button type="button" class="exp-chip" data-preset="last_month" onclick="expSetDeletedPeriod('last_month')">Tháng trước</button>
+                <button type="button" class="exp-chip is-dashed" data-preset="custom" onclick="expOpenDeletedDateSheet()">Chọn ngày</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="font-size:13px; color:var(--exp-muted); line-height:1.3;" id="expDelSummary">
+                    Tháng này · 0 phiếu đã xoá<br><b style="font-size:16px; color:var(--exp-ink);">0 ₫</b>
+                </div>
+                <select class="exp-select" id="expDelPersonSelect" style="width:auto; min-width:150px;" onchange="expSetDeletedPerson(this.value)" aria-label="Người xoá">
+                    <option value="all">Mọi người xoá</option>
+                </select>
+            </div>
+
+            <div id="expDeletedList"></div>
+
+            <div style="font-size:12px; line-height:1.45; color:#78350F; background:#FEF3C7; border-radius:10px; padding:9px 11px;">
+                Phiếu đã xoá không tính vào báo cáo chi phí. Chạm một phiếu để xem đủ nội dung và ảnh hoá đơn.
             </div>
         </section>
     </div>
@@ -964,7 +992,7 @@
     function renderHeaderAction() {
         const lbl = document.getElementById('expHeaderActionLabel');
         if (!lbl) return;
-        if (state.tab === 'baocao') {
+        if (state.tab === 'baocao' || state.tab === 'daxoa') {
             lbl.textContent = 'Xuất Excel';
         } else {
             lbl.textContent = vnDateTitleLabel(state.selectedDate) + ' ▾';
@@ -974,13 +1002,15 @@
     window.expHandleHeaderAction = function () {
         if (state.tab === 'baocao') {
             expOpenExportSheet();
+        } else if (state.tab === 'daxoa') {
+            expDownloadDeletedExport();
         } else {
             expOpenDatePickerSheet();
         }
     };
 
     window.expSwitchTab = function (tabName) {
-        if (!['nhap', 'baocao', 'mathang'].includes(tabName)) tabName = 'nhap';
+        if (!['nhap', 'baocao', 'mathang', 'daxoa'].includes(tabName)) tabName = 'nhap';
         state.tab = tabName;
 
         document.querySelectorAll('.exp-tab-btn').forEach(btn => {
@@ -989,6 +1019,7 @@
         document.getElementById('expTabNhap').classList.toggle('d-none', tabName !== 'nhap');
         document.getElementById('expTabBaocao').classList.toggle('d-none', tabName !== 'baocao');
         document.getElementById('expTabMathang').classList.toggle('d-none', tabName !== 'mathang');
+        document.getElementById('expTabDaxoa').classList.toggle('d-none', tabName !== 'daxoa');
 
         const url = new URL(window.location.href);
         url.searchParams.set('tab', tabName);
@@ -1001,6 +1032,8 @@
         } else if (tabName === 'mathang') {
             expRenderCatalogTab();
             expLoadAuditLogs(false);
+        } else if (tabName === 'daxoa') {
+            expEnsureDeletedLoaded();
         } else {
             expRenderNhapTab();
         }
@@ -1438,7 +1471,7 @@
             </div>
         `;
         document.getElementById('expSheetFooter').innerHTML = `
-            <button type="button" class="exp-btn-danger-outline" onclick="expDeleteSavedTx(${Number(tx.id)})">Xoá</button>
+            <button type="button" class="exp-btn-danger-outline" data-tx-id="${Number(tx.id)}" onclick="expOpenDeleteReasonSheet(Number(this.dataset.txId))">Xoá</button>
             <button type="button" class="exp-btn-outline" style="flex:1;" onclick="expCloseSheet()">Đóng</button>
             <button type="button" class="exp-btn-primary" style="flex:2; min-height:44px; height:44px;" onclick="expUpdateSavedTx(${Number(tx.id)})">Lưu thay đổi</button>
         `;
@@ -1482,14 +1515,73 @@
         }
     };
 
-    window.expDeleteSavedTx = async function (txId) {
+    window.expOpenDeleteReasonSheet = function (txId) {
+        const list = state.dailyReport?.transactions || [];
+        const tx = list.find(t => Number(t.id) === Number(txId));
+        if (!tx) return;
+
+        document.getElementById('expSheetTitle').textContent = 'Xoá phiếu này?';
+        const reasons = ['Nhập trùng', 'Sai số tiền', 'Hàng trả lại', 'Lý do khác'];
+        const pillsHtml = reasons.map(r => `<button type="button" class="exp-chip" style="min-height:44px;" data-reason="${esc(r)}" onclick="expPickDeleteReason(this)">${esc(r)}</button>`).join('');
+
+        document.getElementById('expSheetBody').innerHTML = `
+            <div style="font-size:12px; color:var(--exp-muted); margin-top:-6px;">${esc(tx.expense_code || ('EXP-' + tx.id))}</div>
+            <div class="exp-list-card" style="padding:6px 14px;">
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">${esc(tx.item_name)} · ${esc(fmtQtyUnit(tx.quantity, tx.unit))}</span><b>${esc(fmtNum(tx.total_amount))} ₫</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Người bán</span><b>${esc(tx.vendor_name || '—')}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Ngày nhập</span><b>${esc(fmtDm(tx.expense_date || state.selectedDate))}</b></div>
+            </div>
+            <div>
+                <div style="font-size:13px; font-weight:700; margin-bottom:6px;">Vì sao xoá? (bắt buộc)</div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;" id="shDelReasonPills">${pillsHtml}</div>
+            </div>
+            <div>
+                <input type="text" class="exp-input" id="shDelReasonInput" style="min-height:48px;" placeholder="Nhập lý do xoá..." oninput="expSyncDeleteBtnState()">
+            </div>
+            <div style="font-size:13px; color:var(--exp-muted);">Phiếu sẽ chuyển sang mục "Đã xoá", kèm tên bạn và giờ xoá.</div>
+        `;
+        document.getElementById('expSheetFooter').innerHTML = `
+            <button type="button" class="exp-btn-outline" style="flex:1; min-height:50px;" onclick="expCloseSheet()">Giữ lại</button>
+            <button type="button" id="shDelConfirmBtn" disabled data-tx-id="${Number(tx.id)}" onclick="expSubmitDeleteTx(Number(this.dataset.txId))" style="flex:1.4; min-height:50px; border-radius:14px; border:0; background:#B91C1C; color:#fff; font-size:15px; font-weight:700; opacity:0.45; cursor:not-allowed;">Xoá phiếu</button>
+        `;
+        expOpenSheet();
+    };
+
+    window.expPickDeleteReason = function (btn) {
+        document.querySelectorAll('#shDelReasonPills .exp-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const inp = document.getElementById('shDelReasonInput');
+        if (inp) {
+            inp.value = btn.dataset.reason === 'Lý do khác' ? '' : (btn.dataset.reason || '');
+            if (btn.dataset.reason === 'Lý do khác') inp.focus();
+        }
+        expSyncDeleteBtnState();
+    };
+
+    window.expSyncDeleteBtnState = function () {
+        const val = (document.getElementById('shDelReasonInput')?.value || '').trim();
+        const btn = document.getElementById('shDelConfirmBtn');
+        if (!btn) return;
+        const ok = val.length > 0;
+        btn.disabled = !ok;
+        btn.style.opacity = ok ? '1' : '0.45';
+        btn.style.cursor = ok ? 'pointer' : 'not-allowed';
+    };
+
+    window.expSubmitDeleteTx = async function (txId) {
+        const reason = (document.getElementById('shDelReasonInput')?.value || '').trim();
+        if (!reason) {
+            expSyncDeleteBtnState();
+            return;
+        }
         try {
             const { ok, data } = await apiFetch(`/bamboo/api/expenses/${txId}/delete`, {
                 method: 'POST',
-                body: JSON.stringify({ reason: 'Xoá từ Admin Chi phí' }),
+                body: JSON.stringify({ reason }),
             });
             if (ok && data.ok) {
                 expCloseSheet();
+                state.deletedData = null;
                 await expLoadDailyDate(state.selectedDate, true);
                 expRenderNhapTab();
                 expRefreshMonthlyInBackground();
@@ -1816,6 +1908,210 @@
         }
         expCloseSheet();
         window.open(`/bamboo/api/expenses/export?${params.toString()}`, '_blank');
+    };
+
+    /* ==================== TAB 4: ĐÃ XOÁ ==================== */
+    const delState = { preset: 'this_month', start_date: '', end_date: '', person: 'all', seq: 0 };
+
+    window.expEnsureDeletedLoaded = function () {
+        if (state.deletedData) {
+            expRenderDeletedTab();
+            return;
+        }
+        expLoadDeletedTab();
+    };
+
+    window.expSetDeletedPeriod = function (preset) {
+        delState.preset = preset;
+        delState.start_date = '';
+        delState.end_date = '';
+        delState.person = 'all';
+        document.querySelectorAll('#expDelChipsRow .exp-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === preset));
+        expLoadDeletedTab();
+    };
+
+    window.expSetDeletedPerson = function (personKey) {
+        delState.person = personKey || 'all';
+        expLoadDeletedTab();
+    };
+
+    window.expOpenDeletedDateSheet = function () {
+        document.getElementById('expSheetTitle').textContent = 'Chọn khoảng ngày đã xoá';
+        document.getElementById('expSheetBody').innerHTML = `
+            <div>
+                <div class="exp-label">Từ ngày</div>
+                ${buildVnDateSelects('delFrom', delState.start_date || TODAY_VN)}
+            </div>
+            <div>
+                <div class="exp-label">Đến ngày</div>
+                ${buildVnDateSelects('delTo', delState.end_date || TODAY_VN)}
+            </div>
+        `;
+        document.getElementById('expSheetFooter').innerHTML = `
+            <button type="button" class="exp-btn-outline" style="flex:1;" onclick="expCloseSheet()">Huỷ</button>
+            <button type="button" class="exp-btn-primary" style="flex:2; min-height:44px;" onclick="expApplyDeletedCustomDates()">Áp dụng</button>
+        `;
+        expOpenSheet();
+    };
+
+    window.expApplyDeletedCustomDates = function () {
+        const s = `${document.getElementById('delFromYear').value}-${document.getElementById('delFromMonth').value}-${document.getElementById('delFromDay').value}`;
+        const e = `${document.getElementById('delToYear').value}-${document.getElementById('delToMonth').value}-${document.getElementById('delToDay').value}`;
+        delState.preset = 'custom';
+        delState.start_date = s;
+        delState.end_date = e;
+        delState.person = 'all';
+        document.querySelectorAll('#expDelChipsRow .exp-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === 'custom'));
+        expCloseSheet();
+        expLoadDeletedTab();
+    };
+
+    window.expDownloadDeletedExport = function () {
+        const p = new URLSearchParams({
+            type: 'deleted',
+            format: 'xls',
+            preset: delState.preset || 'this_month',
+            start_date: delState.start_date || '',
+            end_date: delState.end_date || '',
+            person: delState.person || 'all',
+        });
+        window.open(`/bamboo/api/expenses/export?${p.toString()}`, '_blank');
+    };
+
+    async function expLoadDeletedTab() {
+        const seq = ++delState.seq;
+        const wrap = document.getElementById('expDeletedList');
+        if (wrap) wrap.innerHTML = `<div class="exp-list-card" style="padding:24px; text-align:center; color:var(--exp-muted);">Đang tải phiếu chi đã xoá…</div>`;
+        const p = new URLSearchParams({
+            preset: delState.preset || 'this_month',
+            start_date: delState.start_date || '',
+            end_date: delState.end_date || '',
+            person: delState.person || 'all',
+        });
+        try {
+            const { ok, data } = await apiFetch(`/bamboo/api/expenses/deleted?${p.toString()}`);
+            if (seq !== delState.seq) return;
+            if (!ok || !data?.ok) {
+                if (wrap) wrap.innerHTML = `<div class="exp-list-card" style="padding:20px; color:var(--exp-red);">Không tải được danh sách đã xoá.</div>`;
+                return;
+            }
+            state.deletedData = data;
+            expRenderDeletedTab();
+        } catch (e) {
+            if (seq === delState.seq && wrap) {
+                wrap.innerHTML = `<div class="exp-list-card" style="padding:20px; color:var(--exp-red);">Lỗi kết nối khi tải danh sách đã xoá.</div>`;
+            }
+        }
+    }
+
+    function expRenderDeletedTab() {
+        const d = state.deletedData || {};
+        const sum = d.summary || { count: 0, total_amount: 0 };
+        const rows = Array.isArray(d.rows) ? d.rows : [];
+        const byPerson = Array.isArray(d.by_person) ? d.by_person : [];
+        const periodLabel = d.period?.chip_label || d.period?.label || 'Tháng này';
+
+        const sumEl = document.getElementById('expDelSummary');
+        if (sumEl) {
+            sumEl.innerHTML = `${esc(periodLabel)} · ${Number(sum.count || 0)} phiếu đã xoá<br><b style="font-size:16px; color:var(--exp-ink);">${esc(fmtNum(sum.total_amount))} ₫</b>`;
+        }
+
+        const sel = document.getElementById('expDelPersonSelect');
+        if (sel) {
+            sel.innerHTML = `<option value="all">Mọi người xoá</option>` + byPerson.map(p =>
+                `<option value="${esc(p.key)}" ${delState.person === p.key ? 'selected' : ''}>${esc(p.label)} (${Number(p.count || 0)})</option>`
+            ).join('');
+        }
+
+        const wrap = document.getElementById('expDeletedList');
+        if (!wrap) return;
+        if (rows.length === 0) {
+            wrap.innerHTML = `<div class="exp-list-card" style="padding:24px; text-align:center; color:var(--exp-muted); font-weight:600;">Không có phiếu chi đã xoá nào trong khoảng thời gian này</div>`;
+            return;
+        }
+
+        const groups = [];
+        const gmap = {};
+        rows.forEach(r => {
+            const k = r.day_heading || r.date_short || '';
+            if (!gmap[k]) { gmap[k] = { heading: k, items: [] }; groups.push(gmap[k]); }
+            gmap[k].items.push(r);
+        });
+
+        const mobileHtml = `<div class="d-lg-none" style="display:flex; flex-direction:column; gap:12px;">` + groups.map(g => {
+            const itemsHtml = g.items.map(r => `
+                <button type="button" class="exp-row-btn" data-del-id="${Number(r.id)}" onclick="expOpenDeletedDetail(Number(this.dataset.delId))" style="width:100%; text-align:left; min-height:62px;">
+                    <span style="width:44px; font-size:13px; font-weight:700; flex:none;">${esc(r.time_display)}</span>
+                    <div style="flex:1; min-width:0;">
+                        <div class="exp-row-name">${esc(r.item_name)}${r.quantity_display ? ' · ' + esc(r.quantity_display) : ''}</div>
+                        <div class="exp-row-sub">${esc(r.deleted_by)} · ${esc(r.delete_reason)}</div>
+                    </div>
+                    <b class="exp-row-amt">${esc(fmtNum(r.amount))} ›</b>
+                </button>
+            `).join('');
+            return `<div><div style="font-size:13px; font-weight:700; margin-bottom:6px;">${esc(g.heading)}</div><div class="exp-list-card">${itemsHtml}</div></div>`;
+        }).join('') + `</div>`;
+
+        const tRows = rows.map(r => `
+            <tr style="cursor:pointer;" data-del-id="${Number(r.id)}" onclick="expOpenDeletedDetail(Number(this.dataset.delId))">
+                <td style="padding:12px 10px; border-bottom:1px solid #EFEAE1;"><b>${esc(r.time_display)}</b> <span style="color:var(--exp-muted);">${esc(r.date_short)}</span></td>
+                <td style="padding:12px 10px; border-bottom:1px solid #EFEAE1;"><b>${esc(r.item_name)}</b>${r.quantity_display ? ' · ' + esc(r.quantity_display) : ''}</td>
+                <td style="padding:12px 10px; border-bottom:1px solid #EFEAE1;">${esc(r.deleted_by)}</td>
+                <td style="padding:12px 10px; border-bottom:1px solid #EFEAE1;">${esc(r.delete_reason)}</td>
+                <td style="padding:12px 10px; border-bottom:1px solid #EFEAE1; text-align:right;"><b>${esc(fmtNum(r.amount))}</b> ›</td>
+            </tr>
+        `).join('');
+
+        const desktopHtml = `<div class="d-none d-lg-block exp-list-card" style="padding:4px 10px; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:14px;">
+                <thead><tr>
+                    <th style="text-align:left; font-size:12px; color:var(--exp-muted); padding:10px; border-bottom:1px solid #E6E1D8;">Xoá lúc</th>
+                    <th style="text-align:left; font-size:12px; color:var(--exp-muted); padding:10px; border-bottom:1px solid #E6E1D8;">Mặt hàng</th>
+                    <th style="text-align:left; font-size:12px; color:var(--exp-muted); padding:10px; border-bottom:1px solid #E6E1D8;">Người xoá</th>
+                    <th style="text-align:left; font-size:12px; color:var(--exp-muted); padding:10px; border-bottom:1px solid #E6E1D8;">Lý do</th>
+                    <th style="text-align:right; font-size:12px; color:var(--exp-muted); padding:10px; border-bottom:1px solid #E6E1D8;">Số tiền</th>
+                </tr></thead>
+                <tbody>${tRows}</tbody>
+            </table>
+        </div>`;
+
+        wrap.innerHTML = mobileHtml + desktopHtml;
+    }
+
+    window.expOpenDeletedDetail = function (expId) {
+        const rows = state.deletedData?.rows || [];
+        const r = rows.find(x => Number(x.id) === Number(expId));
+        if (!r) return;
+
+        document.getElementById('expSheetTitle').textContent = `${r.item_name} · đã xoá`;
+        const imgHtml = r.receipt_image_url
+            ? `<div class="exp-list-card" style="padding:10px;"><div style="font-size:12px; color:var(--exp-muted); margin-bottom:6px;">Ảnh hoá đơn</div><img src="${esc(r.receipt_image_url)}" alt="Ảnh hoá đơn" style="max-width:100%; border-radius:10px; display:block;"></div>`
+            : '';
+
+        document.getElementById('expSheetBody').innerHTML = `
+            <div style="font-size:12px; color:var(--exp-muted); margin-top:-6px;">${esc(r.expense_code || ('EXP-' + r.id))}</div>
+            <div class="exp-list-card" style="padding:6px 14px; background:#FDECEC; color:#991B1B; border-color:#FECACA;">
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span>Người xoá</span><b>${esc(r.deleted_by)}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span>Xoá lúc</span><b>${esc(r.deleted_at_display)}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span>Lý do</span><b>${esc(r.delete_reason)}</b></div>
+            </div>
+            <div class="exp-list-card" style="padding:6px 14px;">
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Số tiền</span><b>${esc(fmtNum(r.amount))} ₫</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Số lượng</span><b>${esc(r.quantity_display || '—')}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Đơn giá</span><b>${esc(fmtNum(r.unit_price))} ₫</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Nhóm</span><b>${esc(r.category_name)}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Thanh toán</span><b>${esc(r.payment_method_label)}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Nhà cung cấp</span><b>${esc(r.vendor_name || '—')}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Ngày chi</span><b>${esc(r.expense_date_display || '')}</b></div>
+                <div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Người nhập</span><b>${esc(r.created_by_name)}${r.created_at_display ? ' · ' + esc(r.created_at_display) : ''}</b></div>
+                ${r.note ? `<div style="display:flex; justify-content:space-between; padding:7px 0; font-size:14px;"><span style="color:var(--exp-muted);">Ghi chú</span><b>${esc(r.note)}</b></div>` : ''}
+            </div>
+            ${imgHtml}
+        `;
+        document.getElementById('expSheetFooter').innerHTML = `
+            <button type="button" class="exp-btn-outline" style="flex:1; min-height:48px;" onclick="expCloseSheet()">Đóng</button>
+        `;
+        expOpenSheet();
     };
 
     /* ==================== TAB 3: MẶT HÀNG ==================== */

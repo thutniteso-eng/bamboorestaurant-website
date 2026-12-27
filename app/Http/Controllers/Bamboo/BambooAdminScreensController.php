@@ -498,7 +498,7 @@ class BambooAdminScreensController extends Controller
                 $viewData['initialMonthlyReport'] = ['summary' => [], 'by_item' => [], 'by_category' => [], 'transactions' => [], 'by_day' => []];
             } elseif ($screenKey === 'expenses') {
                 $requestedTab = strtolower(trim((string) $request->query('tab', 'nhap')));
-                $activeExpenseTab = in_array($requestedTab, ['nhap', 'baocao', 'mathang'], true) ? $requestedTab : 'nhap';
+                $activeExpenseTab = in_array($requestedTab, ['nhap', 'baocao', 'mathang', 'daxoa'], true) ? $requestedTab : 'nhap';
                 $selectedDate = ($request->query('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')))
                     ? (string) $request->query('date')
                     : $today;

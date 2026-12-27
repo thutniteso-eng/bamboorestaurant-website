@@ -307,9 +307,33 @@ class BambooManagementModulesController extends Controller
             return response()->json(['ok' => false, 'message' => 'Chỉ Quản lý mới có quyền xóa bản ghi chi phí!'], 403);
         }
 
-        $reason = trim((string) $request->input('reason', 'Quản lý xóa khoản chi'));
+        $reason = trim((string) $request->input('reason', ''));
+        if ($reason === '') {
+            return response()->json(['ok' => false, 'message' => 'Vui lòng nhập lý do xoá phiếu chi!'], 422);
+        }
+
         $res = $this->expenseService->deleteExpense($id, $reason, $staff, $request->ip());
-        return response()->json($res, $res['ok'] ? 200 : 422);
+        return response()->json($res, $res['ok'] ? 200 : (int) ($res['status'] ?? 422));
+    }
+
+    /**
+     * GET /bamboo/api/expenses/deleted
+     */
+    public function getDeletedExpenses(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Không có quyền xem danh sách chi phí đã xoá!'], 403);
+        }
+
+        $data = $this->expenseService->getDeletedExpenses([
+            'preset' => (string) $request->query('preset', 'this_month'),
+            'start_date' => $request->query('start_date') ? (string) $request->query('start_date') : null,
+            'end_date' => $request->query('end_date') ? (string) $request->query('end_date') : null,
+            'person' => (string) $request->query('person', 'all'),
+        ]);
+
+        return response()->json($data);
     }
 
     /**
@@ -404,6 +428,22 @@ class BambooManagementModulesController extends Controller
 
         $type = (string) $request->query('type', 'monthly'); // 'daily' or 'monthly'
         $format = (string) $request->query('format', 'xls'); // 'xls' or 'csv'
+
+        if ($type === 'deleted') {
+            $data = $this->expenseService->getDeletedExpenses([
+                'preset' => (string) $request->query('preset', 'this_month'),
+                'start_date' => $request->query('start_date') ? (string) $request->query('start_date') : null,
+                'end_date' => $request->query('end_date') ? (string) $request->query('end_date') : null,
+                'person' => (string) $request->query('person', 'all'),
+            ]);
+            $html = $this->expenseService->buildDeletedExpensesExcelHtml($data);
+            $fname = 'bamboo_chi_phi_da_xoa_' . date('Ymd_His') . '.xls';
+            return response($html, 200, [
+                'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+                'Content-Disposition' => 'attachment; filename="' . $fname . '"',
+                'Cache-Control' => 'max-age=0',
+            ]);
+        }
 
         if ($type === 'daily') {
             $date = (string) ($request->query('date') ?: now()->timezone('Asia/Ho_Chi_Minh')->toDateString());
@@ -893,6 +933,7 @@ class BambooManagementModulesController extends Controller
         $start = $request->query('start_date') ? (string) $request->query('start_date') : null;
         $end = $request->query('end_date') ? (string) $request->query('end_date') : null;
         $tab = strtolower(trim((string) $request->query('tab', '')));
+        $sub = strtolower(trim((string) $request->query('sub', '')));
 
         $salesService = app(AdminSalesService::class);
         if ($tab === 'dahuy') {
@@ -907,6 +948,16 @@ class BambooManagementModulesController extends Controller
             ]);
             $html = $salesService->buildVoidsExcelHtml($voids);
             $fname = 'bamboo_da_huy_' . date('Ymd_His') . '.xls';
+        } elseif ($tab === 'hoadon' && $sub === 'daxoa') {
+            $deleted = $salesService->getDeletedBills([
+                'preset' => $preset ?: 'this_month',
+                'start_date' => $start,
+                'end_date' => $end,
+                'page' => 1,
+                'per_page' => 10000,
+            ]);
+            $html = $salesService->buildDeletedBillsExcelHtml($deleted);
+            $fname = 'bamboo_hoa_don_da_xoa_' . date('Ymd_His') . '.xls';
         } else {
             $overview = $salesService->getOverview($preset, $start, $end);
             $bills = $salesService->getBills(['preset' => $preset, 'start_date' => $start, 'end_date' => $end]);
@@ -940,6 +991,25 @@ class BambooManagementModulesController extends Controller
         ]);
 
         return response()->json(['ok' => true, 'data' => $data]);
+    }
+
+    public function getSalesDeletedBills(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem hoá đơn đã xoá!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $data = $salesService->getDeletedBills([
+            'preset' => (string) $request->query('preset', 'this_month'),
+            'start_date' => $request->query('start_date') ? (string) $request->query('start_date') : null,
+            'end_date' => $request->query('end_date') ? (string) $request->query('end_date') : null,
+            'page' => (int) $request->query('page', 1),
+            'per_page' => (int) $request->query('per_page', 100),
+        ]);
+
+        return response()->json($data);
     }
 
     public function getSalesVoidDetail(Request $request, int $id): JsonResponse
