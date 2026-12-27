@@ -489,6 +489,7 @@ class AdminSalesService
                 'real_count' => $realCount,
                 'test_count' => $testCount,
                 'deleted_count' => $deletedCount,
+                'active_count' => $this->countActiveBills($period),
             ],
             'bills' => $filtered,
         ];
@@ -1599,11 +1600,7 @@ class AdminSalesService
 
         $period = $this->resolvePeriod($preset, $startDate, $endDate, $now);
 
-        $activeCount = (int) DB::table('bamboo_table_sessions')
-            ->where('status', 'closed')
-            ->where('is_test', 0)
-            ->whereBetween('closed_at', [$period['start_dt'], $period['end_dt']])
-            ->count();
+        $activeCount = $this->countActiveBills($period);
 
         if (!Schema::hasTable('bamboo_void_logs')) {
             return [
@@ -1697,6 +1694,20 @@ class AdminSalesService
             'has_more' => ($page * $perPage) < $totalCount,
             'rows' => $mapped,
         ];
+    }
+
+    /**
+     * Real paid bills of a period, whatever search or payment filter is on.
+     *
+     * @param array<string, mixed> $period
+     */
+    private function countActiveBills(array $period): int
+    {
+        return (int) DB::table('bamboo_table_sessions')
+            ->where('status', 'closed')
+            ->where('is_test', 0)
+            ->whereBetween('closed_at', [$period['start_dt'], $period['end_dt']])
+            ->count();
     }
 
     public function buildDeletedBillsExcelHtml(array $data): string

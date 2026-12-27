@@ -576,11 +576,11 @@
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="form-label small fw-bold">Tổng Tiền (VNĐ)</label>
-                        <input type="number" id="editBillTotalAmount" class="form-control" min="0" step="1000" required>
+                        <input type="number" id="editBillTotalAmount" class="form-control" readonly>
                     </div>
                     <div class="col-6">
                         <label class="form-label small fw-bold">Tiền Giảm Giá (VNĐ)</label>
-                        <input type="number" id="editBillDiscountAmount" class="form-control" min="0" step="1000" value="0">
+                        <input type="number" id="editBillDiscountAmount" class="form-control" value="0" readonly>
                     </div>
                 </div>
                 <div class="mb-3">

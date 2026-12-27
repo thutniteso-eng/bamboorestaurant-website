@@ -2779,7 +2779,7 @@ class BambooExpenseService
             }
 
             $qty = (float) ($r->quantity ?? 1);
-            $qtyStr = rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
+            $qtyStr = rtrim(rtrim(number_format($qty, 3, '.', ''), '0'), '.');
             $unit = trim((string) ($r->unit ?? ''));
             $amt = (float) ($r->total_amount ?? $r->amount ?? 0);
 

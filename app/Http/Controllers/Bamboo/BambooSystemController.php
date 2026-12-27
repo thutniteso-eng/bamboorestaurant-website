@@ -7176,8 +7176,11 @@ class BambooSystemController extends Controller
 
             $salesService = app(\App\Services\Bamboo\AdminSalesService::class);
             $staffUser = $request->attributes->get('bamboo_staff') ?: AdminAuth::getUser();
-            if ($request->has('payment_method')) {
-                $toMethod = (string) $request->input('payment_method');
+            $toMethod = (string) $request->input('payment_method', '');
+            // The old edit form always sends the method: correct it only when it really changes
+            if ($toMethod !== ''
+                && \App\Services\Bamboo\OwnerDashboardService::normalizePaymentGroup($toMethod)
+                    !== \App\Services\Bamboo\OwnerDashboardService::normalizePaymentGroup($session->payment_method ?? null)) {
                 $reason = trim((string) $request->input('reason', '')) ?: 'Đổi cách trả từ trang quản lý';
                 $payRes = $salesService->correctPaymentMethod($sessionId, $toMethod, (int) ($staffUser->user_id ?? 1), $reason);
                 if (!($payRes['ok'] ?? false)) {

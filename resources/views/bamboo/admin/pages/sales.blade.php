@@ -1619,7 +1619,7 @@ async function slsSetBillSub(sub) {
         SLS_DEL_BILLS_PAGE = 1;
         await slsLoadDeletedBills(false);
     } else {
-        slsRenderBills();
+        await slsLoadBills(); // the period may have changed while "Đã xoá" was open
     }
 }
 
@@ -1652,7 +1652,7 @@ function slsRenderBills() {
 
     const activeBtn = document.getElementById('billSubActiveBtn');
     const delBtn = document.getElementById('billSubDeletedBtn');
-    if (activeBtn) activeBtn.textContent = `Đang có · ${Number(sum.count || 0)}`;
+    if (activeBtn) activeBtn.textContent = `Đang có · ${Number(sum.active_count ?? sum.count ?? 0)}`;
     if (delBtn && sum.deleted_count !== undefined) delBtn.textContent = `Đã xoá · ${Number(sum.deleted_count || 0)}`;
 
     const periodTitle = period.preset === 'custom' && period.start_date === period.end_date

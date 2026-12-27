@@ -540,6 +540,39 @@ class DeletedInvoicesTest extends TestCase
         ])->assertStatus(200)->assertJson(['ok' => true]);
 
         $this->assertSame(1, DB::table('bamboo_payment_corrections')->where('session_id', 10)->count());
+
+        // The old edit form always sends the method: the same one again only saves the note
+        $this->postJson('/bamboo/api/cms/action', [
+            'action' => 'update_session',
+            'session_id' => 10,
+            'payment_method' => 'bamboo_card',
+            'notes' => 'Khách xin hoá đơn',
+        ])->assertStatus(200)->assertJson(['ok' => true]);
+        $this->assertSame('Khách xin hoá đơn', DB::table('bamboo_table_sessions')->where('id', 10)->value('notes'));
+        $this->assertSame(1, DB::table('bamboo_payment_corrections')->where('session_id', 10)->count());
+    }
+
+    public function test_active_count_ignores_search_and_old_pages_send_a_reason(): void
+    {
+        $url = '/bamboo/api/sales/bills?preset=today';
+        $headers = ['X-Bamboo-Token' => self::OWNER_TOKEN];
+        $all = $this->withHeaders($headers)->getJson($url)->assertStatus(200)->json('summary');
+        $none = $this->withHeaders($headers)->getJson($url . '&q=khongcobannay')->assertStatus(200)->json('summary');
+        $this->assertGreaterThan(0, $all['active_count']);
+        $this->assertSame(0, $none['count']);
+        $this->assertSame($all['active_count'], $none['active_count']);
+
+        foreach (['admin/partials/cms-scripts', 'admin-cms'] as $view) {
+            $code = (string) file_get_contents(resource_path("views/bamboo/{$view}.blade.php"));
+            $this->assertMatchesRegularExpression("/action: 'delete_session',\\s+session_id: sessionId,\\s+reason: reason/", $code);
+            $this->assertStringNotContainsString('discount_amount: discount', $code);
+        }
+        // escAttr must be defined in every file that uses it
+        foreach (['admin/partials/portal-scripts', 'management-portal'] as $view) {
+            $code = (string) file_get_contents(resource_path("views/bamboo/{$view}.blade.php"));
+            $this->assertStringContainsString('function escAttr(', $code);
+            $this->assertStringNotContainsString('${esc(', $code);
+        }
     }
 
     public function test_deleted_bills_api_and_export_and_permissions(): void

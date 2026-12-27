@@ -488,7 +488,7 @@
                                     <a href="${j.print_url_80}&autoprint=1" target="_blank" class="btn btn-outline-light py-1 px-2" title="In khổ 80mm">80mm</a>
                                     <a href="${j.print_url_58}&autoprint=1" target="_blank" class="btn btn-outline-light py-1 px-2" title="In khổ 58mm">58mm</a>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="deletePrintTicket(${j.id}, '${escapeHtml(tableName)} (Đơn #${p.order_id || j.id})')" title="Xóa vĩnh viễn phiếu này">
+                                <button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="deletePrintTicket(${j.id}, '${escapeHtml(tableName)} (Đơn #${p.order_id || j.id})')" title="Xoá phiếu khỏi màn hình bếp">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
