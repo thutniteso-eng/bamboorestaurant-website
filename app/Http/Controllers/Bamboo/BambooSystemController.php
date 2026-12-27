@@ -657,6 +657,15 @@ class BambooSystemController extends Controller
     }
 
     /**
+     * Write binary file and verify exact byte count was written (guards against full disk).
+     */
+    public function writeBinaryFileChecked(string $path, string $binary): bool
+    {
+        $written = @file_put_contents($path, $binary);
+        return $written !== false && $written === strlen($binary);
+    }
+
+    /**
      * Delete public/images/bamboo/site/* files outside the kept URL list for a place.
      */
     private function pruneSitePhotoFiles(array $urlsToDelete): void
@@ -6533,7 +6542,13 @@ class BambooSystemController extends Controller
             }
 
             $newFileName = 'bamboo-space-' . date('Ymd-His') . '-' . strtolower(Str::random(4)) . '.' . $decoded['ext'];
-            file_put_contents($galleryDir . '/' . $newFileName, $decoded['binary']);
+            $destPath = $galleryDir . '/' . $newFileName;
+            if (!$this->writeBinaryFileChecked($destPath, $decoded['binary'])) {
+                if (is_file($destPath)) {
+                    @unlink($destPath);
+                }
+                return response()->json(['ok' => false, 'message' => 'Không ghi được tệp ảnh (máy chủ đầy hoặc lỗi ghi đĩa).'], 500);
+            }
 
             return response()->json([
                 'ok' => true,
@@ -6549,7 +6564,43 @@ class BambooSystemController extends Controller
                 return response()->json(['ok' => false, 'message' => 'Vị trí ảnh website không hợp lệ!'], 422);
             }
             $place = $placesByKey->get($placeKey);
-            $images = $request->input('images', []);
+            $altEn = trim((string) $request->input('alt_en', ''));
+            if ($altEn === '') {
+                $altEn = (string) ($place['default_alt_en'] ?? '');
+            }
+
+            $cms = $this->getCmsSettings();
+            $sitePhotos = $this->getSitePhotos($cms);
+            $active = $sitePhotos['active'];
+            $history = $sitePhotos['history'];
+
+            $images = $request->input('images');
+            if (empty($images)) {
+                if (!isset($active[$placeKey])) {
+                    return response()->json(['ok' => false, 'message' => 'Chọn ảnh mới trước!'], 422);
+                }
+                $entry = $active[$placeKey];
+                $entry['alt_en'] = $altEn;
+                $entry['updated_at'] = now()->toIso8601String();
+                $active[$placeKey] = $entry;
+
+                DB::table('bamboo_cms_settings')->updateOrInsert(
+                    ['key' => 'site_photos_json'],
+                    [
+                        'value' => json_encode($active, JSON_UNESCAPED_UNICODE),
+                        'group' => 'site_photos',
+                        'updated_at' => now(),
+                    ]
+                );
+
+                return response()->json([
+                    'ok' => true,
+                    'place_key' => $placeKey,
+                    'entry' => $entry,
+                    'message' => 'Đã cập nhật mô tả ảnh!',
+                ]);
+            }
+
             if (!is_array($images)) {
                 return response()->json(['ok' => false, 'message' => 'Thiếu dữ liệu ảnh 3 kích thước!'], 422);
             }
@@ -6570,21 +6621,24 @@ class BambooSystemController extends Controller
 
             $stamp = date('Ymd-His') . '-' . strtolower(Str::random(4));
             $newUrls = [];
+            $writtenPaths = [];
             foreach ($decodedSizes as $wKey => $d) {
                 $fileName = $placeKey . '-' . $stamp . '-' . $wKey . '.' . $d['ext'];
-                file_put_contents($siteDir . '/' . $fileName, $d['binary']);
+                $fullPath = $siteDir . '/' . $fileName;
+                if (!$this->writeBinaryFileChecked($fullPath, $d['binary'])) {
+                    foreach ($writtenPaths as $wp) {
+                        if (is_file($wp)) {
+                            @unlink($wp);
+                        }
+                    }
+                    if (is_file($fullPath)) {
+                        @unlink($fullPath);
+                    }
+                    return response()->json(['ok' => false, 'message' => 'Không ghi được đủ 3 tệp ảnh (máy chủ đầy hoặc lỗi ghi đĩa).'], 500);
+                }
+                $writtenPaths[] = $fullPath;
                 $newUrls['w' . $wKey] = '/images/bamboo/site/' . $fileName;
             }
-
-            $altEn = trim((string) $request->input('alt_en', ''));
-            if ($altEn === '') {
-                $altEn = (string) ($place['default_alt_en'] ?? '');
-            }
-
-            $cms = $this->getCmsSettings();
-            $sitePhotos = $this->getSitePhotos($cms);
-            $active = $sitePhotos['active'];
-            $history = $sitePhotos['history'];
 
             $staleUrls = $history[$placeKey] ?? [];
             $prevUrls = [];

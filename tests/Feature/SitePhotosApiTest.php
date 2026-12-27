@@ -185,5 +185,91 @@ class SitePhotosApiTest extends TestCase
 
         $siteAfter = json_decode($this->get('/api/public/v1/site')->getContent(), true);
         $this->assertSame([], $siteAfter['photos']);
+
+        // Wrong place_key on reset returns 422
+        $this->withHeaders($headers)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'reset_site_photo',
+            'place_key' => 'invalid_key',
+        ])->assertStatus(422);
+    }
+
+    public function test_r3_alt_only_keeps_three_files_and_rejects_unchanged(): void
+    {
+        $headers = $this->authHeaders();
+
+        // R3: alt_en only on unchanged place -> 422
+        $this->withHeaders($headers)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_site_photo',
+            'place_key' => 'sunbeds',
+            'alt_en' => 'Should fail without photo',
+        ])->assertStatus(422);
+
+        // Save initial photo
+        $init = $this->withHeaders($headers)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_site_photo',
+            'place_key' => 'sunbeds',
+            'alt_en' => 'Initial alt',
+            'images' => [
+                '640' => $this->makePngDataUrl(16, 12),
+                '1280' => $this->makePngDataUrl(20, 15),
+                '1920' => $this->makePngDataUrl(24, 18),
+            ],
+        ])->assertStatus(200);
+        $entry1 = $init->json('entry');
+        foreach (['w640', 'w1280', 'w1920'] as $k) {
+            $this->createdFiles[] = public_path(ltrim($entry1[$k], '/'));
+        }
+
+        // R3: alt_en only on changed place keeps the 3 files and updates alt_en
+        $altRes = $this->withHeaders($headers)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_site_photo',
+            'place_key' => 'sunbeds',
+            'alt_en' => 'Updated alt only',
+        ])->assertStatus(200);
+        $entry2 = $altRes->json('entry');
+        $this->assertSame('Updated alt only', $entry2['alt_en']);
+        $this->assertSame($entry1['w640'], $entry2['w640']);
+        $this->assertSame($entry1['w1280'], $entry2['w1280']);
+        $this->assertSame($entry1['w1920'], $entry2['w1920']);
+    }
+
+    public function test_r5_disk_full_guard_rolls_back_and_returns_500(): void
+    {
+        $headers = $this->authHeaders();
+        $siteDir = public_path('images/bamboo/site');
+        if (!is_dir($siteDir)) {
+            @mkdir($siteDir, 0755, true);
+        }
+        $beforeFiles = glob($siteDir . '/beach_tables-*') ?: [];
+
+        $this->app->bind(BambooSystemController::class, function () {
+            return new class extends BambooSystemController {
+                private int $writeCalls = 0;
+
+                public function writeBinaryFileChecked(string $path, string $binary): bool
+                {
+                    $this->writeCalls++;
+                    if ($this->writeCalls === 2) {
+                        return false;
+                    }
+                    return parent::writeBinaryFileChecked($path, $binary);
+                }
+            };
+        });
+
+        $this->withHeaders($headers)->postJson('/admin/bamboo-cms/action', [
+            'action' => 'save_site_photo',
+            'place_key' => 'beach_tables',
+            'alt_en' => 'Should rollback',
+            'images' => [
+                '640' => $this->makePngDataUrl(16, 12),
+                '1280' => $this->makePngDataUrl(20, 15),
+                '1920' => $this->makePngDataUrl(24, 18),
+            ],
+        ])->assertStatus(500);
+
+        $afterFiles = glob($siteDir . '/beach_tables-*') ?: [];
+        $this->assertSame($beforeFiles, $afterFiles);
+        $this->assertNull(DB::table('bamboo_cms_settings')->where('key', 'site_photos_json')->value('value'));
     }
 }

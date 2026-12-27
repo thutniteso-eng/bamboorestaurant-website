@@ -914,10 +914,10 @@
         imgEl.style.transform = `translate(calc(-50% + ${cropState.panX}px), calc(-50% + ${cropState.panY}px))`;
     }
 
-    function encodeSitePhotoSizes(imgEl, place) {
+    function computeCropSourceRect(imgEl, place) {
         const box = document.getElementById('wqCropBox');
         const bw = box ? Math.max(1, box.clientWidth) : 320;
-        const bh = box ? Math.max(1, box.clientHeight) : Math.round(bw * place.aspect_h / place.aspect_w);
+        const bh = bw * place.aspect_h / place.aspect_w;
         const baseScale = Math.max(bw / imgEl.naturalWidth, bh / imgEl.naturalHeight);
         const scale = baseScale * (cropState ? cropState.zoom : 1);
         const panX = cropState ? cropState.panX : 0;
@@ -926,11 +926,42 @@
         const dispH = imgEl.naturalHeight * scale;
         const leftPx = (bw - dispW) / 2 + panX;
         const topPx = (bh - dispH) / 2 + panY;
-        const sx = Math.max(0, -leftPx / scale);
-        const sy = Math.max(0, -topPx / scale);
-        const sw = Math.min(imgEl.naturalWidth - sx, bw / scale);
-        const sh = Math.min(imgEl.naturalHeight - sy, bh / scale);
+        const sw = Math.min(imgEl.naturalWidth, bw / scale);
+        const sh = sw * place.aspect_h / place.aspect_w;
+        const sx = Math.max(0, Math.min(imgEl.naturalWidth - sw, -leftPx / scale));
+        const sy = Math.max(0, Math.min(imgEl.naturalHeight - sh, -topPx / scale));
+        return { sx, sy, sw, sh };
+    }
 
+    function updateCropControlsAndWarning() {
+        if (!cropState) return;
+        const place = state.sitePlaces.find(p => p.key === cropState.key);
+        const imgEl = document.getElementById('wqCropImg');
+        const warnEl = document.getElementById('wqCropSmallWarn');
+        const btn = document.getElementById('wqSiteSaveBtn');
+        const hasExisting = !!(state.sitePhotos && state.sitePhotos[cropState.key]);
+        if (btn) {
+            if (cropState.hasNewFile) {
+                btn.disabled = false;
+                btn.textContent = 'Đưa lên website';
+            } else if (hasExisting) {
+                btn.disabled = false;
+                btn.textContent = 'Lưu mô tả tiếng Anh';
+            } else {
+                btn.disabled = true;
+                btn.textContent = 'Chọn ảnh mới trước';
+            }
+        }
+        if (warnEl && place && imgEl && imgEl.naturalWidth && cropState.hasNewFile) {
+            const { sw } = computeCropSourceRect(imgEl, place);
+            warnEl.hidden = sw >= 1280;
+        } else if (warnEl) {
+            warnEl.hidden = true;
+        }
+    }
+
+    function encodeSitePhotoSizes(imgEl, place) {
+        const { sx, sy, sw, sh } = computeCropSourceRect(imgEl, place);
         const out = {};
         for (const w of [640, 1280, 1920]) {
             const h = Math.round(w * place.aspect_h / place.aspect_w);
@@ -963,10 +994,11 @@
                 </div>
                 <button type="button" class="wq-btn" style="min-height:36px;padding:0 10px;" onclick="wqCloseSheet()">Đóng</button>
             </div>
-            <div id="wqCropBox" class="wq-crop-wrap" style="aspect-ratio:${place.aspect_w} / ${place.aspect_h};max-height:260px;margin:0 auto;">
+            <div id="wqCropBox" class="wq-crop-wrap" style="width:min(100%, calc(260px * ${place.aspect_w} / ${place.aspect_h}));aspect-ratio:${place.aspect_w} / ${place.aspect_h};margin:0 auto;">
                 <img id="wqCropImg" src="${esc(currentUrl)}" alt="${esc(place.title_vi)}" onload="wqCropImgReady()">
             </div>
             <div style="font-size:12px;color:var(--mut);text-align:center;">Kéo ảnh để chọn phần hiện trên website.</div>
+            <div id="wqCropSmallWarn" class="wq-note" hidden>Ảnh hơi nhỏ, có thể bị mờ</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <label class="wq-btn" style="margin:0;">
                     Chọn ảnh khác
@@ -982,10 +1014,14 @@
                 <label>Mô tả ảnh bằng tiếng Anh (cho Google)</label>
                 <input type="text" class="wq-input" id="wqSiteAltEn" value="${esc(currentAlt)}">
             </div>
-            <button type="button" class="wq-pri" id="wqSiteSaveBtn" onclick="wqSaveSitePhoto('${esc(place.key)}')">Đưa lên website</button>
+            <button type="button" class="wq-pri" id="wqSiteSaveBtn" ${active ? '' : 'disabled'} onclick="wqSaveSitePhoto('${esc(place.key)}')">${active ? 'Lưu mô tả tiếng Anh' : 'Chọn ảnh mới trước'}</button>
         `);
 
         const box = document.getElementById('wqCropBox');
+        const cropImgEl = document.getElementById('wqCropImg');
+        if (cropImgEl && cropImgEl.complete && cropImgEl.naturalWidth) {
+            wqCropImgReady();
+        }
         if (box) {
             box.addEventListener('pointerdown', (e) => {
                 if (!cropState) return;
@@ -1010,12 +1046,14 @@
 
     window.wqCropImgReady = function () {
         applyCropTransform();
+        updateCropControlsAndWarning();
     };
 
     window.wqSetCropZoom = function (val) {
         if (!cropState) return;
         cropState.zoom = Math.max(1, Math.min(2.5, parseFloat(val) || 1));
         applyCropTransform();
+        updateCropControlsAndWarning();
     };
 
     window.wqPickSitePhotoFile = function (input) {
@@ -1041,23 +1079,28 @@
     window.wqSaveSitePhoto = async function (key) {
         const place = state.sitePlaces.find(p => p.key === key);
         const imgEl = document.getElementById('wqCropImg');
-        if (!place || !imgEl || !imgEl.naturalWidth) {
-            toast('Ảnh chưa sẵn sàng');
+        const hasExisting = !!(state.sitePhotos && state.sitePhotos[key]);
+        if (!place || (!cropState?.hasNewFile && !hasExisting)) {
+            toast('Chọn ảnh mới trước');
             return;
         }
         const btn = document.getElementById('wqSiteSaveBtn');
         const snapshot = JSON.parse(JSON.stringify(state.sitePhotos || {}));
         if (btn) btn.disabled = true;
         try {
-            toast('Đang tạo 3 kích thước WebP & tải lên...');
-            const images = encodeSitePhotoSizes(imgEl, place);
             const alt_en = (document.getElementById('wqSiteAltEn')?.value || '').trim() || place.default_alt_en;
-            const res = await api({
-                action: 'save_site_photo',
-                place_key: key,
-                alt_en,
-                images,
-            });
+            const payload = { action: 'save_site_photo', place_key: key, alt_en };
+            if (cropState?.hasNewFile) {
+                if (!imgEl || !imgEl.naturalWidth) {
+                    toast('Ảnh chưa sẵn sàng');
+                    return;
+                }
+                toast('Đang tạo 3 kích thước WebP & tải lên...');
+                payload.images = encodeSitePhotoSizes(imgEl, place);
+            } else {
+                toast('Đang lưu mô tả tiếng Anh...');
+            }
+            const res = await api(payload);
             state.sitePhotos = state.sitePhotos || {};
             state.sitePhotos[key] = res.entry;
             wqCloseSheet();
