@@ -472,7 +472,7 @@ class BambooAdminScreensController extends Controller
                 $salesService = app(AdminSalesService::class);
                 $salesService->ensurePaymentCorrectionsTable();
                 $requestedTab = strtolower(trim((string) $request->query('tab', 'tongquan')));
-                $activeSalesTab = in_array($requestedTab, ['tongquan', 'hoadon', 'monban'], true) ? $requestedTab : 'tongquan';
+                $activeSalesTab = in_array($requestedTab, ['tongquan', 'hoadon', 'monban', 'dahuy'], true) ? $requestedTab : 'tongquan';
                 $ovPreset = (string) $request->query('preset', 'this_month');
                 $ovStart = $request->query('start_date') ? (string) $request->query('start_date') : null;
                 $ovEnd = $request->query('end_date') ? (string) $request->query('end_date') : null;

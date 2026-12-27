@@ -892,19 +892,67 @@ class BambooManagementModulesController extends Controller
         $preset = (string) $request->query('preset', 'this_month');
         $start = $request->query('start_date') ? (string) $request->query('start_date') : null;
         $end = $request->query('end_date') ? (string) $request->query('end_date') : null;
+        $tab = strtolower(trim((string) $request->query('tab', '')));
 
         $salesService = app(AdminSalesService::class);
-        $overview = $salesService->getOverview($preset, $start, $end);
-        $bills = $salesService->getBills(['preset' => $preset, 'start_date' => $start, 'end_date' => $end]);
-        $html = $salesService->buildExcelHtml($overview, $bills);
-
-        $fname = 'bamboo_ban_hang_' . date('Ymd_His') . '.xls';
+        if ($tab === 'dahuy') {
+            $voids = $salesService->getVoids([
+                'preset' => $preset ?: '7d',
+                'start_date' => $start,
+                'end_date' => $end,
+                'type' => (string) $request->query('type', 'item'),
+                'person' => (string) $request->query('person', 'all'),
+                'reason' => (string) $request->query('reason', 'all'),
+                'all_rows' => true,
+            ]);
+            $html = $salesService->buildVoidsExcelHtml($voids);
+            $fname = 'bamboo_da_huy_' . date('Ymd_His') . '.xls';
+        } else {
+            $overview = $salesService->getOverview($preset, $start, $end);
+            $bills = $salesService->getBills(['preset' => $preset, 'start_date' => $start, 'end_date' => $end]);
+            $html = $salesService->buildExcelHtml($overview, $bills);
+            $fname = 'bamboo_ban_hang_' . date('Ymd_His') . '.xls';
+        }
 
         return response($html, 200, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $fname . '"',
             'Cache-Control' => 'max-age=0',
         ]);
+    }
+
+    public function getSalesVoids(Request $request): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem dữ liệu đã huỷ!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $data = $salesService->getVoids([
+            'preset' => (string) $request->query('preset', '7d'),
+            'start_date' => $request->query('start_date') ? (string) $request->query('start_date') : null,
+            'end_date' => $request->query('end_date') ? (string) $request->query('end_date') : null,
+            'type' => (string) $request->query('type', 'item'),
+            'person' => (string) $request->query('person', 'all'),
+            'reason' => (string) $request->query('reason', 'all'),
+            'page' => (int) $request->query('page', 1),
+        ]);
+
+        return response()->json(['ok' => true, 'data' => $data]);
+    }
+
+    public function getSalesVoidDetail(Request $request, int $id): JsonResponse
+    {
+        $staff = $this->resolveAuthorizedStaff($request);
+        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+            return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem chi tiết huỷ!'], 403);
+        }
+
+        $salesService = app(AdminSalesService::class);
+        $res = $salesService->getVoidDetail($id);
+
+        return response()->json($res, ($res['ok'] ?? false) ? 200 : 404);
     }
 
     /**
