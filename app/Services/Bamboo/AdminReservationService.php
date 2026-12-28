@@ -233,7 +233,7 @@ class AdminReservationService
         $nowVn = $now ? $now->copy()->timezone('Asia/Ho_Chi_Minh') : Carbon::now('Asia/Ho_Chi_Minh');
         $todayVn = $nowVn->toDateString();
 
-        $tablesQ = DB::table('dining_tables')->orderBy('priority')->orderBy('id');
+        $tablesQ = DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->orderBy('priority')->orderBy('id');
         if (Schema::hasColumn('dining_tables', 'is_enabled')) {
             $tablesQ->where('is_enabled', 1);
         }
@@ -678,7 +678,7 @@ class AdminReservationService
         }
 
         $tables = Schema::hasTable('dining_tables')
-            ? DB::table('dining_tables')->orderBy('priority')->orderBy('id')->get()
+            ? DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->orderBy('priority')->orderBy('id')->get()
             : collect();
 
         $allUpcomingRows = Schema::hasTable('bamboo_reservations')

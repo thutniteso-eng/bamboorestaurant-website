@@ -436,6 +436,32 @@
             background: #1C2B2F; color: #FFFFFF; padding: 10px 16px; border-radius: 12px;
             font-size: 13.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: 92vw;
         }
+        /* AG-P057 Quick Services */
+        .v2-qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .v2-qs-tile {
+            min-height: 78px; border-radius: 14px; border: 1px solid var(--border); background: #FFFFFF;
+            padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
+            text-align: left; cursor: pointer; gap: 6px;
+        }
+        .v2-qs-tile.selected { border: 1.5px solid var(--teal); background: #EDF6F6; }
+        .v2-qs-tile-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+        .v2-qs-tile-name { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+        .v2-qs-tile-price { font-size: 13px; color: var(--muted); white-space: nowrap; }
+        .v2-qs-other-btn {
+            width: 100%; min-height: 46px; border-radius: 14px; border: 1.5px dashed var(--teal);
+            background: transparent; color: var(--teal); font-size: 14.5px; font-weight: 700; cursor: pointer;
+        }
+        .v2-qs-switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+        .v2-qs-switch input { opacity: 0; width: 0; height: 0; }
+        .v2-qs-slider {
+            position: absolute; inset: 0; background: #D0CCC3; border-radius: 999px; transition: .2s; cursor: pointer;
+        }
+        .v2-qs-slider:before {
+            content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background: #fff; border-radius: 50%; transition: .2s;
+        }
+        .v2-qs-switch input:checked + .v2-qs-slider { background: var(--teal); }
+        .v2-qs-switch input:checked + .v2-qs-slider:before { transform: translateX(20px); }
     </style>
 </head>
 <body>
@@ -524,6 +550,9 @@
                     <span><span style="color:#B39200">▢</span> mở lâu</span>
                     <span><span style="color:#B42318">●</span> đang gọi</span>
                 </div>
+            </div>
+            <div id="v2QuickSvcMapBar" style="padding: 8px 14px 10px; background: var(--bg); border-top: 1px solid rgba(0,0,0,0.04);">
+                <button type="button" onclick="v2OpenQuickServices(null)" style="width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid var(--teal); background: #EDF6F6; color: var(--teal); font-size: 15.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer;">+ Dịch vụ nhanh</button>
             </div>
         </div>
 
@@ -1059,6 +1088,125 @@
                     <option value="zh">ZH</option>
                 </select>
             </div>
+        </div>
+    </div>
+
+    <!-- 18. Quick Services Sheet (AG-P057) -->
+    <div id="quickServicesSheet" class="v2-backdrop d-none" onclick="v2CloseSheetIfBg(event, 'quickServicesSheet')">
+        <div class="v2-sheet" style="max-height: 90vh;">
+            <div class="v2-grabber"></div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h3 style="margin: 0; font-size: 20px; font-weight: 700;">Dịch vụ nhanh</h3>
+                <span style="font-size: 13px; color: var(--muted);">không in bếp / bar</span>
+            </div>
+            <div class="v2-qs-grid" id="v2QsGrid" style="max-height: 44vh; overflow-y: auto;"></div>
+            <div id="v2QsAskPriceBox" class="v2-card d-none" style="display: flex; flex-direction: column; gap: 8px; border-color: var(--teal); background: #F7FAFA;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <b id="v2QsAskPriceTitle" style="font-size: 14px;">Nhập giá</b>
+                    <button type="button" style="border: none; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer;" onclick="v2QsCloseAskPrice()">Huỷ</button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" inputmode="numeric" min="1000" step="1000" class="v2-input" id="v2QsAskPriceInput" placeholder="Ví dụ: 250000" style="flex: 1;">
+                    <button type="button" class="v2-btn-primary" style="width: auto; padding: 0 18px; min-height: 44px;" onclick="v2QsConfirmAskPrice()">Chọn</button>
+                </div>
+            </div>
+            <button type="button" class="v2-qs-other-btn" onclick="v2QsOpenOtherSheet()">+ Dịch vụ khác</button>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 2px;">
+                <span id="v2QsCountText" style="font-size: 14px; color: var(--muted);">0 dịch vụ</span>
+                <b id="v2QsTotalText" style="font-size: 20px; font-weight: 800;">0 ₫</b>
+            </div>
+            <div id="v2QsActions" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- 19. Quick Service Other Sheet (AG-P057) -->
+    <div id="quickServiceOtherSheet" class="v2-backdrop d-none" onclick="v2CloseSheetIfBg(event, 'quickServiceOtherSheet')">
+        <div class="v2-sheet">
+            <div class="v2-grabber"></div>
+            <h3 style="margin: 0; font-size: 20px; font-weight: 700;">Dịch vụ khác</h3>
+            <div>
+                <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 6px;">Tên dịch vụ</div>
+                <input type="text" class="v2-input" id="v2QsOtherName" maxlength="100" placeholder="VD: Gửi xe máy, Thuê loa...">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end;">
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 6px;">Giá (₫)</div>
+                    <input type="number" inputmode="numeric" min="1000" step="1000" class="v2-input" id="v2QsOtherPrice" placeholder="10000">
+                </div>
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 600; margin-bottom: 6px;">Số lượng</div>
+                    <div class="v2-stepper" style="height: 46px; padding: 0 6px; border: 1px solid var(--border); border-radius: 12px; background: #fff;">
+                        <button type="button" class="v2-step-btn" onclick="v2QsStepOtherQty(-1)">−</button>
+                        <b class="v2-step-qty" id="v2QsOtherQtyVal" style="width: 28px;">1</b>
+                        <button type="button" class="v2-step-btn plus" onclick="v2QsStepOtherQty(1)">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="v2-card" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <div>
+                    <div style="font-size: 14px; font-weight: 700;">Lưu thành ô bấm sẵn</div>
+                    <div style="font-size: 12px; color: var(--muted);">Lần sau chỉ cần chạm, khỏi gõ lại</div>
+                </div>
+                <label class="v2-qs-switch">
+                    <input type="checkbox" id="v2QsOtherSaveTile">
+                    <span class="v2-qs-slider"></span>
+                </label>
+            </div>
+            <button type="button" class="v2-btn-primary tall" id="v2QsOtherAddBtn" onclick="v2QsAddOtherItem()">Thêm vào danh sách</button>
+        </div>
+    </div>
+
+    <!-- 20. Quick Service Pick Table Sheet (AG-P057) -->
+    <div id="quickServiceTableSheet" class="v2-backdrop d-none" onclick="v2CloseSheetIfBg(event, 'quickServiceTableSheet')">
+        <div class="v2-sheet" style="max-height: 85vh;">
+            <div class="v2-grabber"></div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h3 style="margin: 0; font-size: 20px; font-weight: 700;">Cộng vào bàn nào?</h3>
+                <span id="v2QsOpenTablesCount" style="font-size: 13px; color: var(--muted);">0 bàn đang mở</span>
+            </div>
+            <div id="v2QsPickTblSummary" class="v2-card" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; font-size: 13.5px; font-weight: 600;"></div>
+            <div class="v2-qs-grid" id="v2QsOpenTablesGrid" style="max-height: 40vh; overflow-y: auto;"></div>
+            <button type="button" class="v2-btn-primary tall is-disabled" id="v2QsConfirmTableBtn" disabled onclick="v2QsSubmitToTable()">Chọn bàn để cộng</button>
+        </div>
+    </div>
+
+    <!-- 21. Quick Service Walk-in Pay Sheet (AG-P057) -->
+    <div id="quickServicePaySheet" class="v2-backdrop d-none" onclick="v2CloseSheetIfBg(event, 'quickServicePaySheet')">
+        <div class="v2-sheet">
+            <div class="v2-grabber"></div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;">
+                <div style="min-width: 0;">
+                    <div id="v2QsPayItemsSub" style="font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Khách lẻ</div>
+                    <h3 style="margin: 0; font-size: 21px; font-weight: 800;">Thu tiền dịch vụ</h3>
+                </div>
+                <div style="text-align: right; flex-shrink: 0;">
+                    <div style="font-size: 12px; color: var(--muted);">Phải thu</div>
+                    <div id="v2QsPayTotal" style="font-size: 22px; font-weight: 800; color: var(--teal);">0 ₫</div>
+                </div>
+            </div>
+            <div>
+                <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Khách trả bằng</div>
+                <div class="ag-pay-grid" id="v2QsPayMethods">
+                    <button type="button" class="ag-pay-opt" data-m="cash" onclick="v2QsSelectPayMethod('cash')">Tiền mặt</button>
+                    <button type="button" class="ag-pay-opt" data-m="card" onclick="v2QsSelectPayMethod('card')">Thẻ</button>
+                    <button type="button" class="ag-pay-opt" data-m="bank_qr" onclick="v2QsSelectPayMethod('bank_qr')">Chuyển khoản</button>
+                </div>
+            </div>
+            <div id="v2QsCashBox" class="v2-card d-none" style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <span style="font-size: 14px; font-weight: 600;">Khách đưa</span>
+                    <input type="number" inputmode="numeric" class="v2-input" id="v2QsCashInput" oninput="v2QsCalcChange()" style="width: 140px; text-align: right; font-weight: 700;">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 14px; color: var(--muted);">Trả lại khách</span>
+                    <b id="v2QsChangeDue" style="font-size: 16px; color: #16A34A;">0 ₫</b>
+                </div>
+            </div>
+            <button type="button" class="v2-btn-primary tall is-disabled" id="v2QsPayNoPrintBtn" disabled onclick="v2QsSubmitWalkIn(false)" style="display: flex; flex-direction: column; line-height: 1.2;">
+                <span>Đã thu tiền</span>
+                <span style="font-size: 12px; font-weight: 500; opacity: 0.85;">không in bill</span>
+            </button>
+            <button type="button" class="ag-btn-print-outline is-disabled" id="v2QsPayPrintBtn" disabled onclick="v2QsSubmitWalkIn(true)">Đã thu &amp; in bill</button>
         </div>
     </div>
 
@@ -1821,12 +1969,14 @@
         function v2RenderCategoryChips() {
             const counts = {};
             state.menus.forEach(m => { counts[m.category_id] = (counts[m.category_id] || 0) + 1; });
+            const canCreate = state.staff?.permissions?.can_create_order !== false;
             const chips = [
+                canCreate ? `<button type="button" class="v2-chip" style="border-color: var(--teal); color: var(--teal); font-weight: 700;" onclick="v2OpenQuickServices(state.activeTable?.id || null)">Dịch vụ nhanh</button>` : '',
                 `<button type="button" class="v2-chip ${state.activeCatId === 'popular' ? 'active' : ''}" onclick="v2PickCategory('popular')">Hay gọi</button>`,
                 ...state.categories.filter(c => counts[c.category_id] > 0).map(c =>
                     `<button type="button" class="v2-chip ${Number(state.activeCatId) === Number(c.category_id) ? 'active' : ''}" onclick="v2PickCategory(${c.category_id})">${v2Esc(c.name_vi || c.name)} ${counts[c.category_id]}</button>`
                 ),
-            ];
+            ].filter(Boolean);
             document.getElementById('v2CatChips').innerHTML = chips.join('');
         }
 
@@ -2980,6 +3130,393 @@
                     <button type="button" class="v2-alert-ack" onclick="v2AckAlert('${a.kind}', ${Number(a.id)}, ${Number(a.table_id || 0)})">Đã nhận</button>
                 </div>`
             ).join('') || '<div class="v2-card" style="text-align:center; color:var(--muted);">Không có thông báo mới</div>';
+        }
+
+        /* =========================================================
+           AG-P057 QUICK SERVICES (PHONE v2)
+        ========================================================= */
+        const qsState = {
+            tiles: [],
+            cart: [], // { key, quick_service_id, name, price, qty }
+            contextTableId: null,
+            selectedTableId: null,
+            payMethod: null,
+            clientRef: '',
+            submitting: false,
+            askTileId: null,
+            otherQty: 1,
+        };
+
+        function v2MakeUuid() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+            return 'qs-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+        }
+
+        async function v2QsFetch(path, method = 'GET', body = null) {
+            const opts = {
+                method,
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    ...(state.token ? { 'Authorization': 'Bearer ' + state.token } : {}),
+                },
+                credentials: 'same-origin',
+            };
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(path, opts);
+            const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi phản hồi máy chủ' }));
+            return { ok: res.ok, status: res.status, data };
+        }
+
+        async function v2OpenQuickServices(tableId) {
+            qsState.contextTableId = tableId ? Number(tableId) : null;
+            qsState.cart = [];
+            qsState.selectedTableId = qsState.contextTableId;
+            qsState.payMethod = null;
+            qsState.clientRef = v2MakeUuid();
+            qsState.askTileId = null;
+            document.getElementById('v2QsAskPriceBox')?.classList.add('d-none');
+            v2OpenSheet('quickServicesSheet');
+            document.getElementById('v2QsGrid').innerHTML = '<div style="grid-column:span 2; text-align:center; padding:18px; color:var(--muted);">Đang tải...</div>';
+            const { data } = await v2QsFetch('/bamboo/api/pos/quick-services');
+            qsState.tiles = Array.isArray(data?.items) ? data.items : [];
+            v2QsRenderTiles();
+        }
+
+        function v2QsTotalQty() { return qsState.cart.reduce((s, c) => s + Number(c.qty || 0), 0); }
+        function v2QsTotalAmount() { return qsState.cart.reduce((s, c) => s + Number(c.price || 0) * Number(c.qty || 0), 0); }
+        function v2QsSummaryText() {
+            return qsState.cart.map(c => `${c.name} ×${c.qty}`).join(', ');
+        }
+
+        function v2QsRenderTiles() {
+            const grid = document.getElementById('v2QsGrid');
+            const html = [];
+            qsState.tiles.forEach(t => {
+                const key = 'tile-' + t.id;
+                const item = qsState.cart.find(c => c.key === key);
+                const qty = item ? item.qty : 0;
+                const priceTxt = item
+                    ? Number(item.price).toLocaleString('vi-VN')
+                    : (t.ask_price ? 'nhập giá' : Number(t.price).toLocaleString('vi-VN'));
+                if (qty > 0) {
+                    html.push(`
+                        <div class="v2-qs-tile selected">
+                            <div class="v2-qs-tile-top">
+                                <span class="v2-qs-tile-name">${v2Esc(t.name)}</span>
+                                <span class="v2-qs-tile-price">${priceTxt}</span>
+                            </div>
+                            <div class="v2-stepper" style="justify-content: space-between; width: 100%;">
+                                <button type="button" class="v2-step-btn" onclick="v2QsStepItem('${key}', -1)">−</button>
+                                <b class="v2-step-qty">${qty}</b>
+                                <button type="button" class="v2-step-btn plus" onclick="v2QsStepItem('${key}', 1)">+</button>
+                            </div>
+                        </div>
+                    `);
+                } else {
+                    html.push(`
+                        <button type="button" class="v2-qs-tile" onclick="v2QsTapTile(${t.id})">
+                            <div class="v2-qs-tile-name">${v2Esc(t.name)}</div>
+                            <div class="v2-qs-tile-price">${priceTxt}</div>
+                        </button>
+                    `);
+                }
+            });
+            // Custom one-off items added in this sheet
+            qsState.cart.filter(c => !c.quick_service_id).forEach(c => {
+                html.push(`
+                    <div class="v2-qs-tile selected">
+                        <div class="v2-qs-tile-top">
+                            <span class="v2-qs-tile-name">${v2Esc(c.name)}</span>
+                            <span class="v2-qs-tile-price">${Number(c.price).toLocaleString('vi-VN')}</span>
+                        </div>
+                        <div class="v2-stepper" style="justify-content: space-between; width: 100%;">
+                            <button type="button" class="v2-step-btn" onclick="v2QsStepItem('${c.key}', -1)">−</button>
+                            <b class="v2-step-qty">${c.qty}</b>
+                            <button type="button" class="v2-step-btn plus" onclick="v2QsStepItem('${c.key}', 1)">+</button>
+                        </div>
+                    </div>
+                `);
+            });
+            grid.innerHTML = html.join('') || '<div style="grid-column:span 2; text-align:center; padding:18px; color:var(--muted);">Chưa có dịch vụ nào</div>';
+
+            const cnt = v2QsTotalQty();
+            const tot = v2QsTotalAmount();
+            document.getElementById('v2QsCountText').textContent = `${cnt} dịch vụ`;
+            document.getElementById('v2QsTotalText').textContent = v2MoneyFull(tot);
+
+            const canCheckout = state.staff?.permissions?.can_checkout_bill !== false;
+            const disabledAttr = cnt === 0 ? 'disabled' : '';
+            const disabledCls = cnt === 0 ? 'is-disabled' : '';
+            const actEl = document.getElementById('v2QsActions');
+
+            if (qsState.contextTableId) {
+                const tbl = state.tables.find(x => Number(x.id) === Number(qsState.contextTableId));
+                const tblName = tbl ? tbl.name : 'bàn';
+                actEl.innerHTML = `
+                    <button type="button" class="v2-btn-primary tall ${disabledCls}" ${disabledAttr} onclick="v2QsSubmitDirectToContextTable()">Cộng vào ${v2Esc(tblName)}</button>
+                    ${canCheckout ? `<button type="button" class="v2-btn-outline ${disabledCls}" ${disabledAttr} style="height:46px; border-radius:14px; font-weight:700;" onclick="v2QsOpenPaySheet()">Thu riêng · khách lẻ</button>` : ''}
+                `;
+            } else {
+                actEl.innerHTML = `
+                    ${canCheckout ? `<button type="button" class="v2-btn-primary tall ${disabledCls}" ${disabledAttr} onclick="v2QsOpenPaySheet()">Thu riêng · khách lẻ</button>` : ''}
+                    <button type="button" class="v2-btn-outline ${disabledCls}" ${disabledAttr} style="height:46px; border-radius:14px; font-weight:700;" onclick="v2QsOpenPickTableSheet()">Cộng vào bàn...</button>
+                `;
+            }
+        }
+
+        function v2QsTapTile(tileId) {
+            const tile = qsState.tiles.find(t => Number(t.id) === Number(tileId));
+            if (!tile) return;
+            if (tile.ask_price) {
+                qsState.askTileId = tile.id;
+                document.getElementById('v2QsAskPriceTitle').textContent = `Nhập giá: ${tile.name}`;
+                const inp = document.getElementById('v2QsAskPriceInput');
+                inp.value = '';
+                document.getElementById('v2QsAskPriceBox').classList.remove('d-none');
+                setTimeout(() => inp.focus(), 50);
+                return;
+            }
+            qsState.cart.push({
+                key: 'tile-' + tile.id,
+                quick_service_id: tile.id,
+                name: tile.name,
+                price: Number(tile.price),
+                qty: 1,
+            });
+            v2QsRenderTiles();
+        }
+
+        function v2QsCloseAskPrice() {
+            qsState.askTileId = null;
+            document.getElementById('v2QsAskPriceBox').classList.add('d-none');
+        }
+
+        function v2QsConfirmAskPrice() {
+            const tile = qsState.tiles.find(t => Number(t.id) === Number(qsState.askTileId));
+            const price = Number(document.getElementById('v2QsAskPriceInput').value || 0);
+            if (!tile || price <= 0) {
+                v2Toast('Vui lòng nhập giá lớn hơn 0');
+                return;
+            }
+            qsState.cart.push({
+                key: 'tile-' + tile.id,
+                quick_service_id: tile.id,
+                name: tile.name,
+                price,
+                qty: 1,
+            });
+            v2QsCloseAskPrice();
+            v2QsRenderTiles();
+        }
+
+        function v2QsStepItem(key, delta) {
+            const idx = qsState.cart.findIndex(c => c.key === key);
+            if (idx < 0) return;
+            qsState.cart[idx].qty = Math.min(99, qsState.cart[idx].qty + delta);
+            if (qsState.cart[idx].qty <= 0) qsState.cart.splice(idx, 1);
+            v2QsRenderTiles();
+        }
+
+        function v2QsOpenOtherSheet() {
+            document.getElementById('v2QsOtherName').value = '';
+            document.getElementById('v2QsOtherPrice').value = '';
+            document.getElementById('v2QsOtherSaveTile').checked = false;
+            qsState.otherQty = 1;
+            document.getElementById('v2QsOtherQtyVal').textContent = '1';
+            v2OpenSheet('quickServiceOtherSheet');
+        }
+
+        function v2QsStepOtherQty(delta) {
+            qsState.otherQty = Math.max(1, Math.min(99, qsState.otherQty + delta));
+            document.getElementById('v2QsOtherQtyVal').textContent = String(qsState.otherQty);
+        }
+
+        async function v2QsAddOtherItem() {
+            const name = document.getElementById('v2QsOtherName').value.trim();
+            const price = Number(document.getElementById('v2QsOtherPrice').value || 0);
+            const saveTile = document.getElementById('v2QsOtherSaveTile').checked;
+            if (!name || price <= 0) {
+                v2Toast('Vui lòng nhập tên và giá lớn hơn 0');
+                return;
+            }
+            let qsId = null;
+            if (saveTile) {
+                const { data } = await v2QsFetch('/bamboo/api/pos/quick-services/save', 'POST', { name, price });
+                if (data?.ok && data.tile) {
+                    qsId = data.tile.id;
+                    if (!qsState.tiles.find(t => Number(t.id) === Number(qsId))) {
+                        qsState.tiles.push({ ...data.tile, ask_price: false });
+                    }
+                }
+            }
+            if (qsId) {
+                const existing = qsState.cart.find(c => Number(c.quick_service_id) === Number(qsId));
+                if (existing) existing.qty = Math.min(99, existing.qty + qsState.otherQty);
+                else qsState.cart.push({ key: 'tile-' + qsId, quick_service_id: qsId, name, price, qty: qsState.otherQty });
+            } else {
+                qsState.cart.push({
+                    key: 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    quick_service_id: null,
+                    name,
+                    price,
+                    qty: qsState.otherQty,
+                });
+            }
+            v2CloseSheet('quickServiceOtherSheet');
+            v2QsRenderTiles();
+        }
+
+        function v2QsOpenPickTableSheet() {
+            const openTables = state.tables.filter(t => t.session && ['open', 'billing'].includes(t.session.status));
+            document.getElementById('v2QsOpenTablesCount').textContent = `${openTables.length} bàn đang mở`;
+            document.getElementById('v2QsPickTblSummary').innerHTML = `<span>${v2Esc(v2QsSummaryText())}</span><b>${v2MoneyFull(v2QsTotalAmount())}</b>`;
+            qsState.selectedTableId = openTables[0]?.id ? Number(openTables[0].id) : null;
+            v2QsRenderOpenTablesGrid(openTables);
+            v2OpenSheet('quickServiceTableSheet');
+        }
+
+        function v2QsRenderOpenTablesGrid(openTables) {
+            const grid = document.getElementById('v2QsOpenTablesGrid');
+            grid.innerHTML = openTables.map(t => {
+                const sel = Number(qsState.selectedTableId) === Number(t.id);
+                return `
+                    <button type="button" class="v2-qs-tile ${sel ? 'selected' : ''}" onclick="v2QsPickOpenTable(${t.id})">
+                        <div class="v2-qs-tile-name">${v2Esc(t.name)}</div>
+                        <div class="v2-qs-tile-price">${Number(t.session?.guest_count || 2)} khách · ${Number(t.session?.total_amount || 0).toLocaleString('vi-VN')}</div>
+                    </button>
+                `;
+            }).join('') || '<div style="grid-column:span 2; text-align:center; padding:18px; color:var(--muted);">Không có bàn nào đang mở</div>';
+
+            const btn = document.getElementById('v2QsConfirmTableBtn');
+            const selTbl = openTables.find(t => Number(t.id) === Number(qsState.selectedTableId));
+            if (selTbl) {
+                btn.disabled = false;
+                btn.classList.remove('is-disabled');
+                btn.textContent = `Cộng ${v2MoneyFull(v2QsTotalAmount())} vào ${selTbl.name}`;
+            } else {
+                btn.disabled = true;
+                btn.classList.add('is-disabled');
+                btn.textContent = 'Chọn bàn để cộng';
+            }
+        }
+
+        function v2QsPickOpenTable(tableId) {
+            qsState.selectedTableId = Number(tableId);
+            const openTables = state.tables.filter(t => t.session && ['open', 'billing'].includes(t.session.status));
+            v2QsRenderOpenTablesGrid(openTables);
+        }
+
+        async function v2QsSubmitDirectToContextTable() {
+            qsState.selectedTableId = qsState.contextTableId;
+            await v2QsSubmitToTable();
+        }
+
+        async function v2QsSubmitToTable() {
+            if (qsState.submitting || !qsState.selectedTableId || qsState.cart.length === 0) return;
+            qsState.submitting = true;
+            try {
+                const items = qsState.cart.map(c => c.quick_service_id
+                    ? { quick_service_id: c.quick_service_id, qty: c.qty, price: c.price }
+                    : { name: c.name, price: c.price, qty: c.qty });
+                const { ok, data } = await v2QsFetch('/bamboo/api/pos/quick-services/sell', 'POST', {
+                    target: 'table',
+                    table_id: qsState.selectedTableId,
+                    client_ref: qsState.clientRef,
+                    items,
+                });
+                if (!ok || !data?.ok) {
+                    v2Toast(data?.message || 'Không cộng được vào bàn');
+                    return;
+                }
+                v2CloseSheet('quickServiceTableSheet');
+                v2CloseSheet('quickServicesSheet');
+                v2Toast(data.proforma_printed ? 'Bàn đã in tạm tính, nhớ in lại' : (data.message || 'Đã cộng vào bàn!'));
+                if (typeof v2Bootstrap === 'function') await v2Bootstrap();
+            } finally {
+                qsState.submitting = false;
+            }
+        }
+
+        function v2QsOpenPaySheet() {
+            qsState.payMethod = null;
+            document.getElementById('v2QsPayItemsSub').textContent = `Khách lẻ · ${v2QsSummaryText()}`;
+            document.getElementById('v2QsPayTotal').textContent = v2MoneyFull(v2QsTotalAmount());
+            document.querySelectorAll('#v2QsPayMethods .ag-pay-opt').forEach(b => b.classList.remove('active'));
+            document.getElementById('v2QsCashBox').classList.add('d-none');
+            document.getElementById('v2QsCashInput').value = '';
+            document.getElementById('v2QsChangeDue').textContent = '0 ₫';
+            ['v2QsPayNoPrintBtn', 'v2QsPayPrintBtn'].forEach(id => {
+                const b = document.getElementById(id);
+                b.disabled = true;
+                b.classList.add('is-disabled');
+            });
+            v2OpenSheet('quickServicePaySheet');
+        }
+
+        function v2QsSelectPayMethod(m) {
+            qsState.payMethod = m;
+            document.querySelectorAll('#v2QsPayMethods .ag-pay-opt').forEach(b => {
+                b.classList.toggle('active', b.getAttribute('data-m') === m);
+            });
+            const cashBox = document.getElementById('v2QsCashBox');
+            if (m === 'cash') {
+                cashBox.classList.remove('d-none');
+                document.getElementById('v2QsCashInput').value = String(Math.round(v2QsTotalAmount()));
+                v2QsCalcChange();
+            } else {
+                cashBox.classList.add('d-none');
+            }
+            ['v2QsPayNoPrintBtn', 'v2QsPayPrintBtn'].forEach(id => {
+                const b = document.getElementById(id);
+                b.disabled = false;
+                b.classList.remove('is-disabled');
+            });
+        }
+
+        function v2QsCalcChange() {
+            const tot = v2QsTotalAmount();
+            const got = Number(document.getElementById('v2QsCashInput').value || 0);
+            document.getElementById('v2QsChangeDue').textContent = v2MoneyFull(Math.max(0, got - tot));
+        }
+
+        async function v2QsSubmitWalkIn(printReceipt) {
+            if (qsState.submitting || !qsState.payMethod || qsState.cart.length === 0) return;
+            qsState.submitting = true;
+            try {
+                const items = qsState.cart.map(c => c.quick_service_id
+                    ? { quick_service_id: c.quick_service_id, qty: c.qty, price: c.price }
+                    : { name: c.name, price: c.price, qty: c.qty });
+                const cashVal = qsState.payMethod === 'cash' ? Number(document.getElementById('v2QsCashInput').value || v2QsTotalAmount()) : null;
+                const { ok, data } = await v2QsFetch('/bamboo/api/pos/quick-services/sell', 'POST', {
+                    target: 'walk_in',
+                    payment_method: qsState.payMethod,
+                    cash_received: cashVal,
+                    print_receipt: !!printReceipt,
+                    lang: 'vi',
+                    client_ref: qsState.clientRef,
+                    items,
+                });
+                if (!ok || !data?.ok) {
+                    v2Toast(data?.message || 'Thu tiền dịch vụ thất bại');
+                    return;
+                }
+                v2CloseSheet('quickServicePaySheet');
+                v2CloseSheet('quickServicesSheet');
+                if (!printReceipt && data.session_id) {
+                    v2ShowClosedNoPrintBar({
+                        session_id: data.session_id,
+                        table_name: 'Khách lẻ',
+                        amount: data.total_amount,
+                        payment_method: qsState.payMethod === 'cash' ? 'cod' : qsState.payMethod,
+                        lang: 'vi',
+                    });
+                } else {
+                    v2Toast(data.message || 'Đã thu & gửi in bill Khách lẻ!');
+                }
+            } finally {
+                qsState.submitting = false;
+            }
         }
     </script>
 </body>

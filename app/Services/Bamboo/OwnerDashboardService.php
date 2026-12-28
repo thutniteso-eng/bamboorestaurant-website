@@ -259,6 +259,7 @@ class OwnerDashboardService
                 's.guest_count',
                 's.payment_method',
                 's.closed_at',
+                'dt.table_code',
                 'dt.zone_code',
                 'dt.zone_name',
             ])
@@ -271,6 +272,7 @@ class OwnerDashboardService
         $areaTotals = [
             'indoor' => ['key' => 'indoor', 'label' => 'Nhà tre', 'revenue' => 0.0, 'bills_count' => 0],
             'beach' => ['key' => 'beach', 'label' => 'Bãi cát', 'revenue' => 0.0, 'bills_count' => 0],
+            'walk_in' => ['key' => 'walk_in', 'label' => 'Khách lẻ', 'revenue' => 0.0, 'bills_count' => 0],
             'other' => ['key' => 'other', 'label' => 'Khác', 'revenue' => 0.0, 'bills_count' => 0],
         ];
 
@@ -288,7 +290,10 @@ class OwnerDashboardService
                 if ($hour >= 9 && $hour <= 23) {
                     $hourlyToday[$hour] += $amount;
                 }
-                $areaKey = self::normalizeAreaKey($row->zone_code ?? null, $row->zone_name ?? null);
+                $isWalkIn = strtoupper((string) ($row->table_code ?? '')) === 'KHACHLE';
+                $areaKey = $isWalkIn
+                    ? 'walk_in'
+                    : self::normalizeAreaKey($row->zone_code ?? null, $row->zone_name ?? null);
                 $areaTotals[$areaKey]['revenue'] += $amount;
                 $areaTotals[$areaKey]['bills_count']++;
             } elseif ($datePart === $lastWeekDate) {
@@ -1139,10 +1144,16 @@ class OwnerDashboardService
     protected function computeClosedMetrics(array $sessions): array
     {
         $paid = 0.0;
+        $tablePaid = 0.0;
         $guests = 0;
         $count = 0;
         foreach ($sessions as $s) {
-            $paid += (float) ($s->total_amount ?? 0);
+            $amt = (float) ($s->total_amount ?? 0);
+            $paid += $amt;
+            if (strtoupper((string) ($s->table_code ?? '')) === 'KHACHLE') {
+                continue;
+            }
+            $tablePaid += $amt;
             $guests += max(0, (int) ($s->guest_count ?? 0));
             $count++;
         }
@@ -1151,8 +1162,8 @@ class OwnerDashboardService
             'paid' => $paid,
             'bills_count' => $count,
             'guests' => $guests,
-            'avg_per_bill' => $count > 0 ? $paid / $count : 0.0,
-            'avg_per_guest' => $guests > 0 ? $paid / $guests : 0.0,
+            'avg_per_bill' => $count > 0 ? $tablePaid / $count : 0.0,
+            'avg_per_guest' => $guests > 0 ? $tablePaid / $guests : 0.0,
         ];
     }
 

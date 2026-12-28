@@ -5073,7 +5073,7 @@ class BambooSystemController extends Controller
         $this->ensureAdvancedModulesSchema();
         $cms = $this->getCmsSettings();
         $requestedIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('tables', '')))));
-        $tablesQuery = DB::table('dining_tables');
+        $tablesQuery = DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE');
         if (!empty($requestedIds)) {
             $tablesQuery->whereIn('id', $requestedIds);
         } else {
@@ -5847,7 +5847,7 @@ class BambooSystemController extends Controller
                 $r->whatsapp_opened_label = $r->whatsapp['opened_label'] ?? null;
                 return $r;
             });
-        $tables = DB::table('dining_tables')->orderBy('priority')->get();
+        $tables = DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->orderBy('priority')->get();
 
         $todayStart = OwnerDashboardService::todayVnStartString();
         $allClosedSessions = DB::table('bamboo_table_sessions')
@@ -6613,7 +6613,7 @@ class BambooSystemController extends Controller
             unset($result['status_code']);
             if (!empty($result['ok']) && $request->boolean('hydrate')) {
                 $fresh = DB::table('bamboo_reservations')->where('id', $resId)->first();
-                $tablesAll = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->orderBy('priority')->orderBy('id')->get() : collect();
+                $tablesAll = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->orderBy('priority')->orderBy('id')->get() : collect();
                 $result['booking'] = $fresh ? app(AdminReservationService::class)->hydrateBooking($fresh, $tablesAll, $this, now()->timezone('Asia/Ho_Chi_Minh'), true) : null;
             }
             return response()->json($result, $code);
@@ -6730,6 +6730,9 @@ class BambooSystemController extends Controller
         if ($action === 'regenerate_qr_token') {
             $tableId = (int) $request->input('table_id');
             $t = DB::table('dining_tables')->where('id', $tableId)->first();
+            if ($t && strtoupper((string) ($t->table_code ?? '')) === 'KHACHLE') {
+                return response()->json(['ok' => false, 'message' => 'Không thể thao tác với bàn hệ thống Khách lẻ!'], 422);
+            }
             if ($t) {
                 $newToken = substr(hash_hmac('sha256', $t->table_code . '-' . microtime(), config('app.key')), 0, 12);
                 DB::table('dining_tables')->where('id', $t->id)->update([
@@ -6741,7 +6744,7 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'regenerate_qr_tokens') {
-            $tables = DB::table('dining_tables')->get();
+            $tables = DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->get();
             foreach ($tables as $t) {
                 $newToken = substr(hash_hmac('sha256', $t->table_code . '-' . microtime(), config('app.key')), 0, 12);
                 DB::table('dining_tables')->where('id', $t->id)->update([
@@ -6764,6 +6767,9 @@ class BambooSystemController extends Controller
             $existing = DB::table('dining_tables')->where('id', $tableId)->first();
             if (!$existing) {
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn cần cập nhật!'], 404);
+            }
+            if (strtoupper((string) ($existing->table_code ?? '')) === 'KHACHLE') {
+                return response()->json(['ok' => false, 'message' => 'Không thể sửa bàn hệ thống Khách lẻ!'], 422);
             }
 
             $name = trim((string) $request->input('name'));
@@ -6937,6 +6943,9 @@ class BambooSystemController extends Controller
             $tableId = (int) $request->input('table_id');
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
             if ($table) {
+                if (strtoupper((string) ($table->table_code ?? '')) === 'KHACHLE') {
+                    return response()->json(['ok' => false, 'message' => 'Không thể xoá bàn hệ thống Khách lẻ!'], 422);
+                }
                 if ($this->tableHasActiveSession($tableId)) {
                     $lbl = $this->formatTableLabel((string) $table->name);
                     return response()->json(['ok' => false, 'message' => "{$lbl} đang có khách ngồi dùng bữa, không thể xóa lúc này!"], 422);
@@ -6958,6 +6967,9 @@ class BambooSystemController extends Controller
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
             if (!$table) {
                 return response()->json(['ok' => false, 'message' => 'Không tìm thấy bàn!'], 404);
+            }
+            if (strtoupper((string) ($table->table_code ?? '')) === 'KHACHLE') {
+                return response()->json(['ok' => false, 'message' => 'Không thể bật/tắt bàn hệ thống Khách lẻ!'], 422);
             }
             if ($isEnabled === 0 && $this->tableHasActiveSession($tableId)) {
                 $lbl = $this->formatTableLabel((string) $table->name);
@@ -7197,10 +7209,19 @@ class BambooSystemController extends Controller
             }
             if (!empty($updateData)) {
                 $updateData['updated_at'] = now();
-                DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($updateData);
-                if (isset($updateData['is_test']) && Schema::hasColumn('orders', 'is_test')) {
-                    DB::table('orders')->where('table_session_id', $sessionId)->update(['is_test' => $updateData['is_test']]);
-                }
+                $prevIsTest = (int) ($session->is_test ?? 0);
+                DB::transaction(function () use ($sessionId, $updateData, $prevIsTest, $salesService, $staffUser): void {
+                    DB::table('bamboo_table_sessions')->where('id', $sessionId)->update($updateData);
+                    if (isset($updateData['is_test'])) {
+                        $nextIsTest = (int) $updateData['is_test'];
+                        if (Schema::hasColumn('orders', 'is_test')) {
+                            DB::table('orders')->where('table_session_id', $sessionId)->update(['is_test' => $nextIsTest]);
+                        }
+                        if ($nextIsTest !== $prevIsTest) {
+                            $salesService->recordBillTestEvent($sessionId, $nextIsTest === 1, $staffUser);
+                        }
+                    }
+                });
             }
 
             return response()->json([
@@ -7260,15 +7281,37 @@ class BambooSystemController extends Controller
         }
 
         if ($action === 'mark_all_current_as_test') {
-            $updated = DB::table('bamboo_table_sessions')->where(function($q) {
-                $q->whereNull('is_test')->orWhere('is_test', 0);
-            })->update([
-                'is_test' => 1,
-                'updated_at' => now(),
-            ]);
-            if (Schema::hasColumn('orders', 'is_test')) {
-                DB::table('orders')->update(['is_test' => 1]);
+            $staffUser = $request->attributes->get('bamboo_staff') ?: AdminAuth::getUser();
+            $isOwner = $staffUser && (
+                (int) ($staffUser->super_user ?? 0) === 1
+                || (method_exists($staffUser, 'isSuperUser') && $staffUser->isSuperUser())
+            );
+            if (!$isOwner) {
+                return response()->json(['ok' => false, 'message' => 'Chỉ chủ quán mới được đánh dấu toàn bộ đơn là đơn thử!'], 403);
             }
+            $salesService = app(\App\Services\Bamboo\AdminSalesService::class);
+            $updated = DB::transaction(function () use ($salesService, $staffUser): int {
+                $targetIds = DB::table('bamboo_table_sessions')
+                    ->where(function ($q) {
+                        $q->whereNull('is_test')->orWhere('is_test', 0);
+                    })
+                    ->pluck('id')
+                    ->all();
+                if (empty($targetIds)) {
+                    return 0;
+                }
+                $cnt = DB::table('bamboo_table_sessions')->whereIn('id', $targetIds)->update([
+                    'is_test' => 1,
+                    'updated_at' => now(),
+                ]);
+                if (Schema::hasColumn('orders', 'is_test')) {
+                    DB::table('orders')->whereIn('table_session_id', $targetIds)->update(['is_test' => 1]);
+                }
+                foreach ($targetIds as $sid) {
+                    $salesService->recordBillTestEvent((int) $sid, true, $staffUser);
+                }
+                return $cnt;
+            });
             return response()->json([
                 'ok' => true,
                 'updated_count' => $updated,
@@ -10875,6 +10918,9 @@ class BambooSystemController extends Controller
         if (!$session && $tableId > 0) {
             $table = DB::table('dining_tables')->where('id', $tableId)->first();
             if ($table) {
+                if (strtoupper((string) ($table->table_code ?? '')) === 'KHACHLE') {
+                    return response()->json(['ok' => false, 'message' => 'Không thể xoá bàn hệ thống Khách lẻ!'], 422);
+                }
                 $session = DB::table('bamboo_table_sessions')
                     ->where('dining_table_id', $table->id)
                     ->whereIn('status', ['open', 'billing'])

@@ -71,6 +71,11 @@ class BambooMobilePosApiController extends Controller
         return self::isRelayStaffUser($user);
     }
 
+    public function resolveAuthenticatedStaff(Request $request): ?object
+    {
+        return $this->resolveStaffUser($request);
+    }
+
     /**
      * Resolve authenticated staff user from Bearer token, X-Bamboo-Token header, or Web AdminAuth session.
      * Rejects expired staff tokens (>16h); relay lowest-role account has no expiry.

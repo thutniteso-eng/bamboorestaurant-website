@@ -637,6 +637,13 @@ class BambooPrintService
      */
     public static function localizeReceiptTableAndZone(?object $table, string $lang = 'vi'): array
     {
+        if (strtoupper(trim((string) ($table?->table_code ?? ''))) === 'KHACHLE') {
+            return [
+                'table_display' => 'Khách lẻ',
+                'zone_display' => 'Khách lẻ',
+            ];
+        }
+
         $rawTableName = trim((string) ($table?->name ?? ''));
         $rawZoneCode = strtolower(trim((string) ($table?->zone_code ?? '')));
         $rawZoneName = trim((string) ($table?->zone_name ?? ''));

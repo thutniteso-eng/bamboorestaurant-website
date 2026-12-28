@@ -1671,7 +1671,7 @@ function slsRenderBills() {
         <button type="button" class="sls-bill-row" data-session-id="${b.id}" onclick="slsOpenBillDetail(${b.id})">
             <span class="sls-bill-time">${slsEsc(b.time_display)}</span>
             <div class="sls-bill-info">
-                <div class="sls-bill-title">${slsEsc(b.table_name)} · ${b.guest_count} khách ${b.is_test ? '<span class="badge bg-warning text-dark">TEST</span>' : ''}</div>
+                <div class="sls-bill-title">${slsEsc(b.table_name)} · ${b.guest_count} khách ${b.is_test ? `<span class="badge bg-warning text-dark">${slsEsc(b.test_label || 'Đơn thử · không rõ ai đánh dấu')}</span>` : ''}</div>
                 <div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${slsEsc(b.session_code)}${period.preset !== 'today' && period.preset !== 'yesterday' ? ' · ' + slsEsc(b.date_display) : ''}</div>
             </div>
             <span class="sls-pay-pill ${slsEsc(b.payment_group)}">${slsEsc(b.payment_label)}</span>

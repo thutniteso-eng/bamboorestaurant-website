@@ -110,6 +110,26 @@ Route::prefix('bamboo/api')->group(function () {
         ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
         ->name('bamboo.api.pos.voice.parse');
 
+    // Quick Services ("Dịch vụ nhanh") - supports both Bearer token (POS v2) and session cookie (/pos & Admin)
+    Route::get('/pos/quick-services', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posList'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.list');
+    Route::post('/pos/quick-services/sell', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posSell'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.sell');
+    Route::post('/pos/quick-services/save', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posSaveTile'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.save');
+    Route::get('/admin/quick-services', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminList'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.list');
+    Route::post('/admin/quick-services/save', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminSave'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.save');
+    Route::post('/admin/quick-services/reorder', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminReorder'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.reorder');
+
     // Staff & Admin Protected APIs
     Route::middleware([BambooStaffAuth::class])
         ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])

@@ -888,7 +888,7 @@ class BambooManagementModulesController extends Controller
 
         $isTest = $request->has('is_test') ? $request->boolean('is_test') : null;
         $salesService = app(AdminSalesService::class);
-        $res = $salesService->toggleTestBill($id, $isTest);
+        $res = $salesService->toggleTestBill($id, $isTest, $staff);
 
         return response()->json($res, (int) ($res['status'] ?? ($res['ok'] ? 200 : 404)));
     }

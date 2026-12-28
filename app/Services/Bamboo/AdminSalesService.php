@@ -167,6 +167,7 @@ class AdminSalesService
                 's.guest_count',
                 's.payment_method',
                 's.closed_at',
+                'dt.table_code',
                 'dt.zone_code',
                 'dt.zone_name',
             ])
@@ -214,6 +215,7 @@ class AdminSalesService
         $areaTotals = [
             'beach' => ['key' => 'beach', 'label' => 'Bãi cát', 'revenue' => 0.0, 'bills_count' => 0],
             'indoor' => ['key' => 'indoor', 'label' => 'Nhà tre', 'revenue' => 0.0, 'bills_count' => 0],
+            'walk_in' => ['key' => 'walk_in', 'label' => 'Khách lẻ', 'revenue' => 0.0, 'bills_count' => 0],
             'other' => ['key' => 'other', 'label' => 'Khác', 'revenue' => 0.0, 'bills_count' => 0],
         ];
 
@@ -242,7 +244,10 @@ class AdminSalesService
                     $hourlyBuckets[$hInt]['revenue'] += $amt;
                     $hourlyBuckets[$hInt]['bills_count']++;
                 }
-                $aKey = OwnerDashboardService::normalizeAreaKey($r->zone_code ?? null, $r->zone_name ?? null);
+                $isWalkIn = strtoupper((string) ($r->table_code ?? '')) === 'KHACHLE';
+                $aKey = $isWalkIn
+                    ? 'walk_in'
+                    : OwnerDashboardService::normalizeAreaKey($r->zone_code ?? null, $r->zone_name ?? null);
                 $areaTotals[$aKey]['revenue'] += $amt;
                 $areaTotals[$aKey]['bills_count']++;
             } elseif ($cAt >= $period['prev_start_dt'] && $cAt <= $period['prev_end_dt']) {
@@ -309,10 +314,10 @@ class AdminSalesService
         }
 
         $areaMix = [];
-        foreach (['beach', 'indoor', 'other'] as $ak) {
+        foreach (['beach', 'indoor', 'walk_in', 'other'] as $ak) {
             $amt = (float) $areaTotals[$ak]['revenue'];
             $cnt = (int) $areaTotals[$ak]['bills_count'];
-            if ($ak === 'other' && $amt <= 0 && $cnt === 0) {
+            if (in_array($ak, ['walk_in', 'other'], true) && $amt <= 0 && $cnt === 0) {
                 continue;
             }
             $areaMix[] = [
@@ -613,6 +618,36 @@ class AdminSalesService
         $closedTs = !empty($session->closed_at) ? strtotime((string) $session->closed_at) : false;
         $openedTs = !empty($session->opened_at) ? strtotime((string) $session->opened_at) : false;
 
+        $testEvent = null;
+        if (Schema::hasTable('bamboo_bill_events')) {
+            $ev = DB::table('bamboo_bill_events')
+                ->where('session_id', $sessionId)
+                ->whereIn('action', ['marked_test', 'marked_real'])
+                ->orderByDesc('id')
+                ->first();
+            if ($ev) {
+                $evCarbon = !empty($ev->created_at) ? Carbon::parse((string) $ev->created_at)->timezone('Asia/Ho_Chi_Minh') : null;
+                $evTime = $evCarbon ? $evCarbon->format('H:i') : '--:--';
+                $evDate = $evCarbon ? $evCarbon->format('d/m') : '';
+                $evName = trim((string) ($ev->performed_by_name ?? ''));
+                $testEvent = [
+                    'action' => (string) $ev->action,
+                    'performed_by_name' => $evName,
+                    'time_display' => $evTime,
+                    'date_display' => $evDate,
+                    'label' => $ev->action === 'marked_test'
+                        ? ('Đơn thử · ' . ($evName !== '' ? $evName : 'không rõ ai đánh dấu') . ($evDate !== '' ? " · {$evTime} · {$evDate}" : ''))
+                        : ('Đơn thật · ' . ($evName !== '' ? $evName : 'không rõ') . ($evDate !== '' ? " · {$evTime} · {$evDate}" : '')),
+                ];
+            }
+        }
+        $testLabel = null;
+        if ((int) ($session->is_test ?? 0) === 1) {
+            $testLabel = ($testEvent && $testEvent['action'] === 'marked_test')
+                ? $testEvent['label']
+                : 'Đơn thử · không rõ ai đánh dấu';
+        }
+
         return [
             'ok' => true,
             'bill' => [
@@ -623,6 +658,8 @@ class AdminSalesService
                 'guest_count' => max(1, (int) ($session->guest_count ?? 1)),
                 'status' => (string) $session->status,
                 'is_test' => (int) ($session->is_test ?? 0) === 1,
+                'test_event' => $testEvent,
+                'test_label' => $testLabel,
                 'bill_lang' => strtolower(trim((string) ($session->bill_lang ?: 'vi'))),
                 'payment_group' => $pGroup,
                 'payment_label' => $pGroup === 'bank_qr' ? 'CK / QR' : OwnerDashboardService::paymentGroupLabel($pGroup),
@@ -740,16 +777,17 @@ class AdminSalesService
      *
      * @return array<string, mixed>
      */
-    public function toggleTestBill(int $sessionId, ?bool $targetIsTest = null): array
+    public function toggleTestBill(int $sessionId, ?bool $targetIsTest = null, ?object $adminUser = null): array
     {
         $session = DB::table('bamboo_table_sessions')->where('id', $sessionId)->first();
         if (!$session) {
             return ['ok' => false, 'status' => 404, 'message' => 'Không tìm thấy hoá đơn!'];
         }
 
-        $next = $targetIsTest !== null ? ($targetIsTest ? 1 : 0) : ((int) ($session->is_test ?? 0) === 1 ? 0 : 1);
+        $prev = (int) ($session->is_test ?? 0);
+        $next = $targetIsTest !== null ? ($targetIsTest ? 1 : 0) : ($prev === 1 ? 0 : 1);
 
-        DB::transaction(function () use ($sessionId, $next): void {
+        DB::transaction(function () use ($sessionId, $prev, $next, $adminUser): void {
             DB::table('bamboo_table_sessions')->where('id', $sessionId)->update([
                 'is_test' => $next,
                 'updated_at' => now(),
@@ -758,6 +796,9 @@ class AdminSalesService
                 DB::table('orders')->where('table_session_id', $sessionId)->update([
                     'is_test' => $next,
                 ]);
+            }
+            if ($next !== $prev) {
+                $this->recordBillTestEvent($sessionId, $next === 1, $adminUser);
             }
         });
 
@@ -769,6 +810,25 @@ class AdminSalesService
                 ? "Đã đánh dấu #{$session->session_code} là đơn thử (loại khỏi doanh thu thật)."
                 : "Đã chuyển #{$session->session_code} về đơn doanh thu thật.",
         ];
+    }
+
+    public function recordBillTestEvent(int $sessionId, bool $isTest, ?object $staffUser = null): void
+    {
+        if (!Schema::hasTable('bamboo_bill_events')) {
+            return;
+        }
+        $name = trim((string) ($staffUser->staff_name ?? ($staffUser->name ?? ($staffUser->username ?? 'Admin'))));
+        if ($name === '') {
+            $name = 'Admin';
+        }
+        $userId = isset($staffUser->user_id) ? (int) $staffUser->user_id : (isset($staffUser->id) ? (int) $staffUser->id : null);
+        DB::table('bamboo_bill_events')->insert([
+            'session_id' => $sessionId,
+            'action' => $isTest ? 'marked_test' : 'marked_real',
+            'performed_by_name' => mb_substr($name, 0, 120, 'UTF-8'),
+            'performed_by_user_id' => $userId,
+            'created_at' => now(),
+        ]);
     }
 
     /**
@@ -981,10 +1041,16 @@ class AdminSalesService
     protected function summarizeMetrics(array $sessions): array
     {
         $paid = 0.0;
+        $tablePaid = 0.0;
         $guests = 0;
         $cnt = 0;
         foreach ($sessions as $s) {
-            $paid += (float) ($s->total_amount ?? 0);
+            $amt = (float) ($s->total_amount ?? 0);
+            $paid += $amt;
+            if (strtoupper((string) ($s->table_code ?? '')) === 'KHACHLE') {
+                continue;
+            }
+            $tablePaid += $amt;
             $guests += max(0, (int) ($s->guest_count ?? 0));
             $cnt++;
         }
@@ -993,7 +1059,7 @@ class AdminSalesService
             'paid' => $paid,
             'bills_count' => $cnt,
             'guests' => $guests,
-            'avg_per_bill' => $cnt > 0 ? $paid / $cnt : 0.0,
+            'avg_per_bill' => $cnt > 0 ? $tablePaid / $cnt : 0.0,
         ];
     }
 
@@ -1267,7 +1333,7 @@ class AdminSalesService
 
             $rawTableName = trim((string) ($r->table_name ?? ''));
             $displayTable = $rawTableName !== ''
-                ? (str_starts_with(mb_strtolower($rawTableName, 'UTF-8'), 'bàn ') ? $rawTableName : 'Bàn ' . $rawTableName)
+                ? (str_starts_with(mb_strtolower($rawTableName, 'UTF-8'), 'bàn ') || mb_strtolower($rawTableName, 'UTF-8') === 'khách lẻ' ? $rawTableName : 'Bàn ' . $rawTableName)
                 : '—';
 
             $sessId = $r->table_session_id ? (int) $r->table_session_id : null;
@@ -1649,7 +1715,7 @@ class AdminSalesService
             $reason = self::classifyVoidReason($r->cancel_reason ?? null);
             $rawTable = trim((string) ($r->table_name ?? ''));
             $displayTable = $rawTable !== ''
-                ? (str_starts_with(mb_strtolower($rawTable, 'UTF-8'), 'bàn ') ? $rawTable : 'Bàn ' . $rawTable)
+                ? (str_starts_with(mb_strtolower($rawTable, 'UTF-8'), 'bàn ') || mb_strtolower($rawTable, 'UTF-8') === 'khách lẻ' ? $rawTable : 'Bàn ' . $rawTable)
                 : '—';
 
             try {
