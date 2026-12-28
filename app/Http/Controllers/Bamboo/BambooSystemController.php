@@ -7761,7 +7761,7 @@ class BambooSystemController extends Controller
         $this->ensureReservationSchema();
         $svc = app(AdminReservationService::class);
         $cms = $this->getCmsSettings();
-        $tables = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->orderBy('priority')->orderBy('id')->get() : collect();
+        $tables = Schema::hasTable('dining_tables') ? DB::table('dining_tables')->where('table_code', '!=', 'KHACHLE')->orderBy('priority')->orderBy('id')->get() : collect();
         $nowVn = now()->timezone('Asia/Ho_Chi_Minh');
 
         if ($action === 'reservation_list_data') {

@@ -570,6 +570,55 @@ class QuickServicesTest extends TestCase
         $this->assertSame('Khách lẻ', $deleted['rows'][0]['table_name']);
     }
 
+    public function test_changed_sale_with_a_used_client_ref_is_refused(): void
+    {
+        $supId = (int) DB::table('bamboo_quick_services')->where('menu_id', 70)->value('id');
+        $sell = fn (array $extra) => $this->withHeaders(['Authorization' => 'Bearer ' . self::WAITER_TOKEN])
+            ->postJson('/bamboo/api/pos/quick-services/sell', array_merge([
+                'client_ref' => 'uuid-lost-answer',
+                'items' => [['quick_service_id' => $supId, 'qty' => 1]],
+                'expected_total' => 100000,
+            ], $extra));
+
+        // The page shows another price than the server: nothing is sold
+        $sell(['target' => 'walk_in', 'payment_method' => 'cash', 'expected_total' => 90000])->assertStatus(409);
+        $this->assertSame(0, DB::table('bamboo_quick_service_refs')->count());
+
+        $first = $sell(['target' => 'table', 'table_id' => 101])->assertOk();
+        $sell(['target' => 'table', 'table_id' => 101])->assertOk()->assertJsonPath('idempotent_replay', true);
+
+        // Same ref, but now another target or another amount: refused, never reported as done
+        $sell(['target' => 'walk_in', 'payment_method' => 'cash'])->assertStatus(409);
+        $sell(['target' => 'table', 'table_id' => 102])->assertStatus(409);
+        $sell(['target' => 'table', 'table_id' => 101, 'expected_total' => 200000, 'items' => [['quick_service_id' => $supId, 'qty' => 2]]])->assertStatus(409);
+        $this->assertSame(1, DB::table('bamboo_quick_service_refs')->count());
+        $this->assertEquals($first->json('total_amount'), DB::table('bamboo_table_sessions')->where('id', $first->json('session_id'))->value('total_amount'));
+    }
+
+    public function test_walk_in_cash_uses_the_checkout_code_and_shows_in_the_owner_dashboard(): void
+    {
+        $supId = (int) DB::table('bamboo_quick_services')->where('menu_id', 70)->value('id');
+        $res = $this->withHeaders(['Authorization' => 'Bearer ' . self::WAITER_TOKEN])
+            ->postJson('/bamboo/api/pos/quick-services/sell', [
+                'target' => 'walk_in', 'payment_method' => 'cash', 'cash_received' => 200000,
+                'items' => [['quick_service_id' => $supId, 'qty' => 1]],
+            ])->assertOk();
+        $session = DB::table('bamboo_table_sessions')->where('id', $res->json('session_id'))->first();
+        $this->assertSame('cod', $session->payment_method);
+        $this->assertEquals(100000, $session->change_due);
+
+        $method = new \ReflectionMethod(\App\Services\Bamboo\OwnerDashboardService::class, 'formatAreaMix');
+        $entry = fn (string $key, string $label, float $revenue, int $count) => ['key' => $key, 'label' => $label, 'revenue' => $revenue, 'bills_count' => $count];
+        $areas = [
+            'indoor' => $entry('indoor', 'Nhà tre', 0.0, 0),
+            'beach' => $entry('beach', 'Bãi cát', 0.0, 0),
+            'walk_in' => $entry('walk_in', 'Khách lẻ', 100000.0, 1),
+            'other' => $entry('other', 'Khác', 0.0, 0),
+        ];
+        $mix = $method->invoke(app(\App\Services\Bamboo\OwnerDashboardService::class), $areas, 100000.0);
+        $this->assertSame(['indoor', 'beach', 'walk_in'], array_column($mix, 'key'));
+    }
+
     public function test_save_tile_idempotency_xss_escaping_and_bill_events(): void
     {
         // Save tile with apostrophe & <script> twice (case-insensitive) -> 1 row

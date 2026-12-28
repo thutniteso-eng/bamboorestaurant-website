@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Bamboo;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -281,6 +282,56 @@ class QuickServiceService
      */
     public function sell(array $payload, object $staff, array $perms): array
     {
+        try {
+            return $this->performSell($payload, $staff, $perms);
+        } catch (QueryException $e) {
+            // Two requests with the same client_ref at the same moment: the unique key rolls the second one back.
+            // Running it again finds the stored result of the first one.
+            $clientRef = trim((string) ($payload['client_ref'] ?? ''));
+            if ($clientRef === '' || !DB::table('bamboo_quick_service_refs')->where('client_ref', $clientRef)->exists()) {
+                throw $e;
+            }
+
+            return $this->performSell($payload, $staff, $perms);
+        }
+    }
+
+    /**
+     * Answer for a client_ref that was already used. A different target or amount means the staff changed the sale
+     * after a lost answer: never report the new sale as done.
+     *
+     * @param  array<string, mixed>  $stored
+     * @return array<string, mixed>
+     */
+    protected function replayResult(array $stored, string $target, int $tableId, ?float $expectedTotal): array
+    {
+        $sameTarget = ($stored['target'] ?? '') === $target
+            && ($target !== 'table' || (int) ($stored['table_id'] ?? 0) === $tableId);
+        $soldTotal = isset($stored['sale_total']) ? (float) $stored['sale_total'] : null;
+        $sameTotal = $expectedTotal === null || $soldTotal === null || abs($soldTotal - $expectedTotal) < 1;
+
+        if (!$sameTarget || !$sameTotal) {
+            return [
+                'ok' => false,
+                'status' => 409,
+                'message' => 'Lần bấm trước đã được ghi: ' . ($stored['table_name'] ?? '')
+                    . ($soldTotal !== null ? ', ' . number_format($soldTotal, 0, ',', '.') . ' đ' : '')
+                    . '. Đóng hộp này, kiểm tra lại rồi mới bán thêm.',
+            ];
+        }
+
+        $stored['idempotent_replay'] = true;
+
+        return $stored;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $perms
+     * @return array<string, mixed>
+     */
+    protected function performSell(array $payload, object $staff, array $perms): array
+    {
         if (empty($perms['can_create_order'])) {
             return ['ok' => false, 'status' => 403, 'message' => 'Bạn không có quyền bán dịch vụ nhanh.'];
         }
@@ -294,6 +345,9 @@ class QuickServiceService
             return ['ok' => false, 'status' => 403, 'message' => 'Bạn không có quyền thu tiền khách lẻ.'];
         }
 
+        $requestTableId = (int) ($payload['table_id'] ?? 0);
+        $expectedTotal = is_numeric($payload['expected_total'] ?? null) ? (float) $payload['expected_total'] : null;
+
         $clientRef = trim((string) ($payload['client_ref'] ?? ''));
         if (mb_strlen($clientRef, 'UTF-8') > 80) {
             return ['ok' => false, 'status' => 422, 'message' => 'Mã giao dịch không hợp lệ.'];
@@ -304,8 +358,7 @@ class QuickServiceService
             if ($existingRef) {
                 $decoded = json_decode((string) $existingRef->result_json, true);
                 if (is_array($decoded)) {
-                    $decoded['idempotent_replay'] = true;
-                    return $decoded;
+                    return $this->replayResult($decoded, $target, $requestTableId, $expectedTotal);
                 }
             }
         }
@@ -392,8 +445,12 @@ class QuickServiceService
         $staffName = trim((string) ($staff->staff_name ?? ($staff->name ?? 'Nhân viên')));
         $totalAmount = array_reduce($resolvedLines, fn ($acc, $l) => $acc + $l['subtotal'], 0.0);
 
+        if ($expectedTotal !== null && abs($expectedTotal - $totalAmount) >= 1) {
+            return ['ok' => false, 'status' => 409, 'message' => 'Giá vừa được đổi trong Admin. Đóng hộp này rồi mở lại để lấy giá mới.'];
+        }
+
         if ($target === 'table') {
-            $tableId = (int) ($payload['table_id'] ?? 0);
+            $tableId = $requestTableId;
             if ($tableId <= 0) {
                 return ['ok' => false, 'status' => 422, 'message' => 'Vui lòng chọn bàn.'];
             }
@@ -402,14 +459,13 @@ class QuickServiceService
                 return ['ok' => false, 'status' => 422, 'message' => 'Bàn không hợp lệ.'];
             }
 
-            $txResult = DB::transaction(function () use ($tableId, $table, $resolvedLines, $clientRef): array {
+            $txResult = DB::transaction(function () use ($tableId, $table, $resolvedLines, $totalAmount, $target, $expectedTotal, $clientRef): array {
                 if ($clientRef !== '' && Schema::hasTable('bamboo_quick_service_refs')) {
                     $replay = DB::table('bamboo_quick_service_refs')->where('client_ref', $clientRef)->lockForUpdate()->first();
                     if ($replay) {
                         $decoded = json_decode((string) $replay->result_json, true);
                         if (is_array($decoded)) {
-                            $decoded['idempotent_replay'] = true;
-                            return $decoded;
+                            return $this->replayResult($decoded, $target, $tableId, $expectedTotal);
                         }
                     }
                 }
@@ -418,6 +474,7 @@ class QuickServiceService
                     ->where('dining_table_id', $tableId)
                     ->whereIn('status', ['open', 'billing'])
                     ->orderByDesc('id')
+                    ->lockForUpdate()
                     ->first();
 
                 if (!$session) {
@@ -499,6 +556,7 @@ class QuickServiceService
                     'session_id' => (int) $session->id,
                     'table_id' => $tableId,
                     'table_name' => (string) $table->name,
+                    'sale_total' => $totalAmount,
                     'subtotal' => $newSubtotal,
                     'total_amount' => $newTotal,
                     'proforma_printed' => $proformaPrinted,
@@ -524,12 +582,16 @@ class QuickServiceService
 
         // target === 'walk_in'
         $rawMethod = strtolower(trim((string) ($payload['payment_method'] ?? '')));
-        if ($rawMethod === '' || !in_array($rawMethod, ['cash', 'card', 'bank_qr', 'transfer', 'vietqr', 'momo', 'other'], true)) {
+        if ($rawMethod === '' || !in_array($rawMethod, ['cash', 'cod', 'card', 'bank_qr', 'transfer', 'vietqr', 'momo', 'other'], true)) {
             return ['ok' => false, 'status' => 422, 'message' => 'Vui lòng chọn phương thức thanh toán.'];
         }
-        $paymentMethod = in_array($rawMethod, ['transfer', 'vietqr'], true) ? 'bank_qr' : $rawMethod;
+        $paymentMethod = match ($rawMethod) {
+            'transfer', 'vietqr' => 'bank_qr',
+            'cash' => 'cod', // same code as the table checkout
+            default => $rawMethod,
+        };
         $cashReceived = (isset($payload['cash_received']) && $payload['cash_received'] !== null && $payload['cash_received'] !== '')
-            ? max(0.0, (float) $payload['cash_received'])
+            ? ((float) $payload['cash_received'] ?: $totalAmount)
             : $totalAmount;
         $printReceipt = !empty($payload['print_receipt']);
         $lang = strtolower(trim((string) ($payload['lang'] ?? 'vi')));
@@ -551,6 +613,8 @@ class QuickServiceService
             $printReceipt,
             $lang,
             $staffName,
+            $target,
+            $expectedTotal,
             $clientRef
         ): array {
             if ($clientRef !== '' && Schema::hasTable('bamboo_quick_service_refs')) {
@@ -558,8 +622,7 @@ class QuickServiceService
                 if ($replay) {
                     $decoded = json_decode((string) $replay->result_json, true);
                     if (is_array($decoded)) {
-                        $decoded['idempotent_replay'] = true;
-                        return $decoded;
+                        return $this->replayResult($decoded, $target, 0, $expectedTotal);
                     }
                 }
             }
@@ -584,9 +647,9 @@ class QuickServiceService
             ];
             $optionalSessCols = [
                 'payment_status' => 'paid',
-                'cash_received' => $paymentMethod === 'cash' ? $cashReceived : $totalAmount,
-                'change_due' => $paymentMethod === 'cash' ? max(0.0, $cashReceived - $totalAmount) : 0,
-                'change_amount' => $paymentMethod === 'cash' ? max(0.0, $cashReceived - $totalAmount) : 0,
+                'cash_received' => $paymentMethod === 'cod' ? $cashReceived : $totalAmount,
+                'change_due' => $paymentMethod === 'cod' ? max(0.0, $cashReceived - $totalAmount) : 0,
+                'change_amount' => $paymentMethod === 'cod' ? max(0.0, $cashReceived - $totalAmount) : 0,
                 'bill_lang' => $lang,
                 'is_test' => 0,
                 'total_rounds' => 1,
@@ -648,6 +711,7 @@ class QuickServiceService
                 'session_id' => $sessionId,
                 'session_code' => $sessionCode,
                 'table_name' => 'Khách lẻ',
+                'sale_total' => $totalAmount,
                 'total_amount' => $totalAmount,
                 'payment_method' => $paymentMethod,
                 'receipt_job_id' => $receiptJobId,

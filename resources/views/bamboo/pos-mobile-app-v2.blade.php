@@ -1187,9 +1187,9 @@
             <div>
                 <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Khách trả bằng</div>
                 <div class="ag-pay-grid" id="v2QsPayMethods">
-                    <button type="button" class="ag-pay-opt" data-m="cash" onclick="v2QsSelectPayMethod('cash')">Tiền mặt</button>
-                    <button type="button" class="ag-pay-opt" data-m="card" onclick="v2QsSelectPayMethod('card')">Thẻ</button>
-                    <button type="button" class="ag-pay-opt" data-m="bank_qr" onclick="v2QsSelectPayMethod('bank_qr')">Chuyển khoản</button>
+                    <button type="button" class="ag-pay-btn" data-m="cash" onclick="v2QsSelectPayMethod('cash')">Tiền mặt</button>
+                    <button type="button" class="ag-pay-btn" data-m="card" onclick="v2QsSelectPayMethod('card')">Thẻ</button>
+                    <button type="button" class="ag-pay-btn" data-m="bank_qr" onclick="v2QsSelectPayMethod('bank_qr')">Chuyển khoản</button>
                 </div>
             </div>
             <div id="v2QsCashBox" class="v2-card d-none" style="display: flex; flex-direction: column; gap: 8px;">
@@ -2882,7 +2882,7 @@
             if (!bar || !btn) return;
             const methodLabelMap = { cod: 'tiền mặt', card: 'thẻ', bank_qr: 'chuyển khoản' };
             const methodLabel = methodLabelMap[info.payment_method] || info.payment_method;
-            document.getElementById('v2ClosedBarTitle').textContent = `Đã đóng bàn ${info.table_name}`;
+            document.getElementById('v2ClosedBarTitle').textContent = info.walk_in ? 'Đã thu dịch vụ · Khách lẻ' : `Đã đóng bàn ${info.table_name}`;
             document.getElementById('v2ClosedBarSub').textContent = `${v2MoneyFull(info.amount)} · ${methodLabel} · không in`;
             btn.disabled = false;
             btn.textContent = 'In bill';
@@ -2906,7 +2906,7 @@
                 });
                 if (data.ok) {
                     btn.textContent = 'Đã gửi in';
-                    v2Toast(`Đã gửi lệnh in bill bàn ${info.table_name}`);
+                    v2Toast(info.walk_in ? 'Đã gửi lệnh in bill Khách lẻ' : `Đã gửi lệnh in bill bàn ${info.table_name}`);
                     if (v2ClosedBarTimer) { clearTimeout(v2ClosedBarTimer); }
                     v2ClosedBarTimer = setTimeout(() => {
                         document.getElementById('v2ClosedNoPrintBar')?.classList.add('d-none');
@@ -3163,13 +3163,19 @@
                 credentials: 'same-origin',
             };
             if (body) opts.body = JSON.stringify(body);
-            const res = await fetch(path, opts);
-            const data = await res.json().catch(() => ({ ok: false, message: 'Lỗi phản hồi máy chủ' }));
-            return { ok: res.ok, status: res.status, data };
+            const lost = 'Mất mạng, chưa chắc đã ghi. Bấm lại đúng nút vừa rồi, sẽ không bị ghi hai lần';
+            try {
+                const res = await fetch(path, opts);
+                const data = await res.json().catch(() => ({ ok: false, message: lost }));
+                return { ok: res.ok, status: res.status, data };
+            } catch (e) {
+                return { ok: false, status: 0, data: { ok: false, message: method === 'GET' ? 'Mất mạng, chưa tải được dịch vụ' : lost } };
+            }
         }
 
         async function v2OpenQuickServices(tableId) {
-            qsState.contextTableId = tableId ? Number(tableId) : null;
+            const ctxTable = tableId ? state.tables.find(t => Number(t.id) === Number(tableId)) : null;
+            qsState.contextTableId = ctxTable?.session ? Number(tableId) : null;
             qsState.cart = [];
             qsState.selectedTableId = qsState.contextTableId;
             qsState.payMethod = null;
@@ -3179,6 +3185,7 @@
             v2OpenSheet('quickServicesSheet');
             document.getElementById('v2QsGrid').innerHTML = '<div style="grid-column:span 2; text-align:center; padding:18px; color:var(--muted);">Đang tải...</div>';
             const { data } = await v2QsFetch('/bamboo/api/pos/quick-services');
+            if (!data?.ok) v2Toast(data?.message || 'Chưa tải được dịch vụ');
             qsState.tiles = Array.isArray(data?.items) ? data.items : [];
             v2QsRenderTiles();
         }
@@ -3343,7 +3350,12 @@
             let qsId = null;
             if (saveTile) {
                 const { data } = await v2QsFetch('/bamboo/api/pos/quick-services/save', 'POST', { name, price });
-                if (data?.ok && data.tile) {
+                if (!data?.ok) {
+                    v2Toast(data?.message || 'Chưa lưu được ô bấm sẵn');
+                } else if (data.reused) {
+                    // Ô trùng tên có thể đang có giá khác hoặc đang tắt: vẫn bán đúng giá nhân viên vừa nhập.
+                    v2Toast('Đã có ô tên này, lần này bán theo giá vừa nhập');
+                } else if (data.tile) {
                     qsId = data.tile.id;
                     if (!qsState.tiles.find(t => Number(t.id) === Number(qsId))) {
                         qsState.tiles.push({ ...data.tile, ask_price: false });
@@ -3371,7 +3383,7 @@
             const openTables = state.tables.filter(t => t.session && ['open', 'billing'].includes(t.session.status));
             document.getElementById('v2QsOpenTablesCount').textContent = `${openTables.length} bàn đang mở`;
             document.getElementById('v2QsPickTblSummary').innerHTML = `<span>${v2Esc(v2QsSummaryText())}</span><b>${v2MoneyFull(v2QsTotalAmount())}</b>`;
-            qsState.selectedTableId = openTables[0]?.id ? Number(openTables[0].id) : null;
+            qsState.selectedTableId = openTables.length === 1 ? Number(openTables[0].id) : null;
             v2QsRenderOpenTablesGrid(openTables);
             v2OpenSheet('quickServiceTableSheet');
         }
@@ -3423,6 +3435,7 @@
                     target: 'table',
                     table_id: qsState.selectedTableId,
                     client_ref: qsState.clientRef,
+                    expected_total: v2QsTotalAmount(),
                     items,
                 });
                 if (!ok || !data?.ok) {
@@ -3432,7 +3445,8 @@
                 v2CloseSheet('quickServiceTableSheet');
                 v2CloseSheet('quickServicesSheet');
                 v2Toast(data.proforma_printed ? 'Bàn đã in tạm tính, nhớ in lại' : (data.message || 'Đã cộng vào bàn!'));
-                if (typeof v2Bootstrap === 'function') await v2Bootstrap();
+                await v2SyncNow();
+                if (qsState.contextTableId) v2SwitchOrderTab('ordered');
             } finally {
                 qsState.submitting = false;
             }
@@ -3442,7 +3456,7 @@
             qsState.payMethod = null;
             document.getElementById('v2QsPayItemsSub').textContent = `Khách lẻ · ${v2QsSummaryText()}`;
             document.getElementById('v2QsPayTotal').textContent = v2MoneyFull(v2QsTotalAmount());
-            document.querySelectorAll('#v2QsPayMethods .ag-pay-opt').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#v2QsPayMethods .ag-pay-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('v2QsCashBox').classList.add('d-none');
             document.getElementById('v2QsCashInput').value = '';
             document.getElementById('v2QsChangeDue').textContent = '0 ₫';
@@ -3456,7 +3470,7 @@
 
         function v2QsSelectPayMethod(m) {
             qsState.payMethod = m;
-            document.querySelectorAll('#v2QsPayMethods .ag-pay-opt').forEach(b => {
+            document.querySelectorAll('#v2QsPayMethods .ag-pay-btn').forEach(b => {
                 b.classList.toggle('active', b.getAttribute('data-m') === m);
             });
             const cashBox = document.getElementById('v2QsCashBox');
@@ -3495,6 +3509,7 @@
                     print_receipt: !!printReceipt,
                     lang: 'vi',
                     client_ref: qsState.clientRef,
+                    expected_total: v2QsTotalAmount(),
                     items,
                 });
                 if (!ok || !data?.ok) {
@@ -3507,6 +3522,7 @@
                     v2ShowClosedNoPrintBar({
                         session_id: data.session_id,
                         table_name: 'Khách lẻ',
+                        walk_in: true,
                         amount: data.total_amount,
                         payment_method: qsState.payMethod === 'cash' ? 'cod' : qsState.payMethod,
                         lang: 'vi',
@@ -3514,6 +3530,7 @@
                 } else {
                     v2Toast(data.message || 'Đã thu & gửi in bill Khách lẻ!');
                 }
+                v2SyncNow();
             } finally {
                 qsState.submitting = false;
             }

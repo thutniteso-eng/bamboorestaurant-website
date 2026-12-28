@@ -746,9 +746,9 @@
             'odAreaTrack',
             'odAreaLegend',
             data.area_mix || [],
-            { indoor: '#0E7C86', beach: '#E09F3E', other: '#64748B' },
+            { indoor: '#0E7C86', beach: '#E09F3E', walk_in: '#7C5CBF', other: '#64748B' },
             'revenue',
-            (i) => `(${i.bills_count || 0} bàn)`
+            (i) => `(${i.bills_count || 0} ${i.key === 'walk_in' ? 'hoá đơn' : 'bàn'})`
         );
 
         const topList = document.getElementById('odTopItemsList');

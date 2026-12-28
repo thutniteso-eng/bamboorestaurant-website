@@ -279,7 +279,10 @@
 
     <div class="mp-cols" id="mpTabDichvu" hidden>
         <div class="mp-stack">
-            <div style="font-size:14px; font-weight:700; color:var(--ink);">Ô bấm sẵn trên POS</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="font-size:14px; font-weight:700; color:var(--ink);">Ô bấm sẵn trên POS</div>
+                <button type="button" class="mp-btn" id="mpQsSortBtn" data-act="qs-sort">Sắp xếp</button>
+            </div>
             <section class="mp-card" id="mpQsList" style="padding: 4px 14px;"></section>
             <div style="background:#FDF3D7; border:1px solid #F3D29B; border-radius:16px; padding:12px 14px; color:#6B4A00; font-size:13px; line-height:1.45;">
                 Chạm một dòng để sửa tên và giá. Tắt nút thì ô ẩn khỏi POS, hoá đơn cũ giữ nguyên. Ô “chỉ nhân viên thấy” không hiện trên thực đơn của khách.
@@ -443,7 +446,7 @@
     }
 
     // ---------- Khung sửa (sheet trên điện thoại, khung phải trên máy tính cho món ăn) ----------
-    const inPanel = () => desktop.matches && ed?.kind === 'dish';
+    const inPanel = () => desktop.matches && ed?.kind === 'dish' && ui.tab === 'mon';
 
     function paintEditor() {
         $('mpSheetHost').innerHTML = '';
@@ -537,6 +540,7 @@
         ed = null;
         if (stay) openDish(m.menu_id); else paintEditor();
         renderMon();
+        if (ui.tab === 'dichvu') renderDichvu();
         toast(`Đã lưu ${dishName(m)}`);
     }
 
@@ -758,6 +762,7 @@
         'qs-new': () => openQsSheet(null),
         'qs-open': (b) => qsOpenRow(Number(b.dataset.id)),
         'qs-toggle': (b) => qsToggleRow(Number(b.dataset.id), b.dataset.next === '1'),
+        'qs-sort': () => { qsSorting = !qsSorting; $('mpQsSortBtn').textContent = qsSorting ? 'Xong' : 'Sắp xếp'; paintDichvu(); },
         'qs-up': (b) => qsMoveRow(Number(b.dataset.id), -1),
         'qs-down': (b) => qsMoveRow(Number(b.dataset.id), 1),
         notes: openNotes,
@@ -838,6 +843,7 @@
 
     // ---------- AG-P057 Dịch vụ nhanh ----------
     let qsAdminItems = [];
+    let qsSorting = false;
     async function renderDichvu() {
         const host = $('mpQsList');
         if (!host) return;
@@ -845,6 +851,7 @@
         try {
             const res = await fetch('/bamboo/api/admin/quick-services', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
             const d = await res.json();
+            if (!res.ok || !d.ok) throw new Error(d.message || '');
             qsAdminItems = Array.isArray(d.items) ? d.items : [];
             paintDichvu();
         } catch (e) {
@@ -867,14 +874,12 @@
                     <b style="display:block; font-size:15px; color:var(--ink);">${esc(it.name)}</b>
                     <small style="display:block; font-size:12.5px; color:var(--mut);">${esc(it.source_label || '')}</small>
                 </button>
+                ${qsSorting ? `<button type="button" class="mp-btn" data-act="qs-up" data-id="${it.id}" aria-label="Đưa ${esc(it.name)} lên" ${idx === 0 ? 'disabled' : ''} style="width:44px; height:44px; padding:0; flex:none;">▲</button>
+                <button type="button" class="mp-btn" data-act="qs-down" data-id="${it.id}" aria-label="Đưa ${esc(it.name)} xuống" ${idx === qsAdminItems.length - 1 ? 'disabled' : ''} style="width:44px; height:44px; padding:0; flex:none;">▼</button>` : `
                 <span style="font-size:14.5px; font-weight:700; color:${it.ask_price ? 'var(--mut)' : 'var(--ink)'}; white-space:nowrap;">${priceLabel}</span>
-                <div style="display:flex; flex-direction:column; gap:2px;">
-                    <button type="button" data-act="qs-up" data-id="${it.id}" ${idx === 0 ? 'disabled' : ''} style="border:1px solid var(--bd); background:#fff; border-radius:6px; width:28px; height:22px; font-size:11px; line-height:1;">▲</button>
-                    <button type="button" data-act="qs-down" data-id="${it.id}" ${idx === qsAdminItems.length - 1 ? 'disabled' : ''} style="border:1px solid var(--bd); background:#fff; border-radius:6px; width:28px; height:22px; font-size:11px; line-height:1;">▼</button>
-                </div>
-                <button type="button" data-act="qs-toggle" data-id="${it.id}" data-next="${it.is_enabled ? '0' : '1'}" aria-label="Bật/tắt" style="width:46px; height:26px; border-radius:999px; border:0; background:${bgOn}; position:relative; flex-shrink:0; cursor:pointer;">
-                    <span style="position:absolute; top:2px; left:${knobLeft}; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .15s;"></span>
-                </button>
+                <button type="button" role="switch" aria-checked="${it.is_enabled}" data-act="qs-toggle" data-id="${it.id}" data-next="${it.is_enabled ? '0' : '1'}" aria-label="Hiện ${esc(it.name)} trên POS" style="width:52px; height:44px; padding:0 3px; border:0; background:transparent; flex:none; cursor:pointer;">
+                    <span style="display:block; position:relative; width:46px; height:26px; border-radius:999px; background:${bgOn};"><span style="position:absolute; top:2px; left:${knobLeft}; width:22px; height:22px; border-radius:50%; background:#fff;"></span></span>
+                </button>`}
             </div>`;
         }).join('');
     }
@@ -893,10 +898,9 @@
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ id, is_enabled: nextEnabled }),
         });
-        if (res.ok) {
-            toast(nextEnabled ? 'Đã bật dịch vụ' : 'Đã ẩn dịch vụ khỏi POS');
-            renderDichvu();
-        }
+        if (!res.ok) { toast('Chưa lưu được, thử lại', true); return; }
+        toast(nextEnabled ? 'Đã bật dịch vụ' : 'Đã ẩn dịch vụ khỏi POS');
+        renderDichvu();
     }
     async function qsMoveRow(id, dir) {
         const idx = qsAdminItems.findIndex((x) => Number(x.id) === Number(id));
@@ -909,11 +913,12 @@
         copy[swapIdx] = tmp;
         qsAdminItems = copy;
         paintDichvu();
-        await fetch('/bamboo/api/admin/quick-services/reorder', {
+        const res = await fetch('/bamboo/api/admin/quick-services/reorder', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ ids: copy.map((x) => x.id) }),
         });
+        if (!res.ok) { toast('Chưa lưu được thứ tự, thử lại', true); renderDichvu(); }
     }
     function openQsSheet(item) {
         const host = $('mpSheetHost');

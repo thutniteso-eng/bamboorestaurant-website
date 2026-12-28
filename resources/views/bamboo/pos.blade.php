@@ -593,7 +593,7 @@
                         <button type="button" class="btn btn-sm btn-warning text-dark fw-bold text-nowrap shadow-sm" onclick="openCustomDishModal()">
                             <i class="fa-solid fa-plus-circle me-1"></i> Món Ngoài
                         </button>
-                        <button type="button" class="btn btn-sm fw-bold text-nowrap shadow-sm" style="border: 1.5px solid #0E7C86; background: #EDF6F6; color: #0E7C86;" onclick="openPosQuickServicesModal()">
+                        <button type="button" class="btn btn-sm fw-bold text-nowrap shadow-sm" style="border: 1.5px solid #0E7C86; background: #EDF6F6; color: #0E7C86;" onclick="openPosQuickServicesModal(true)">
                             + Dịch vụ nhanh
                         </button>
                     </div>
@@ -5413,7 +5413,7 @@
                                 <!-- Step 2b: Pick open table -->
                                 <div id="posQsTablePanel" class="d-none mt-2 pt-2 border-top">
                                     <div class="small fw-bold mb-1">Chọn bàn đang mở</div>
-                                    <select class="form-select form-select-sm mb-2" id="posQsTableSelect"></select>
+                                    <select class="form-select form-select-sm mb-2" id="posQsTableSelect" onchange="posQsSyncTableBtn()"></select>
                                     <div class="d-grid gap-1">
                                         <button type="button" id="posQsConfirmTblBtn" class="btn text-white fw-bold" style="min-height: 44px; background: #0E7C86;" onclick="posQsSubmitTable()">Cộng vào bàn</button>
                                         <button type="button" class="btn btn-sm btn-link text-muted" onclick="posQsResetSubPanels()">← Quay lại</button>
@@ -5448,7 +5448,25 @@
         return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('qs-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9));
     }
 
-    window.openPosQuickServicesModal = async function() {
+    function posQsTotal() { return posQs.cart.reduce((sum, c) => sum + c.price * c.qty, 0); }
+
+    // Same sign-in as the other /pos calls: staff token first, web session otherwise.
+    async function posQsFetch(path, body) {
+        const token = getPosStaffToken();
+        const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': getPosCsrfToken() };
+        if (token) headers['X-Bamboo-Token'] = token;
+        const lost = 'Mất mạng, chưa chắc đã ghi. Bấm lại đúng nút vừa rồi, sẽ không bị ghi hai lần.';
+        try {
+            const res = await fetch(path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined });
+            const data = await res.json().catch(() => ({ ok: false, message: lost }));
+            return { ...data, ok: res.ok && !!data.ok };
+        } catch (e) {
+            return { ok: false, message: body ? lost : 'Mất mạng, chưa tải được dịch vụ.' };
+        }
+    }
+
+    window.openPosQuickServicesModal = async function(fromTable = false) {
+        posQs.fromTable = fromTable;
         posQs.cart = [];
         posQs.payMethod = null;
         posQs.clientRef = makeRef();
@@ -5459,8 +5477,9 @@
         posQsResetSubPanels();
         const modalEl = document.getElementById('posQuickServicesModal');
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        const res = await fetch('/bamboo/api/pos/quick-services', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
-        const data = await res.json().catch(() => ({ items: [] }));
+        posQsRender();
+        const data = await posQsFetch('/bamboo/api/pos/quick-services');
+        if (!data.ok) alert(data.message || 'Chưa tải được dịch vụ.');
         posQs.tiles = Array.isArray(data.items) ? data.items : [];
         posQsRender();
     };
@@ -5565,13 +5584,13 @@
         if (!name || price <= 0) return alert('Vui lòng nhập tên và giá lớn hơn 0.');
         let qsId = null;
         if (saveTile) {
-            const res = await fetch('/bamboo/api/pos/quick-services/save', {
-                method: 'POST', credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ name, price }),
-            });
-            const d = await res.json().catch(() => ({}));
-            if (d?.ok && d.tile) {
+            const d = await posQsFetch('/bamboo/api/pos/quick-services/save', { name, price });
+            if (!d.ok) {
+                alert(d.message || 'Chưa lưu được ô bấm sẵn.');
+            } else if (d.reused) {
+                // Ô trùng tên có thể đang có giá khác hoặc đang tắt: vẫn bán đúng giá nhân viên vừa nhập.
+                alert('Đã có ô tên này. Lần này bán theo giá vừa nhập.');
+            } else if (d.tile) {
                 qsId = d.tile.id;
                 if (!posQs.tiles.find(x => Number(x.id) === Number(qsId))) posQs.tiles.push({ ...d.tile, ask_price: false });
             }
@@ -5631,19 +5650,23 @@
 
     window.posQsShowTablePicker = function() {
         const sel = document.getElementById('posQsTableSelect');
-        const openOpts = [];
-        document.querySelectorAll('.pos-table-card[data-table-id]').forEach(el => {
-            const status = el.getAttribute('data-status') || '';
-            if (status === 'occupied' || status === 'billing') {
-                const tid = el.getAttribute('data-table-id');
-                const tname = el.getAttribute('data-table-name') || ('Bàn #' + tid);
-                openOpts.push(`<option value="${tid}">${esc(tname)}</option>`);
-            }
-        });
-        sel.innerHTML = openOpts.join('') || '<option value="">Không có bàn đang mở</option>';
-        document.getElementById('posQsConfirmTblBtn').disabled = openOpts.length === 0;
+        const openTables = (posState.tables || []).filter(t => t.session);
+        const preferred = posQs.fromTable ? openTables.find(t => Number(t.id) === Number(selectedTableId)) : (openTables.length === 1 ? openTables[0] : null);
+        sel.innerHTML = openTables.length === 0
+            ? '<option value="">Không có bàn đang mở</option>'
+            : '<option value="">Chọn bàn</option>' + openTables.map(t => `<option value="${Number(t.id)}">${esc(t.name)} · ${fmtVnd(t.session.total_amount)}</option>`).join('');
+        sel.value = preferred ? String(preferred.id) : '';
+        posQsSyncTableBtn();
         document.getElementById('posQsMainActions').classList.add('d-none');
         document.getElementById('posQsTablePanel').classList.remove('d-none');
+    };
+
+    window.posQsSyncTableBtn = function() {
+        const sel = document.getElementById('posQsTableSelect');
+        const t = (posState.tables || []).find(x => String(x.id) === sel.value);
+        const btn = document.getElementById('posQsConfirmTblBtn');
+        btn.disabled = !t;
+        btn.textContent = t ? `Cộng ${fmtVnd(posQsTotal())} đ vào ${t.name}` : 'Chọn bàn để cộng';
     };
 
     window.posQsSubmitTable = async function() {
@@ -5655,15 +5678,10 @@
             const items = posQs.cart.map(c => c.quick_service_id
                 ? { quick_service_id: c.quick_service_id, qty: c.qty, price: c.price }
                 : { name: c.name, price: c.price, qty: c.qty });
-            const res = await fetch('/bamboo/api/pos/quick-services/sell', {
-                method: 'POST', credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ target: 'table', table_id: tableId, client_ref: posQs.clientRef, items }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.ok) return alert(data.message || 'Không cộng được vào bàn');
+            const data = await posQsFetch('/bamboo/api/pos/quick-services/sell', { target: 'table', table_id: tableId, client_ref: posQs.clientRef, expected_total: posQsTotal(), items });
+            if (!data.ok) return alert(data.message || 'Không cộng được vào bàn');
             bootstrap.Modal.getOrCreateInstance(document.getElementById('posQuickServicesModal')).hide();
-            if (typeof pollPosState === 'function') pollPosState();
+            fetchPosState(true);
             if (data.proforma_printed) alert('Bàn đã in tạm tính, nhớ in lại');
         } finally {
             posQs.submitting = false;
@@ -5677,29 +5695,59 @@
             const items = posQs.cart.map(c => c.quick_service_id
                 ? { quick_service_id: c.quick_service_id, qty: c.qty, price: c.price }
                 : { name: c.name, price: c.price, qty: c.qty });
-            const cashVal = posQs.payMethod === 'cash' ? Number(document.getElementById('posQsCashInput').value || 0) : null;
-            const res = await fetch('/bamboo/api/pos/quick-services/sell', {
-                method: 'POST', credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                    target: 'walk_in',
-                    payment_method: posQs.payMethod,
-                    cash_received: cashVal,
-                    print_receipt: !!printReceipt,
-                    lang: 'vi',
-                    client_ref: posQs.clientRef,
-                    items,
-                }),
+            const cashVal = posQs.payMethod === 'cash' ? (Number(document.getElementById('posQsCashInput').value) || null) : null;
+            const data = await posQsFetch('/bamboo/api/pos/quick-services/sell', {
+                target: 'walk_in',
+                payment_method: posQs.payMethod,
+                cash_received: cashVal,
+                print_receipt: !!printReceipt,
+                lang: 'vi',
+                client_ref: posQs.clientRef,
+                expected_total: posQsTotal(),
+                items,
             });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.ok) return alert(data.message || 'Thu tiền thất bại');
+            if (!data.ok) return alert(data.message || 'Thu tiền thất bại');
             bootstrap.Modal.getOrCreateInstance(document.getElementById('posQuickServicesModal')).hide();
-            if (typeof pollPosState === 'function') pollPosState();
+            fetchPosState(true);
+            posQsShowDoneBar(data, !!printReceipt);
         } finally {
             posQs.submitting = false;
         }
     };
+
+    let doneTimer = null;
+    let doneSessionId = null;
+    function posQsShowDoneBar(data, printed) {
+        const methods = { cod: 'tiền mặt', cash: 'tiền mặt', card: 'thẻ', bank_qr: 'chuyển khoản' };
+        doneSessionId = data.session_id;
+        document.getElementById('posQsDoneSub').textContent = `${fmtVnd(data.total_amount)} đ · ${methods[data.payment_method] || data.payment_method} · ${printed ? 'đang in bill' : 'không in'}`;
+        const btn = document.getElementById('posQsDonePrint');
+        btn.classList.toggle('d-none', printed);
+        btn.disabled = false;
+        btn.textContent = 'In bill';
+        document.getElementById('posQsDoneBar').classList.remove('d-none');
+        clearTimeout(doneTimer);
+        doneTimer = setTimeout(() => document.getElementById('posQsDoneBar').classList.add('d-none'), 10000);
+    }
+
+    window.posQsPrintDone = async function() {
+        const btn = document.getElementById('posQsDonePrint');
+        if (!doneSessionId || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = 'Đang in...';
+        const data = await posQsFetch('/bamboo/api/v1/mobile/print-jobs/reprint', {
+            type: 'receipt', session_id: doneSessionId, lang: 'vi',
+            paper_width: document.getElementById('posPaperWidth')?.value || '80mm',
+        });
+        btn.textContent = data.ok ? 'Đã gửi in' : 'In bill';
+        btn.disabled = data.ok;
+        if (!data.ok) alert(data.message || 'Không in được bill');
+    };
 })();
 </script>
+<div id="posQsDoneBar" class="d-none" role="status" style="position: fixed; left: 24px; bottom: 24px; z-index: 1080; display: flex; align-items: center; gap: 20px; padding: 12px 16px; border-radius: 14px; background: #1B2A2E; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25);">
+    <div><div class="fw-bold">Đã thu dịch vụ · Khách lẻ</div><div class="small" id="posQsDoneSub"></div></div>
+    <button type="button" id="posQsDonePrint" class="btn fw-bold" style="min-height: 44px; border: 1.5px solid #F3D29B; color: #F3D29B;" onclick="posQsPrintDone()">In bill</button>
+</div>
 </body>
 </html>

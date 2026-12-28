@@ -1353,9 +1353,9 @@ class OwnerDashboardService
     protected function formatAreaMix(array $areaTotals, float $totalPaid): array
     {
         $rows = [];
-        foreach (['indoor', 'beach', 'other'] as $key) {
+        foreach (['indoor', 'beach', 'walk_in', 'other'] as $key) {
             $entry = $areaTotals[$key];
-            if ($key === 'other' && $entry['revenue'] <= 0 && $entry['bills_count'] === 0) {
+            if (in_array($key, ['walk_in', 'other'], true) && $entry['revenue'] <= 0 && $entry['bills_count'] === 0) {
                 continue;
             }
             $rows[] = [
