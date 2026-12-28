@@ -3158,7 +3158,7 @@
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type': 'application/json',
-                    ...(state.token ? { 'Authorization': 'Bearer ' + state.token } : {}),
+                    ...(state.token ? { 'X-Bamboo-Token': state.token } : {}),
                 },
                 credentials: 'same-origin',
             };

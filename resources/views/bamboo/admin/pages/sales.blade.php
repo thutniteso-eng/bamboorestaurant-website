@@ -1865,7 +1865,12 @@ function slsRenderBillSheet() {
         </div>
     `).join('') || '<div class="text-muted small">Chưa có lịch sử in.</div>';
 
+    const testLineHtml = b.is_test
+        ? `<div class="mb-2 px-2 py-1 rounded-3" style="background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;font-size:12.5px;font-weight:700;">${slsEsc(b.test_label || 'Đơn thử · không rõ ai đánh dấu')}</div>`
+        : '';
+
     document.getElementById('billSheetBody').innerHTML = `
+        ${testLineHtml}
         <div class="pb-2 mb-2" style="border-bottom:1px solid #E5E0D5;">
             ${itemsHtml}
             ${discHtml}
