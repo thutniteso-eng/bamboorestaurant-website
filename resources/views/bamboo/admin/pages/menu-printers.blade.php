@@ -255,10 +255,12 @@
         </div>
         <button type="button" class="mp-btn mp-only-d" data-act="notes" data-tabonly="mon">Ghi chú nhanh &amp; cảnh báo chờ</button>
         <button type="button" class="mp-btn mp-btn-teal" data-act="dish-new" data-tabonly="mon">+ Thêm món</button>
+        <button type="button" class="mp-btn mp-btn-teal" data-act="qs-new" data-tabonly="dichvu" hidden>+ Thêm</button>
         <button type="button" class="mp-btn" data-act="prn-new" data-tabonly="mayin" hidden>+ Thêm máy</button>
     </header>
     <nav class="mp-tabs" role="tablist" aria-label="Mục con">
         <button type="button" class="mp-tab" role="tab" aria-selected="true" data-act="tab" data-v="mon">Món ăn</button>
+        <button type="button" class="mp-tab" role="tab" aria-selected="false" data-act="tab" data-v="dichvu">Dịch vụ nhanh</button>
         <button type="button" class="mp-tab" role="tab" aria-selected="false" data-act="tab" data-v="mayin">Máy in</button>
     </nav>
 
@@ -273,6 +275,19 @@
             </section>
         </div>
         <section class="mp-panel" id="mpPanel" aria-label="Sửa món"></section>
+    </div>
+
+    <div class="mp-cols" id="mpTabDichvu" hidden>
+        <div class="mp-stack">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="font-size:14px; font-weight:700; color:var(--ink);">Ô bấm sẵn trên POS</div>
+                <button type="button" class="mp-btn" id="mpQsSortBtn" data-act="qs-sort">Sắp xếp</button>
+            </div>
+            <section class="mp-card" id="mpQsList" style="padding: 4px 14px;"></section>
+            <div style="background:#FDF3D7; border:1px solid #F3D29B; border-radius:16px; padding:12px 14px; color:#6B4A00; font-size:13px; line-height:1.45;">
+                Chạm một dòng để sửa tên và giá. Tắt nút thì ô ẩn khỏi POS, hoá đơn cũ giữ nguyên. Ô “chỉ nhân viên thấy” không hiện trên thực đơn của khách.
+            </div>
+        </div>
     </div>
 
     <div class="mp-cols" id="mpTabMayin" hidden>
@@ -431,7 +446,7 @@
     }
 
     // ---------- Khung sửa (sheet trên điện thoại, khung phải trên máy tính cho món ăn) ----------
-    const inPanel = () => desktop.matches && ed?.kind === 'dish';
+    const inPanel = () => desktop.matches && ed?.kind === 'dish' && ui.tab === 'mon';
 
     function paintEditor() {
         $('mpSheetHost').innerHTML = '';
@@ -525,6 +540,7 @@
         ed = null;
         if (stay) openDish(m.menu_id); else paintEditor();
         renderMon();
+        if (ui.tab === 'dichvu') renderDichvu();
         toast(`Đã lưu ${dishName(m)}`);
     }
 
@@ -722,8 +738,9 @@
         if (ed && !canLeave()) return;
         ed = null;
         ui.tab = tab;
-        $('mpTitle').textContent = tab === 'mon' ? 'Món ăn' : 'Máy in';
+        $('mpTitle').textContent = tab === 'mon' ? 'Món ăn' : (tab === 'dichvu' ? 'Dịch vụ nhanh' : 'Máy in');
         $('mpTabMon').hidden = tab !== 'mon';
+        $('mpTabDichvu').hidden = tab !== 'dichvu';
         $('mpTabMayin').hidden = tab !== 'mayin';
         document.querySelectorAll('#mpRoot [data-tabonly]').forEach((b) => { b.hidden = b.dataset.tabonly !== tab; });
         document.querySelectorAll('#mpRoot .mp-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === tab)));
@@ -731,7 +748,9 @@
         url.searchParams.set('tab', tab);
         window.history.replaceState({}, '', url);
         paintEditor();
-        if (tab === 'mon') renderMon(); else renderMayin();
+        if (tab === 'mon') renderMon();
+        else if (tab === 'dichvu') renderDichvu();
+        else renderMayin();
     }
 
     const ACT = {
@@ -740,6 +759,12 @@
         stock: (b) => busy(b, () => setStock(Number(b.dataset.id), Number(b.dataset.v))),
         dish: (b) => openDish(Number(b.dataset.id)),
         'dish-new': newDish,
+        'qs-new': () => openQsSheet(null),
+        'qs-open': (b) => qsOpenRow(Number(b.dataset.id)),
+        'qs-toggle': (b) => qsToggleRow(Number(b.dataset.id), b.dataset.next === '1'),
+        'qs-sort': () => { qsSorting = !qsSorting; $('mpQsSortBtn').textContent = qsSorting ? 'Xong' : 'Sắp xếp'; paintDichvu(); },
+        'qs-up': (b) => qsMoveRow(Number(b.dataset.id), -1),
+        'qs-down': (b) => qsMoveRow(Number(b.dataset.id), 1),
         notes: openNotes,
         photo: () => $('mpFile').click(),
         prn: (b) => openPrinter(Number(b.dataset.id)),
@@ -813,7 +838,133 @@
     desktop.addEventListener('change', () => { paintEditor(); renderDishes(); });
     window.addEventListener('beforeunload', (e) => { if (dirty()) e.preventDefault(); });
 
-    setTab(new URLSearchParams(window.location.search).get('tab') === 'mayin' ? 'mayin' : 'mon');
+    const initTabParam = new URLSearchParams(window.location.search).get('tab');
+    setTab(initTabParam === 'mayin' ? 'mayin' : (initTabParam === 'dichvu' ? 'dichvu' : 'mon'));
+
+    // ---------- AG-P057 Dịch vụ nhanh ----------
+    let qsAdminItems = [];
+    let qsSorting = false;
+    async function renderDichvu() {
+        const host = $('mpQsList');
+        if (!host) return;
+        host.innerHTML = '<div class="mp-empty">Đang tải...</div>';
+        try {
+            const res = await fetch('/bamboo/api/admin/quick-services', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const d = await res.json();
+            if (!res.ok || !d.ok) throw new Error(d.message || '');
+            qsAdminItems = Array.isArray(d.items) ? d.items : [];
+            paintDichvu();
+        } catch (e) {
+            host.innerHTML = '<div class="mp-empty">Không tải được danh sách dịch vụ</div>';
+        }
+    }
+    function paintDichvu() {
+        const host = $('mpQsList');
+        if (!host) return;
+        if (!qsAdminItems.length) {
+            host.innerHTML = '<div class="mp-empty">Chưa có dịch vụ nhanh nào</div>';
+            return;
+        }
+        host.innerHTML = qsAdminItems.map((it, idx) => {
+            const priceLabel = it.ask_price ? 'nhập giá' : Number(it.price || 0).toLocaleString('vi-VN');
+            const bgOn = it.is_enabled ? '#0E7C86' : '#C9C4BA';
+            const knobLeft = it.is_enabled ? '22px' : '2px';
+            return `<div class="mp-row ${idx === qsAdminItems.length - 1 ? 'last' : ''}" style="min-height:60px; align-items:center; gap:8px;">
+                <button type="button" data-act="qs-open" data-id="${it.id}" style="flex:1 1 auto; min-width:0; border:0; background:transparent; text-align:left; padding:6px 0; cursor:pointer;">
+                    <b style="display:block; font-size:15px; color:var(--ink);">${esc(it.name)}</b>
+                    <small style="display:block; font-size:12.5px; color:var(--mut);">${esc(it.source_label || '')}</small>
+                </button>
+                ${qsSorting ? `<button type="button" class="mp-btn" data-act="qs-up" data-id="${it.id}" aria-label="Đưa ${esc(it.name)} lên" ${idx === 0 ? 'disabled' : ''} style="width:44px; height:44px; padding:0; flex:none;">▲</button>
+                <button type="button" class="mp-btn" data-act="qs-down" data-id="${it.id}" aria-label="Đưa ${esc(it.name)} xuống" ${idx === qsAdminItems.length - 1 ? 'disabled' : ''} style="width:44px; height:44px; padding:0; flex:none;">▼</button>` : `
+                <span style="font-size:14.5px; font-weight:700; color:${it.ask_price ? 'var(--mut)' : 'var(--ink)'}; white-space:nowrap;">${priceLabel}</span>
+                <button type="button" role="switch" aria-checked="${it.is_enabled}" data-act="qs-toggle" data-id="${it.id}" data-next="${it.is_enabled ? '0' : '1'}" aria-label="Hiện ${esc(it.name)} trên POS" style="width:52px; height:44px; padding:0 3px; border:0; background:transparent; flex:none; cursor:pointer;">
+                    <span style="display:block; position:relative; width:46px; height:26px; border-radius:999px; background:${bgOn};"><span style="position:absolute; top:2px; left:${knobLeft}; width:22px; height:22px; border-radius:50%; background:#fff;"></span></span>
+                </button>`}
+            </div>`;
+        }).join('');
+    }
+    function qsOpenRow(id) {
+        const it = qsAdminItems.find((x) => Number(x.id) === Number(id));
+        if (!it) return;
+        if (it.is_menu_linked && it.menu_id) {
+            openDish(it.menu_id);
+            return;
+        }
+        openQsSheet(it);
+    }
+    async function qsToggleRow(id, nextEnabled) {
+        const res = await fetch('/bamboo/api/admin/quick-services/save', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ id, is_enabled: nextEnabled }),
+        });
+        if (!res.ok) { toast('Chưa lưu được, thử lại', true); return; }
+        toast(nextEnabled ? 'Đã bật dịch vụ' : 'Đã ẩn dịch vụ khỏi POS');
+        renderDichvu();
+    }
+    async function qsMoveRow(id, dir) {
+        const idx = qsAdminItems.findIndex((x) => Number(x.id) === Number(id));
+        if (idx < 0) return;
+        const swapIdx = idx + dir;
+        if (swapIdx < 0 || swapIdx >= qsAdminItems.length) return;
+        const copy = [...qsAdminItems];
+        const tmp = copy[idx];
+        copy[idx] = copy[swapIdx];
+        copy[swapIdx] = tmp;
+        qsAdminItems = copy;
+        paintDichvu();
+        const res = await fetch('/bamboo/api/admin/quick-services/reorder', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ ids: copy.map((x) => x.id) }),
+        });
+        if (!res.ok) { toast('Chưa lưu được thứ tự, thử lại', true); renderDichvu(); }
+    }
+    function openQsSheet(item) {
+        const host = $('mpSheetHost');
+        const isEdit = !!item;
+        const askInit = item ? item.ask_price : false;
+        host.innerHTML = `<div style="position:fixed;inset:0;background:rgba(16,28,30,.45);z-index:1060;display:flex;align-items:flex-end;justify-content:center;" id="mpQsBackdrop">
+            <div style="background:#fff;width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <h2 style="margin:0;font-size:18px;">${isEdit ? 'Sửa dịch vụ nhanh' : 'Thêm dịch vụ nhanh'}</h2>
+                    <button type="button" class="mp-btn" id="mpQsCloseBtn">Đóng</button>
+                </div>
+                <div class="mp-f">
+                    <label>Tên dịch vụ</label>
+                    <input type="text" id="mpQsName" maxlength="100" value="${esc(item?.name || '')}" placeholder="VD: Gửi xe máy">
+                </div>
+                <div class="mp-f">
+                    <label>Giá (₫)</label>
+                    <input type="number" id="mpQsPrice" min="1000" step="1000" value="${item && item.price ? item.price : ''}" ${askInit ? 'disabled' : ''} placeholder="10000">
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-height:44px;cursor:pointer;">
+                    <input type="checkbox" id="mpQsAsk" ${askInit ? 'checked' : ''} style="width:20px;height:20px;">
+                    Hỏi giá khi bán (nhập giá trên POS)
+                </label>
+                <button type="button" class="mp-pri" id="mpQsSaveBtn">Lưu</button>
+            </div>
+        </div>`;
+        $('mpQsCloseBtn').onclick = () => { host.innerHTML = ''; };
+        $('mpQsBackdrop').onclick = (e) => { if (e.target.id === 'mpQsBackdrop') host.innerHTML = ''; };
+        $('mpQsAsk').onchange = (e) => { $('mpQsPrice').disabled = e.target.checked; if (e.target.checked) $('mpQsPrice').value = ''; };
+        $('mpQsSaveBtn').onclick = async () => {
+            const name = $('mpQsName').value.trim();
+            const ask = $('mpQsAsk').checked;
+            const price = ask ? null : Number($('mpQsPrice').value || 0);
+            if (!name || (!ask && price <= 0)) { showErr('Vui lòng nhập tên và giá hợp lệ'); return; }
+            const res = await fetch('/bamboo/api/admin/quick-services/save', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ id: item?.id || 0, name, price, ask_price: ask }),
+            });
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok || !d.ok) { showErr(d.message || 'Lưu thất bại'); return; }
+            host.innerHTML = '';
+            toast('Đã lưu dịch vụ nhanh');
+            renderDichvu();
+        };
+    }
     if (ui.tab === 'mon' && desktop.matches && S.menus.length) {
         const first = S.categories.map((c) => S.menus.find((m) => String(m.category_id) === String(c.category_id))).find(Boolean) || S.menus[0];
         openDish(first.menu_id);

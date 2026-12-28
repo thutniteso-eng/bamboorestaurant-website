@@ -1800,8 +1800,8 @@
                             <td class="text-center fw-semibold">${t.quantity_formatted} ${t.unit}</td>
                             <td class="text-end fw-bold text-danger">${t.total_amount_formatted}</td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" onclick='openEditExpenseModal(${JSON.stringify(t)})'><i class="fa-solid fa-pen"></i></button>
-                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="confirmDeleteExpense(${t.id}, '${t.item_name}')"><i class="fa-solid fa-trash"></i></button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" onclick="openEditExpenseModal(${escAttr(JSON.stringify(t))})"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" data-exp-id="${Number(t.id)}" data-exp-name="${escAttr(t.item_name)}" onclick="confirmDeleteExpense(this.dataset.expId, this.dataset.expName)"><i class="fa-solid fa-trash"></i></button>
                             </td>
                         </tr>
                     `).join('')}
@@ -1950,8 +1950,8 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm">
-                                        <button type="button" class="btn btn-outline-secondary" onclick='openEditExpenseModal(${JSON.stringify(t)})' title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></button>
-                                        <button type="button" class="btn btn-outline-danger" onclick="confirmDeleteExpense(${t.id}, '${t.item_name}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="openEditExpenseModal(${escAttr(JSON.stringify(t))})" title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" class="btn btn-outline-danger" data-exp-id="${Number(t.id)}" data-exp-name="${escAttr(t.item_name)}" onclick="confirmDeleteExpense(this.dataset.expId, this.dataset.expName)" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                                     </div>
                                 </td>
                             </tr>
@@ -2605,9 +2605,14 @@
         }
     }
 
+    // Escapes text before it goes into HTML or an attribute
+    function escAttr(value) {
+        return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     async function confirmDeleteExpense(id, itemName) {
-        const reason = prompt(`Nhập lý do xóa khoản chi "${itemName}" (sẽ được lưu vào lịch sử kiểm toán):`, 'Nhập trùng / Nhập sai');
-        if (reason === null) return;
+        const reason = (prompt(`Nhập lý do xóa khoản chi "${itemName}" (bắt buộc):`, '') || '').trim();
+        if (!reason) return;
 
         const res = await fetch(`/bamboo/api/expenses/${id}/delete`, {
             method: 'POST',

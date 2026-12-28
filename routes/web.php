@@ -110,6 +110,26 @@ Route::prefix('bamboo/api')->group(function () {
         ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
         ->name('bamboo.api.pos.voice.parse');
 
+    // Quick Services ("Dịch vụ nhanh") - supports both Bearer token (POS v2) and session cookie (/pos & Admin)
+    Route::get('/pos/quick-services', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posList'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.list');
+    Route::post('/pos/quick-services/sell', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posSell'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.sell');
+    Route::post('/pos/quick-services/save', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'posSaveTile'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.pos.quick_services.save');
+    Route::get('/admin/quick-services', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminList'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.list');
+    Route::post('/admin/quick-services/save', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminSave'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.save');
+    Route::post('/admin/quick-services/reorder', [\App\Http\Controllers\Bamboo\QuickServiceController::class, 'adminReorder'])
+        ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
+        ->name('bamboo.api.admin.quick_services.reorder');
+
     // Staff & Admin Protected APIs
     Route::middleware([BambooStaffAuth::class])
         ->withoutMiddleware([ValidateCsrfToken::class, VerifyCsrfToken::class])
@@ -125,6 +145,7 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/expenses/upload-receipt', [BambooManagementModulesController::class, 'uploadReceiptImage'])->name('bamboo.api.expenses.upload.receipt');
         Route::post('/expenses/{id}/update', [BambooManagementModulesController::class, 'updateExpense'])->name('bamboo.api.expenses.update');
         Route::post('/expenses/{id}/delete', [BambooManagementModulesController::class, 'deleteExpense'])->name('bamboo.api.expenses.delete');
+        Route::get('/expenses/deleted', [BambooManagementModulesController::class, 'getDeletedExpenses'])->name('bamboo.api.expenses.deleted');
         Route::get('/expenses/daily-report', [BambooManagementModulesController::class, 'getDailyExpenseReport'])->name('bamboo.api.expenses.daily.report');
         Route::get('/expenses/monthly-report', [BambooManagementModulesController::class, 'getMonthlyExpenseReport'])->name('bamboo.api.expenses.monthly.report');
         Route::get('/expenses/logs', [BambooManagementModulesController::class, 'getExpenseAuditLogs'])->name('bamboo.api.expenses.logs');
@@ -148,6 +169,7 @@ Route::prefix('bamboo/api')->group(function () {
         Route::post('/sales/zreport/close', [BambooManagementModulesController::class, 'closeSalesZReport'])->name('bamboo.api.sales.zreport.close');
         Route::get('/sales/export', [BambooManagementModulesController::class, 'exportSalesReport'])->name('bamboo.api.sales.export');
         Route::get('/sales/voids', [BambooManagementModulesController::class, 'getSalesVoids'])->name('bamboo.api.sales.voids');
+        Route::get('/sales/deleted-bills', [BambooManagementModulesController::class, 'getSalesDeletedBills'])->name('bamboo.api.sales.deleted_bills');
         Route::get('/sales/voids/{id}', [BambooManagementModulesController::class, 'getSalesVoidDetail'])->name('bamboo.api.sales.void.detail');
         Route::post('/staff/{id}/unlock-pin', [BambooManagementModulesController::class, 'unlockStaffPin'])->name('bamboo.api.staff.unlock.pin');
     });

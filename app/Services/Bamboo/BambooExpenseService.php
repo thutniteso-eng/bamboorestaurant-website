@@ -1724,19 +1724,24 @@ class BambooExpenseService
         ];
     }
 
-    public function deleteExpense(int $expenseId, string $reason = 'Quản lý xóa bản ghi', ?object $staffUser = null, ?string $ipAddress = null): array
+    public function deleteExpense(int $expenseId, string $reason = '', ?object $staffUser = null, ?string $ipAddress = null): array
     {
         $this->ensureExpenseSchema();
 
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            return ['ok' => false, 'status' => 422, 'message' => 'Vui lòng nhập lý do xoá phiếu chi!'];
+        }
+
         $existing = DB::table('bamboo_expenses')->where('id', $expenseId)->first();
         if (!$existing || $existing->is_deleted) {
-            return ['ok' => false, 'message' => 'Khoản chi không tồn tại hoặc đã bị xóa trước đó!'];
+            return ['ok' => false, 'status' => 422, 'message' => 'Khoản chi không tồn tại hoặc đã bị xóa trước đó!'];
         }
 
         $userId = $staffUser ? (int) ($staffUser->user_id ?? 1) : 1;
         $userName = $staffUser ? (string) ($staffUser->name ?? 'Quản lý Bamboo') : 'Quản lý Bamboo';
 
-        DB::transaction(function () use ($expenseId, $existing, $reason, $userId, $userName, $ipAddress) {
+        DB::transaction(function () use ($expenseId, $existing, $cleanReason, $userId, $userName, $ipAddress) {
             DB::table('bamboo_expenses')->where('id', $expenseId)->update([
                 'is_deleted' => true,
                 'deleted_at' => now(),
@@ -1750,7 +1755,7 @@ class BambooExpenseService
                 'action' => 'deleted',
                 'old_values_json' => json_encode($existing, JSON_UNESCAPED_UNICODE),
                 'new_values_json' => json_encode(['is_deleted' => true, 'deleted_at' => now()->toDateTimeString()], JSON_UNESCAPED_UNICODE),
-                'reason' => $reason ?: 'Xóa khoản chi',
+                'reason' => $cleanReason,
                 'performed_by_user_id' => $userId,
                 'performed_by_name' => $userName,
                 'ip_address' => $ipAddress,
@@ -2695,5 +2700,184 @@ class BambooExpenseService
             'debt' => 'Công nợ / Ghi sổ',
             default => 'Tiền mặt',
         };
+    }
+
+    /**
+     * Deleted expense entries ("Chi phí > Đã xoá") filtered by deleted_at.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function getDeletedExpenses(array $filters = []): array
+    {
+        $this->ensureExpenseSchema();
+
+        $preset = (string) ($filters['preset'] ?? 'this_month');
+        $startDate = !empty($filters['start_date']) ? (string) $filters['start_date'] : null;
+        $endDate = !empty($filters['end_date']) ? (string) $filters['end_date'] : null;
+        $personFilter = trim((string) ($filters['person'] ?? 'all'));
+        if ($personFilter === '') {
+            $personFilter = 'all';
+        }
+
+        $period = app(AdminSalesService::class)->resolvePeriod($preset, $startDate, $endDate);
+
+        $rows = DB::table('bamboo_expenses as e')
+            ->leftJoin('bamboo_expense_categories as c', 'c.id', '=', 'e.category_id')
+            ->where('e.is_deleted', 1)
+            ->whereBetween('e.deleted_at', [$period['start_dt'], $period['end_dt']])
+            ->orderByDesc('e.deleted_at')
+            ->orderByDesc('e.id')
+            ->get([
+                'e.*',
+                'c.name as category_name',
+            ]);
+
+        $ids = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $deleteLogsByExp = [];
+        if ($ids !== [] && Schema::hasTable('bamboo_expense_logs')) {
+            $logs = DB::table('bamboo_expense_logs')
+                ->whereIn('expense_id', $ids)
+                ->where('action', 'deleted')
+                ->orderByDesc('id')
+                ->get(['expense_id', 'performed_by_name', 'reason', 'created_at']);
+            foreach ($logs as $lg) {
+                $eid = (int) $lg->expense_id;
+                if (!isset($deleteLogsByExp[$eid])) {
+                    $deleteLogsByExp[$eid] = $lg;
+                }
+            }
+        }
+
+        $allMapped = [];
+        $personAgg = [];
+
+        foreach ($rows as $r) {
+            $eid = (int) $r->id;
+            $log = $deleteLogsByExp[$eid] ?? null;
+            $deletedBy = trim((string) ($log->performed_by_name ?? ''));
+            if ($deletedBy === '') {
+                $deletedBy = 'Không rõ';
+            }
+            $deleteReason = trim((string) ($log->reason ?? ''));
+            if ($deleteReason === '') {
+                $deleteReason = 'Không rõ';
+            }
+            $personKey = $deletedBy === 'Không rõ' ? '__unknown__' : mb_strtolower($deletedBy, 'UTF-8');
+
+            try {
+                $delDt = \Carbon\Carbon::parse((string) $r->deleted_at, 'Asia/Ho_Chi_Minh');
+            } catch (\Throwable $e) {
+                $delDt = now()->timezone('Asia/Ho_Chi_Minh');
+            }
+            try {
+                $createdDisplay = !empty($r->created_at)
+                    ? \Carbon\Carbon::parse((string) $r->created_at, 'Asia/Ho_Chi_Minh')->format('H:i · d/m/Y')
+                    : '';
+            } catch (\Throwable $e) {
+                $createdDisplay = '';
+            }
+
+            $qty = (float) ($r->quantity ?? 1);
+            $qtyStr = rtrim(rtrim(number_format($qty, 3, '.', ''), '0'), '.');
+            $unit = trim((string) ($r->unit ?? ''));
+            $amt = (float) ($r->total_amount ?? $r->amount ?? 0);
+
+            if (!isset($personAgg[$personKey])) {
+                $personAgg[$personKey] = [
+                    'key' => $personKey,
+                    'label' => $deletedBy,
+                    'count' => 0,
+                    'amount' => 0.0,
+                ];
+            }
+            $personAgg[$personKey]['count']++;
+            $personAgg[$personKey]['amount'] += $amt;
+
+            $allMapped[] = [
+                'id' => $eid,
+                'expense_code' => (string) ($r->expense_code ?? ''),
+                'expense_date' => (string) ($r->expense_date ?? ''),
+                'expense_date_display' => !empty($r->expense_date) ? date('d/m/Y', strtotime((string) $r->expense_date)) : '',
+                'item_name' => (string) ($r->item_name ?? ''),
+                'quantity' => $qty,
+                'quantity_display' => $qtyStr . ($unit !== '' ? ' ' . $unit : ''),
+                'unit' => $unit,
+                'unit_price' => round((float) ($r->unit_price ?? 0), 0),
+                'amount' => round($amt, 0),
+                'vendor_name' => (string) ($r->vendor_name ?? ''),
+                'category_name' => (string) ($r->category_name ?? 'Chi phí khác'),
+                'payment_method_label' => $this->getPaymentMethodLabel((string) ($r->payment_method ?? 'cash')),
+                'note' => (string) ($r->note ?? ''),
+                'receipt_image_url' => (string) ($r->receipt_image_url ?? ''),
+                'created_by_name' => (string) ($r->created_by_name ?? 'Không rõ'),
+                'created_at_display' => $createdDisplay,
+                'deleted_by_key' => $personKey,
+                'deleted_by' => $deletedBy,
+                'deleted_at_display' => $delDt->format('H:i · d/m'),
+                'delete_reason' => $deleteReason,
+                'time_display' => $delDt->format('H:i'),
+                'date_short' => $delDt->format('d/m'),
+                'day_heading' => 'Xoá ngày ' . $delDt->format('d/m'),
+            ];
+        }
+
+        $byPerson = array_values($personAgg);
+        usort($byPerson, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+        $filtered = array_values(array_filter($allMapped, function (array $row) use ($personFilter): bool {
+            if ($personFilter === 'all') {
+                return true;
+            }
+            $pf = mb_strtolower($personFilter, 'UTF-8');
+            return $row['deleted_by_key'] === $personFilter || $row['deleted_by_key'] === $pf || mb_strtolower($row['deleted_by'], 'UTF-8') === $pf;
+        }));
+
+        $totalAmt = 0.0;
+        foreach ($filtered as $fr) {
+            $totalAmt += $fr['amount'];
+        }
+
+        return [
+            'ok' => true,
+            'period' => $period,
+            'summary' => [
+                'count' => count($filtered),
+                'total_amount' => round($totalAmt, 0),
+                'all_count' => count($allMapped),
+            ],
+            'by_person' => $byPerson,
+            'rows' => $filtered,
+        ];
+    }
+
+    public function buildDeletedExpensesExcelHtml(array $data): string
+    {
+        $period = $data['period'] ?? [];
+        $summary = $data['summary'] ?? [];
+        $totalAmt = number_format((float) ($summary['total_amount'] ?? 0), 0, ',', '.');
+
+        $rowsHtml = '';
+        foreach ($data['rows'] ?? [] as $r) {
+            $rowsHtml .= '<tr>'
+                . '<td>' . htmlspecialchars((string) ($r['time_display'] . ' ' . $r['date_short'])) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['expense_code'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['item_name'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['quantity_display'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['vendor_name'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['deleted_by'] ?? '')) . '</td>'
+                . '<td>' . htmlspecialchars((string) ($r['delete_reason'] ?? '')) . '</td>'
+                . '<td style="text-align:right;font-weight:bold;">' . number_format((float) ($r['amount'] ?? 0), 0, ',', '.') . '</td>'
+                . '</tr>';
+        }
+
+        return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+            . '<head><meta charset="utf-8"></head><body>'
+            . '<h2>BAMBOO RESTAURANT — CHI PHÍ ĐÃ XOÁ (' . htmlspecialchars((string) ($period['short_range'] ?? '')) . ')</h2>'
+            . '<p>Số phiếu đã xoá: <b>' . (int) ($summary['count'] ?? 0) . '</b> | Tổng số tiền: <b>' . $totalAmt . ' đ</b></p>'
+            . '<table border="1" cellspacing="0" cellpadding="6">'
+            . '<thead><tr style="background:#0F2A1D;color:#fff;"><th>Xoá lúc</th><th>Mã phiếu</th><th>Mặt hàng</th><th>SL</th><th>Nhà cung cấp</th><th>Người xoá</th><th>Lý do</th><th>Số tiền (đ)</th></tr></thead>'
+            . '<tbody>' . $rowsHtml . '</tbody>'
+            . '</table></body></html>';
     }
 }

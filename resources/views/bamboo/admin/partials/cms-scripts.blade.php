@@ -1524,8 +1524,6 @@
     async function submitEditBill() {
         const sessionId = document.getElementById('editBillSessionId').value;
         const payMethod = document.getElementById('editBillPaymentMethod').value;
-        const total = parseFloat(document.getElementById('editBillTotalAmount').value) || 0;
-        const discount = parseFloat(document.getElementById('editBillDiscountAmount').value) || 0;
         const notes = document.getElementById('editBillNotes').value;
         const isTest = document.getElementById('editBillIsTest').checked ? 1 : 0;
 
@@ -1535,8 +1533,6 @@
                 action: 'update_session',
                 session_id: sessionId,
                 payment_method: payMethod,
-                total_amount: total,
-                discount_amount: discount,
                 notes: notes,
                 is_test: isTest
             });
@@ -1554,16 +1550,23 @@
 
     async function deleteBill(sessionId, sessionCode, isTest) {
         const confirmMsg = isTest
-            ? `Bạn có chắc muốn xóa vĩnh viễn hóa đơn TEST #${sessionCode} này không?`
-            : `CẢNH BÁO: Hóa đơn #${sessionCode} là HÓA ĐƠN THỰC TẾ!\nNếu xóa, doanh thu của nhà hàng sẽ bị trừ đi số tiền tương ứng.\n\nBạn có chắc chắn muốn xóa không?`;
+            ? `Xoá hoá đơn thử #${sessionCode}? Hoá đơn vẫn lưu ở mục "Đã xoá".\n\nLý do xoá (bắt buộc):`
+            : `Hoá đơn #${sessionCode} là hoá đơn thật. Xoá sẽ trừ khỏi doanh thu, hoá đơn vẫn lưu ở mục "Đã xoá".\n\nLý do xoá (bắt buộc):`;
 
-        if (!confirm(confirmMsg)) return;
+        const typed = prompt(confirmMsg, '');
+        if (typed === null) return;
+        const reason = typed.trim();
+        if (!reason) {
+            showCmsToast('Chưa ghi lý do nên hoá đơn chưa bị xoá.');
+            return;
+        }
 
         showCmsToast('⏳ Đang xóa hóa đơn...');
         try {
             const data = await callCmsApi({
                 action: 'delete_session',
-                session_id: sessionId
+                session_id: sessionId,
+                reason: reason
             });
             if (data.ok) {
                 showCmsToast('🗑️ ' + data.message);
@@ -1582,7 +1585,7 @@
     }
 
     async function bulkDeleteTestBills() {
-        if (!confirm('Bạn có chắc chắn muốn XÓA SẠCH TẤT CẢ các hóa đơn Test/Thử nghiệm trong hệ thống?\nThao tác này sẽ làm sạch hoàn toàn dữ liệu và không ảnh hưởng đến doanh thu thật.')) {
+        if (!confirm('Chuyển tất cả hoá đơn thử đã thu sang mục "Đã xoá"?\nDữ liệu vẫn được lưu và không ảnh hưởng doanh thu thật.')) {
             return;
         }
 
