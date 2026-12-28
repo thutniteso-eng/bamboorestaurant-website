@@ -326,13 +326,13 @@
         <div class="px-2 py-1 rounded bg-dark border border-secondary small">
             Đang ngồi: <strong class="text-warning" id="statOccupied">0</strong>/{{ count($allTables ?? []) }} bàn
         </div>
-        <div class="px-2 py-1 rounded bg-dark border border-secondary small d-none d-md-block">
+        <div class="px-2 py-1 rounded bg-dark border border-secondary small d-none" id="posOpenRevBox">
             Tạm tính trên bàn: <strong class="text-info" id="statOpenRev">0 ₫</strong>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#revenueReportModal" title="Báo cáo doanh thu & Lịch sử hóa đơn">
+        <button type="button" class="btn btn-sm btn-outline-warning d-none js-revenue-only" data-bs-toggle="modal" data-bs-target="#revenueReportModal" title="Báo cáo doanh thu & Lịch sử hóa đơn">
             <i class="fa-solid fa-chart-pie me-1"></i> Doanh thu: <strong id="statClosedRev">0 ₫</strong>
         </button>
-        <button type="button" class="btn btn-sm btn-outline-success d-none d-sm-inline-block" data-bs-toggle="modal" data-bs-target="#revenueReportModal" title="In lại hóa đơn thanh toán (7 thứ tiếng)">
+        <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#revenueReportModal" title="In lại hóa đơn thanh toán (7 thứ tiếng)">
             <i class="fa-solid fa-receipt me-1"></i> Hóa Đơn Hôm Nay
         </button>
 
@@ -1170,12 +1170,12 @@
         <div class="modal-content shadow-lg rounded-4">
             <div class="modal-header bg-dark text-white">
                 <div class="d-flex align-items-center gap-2">
-                    <h5 class="modal-title text-warning mb-0"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Báo Cáo Doanh Thu & Lịch Sử Hóa Đơn</h5>
+                    <h5 class="modal-title text-warning mb-0"><i class="fa-solid fa-file-invoice-dollar me-2"></i><span id="posBillsModalTitle">Hóa Đơn Hôm Nay</span></h5>
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="row g-3 mb-3">
+                <div class="row g-3 mb-3 d-none js-revenue-only">
                     <div class="col-md-6">
                         <div class="p-3 rounded-3 bg-success bg-opacity-10 border border-success h-100">
                             <div class="d-flex justify-content-between align-items-center">
@@ -1198,7 +1198,7 @@
                     </div>
                 </div>
 
-                <div class="row g-2 mb-3">
+                <div class="row g-2 mb-3 d-none js-revenue-only">
                     <div class="col-4">
                         <div class="p-2 border rounded-3 text-center bg-light">
                             <small class="text-muted d-block">💵 Tiền mặt</small>
@@ -1221,7 +1221,7 @@
 
                 <div class="d-flex justify-content-between align-items-center mb-2 pt-2 border-top">
                     <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-clock-rotate-left me-1 text-warning"></i>Hóa Đơn Đã Thanh Toán Hôm Nay & In Lại</h6>
-                    <a href="/admin/bamboo-cms?tab=revenue" target="_blank" class="btn btn-sm btn-outline-warning fw-bold text-dark">
+                    <a href="/admin/bamboo-cms?tab=revenue" target="_blank" class="btn btn-sm btn-outline-warning fw-bold text-dark d-none js-revenue-only">
                         <i class="fa-solid fa-sliders me-1"></i> Quản Lý & Sửa HĐ Trong CMS
                     </a>
                 </div>
@@ -1233,8 +1233,8 @@
                                 <th>Mã HĐ / Bàn</th>
                                 <th>Thời Gian</th>
                                 <th>Thanh Toán</th>
-                                <th class="text-end">Số Tiền</th>
-                                <th class="text-center">Loại</th>
+                                <th class="text-end d-none js-revenue-only">Số Tiền</th>
+                                <th class="text-center d-none js-revenue-only">Loại</th>
                                 <th class="text-end">In Lại (7 Ngôn Ngữ)</th>
                             </tr>
                         </thead>
@@ -2574,6 +2574,10 @@
 
     function renderPosStats() {
         const s = posState.stats || {};
+        const canViewRevenue = s.can_view_revenue === true;
+        document.querySelectorAll('.js-revenue-only').forEach(el => el.classList.toggle('d-none', !canViewRevenue));
+        document.getElementById('posOpenRevBox').classList.toggle('d-md-block', canViewRevenue);
+        document.getElementById('posBillsModalTitle').innerText = canViewRevenue ? 'Báo Cáo Doanh Thu & Lịch Sử Hóa Đơn' : 'Hóa Đơn Hôm Nay';
 
         renderPosKdsAlerts();
         document.getElementById('statOccupied').innerText = s.occupied_count || 0;
@@ -2631,6 +2635,7 @@
         }
 
         const paper = localStorage.getItem('bamboo_paper_width') || '80mm';
+        const canViewRevenue = posState.stats?.can_view_revenue === true;
 
         list.innerHTML = bills.map(b => {
             const isTest = parseInt(b.is_test) === 1;
@@ -2648,7 +2653,7 @@
                         <small class="text-muted">${b.closed_at || '--:--'}</small>
                     </td>
                     <td>${payBadge}</td>
-                    <td class="text-end">
+                    ${canViewRevenue ? `<td class="text-end">
                         <strong class="${isTest ? 'text-secondary' : 'text-success'}">${formatVnd(b.total_amount)}</strong>
                     </td>
                     <td class="text-center">
@@ -2656,7 +2661,7 @@
                             ? `<button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2 fw-bold" onclick="togglePosBillTest(${b.id})" title="Nhấn để đổi thành Đơn Thật">TEST</button>`
                             : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2 fw-bold" onclick="togglePosBillTest(${b.id})" title="Nhấn để đổi thành Đơn Test">THẬT</button>`
                         }
-                    </td>
+                    </td>` : ''}
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
                             <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold" onclick="executeBambooPrint('${b.print_receipt_url || `/pos/print/receipt/${b.id}?lang=vi&paper=${paper}`}', 'Hóa đơn #${b.id}')" title="In ngay bản Tiếng Việt">

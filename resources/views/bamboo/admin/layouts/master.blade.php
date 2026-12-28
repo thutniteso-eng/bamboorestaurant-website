@@ -447,10 +447,12 @@
         <i class="fa-solid fa-calendar-check fs-6"></i>
         <span>Đặt Bàn</span>
     </a>
+    @if($canViewRevenue ?? false)
     <a href="/admin/bamboo/sales" class="{{ in_array($activeScreen ?? '', ['sales', 'revenue', 'best-selling'], true) ? 'active' : '' }}">
         <i class="fa-solid fa-chart-line fs-6"></i>
         <span>Bán Hàng</span>
     </a>
+    @endif
     <button type="button" data-bs-toggle="offcanvas" data-bs-target="#bambooAdminMobileSidebar">
         <i class="fa-solid fa-bars fs-6 text-warning"></i>
         <span class="text-warning">15 Mục</span>

@@ -587,13 +587,13 @@
                         <div class="fw-bold fs-6 text-success" id="kpiOccupied">0 / 30</div>
                     </div>
                 </div>
-                <div class="col-4">
+                <div class="col-4 d-none js-revenue-only">
                     <div class="card p-2 text-center h-100">
                         <small class="text-muted" style="font-size: 11px;">Tạm tính sàn</small>
                         <div class="fw-bold fs-6 text-dark" id="kpiFloorTotal">0 đ</div>
                     </div>
                 </div>
-                <div class="col-4">
+                <div class="col-4 d-none js-revenue-only">
                     <div class="card p-2 text-center h-100">
                         <small class="text-muted" style="font-size: 11px;">Đã thu hôm nay</small>
                         <div class="fw-bold fs-6 text-primary" id="kpiPaidToday">0 đ</div>
@@ -2389,6 +2389,8 @@
             });
             const mgrDashLi = document.getElementById('managerDashboardMenuLi');
             if (mgrDashLi) mgrDashLi.classList.toggle('d-none', role !== 'manager');
+            const canViewRevenue = Number(appState.staff.super_user || 0) === 1;
+            document.querySelectorAll('.js-revenue-only').forEach(el => el.classList.toggle('d-none', !canViewRevenue));
 
             if (role === 'kitchen') {
                 // Kitchen staff only works with KDS order tickets
@@ -2412,6 +2414,7 @@
                 // Manager has unrestricted access
                 if (navTables) switchNav('tables', navTables);
             }
+            if (navReports && !canViewRevenue) navReports.classList.add('d-none');
         }
 
         // Realtime 2s Delta Sync

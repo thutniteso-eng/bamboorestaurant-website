@@ -1046,7 +1046,8 @@
         const txCount = Number(s.transactions_count || 0);
         const mtdTotal = Number(s.mtd_spent ?? (state.monthlyReport?.summary?.total_spent || dayTotal));
         const mtdMonth = Number(s.mtd_month_num || Number(state.selectedDate.slice(5, 7)));
-        const net = Number(s.net_thu_chi ?? ((s.revenue_real || 0) - dayTotal));
+        const showNet = s.revenue_real !== undefined; // the server sends income to the owner only
+        const net = Number(s.net_thu_chi || 0);
         const dayWord = state.selectedDate === TODAY_VN ? 'chi hôm nay' : ('chi ' + fmtDm(state.selectedDate));
         const netWord = state.selectedDate === TODAY_VN ? 'thu – chi hôm nay' : ('thu – chi ' + fmtDm(state.selectedDate));
         const netCls = net >= 0 ? 'exp-pos' : 'exp-neg';
@@ -1060,10 +1061,10 @@
                 <b class="exp-kpi-val">${esc(mtdTotal > 0 ? fmtShort(mtdTotal) : '0 đ')}</b>
                 <div class="exp-kpi-sub">tháng ${mtdMonth} tới nay</div>
             </div>
-            <div class="exp-kpi-card">
+            ${showNet ? `<div class="exp-kpi-card">
                 <b class="exp-kpi-val ${netCls}">${esc(fmtSignedShort(net))}</b>
                 <div class="exp-kpi-sub">${esc(netWord)}</div>
-            </div>
+            </div>` : ''}
         `;
     }
 
@@ -1742,7 +1743,8 @@
         const diffLine = `${diffArrow} ${Math.abs(Math.round(diffPct))}% so với ${prevLbl}`;
 
         const revReal = Number(s.revenue_real || 0);
-        const net = Number(s.net_thu_chi ?? (revReal - totalSpent));
+        const showNet = s.revenue_real !== undefined;
+        const net = Number(s.net_thu_chi || 0);
         const netCls = net >= 0 ? 'exp-pos' : 'exp-neg';
         const titlePeriod = rep.period_label ? rep.period_label.replace(/^Tháng\s+/, 'tháng ') : 'kỳ này';
 
@@ -1752,11 +1754,11 @@
                 <b class="exp-kpi-val exp-kpi-val-lg">${esc(fmtNum(totalSpent))} ₫</b>
                 <div class="exp-kpi-sub ${diffCls}" style="font-weight:600; font-size:12px;">${esc(diffLine)}</div>
             </div>
-            <div class="exp-kpi-card">
+            ${showNet ? `<div class="exp-kpi-card">
                 <div class="exp-kpi-lbl">Thu – Chi ${esc(state.reportPreset === '7d' ? '7 ngày' : titlePeriod.split('(')[0].trim())}</div>
                 <b class="exp-kpi-val exp-kpi-val-lg ${netCls}">${esc(fmtSignedShort(net))}</b>
                 <div class="exp-kpi-sub" style="font-size:12px;">Thu ${esc(fmtShort(revReal))} (đã thu thật)</div>
-            </div>
+            </div>` : ''}
         `;
 
         // Price increase alert banner

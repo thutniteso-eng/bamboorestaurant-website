@@ -334,4 +334,30 @@ class AdminExpensesRedesignTest extends TestCase
         $logsRes = $this->getJson('/bamboo/api/expenses/logs')->assertStatus(200)->assertJson(['ok' => true]);
         $this->assertNotEmpty($logsRes->json('logs'));
     }
+
+    public function test_cashier_keeps_expense_reports_without_income_figures(): void
+    {
+        DB::table('admin_users')->insert([
+            'user_id' => 2,
+            'name' => 'Thu ngân',
+            'email' => 'cashier@bamboo.test',
+            'username' => 'cashier',
+            'api_token' => 'cashier-token',
+            'pos_role' => 'cashier',
+            'super_user' => 0,
+            'status' => 1,
+        ]);
+
+        foreach (['daily-report', 'monthly-report'] as $path) {
+            $url = '/bamboo/api/expenses/' . $path;
+            $owner = $this->withHeaders(['X-Bamboo-Token' => 'mgr-token-agp042'])->getJson($url)->assertOk()->json('summary');
+            $this->assertArrayHasKey('revenue_real', $owner);
+            $this->assertArrayHasKey('net_thu_chi', $owner);
+
+            $cashier = $this->withHeaders(['X-Bamboo-Token' => 'cashier-token'])->getJson($url)->assertOk()->json('summary');
+            $this->assertArrayHasKey('total_spent', $cashier);
+            $this->assertArrayNotHasKey('revenue_real', $cashier);
+            $this->assertArrayNotHasKey('net_thu_chi', $cashier);
+        }
+    }
 }

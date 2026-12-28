@@ -9,6 +9,7 @@ use App\Services\Bamboo\AdminReservationService;
 use App\Services\Bamboo\BambooPrintService;
 use App\Services\Bamboo\EventDepositService;
 use App\Services\Bamboo\OwnerDashboardService;
+use App\Services\Bamboo\RevenueAccess;
 use Carbon\Carbon;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
@@ -7783,6 +7784,10 @@ class BambooSystemController extends Controller
             return response()->json(['ok' => true, 'message' => 'Đã xóa thành viên VIP thành công!']);
         }
 
+        if (in_array($action, ['send_zreport_now', 'get_zreport_preview'], true) && !RevenueAccess::requestCanView($request)) {
+            return response()->json(['ok' => false, 'message' => RevenueAccess::DENIED_MESSAGE], 403);
+        }
+
         if ($action === 'send_zreport_now') {
             $botToken = $request->input('bot_token');
             $chatId = $request->input('chat_id');
@@ -9002,6 +9007,25 @@ class BambooSystemController extends Controller
                 ],
             ];
         });
+
+        $canViewRevenue = RevenueAccess::requestCanView($request);
+        $stats['can_view_revenue'] = $canViewRevenue;
+        if (!$canViewRevenue) {
+            // Staff keep today's bills for reprinting, without any amount that adds up to revenue.
+            foreach (array_keys($stats) as $statKey) {
+                if (str_contains($statKey, 'revenue') && $statKey !== 'can_view_revenue') {
+                    unset($stats[$statKey]);
+                }
+            }
+            $closedSessionsPayload = $closedSessionsPayload->map(function (array $bill) {
+                unset($bill['total_amount'], $bill['discount_amount']);
+
+                return $bill;
+            });
+            $recentPrintJobs = $recentPrintJobs
+                ->reject(fn (array $job) => !empty($job['payload']['is_zreport']))
+                ->values();
+        }
 
         return response()->json([
             'ok' => true,

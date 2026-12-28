@@ -380,7 +380,12 @@ class OwnerDashboardTest extends TestCase
             ['dining_table_id' => 1, 'session_code' => 'D05-TEST', 'status' => 'closed', 'is_test' => 1, 'guest_count' => 2, 'total_amount' => 999000, 'payment_method' => 'cod', 'payment_status' => 'paid', 'opened_at' => '2026-12-05 20:00:00', 'closed_at' => '2026-12-05 20:30:00'],
         ]);
 
-        $res = $this->withHeaders(['X-Bamboo-Token' => 'mgr-token-456'])
+        // Revenue is owner-only: a manager role without super_user is refused.
+        $this->withHeaders(['X-Bamboo-Token' => 'mgr-token-456'])
+            ->getJson('/bamboo/api/v1/mobile/reports/daily?date=2026-12-05')
+            ->assertStatus(403);
+
+        $res = $this->withHeaders(['X-Bamboo-Token' => 'owner-token-123'])
             ->getJson('/bamboo/api/v1/mobile/reports/daily?date=2026-12-05');
 
         $res->assertStatus(200)

@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Bamboo\AdminSalesService;
 use App\Services\Bamboo\BambooBestSellingService;
 use App\Services\Bamboo\BambooExpenseService;
+use App\Services\Bamboo\RevenueAccess;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,11 @@ class BambooManagementModulesController extends Controller
         }
 
         return null;
+    }
+
+    protected function expenseReportFor(?object $staff, array $report): array
+    {
+        return RevenueAccess::canView($staff) ? $report : RevenueAccess::withoutIncome($report);
     }
 
     protected function hydrateStaffPermissions(object $user): object
@@ -213,7 +219,7 @@ class BambooManagementModulesController extends Controller
                 'saved_count' => $res['saved_count'],
                 'deduplicated_count' => $res['deduplicated_count'],
                 'saved_records' => $res['saved_records'],
-                'daily_report' => $this->expenseService->getDailyReport($targetDate),
+                'daily_report' => $this->expenseReportFor($staff, $this->expenseService->getDailyReport($targetDate)),
                 'canonical_items' => $this->expenseService->getCanonicalItemsList(),
                 'last_prices_map' => $this->expenseService->getLastUnitPricesLookup($targetDate),
                 'message' => $res['saved_count'] > 0
@@ -347,7 +353,7 @@ class BambooManagementModulesController extends Controller
         }
 
         $date = $request->query('date') ? trim((string) $request->query('date')) : null;
-        return response()->json($this->expenseService->getDailyReport($date));
+        return response()->json($this->expenseReportFor($staff, $this->expenseService->getDailyReport($date)));
     }
 
     /**
@@ -365,7 +371,7 @@ class BambooManagementModulesController extends Controller
         $endDate = $request->query('end_date') ? trim((string) $request->query('end_date')) : null;
         $preset = $request->query('preset') ? trim((string) $request->query('preset')) : null;
 
-        return response()->json($this->expenseService->getMonthlyReport($month, $startDate, $endDate, $preset));
+        return response()->json($this->expenseReportFor($staff, $this->expenseService->getMonthlyReport($month, $startDate, $endDate, $preset)));
     }
 
     /**
@@ -470,7 +476,7 @@ class BambooManagementModulesController extends Controller
     public function getBestSellingDishes(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem thống kê món bán chạy!'], 403);
         }
 
@@ -494,7 +500,7 @@ class BambooManagementModulesController extends Controller
     public function getBestSellingDishHistory(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem lịch sử bán món!'], 403);
         }
 
@@ -516,7 +522,7 @@ class BambooManagementModulesController extends Controller
     public function exportBestSellingDishes(Request $request): Response
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             abort(403, 'Bạn không có quyền xuất báo cáo món bán chạy.');
         }
 
@@ -797,7 +803,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesOverview(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem báo cáo bán hàng!'], 403);
         }
 
@@ -814,7 +820,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesBills(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem danh sách hoá đơn!'], 403);
         }
 
@@ -834,7 +840,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesBillDetail(Request $request, int $id): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem chi tiết hoá đơn!'], 403);
         }
 
@@ -850,7 +856,7 @@ class BambooManagementModulesController extends Controller
     public function correctSalesBillPayment(Request $request, int $id): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền sửa cách trả!'], 403);
         }
 
@@ -866,7 +872,7 @@ class BambooManagementModulesController extends Controller
     public function reprintSalesBill(Request $request, int $id): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền in lại hoá đơn!'], 403);
         }
 
@@ -882,7 +888,7 @@ class BambooManagementModulesController extends Controller
     public function toggleSalesBillTest(Request $request, int $id): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền đánh dấu đơn thử!'], 403);
         }
 
@@ -911,7 +917,7 @@ class BambooManagementModulesController extends Controller
     public function closeSalesZReport(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền chốt ca!'], 403);
         }
 
@@ -925,7 +931,7 @@ class BambooManagementModulesController extends Controller
     public function exportSalesReport(Request $request): Response
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             abort(403, 'Bạn không có quyền xuất báo cáo bán hàng.');
         }
 
@@ -975,7 +981,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesVoids(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem dữ liệu đã huỷ!'], 403);
         }
 
@@ -996,7 +1002,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesDeletedBills(Request $request): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem hoá đơn đã xoá!'], 403);
         }
 
@@ -1015,7 +1021,7 @@ class BambooManagementModulesController extends Controller
     public function getSalesVoidDetail(Request $request, int $id): JsonResponse
     {
         $staff = $this->resolveAuthorizedStaff($request);
-        if (!$staff || empty($staff->permissions['can_view_reports'])) {
+        if (!$staff || !RevenueAccess::canView($staff)) {
             return response()->json(['ok' => false, 'message' => 'Bạn không có quyền xem chi tiết huỷ!'], 403);
         }
 

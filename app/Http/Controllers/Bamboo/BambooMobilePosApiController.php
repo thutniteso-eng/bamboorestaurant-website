@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Bamboo;
 use App\Http\Controllers\Controller;
 use App\Services\Bamboo\BambooPrintService;
 use App\Services\Bamboo\OwnerDashboardService;
+use App\Services\Bamboo\RevenueAccess;
 use Carbon\Carbon;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\JsonResponse;
@@ -139,6 +140,9 @@ class BambooMobilePosApiController extends Controller
                 ->orderByDesc('id')
                 ->first()
             : null;
+        if ($activeShift && !RevenueAccess::canView($user)) {
+            unset($activeShift->revenue_collected, $activeShift->closing_cash);
+        }
 
         $pinLockedUntil = property_exists($user, 'pin_locked_until') ? $user->pin_locked_until : null;
         $isPinLocked = false;
@@ -1351,8 +1355,8 @@ class BambooMobilePosApiController extends Controller
             'kpi' => [
                 'occupied_tables' => $openSessions->count(),
                 'total_tables' => $tables->count(),
-                'open_floor_total' => $openFloorTotal,
-                'paid_today_total' => $paidToday,
+                'open_floor_total' => RevenueAccess::canView($staff) ? $openFloorTotal : null,
+                'paid_today_total' => RevenueAccess::canView($staff) ? $paidToday : null,
                 'pending_reservations_count' => $pendingReservationsCount,
                 'tonight_reservations_count' => $resContext['tonight_count'],
                 'pending_calls_count' => $serviceCalls->count(),
@@ -2567,6 +2571,11 @@ class BambooMobilePosApiController extends Controller
                 ->limit(40)
                 ->get()
             : collect();
+        if (!RevenueAccess::canView($staff)) {
+            $shifts->each(function ($shift): void {
+                unset($shift->revenue_collected, $shift->closing_cash);
+            });
+        }
 
         return response()->json([
             'ok' => true,
@@ -2819,6 +2828,9 @@ class BambooMobilePosApiController extends Controller
                 ->first();
 
             if ($existingOpen) {
+                if (!RevenueAccess::canView($staff)) {
+                    unset($existingOpen->revenue_collected, $existingOpen->closing_cash);
+                }
                 return response()->json([
                     'ok' => true,
                     'shift' => $existingOpen,
@@ -2841,6 +2853,9 @@ class BambooMobilePosApiController extends Controller
             ]);
 
             $shift = DB::table('bamboo_staff_shifts')->where('id', $shiftId)->first();
+            if ($shift && !RevenueAccess::canView($staff)) {
+                unset($shift->revenue_collected, $shift->closing_cash);
+            }
 
             return response()->json([
                 'ok' => true,
@@ -2876,6 +2891,9 @@ class BambooMobilePosApiController extends Controller
         ]);
 
         $closedShift = DB::table('bamboo_staff_shifts')->where('id', $openShift->id)->first();
+        if ($closedShift && !RevenueAccess::canView($staff)) {
+            unset($closedShift->revenue_collected, $closedShift->closing_cash);
+        }
 
         return response()->json([
             'ok' => true,
@@ -2895,10 +2913,10 @@ class BambooMobilePosApiController extends Controller
             return response()->json(['ok' => false, 'message' => 'Vui lòng đăng nhập'], 401);
         }
 
-        if (empty($staff->permissions['can_view_reports']) && $staff->pos_role !== 'manager') {
+        if (!RevenueAccess::canView($staff)) {
             return response()->json([
                 'ok' => false,
-                'message' => 'Truy cập bị từ chối: Tài khoản của bạn không được phân quyền xem báo cáo doanh thu!',
+                'message' => RevenueAccess::DENIED_MESSAGE,
             ], 403);
         }
 

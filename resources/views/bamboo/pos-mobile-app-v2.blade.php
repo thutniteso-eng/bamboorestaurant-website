@@ -159,7 +159,7 @@
 
         /* KPI 3 cards */
         .v2-kpi-grid {
-            flex: none; padding: 10px 12px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+            flex: none; padding: 10px 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px;
         }
         .v2-kpi-card {
             background: var(--surface); border-radius: 12px; padding: 8px 10px;
@@ -535,7 +535,7 @@
 
             <div class="v2-kpi-grid">
                 <div class="v2-kpi-card"><b class="v2-kpi-val" id="v2KpiOcc">0/30</b><div class="v2-kpi-lbl">bàn có khách</div></div>
-                <div class="v2-kpi-card"><b class="v2-kpi-val" id="v2KpiFloor">0 đ</b><div class="v2-kpi-lbl">đang tạm tính</div></div>
+                <div class="v2-kpi-card d-none" id="v2KpiFloorCard"><b class="v2-kpi-val" id="v2KpiFloor">0 đ</b><div class="v2-kpi-lbl">đang tạm tính</div></div>
                 <div class="v2-kpi-card"><b class="v2-kpi-val" id="v2KpiRes">0</b><div class="v2-kpi-lbl">đặt trước tối nay</div></div>
             </div>
 
@@ -592,7 +592,7 @@
             </div>
 
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button type="button" class="v2-action-row" id="v2MoreReportsBtn" onclick="v2OpenDailyReport()">
+                <button type="button" class="v2-action-row d-none" id="v2MoreReportsBtn" onclick="v2OpenDailyReport()">
                     <span>Báo cáo ca &amp; doanh thu hôm nay</span><span>›</span>
                 </button>
                 <button type="button" class="v2-action-row" onclick="v2OpenPinSwitch()">
@@ -1726,11 +1726,15 @@
             v2SyncNow();
         }
 
+        function v2CanViewRevenue() {
+            return Number(state.staff?.super_user || 0) === 1;
+        }
         function v2RenderKpiAndChips() {
             const occTables = state.tables.filter(t => t.session !== null);
             const floorSum = occTables.reduce((s, t) => s + Number(t.session?.total_amount || 0), 0);
             document.getElementById('v2KpiOcc').textContent = `${occTables.length}/${state.tables.length || 30}`;
             document.getElementById('v2KpiFloor').textContent = v2MoneyShort(floorSum, true);
+            document.getElementById('v2KpiFloorCard').classList.toggle('d-none', !v2CanViewRevenue());
             document.getElementById('v2KpiRes').textContent = String(state.kpi.tonight_reservations_count ?? 0);
 
             const resBadge = document.getElementById('v2NavResBadge');
@@ -3053,6 +3057,7 @@
             document.getElementById('v2MoreStaffRole').textContent = st.role_label || '';
             const isMgr = st.pos_role === 'manager' || Number(st.super_user || 0) === 1;
             document.getElementById('v2MoreDashboardLink').classList.toggle('d-none', !isMgr);
+            document.getElementById('v2MoreReportsBtn').classList.toggle('d-none', !v2CanViewRevenue());
             document.getElementById('v2ShiftBtn').textContent = st.active_shift ? 'Ra Ca' : 'Vào Ca';
         }
         async function v2ToggleShift() {
@@ -3070,7 +3075,7 @@
                     <div class="v2-card"><b>Số hóa đơn:</b> ${data.summary?.total_bills ?? data.total_bills ?? 0}</div>
                 `;
             } else {
-                document.getElementById('v2InfoSheetBody').innerHTML = `<div class="v2-card">${v2Esc(data.message || 'Chỉ Quản lý / Thu ngân xem được báo cáo')}</div>`;
+                document.getElementById('v2InfoSheetBody').innerHTML = `<div class="v2-card">${v2Esc(data.message || 'Chỉ tài khoản Chủ quán mới xem được doanh thu')}</div>`;
             }
             v2OpenSheet('infoSheet');
         }

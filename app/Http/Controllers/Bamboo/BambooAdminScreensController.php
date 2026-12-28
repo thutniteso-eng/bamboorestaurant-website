@@ -22,6 +22,7 @@ use App\Services\Bamboo\AdminReservationService;
 use App\Services\Bamboo\AdminSalesService;
 use App\Services\Bamboo\BambooBestSellingService;
 use App\Services\Bamboo\BambooExpenseService;
+use App\Services\Bamboo\RevenueAccess;
 use Igniter\User\Facades\AdminAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -405,9 +406,19 @@ class BambooAdminScreensController extends Controller
             }
         }
 
+        $revenueScreens = ['sales', 'revenue', 'best-selling'];
+        $canViewRevenue = RevenueAccess::canView($staffUser);
+        if (!$canViewRevenue && in_array($screenKey, $revenueScreens, true)) {
+            // The dashboard shows the "owner only" notice and no figures.
+            return redirect()->to('/admin/bamboo');
+        }
+
         // Nhóm danh sách màn hình cho Sidebar
         $sidebarGroups = [];
         foreach ($screens as $key => $meta) {
+            if (!$canViewRevenue && in_array($key, $revenueScreens, true)) {
+                continue;
+            }
             $gKey = $meta['group'];
             if (!isset($sidebarGroups[$gKey])) {
                 $sidebarGroups[$gKey] = [
@@ -454,6 +465,7 @@ class BambooAdminScreensController extends Controller
             'staff' => $staffUser,
             'staffToken' => '',
             'isOwnerSuperUser' => $isOwnerSuperUser,
+            'canViewRevenue' => $canViewRevenue,
             'lockedPinUsers' => $lockedPinUsers,
             'today' => $today,
             'currentMonth' => $currentMonth,
@@ -538,6 +550,15 @@ class BambooAdminScreensController extends Controller
             // Tải dữ liệu cho các màn hình CMS từ BambooSystemController::adminCmsDashboard
             $cmsView = $this->systemController->adminCmsDashboard($request);
             $cmsData = $cmsView->getData();
+            if (!$canViewRevenue) {
+                foreach (['paidBills', 'dailyRevenueStats', 'zreports'] as $revenueKey) {
+                    $cmsData[$revenueKey] = collect();
+                }
+                $cmsData['stats'] = array_intersect_key((array) ($cmsData['stats'] ?? []), array_flip([
+                    'occupied_tables', 'pending_reservations', 'today_reservations', 'total_dishes',
+                    'total_printers', 'total_tables', 'indoor_tables', 'beach_tables',
+                ]));
+            }
             $viewData = array_merge($cmsData, $viewData);
 
             if ($screenKey === 'reservations') {
@@ -565,6 +586,14 @@ class BambooAdminScreensController extends Controller
                         ->all()
                     : [];
                 $viewData['initialTab'] = (string) $request->query('tab', 'ban');
+            }
+        }
+
+        if (!$canViewRevenue) {
+            foreach (['initialDailyReport', 'initialMonthlyReport'] as $reportKey) {
+                if (is_array($viewData[$reportKey] ?? null)) {
+                    $viewData[$reportKey] = RevenueAccess::withoutIncome($viewData[$reportKey]);
+                }
             }
         }
 
